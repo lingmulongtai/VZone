@@ -32,10 +32,11 @@ enum class MachineTheme : int32_t {
     SengokuZan = 8,
     StellarAngel = 9,
     RaijinGod = 10,
-    DragonPhoenix = 11
+    DragonPhoenix = 11,
+    ValkyrieTrance = 12
 };
 
-// Low-latency procedural pachinko sound & real-time 12-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 13-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -43,8 +44,9 @@ enum class MachineTheme : int32_t {
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
 //     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus / Dragon-Phoenix
-//     Millennium Symphony Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 12-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Millennium Symphony / Valkyrie Eurobeat-Trance Fanfare, Gimmick Crash, Glass Shatter,
+//     Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 13-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -139,7 +141,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..11 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..12 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -397,6 +399,33 @@ private:
         int32_t dragonKotoPanStep = 0;
         float dragonBrassAttackEnv = 0.0f;
 
+        // Theme 12 (VALKYRIE_TRANCE) 168-190 BPM Euphoric Symphonic Eurobeat / Cyber-Trance state:
+        // Lush 3-Oscillator Detuned Supersaw Trance Lead (independent phases), Driving Offbeat
+        // Octave Trance Bass, Crisp 16th High-Passed Metallic Hi-Hat & Trance Snare/Clap,
+        // Bright Euphoric Minor-to-Major Uplifting Chord Stabs & Rising Stereo Supersaw Arp
+        float valkyrieLeadPhaseC = 0.0f;
+        float valkyrieVibPhase = 0.0f;
+        float valkyrieLeadBrightEnv = 0.0f;
+        float valkyrieBassPhase2 = 0.0f;
+        float valkyrieHatPhase1 = 0.0f;
+        float valkyrieHatPhase2 = 0.0f;
+        float valkyrieHatHpLp = 0.0f;
+        float valkyrieSnareBodyPhase = 0.0f;
+        float valkyrieSnareBodyEnv = 0.0f;
+        float valkyrieSnareBodyPitch = 0.0f;
+        float valkyrieClapLpL = 0.0f;
+        float valkyrieClapLpR = 0.0f;
+        float valkyrieStabPhase1R = 0.0f;
+        float valkyrieStabPhase2R = 0.0f;
+        float valkyrieStabPhase3R = 0.0f;
+        float valkyrieStabBrightEnv = 0.0f;
+        float valkyrieArpPhaseL = 0.0f;
+        float valkyrieArpPhaseR = 0.0f;
+        float valkyrieArpBrightEnv = 0.0f;
+        float valkyrieArpLpL = 0.0f;
+        float valkyrieArpLpR = 0.0f;
+        int32_t valkyrieArpPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -510,6 +539,22 @@ private:
         float dDragonKotoBright = 0.9992f;
         float dDragonKotoPluck = 0.9974f;
         float dDragonBrassAttack = 0.9995f;
+        float dValkyrieKick = 0.9997f;
+        float dValkyrieKickPitch = 0.9982f;
+        float dValkyrieSnare = 0.9996f;
+        float dValkyrieSnareBody = 0.9992f;
+        float dValkyrieSnareBodyPitch = 0.9982f;
+        float dValkyrieBass = 0.9997f;
+        float dValkyrieBassFast = 0.9996f;
+        float dValkyrieLead = 0.9999f;
+        float dValkyrieLeadFast = 0.9998f;
+        float dValkyrieLeadBright = 0.9993f;
+        float dValkyrieStab = 0.9998f;
+        float dValkyrieStabShort = 0.9996f;
+        float dValkyrieStabBright = 0.9991f;
+        float dValkyrieArp = 0.9997f;
+        float dValkyrieArpFast = 0.9995f;
+        float dValkyrieArpBright = 0.9991f;
 
         void resetSequence();
     };

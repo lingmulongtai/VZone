@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 12;
+constexpr int32_t kNumMachineThemes = 13;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -54,7 +54,8 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {156.0f, 166.0f, 172.0f},  // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
     {150.0f, 162.0f, 168.0f},  // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
     {156.0f, 170.0f, 178.0f},  // 10: RAIJIN_GOD (雷神EDM; Idle=142, Thunder Duel=156, Zeus FEVER=170, THUNDERBOLT GOD LT RUSH=178)
-    {158.0f, 172.0f, 182.0f}   // 11: DRAGON_PHOENIX (龍凰交響; Idle=144, Dragon vs Phoenix Duel=158, Millennium FEVER=172, 90% LT RUSH=182)
+    {158.0f, 172.0f, 182.0f},  // 11: DRAGON_PHOENIX (龍凰交響; Idle=144, Dragon vs Phoenix Duel=158, Millennium FEVER=172, 90% LT RUSH=182)
+    {176.0f, 184.0f, 190.0f}   // 12: VALKYRIE_TRANCE (ヴァルキリー・トランス; Idle=168, Reach=176, Bonus=184, Rush=190)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
@@ -62,6 +63,7 @@ constexpr float kSengokuIdleBpm = 144.0f;
 constexpr float kStellarIdleBpm = 136.0f;
 constexpr float kRaijinIdleBpm = 142.0f;
 constexpr float kDragonIdleBpm = 144.0f;
+constexpr float kValkyrieIdleBpm = 168.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -76,7 +78,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {293.665f, 349.228f, 440.000f},  // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
     {329.628f, 415.305f, 739.989f},  // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
     {293.665f, 349.228f, 440.000f},  // 10: Dm (D4, F4, A4) — Raijin storm gathering cloud
-    {329.628f, 391.995f, 493.883f}   // 11: Em (E4, G4, B4) — Dragon-Phoenix imperial jade palace
+    {329.628f, 391.995f, 493.883f},  // 11: Em (E4, G4, B4) — Dragon-Phoenix imperial jade palace
+    {369.994f, 440.000f, 554.365f}   // 12: F#m (F#4, A4, C#5) — Crimson Valkyrie orbital bay
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -92,11 +95,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f},  // 8: D Hirajoshi (D, E, F, A, Bb, D)
     { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f},  // 9: E Major9 celestial harp
     { 587.330f,  698.456f,  880.000f, 1046.502f, 1174.659f, 1396.913f},  // 10: Dm7 high-voltage lightning chime
-    { 659.255f,  783.991f,  880.000f,  987.767f, 1174.659f, 1318.510f}   // 11: E Minor Pentatonic jade palace koto
+    { 659.255f,  783.991f,  880.000f,  987.767f, 1174.659f, 1318.510f},  // 11: E Minor Pentatonic jade palace koto
+    { 739.989f,  880.000f,  987.767f, 1108.731f, 1318.510f, 1479.978f}   // 12: F#m / A Major Valkyrie plasma chime
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f
 };
 
 // ============================================================================
@@ -1080,6 +1084,161 @@ constexpr float kDragonKotoSweep7Hz[7] = {
     1567.982f   // G6
 };
 
+// ============================================================================
+// Theme 12: VALKYRIE_TRANCE (e 紅蓮・ヴァルキリー 00 — ヴァルキリー・トランス!)
+// 168-190 BPM Euphoric Symphonic Eurobeat / Cyber-Trance
+// ============================================================================
+// Mode 0: 168 BPM Normal Orbital Trance (F#m -> D -> E -> C#m)
+constexpr int8_t kValkyrieIdleBassMidi[8] = {42, 42, 38, 38, 40, 40, 37, 37};  // F#2, D2, E2, C#2
+constexpr int8_t kValkyrieIdleChordMidi[8][3] = {
+    {66, 69, 73},  // F#m (F#4, A4, C#5)
+    {69, 73, 78},  // F#m upper
+    {62, 66, 69},  // D Major uplift
+    {66, 69, 74},  // D Major upper
+    {64, 68, 71},  // E Major radiant
+    {68, 71, 76},  // E Major upper
+    {61, 64, 68},  // C#m orbital tension
+    {64, 68, 73}   // C#m upper
+};
+constexpr int8_t kValkyrieIdleArpMidi[8][4] = {
+    {73, 78, 81, 85},  // F#m
+    {78, 81, 85, 88},  // F#m high
+    {74, 78, 81, 86},  // D
+    {78, 81, 86, 90},  // D high
+    {76, 80, 83, 88},  // E
+    {80, 83, 88, 92},  // E high
+    {73, 76, 80, 85},  // C#m
+    {76, 80, 85, 88}   // C#m high
+};
+constexpr int8_t kValkyrieIdleLeadMidi[64] = {
+    81,  0,  0,  0, 85,  0,  0,  0, 88,  0,  0, 85, 81,  0, 83,  0,
+    86,  0,  0,  0, 85,  0,  0,  0, 81,  0,  0, 78, 81,  0,  0,  0,
+    83,  0,  0,  0, 88,  0,  0,  0, 92,  0,  0, 88, 83,  0, 80,  0,
+    85,  0,  0,  0, 83,  0,  0,  0, 80,  0,  0, 76, 80,  0, 83,  0
+};
+
+// Mode 1: 176 BPM Reach Rising Super-Saw Arp (F#m -> D -> Bm -> C#7 -> Euphoric Lift!)
+constexpr int8_t kValkyrieBattleBassMidi[8] = {42, 42, 38, 38, 35, 35, 37, 37};  // F#2, D2, B1, C#2
+constexpr int8_t kValkyrieBattleChordMidi[8][3] = {
+    {66, 69, 73},  // F#m
+    {69, 73, 78},  // F#m high
+    {62, 66, 69},  // D Major
+    {66, 69, 74},  // D Major high
+    {59, 62, 66},  // Bm
+    {62, 66, 71},  // Bm high
+    {61, 65, 68},  // C#7 (E#/F4 harmonic minor tension!)
+    {65, 68, 73}   // C#7 climax lift
+};
+constexpr int8_t kValkyrieBattleArpMidi[8][4] = {
+    {66, 69, 73, 78},  // F#m rising
+    {73, 78, 81, 85},  // F#m soaring
+    {69, 74, 78, 81},  // D rising
+    {74, 78, 81, 86},  // D soaring
+    {71, 74, 78, 83},  // Bm rising
+    {74, 78, 83, 86},  // Bm soaring
+    {73, 77, 80, 85},  // C#7 rising
+    {77, 80, 85, 89}   // C#7 hyper-lift
+};
+constexpr int8_t kValkyrieBattleLeadMidi[64] = {
+    85,  0, 81,  0, 78,  0, 81,  0, 85,  0, 88,  0, 85,  0, 81,  0,
+    86,  0, 81,  0, 78,  0, 81,  0, 86,  0, 90,  0, 88,  0, 86,  0,
+    83,  0, 86,  0, 90,  0, 86,  0, 83,  0, 86,  0, 90,  0, 93,  0,
+    89,  0, 85,  0, 80,  0, 85,  0, 89,  0, 92,  0, 97,  0, 92,  0
+};
+
+// Mode 2: 184 BPM BONUS Euphoric Trance Drop (D -> E -> F#m -> A/E minor-to-major uplifting drop!)
+constexpr int8_t kValkyrieBonusBassMidi[8] = {38, 38, 40, 40, 42, 42, 45, 40};  // D2, E2, F#2, A2->E2
+constexpr int8_t kValkyrieBonusChordMidi[8][3] = {
+    {62, 66, 69},  // D Major
+    {66, 69, 74},  // D Major bright
+    {64, 68, 71},  // E Major
+    {68, 71, 76},  // E Major bright
+    {66, 69, 73},  // F#m heroic
+    {69, 73, 78},  // F#m soaring
+    {69, 73, 76},  // A Major euphoric resolve!
+    {68, 71, 76}   // E/G# uplifting turnaround
+};
+constexpr int8_t kValkyrieBonusArpMidi[8][4] = {
+    {74, 78, 81, 86},  // D
+    {78, 81, 86, 90},  // D high
+    {76, 80, 83, 88},  // E
+    {80, 83, 88, 92},  // E high
+    {78, 81, 85, 90},  // F#m
+    {81, 85, 90, 93},  // F#m high
+    {81, 85, 88, 93},  // A Major
+    {80, 83, 88, 92}   // E lift
+};
+constexpr int8_t kValkyrieBonusLeadMidi[64] = {
+    86,  0, 85,  0, 81,  0, 86,  0, 90,  0, 88,  0, 86,  0, 85, 86,
+    88,  0, 83,  0, 80,  0, 83,  0, 88,  0, 92,  0, 90,  0, 88,  0,
+    90,  0, 88,  0, 85,  0, 81,  0, 85,  0, 88,  0, 90,  0, 93,  0,
+    93,  0, 92,  0, 88,  0, 93,  0, 92,  0, 90,  0, 88,  0, 85,  0
+};
+
+// Mode 3: 190 BPM RUSH Hyper-Valkyrie Eurobeat (F#m -> D -> A -> E blazing overdrive!)
+constexpr int8_t kValkyrieRushBassMidi[8] = {42, 42, 38, 38, 45, 45, 40, 40};  // F#2, D2, A2, E2
+constexpr int8_t kValkyrieRushChordMidi[8][3] = {
+    {66, 69, 73},  // F#m
+    {69, 73, 78},  // F#m bright
+    {62, 66, 69},  // D Major
+    {66, 69, 74},  // D Major bright
+    {69, 73, 76},  // A Major ecstatic!
+    {73, 76, 81},  // A Major soaring!
+    {64, 68, 71},  // E Major
+    {68, 71, 76}   // E Major lift
+};
+constexpr int8_t kValkyrieRushArpMidi[8][4] = {
+    {78, 81, 85, 90},  // F#m
+    {81, 85, 90, 93},  // F#m hyper
+    {74, 78, 81, 86},  // D
+    {78, 81, 86, 90},  // D hyper
+    {81, 85, 88, 93},  // A Major
+    {85, 88, 93, 97},  // A Major hyper
+    {76, 80, 83, 88},  // E
+    {80, 83, 88, 92}   // E hyper
+};
+constexpr int8_t kValkyrieRushLeadMidi[64] = {
+    90,  0, 88, 85, 90,  0, 93,  0, 93,  0, 90,  0, 88,  0, 85, 88,
+    86,  0, 85, 81, 86,  0, 90,  0, 93,  0, 90,  0, 88,  0, 86,  0,
+    93,  0, 92, 88, 93,  0, 97,  0, 97,  0, 95,  0, 93,  0, 92,  0,
+    92,  0, 90, 88, 92,  0, 95,  0, 97,  0, 95,  0, 92,  0, 97,  0
+};
+
+// Theme 12 (VALKYRIE_TRANCE) plasma-wing / laser-trance SFX frequency tables
+constexpr float kValkyrieIgnitionChime6Hz[6] = {
+    880.000f,   // A5
+    1108.731f,  // C#6
+    1318.510f,  // E6
+    1479.978f,  // F#6
+    1760.000f,  // A6
+    2217.461f   // C#7
+};
+constexpr float kValkyrieFanfareArp5Hz[5] = {
+    739.989f,   // F#5
+    880.000f,   // A5
+    987.767f,   // B5
+    1108.731f,  // C#6
+    1318.510f   // E6
+};
+constexpr float kValkyriePlasmaArp7Hz[7] = {
+    739.989f,   // F#5
+    880.000f,   // A5
+    987.767f,   // B5
+    1108.731f,  // C#6
+    1318.510f,  // E6
+    1479.978f,  // F#6
+    1760.000f   // A6
+};
+constexpr float kValkyrieRainbowArp7Hz[7] = {
+    880.000f,   // A5
+    1108.731f,  // C#6
+    1318.510f,  // E6
+    1479.978f,  // F#6
+    1760.000f,  // A6
+    2217.461f,  // C#7
+    2637.020f   // E7
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -1308,6 +1467,22 @@ void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     bgm_.dDragonKotoBright = expTau(0.034f);
     bgm_.dDragonKotoPluck = expTau(0.008f);
     bgm_.dDragonBrassAttack = expTau(0.048f);
+    bgm_.dValkyrieKick = expTau(0.072f);
+    bgm_.dValkyrieKickPitch = expTau(0.011f);
+    bgm_.dValkyrieSnare = expTau(0.064f);
+    bgm_.dValkyrieSnareBody = expTau(0.025f);
+    bgm_.dValkyrieSnareBodyPitch = expTau(0.011f);
+    bgm_.dValkyrieBass = expTau(0.084f);
+    bgm_.dValkyrieBassFast = expTau(0.062f);
+    bgm_.dValkyrieLead = expTau(0.205f);
+    bgm_.dValkyrieLeadFast = expTau(0.145f);
+    bgm_.dValkyrieLeadBright = expTau(0.038f);
+    bgm_.dValkyrieStab = expTau(0.175f);
+    bgm_.dValkyrieStabShort = expTau(0.095f);
+    bgm_.dValkyrieStabBright = expTau(0.028f);
+    bgm_.dValkyrieArp = expTau(0.068f);
+    bgm_.dValkyrieArpFast = expTau(0.048f);
+    bgm_.dValkyrieArpBright = expTau(0.024f);
 }
 
 float AudioEngine::lookupDecayForMs(float ms) const {
@@ -1450,6 +1625,28 @@ void AudioEngine::BgmSynth::resetSequence() {
     dragonKotoLpR = 0.0f;
     dragonKotoPanStep = 0;
     dragonBrassAttackEnv = 0.0f;
+    valkyrieLeadPhaseC = 0.0f;
+    valkyrieVibPhase = 0.0f;
+    valkyrieLeadBrightEnv = 0.0f;
+    valkyrieBassPhase2 = 0.0f;
+    valkyrieHatPhase1 = 0.0f;
+    valkyrieHatPhase2 = 0.0f;
+    valkyrieHatHpLp = 0.0f;
+    valkyrieSnareBodyPhase = 0.0f;
+    valkyrieSnareBodyEnv = 0.0f;
+    valkyrieSnareBodyPitch = 0.0f;
+    valkyrieClapLpL = 0.0f;
+    valkyrieClapLpR = 0.0f;
+    valkyrieStabPhase1R = 0.0f;
+    valkyrieStabPhase2R = 0.0f;
+    valkyrieStabPhase3R = 0.0f;
+    valkyrieStabBrightEnv = 0.0f;
+    valkyrieArpPhaseL = 0.0f;
+    valkyrieArpPhaseR = 0.0f;
+    valkyrieArpBrightEnv = 0.0f;
+    valkyrieArpLpL = 0.0f;
+    valkyrieArpLpR = 0.0f;
+    valkyrieArpPanStep = 0;
 }
 
 AudioEngine::AudioEngine() {
@@ -1748,14 +1945,33 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::PocketVZone:
-            setFreq(980.0f, 1960.0f, 2940.0f);
-            v.amp = 0.50f;
-            v.env1 = 1.0f; v.env2 = 0.90f; v.env3 = 0.70f;
-            v.decay1 = decayForMs(560.0f);
-            v.decay2 = decayForMs(490.0f);
-            v.decay3 = decayForMs(400.0f);
-            v.sweepRate = 2.5f;
-            v.duration = 0.62f;
+            if (v.theme == 12) {
+                // VALKYRIE_TRANCE: High-tech plasma lock-on cyber-trance chime (A5 -> E6 -> A6 octave bloom!)
+                v.inc1 = (880.000f * 0.9955f) / sampleRate_;
+                v.inc2 = (880.000f * 1.0045f) / sampleRate_;
+                v.amp = 0.56f;
+                v.env1 = 1.0f;   // Plasma supersaw lock-on bloom
+                v.env2 = 0.92f;  // Rising cyber-chime steps
+                v.env3 = 0.86f;  // Radiant A6 stereo halo
+                v.env4 = 1.0f;   // Laser FM brightness transient
+                v.decay1 = decayForMs(560.0f);
+                v.decay2 = decayForMs(480.0f);
+                v.decay3 = decayForMs(440.0f);
+                v.decay4 = decayForMs(160.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.60f;
+            } else {
+                setFreq(980.0f, 1960.0f, 2940.0f);
+                v.amp = 0.50f;
+                v.env1 = 1.0f; v.env2 = 0.90f; v.env3 = 0.70f;
+                v.decay1 = decayForMs(560.0f);
+                v.decay2 = decayForMs(490.0f);
+                v.decay3 = decayForMs(400.0f);
+                v.sweepRate = 2.5f;
+                v.duration = 0.62f;
+            }
             break;
 
         case MaterialPair::SakiBareAlert:
@@ -1922,6 +2138,21 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(340.0f);
                 v.stereoSpread = 0.60f;
                 v.duration = 0.80f;
+            } else if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Plasma-Wing Ignition Sweep + thruster sub-booster + A-major laser lock-on chime!
+                v.amp = 0.78f;
+                v.inc2 = (880.000f * 0.9950f) / sampleRate_;  // A5 stereo supersaw lock-on left (0..1 phase)
+                v.inc3 = (880.000f * 1.0050f) / sampleRate_;  // A5 stereo supersaw lock-on right (0..1 phase)
+                v.env1 = 1.0f;   // Tight 38 Hz plasma booster sub-drop
+                v.env2 = 1.0f;   // Soaring laser-trance plasma ignition sweep (480 -> 2880 Hz)
+                v.env3 = 0.96f;  // Rising 6-note Valkyrie plasma lock-on chime & cyber halo
+                v.env4 = 1.0f;   // Plasma FM laser sheen & ion air-sweep envelope
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(1350.0f);
+                v.decay3 = decayForMs(1550.0f);
+                v.decay4 = decayForMs(280.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = 0.78f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1939,23 +2170,73 @@ void AudioEngine::spawnIntoPool(
             break;
 
         case MaterialPair::BlackoutPuchun:
-            // Instant CRT/power-cut "プチュン…": 740 Hz -> 42 Hz pitch-drop + static snap in 180 ms
-            v.amp = 0.74f;
-            v.env1 = 1.0f;
-            v.env2 = 0.65f;
-            v.env3 = 0.45f;
-            v.decay1 = decayForMs(175.0f);
-            v.decay2 = decayForMs(125.0f);
-            v.decay3 = decayForMs(75.0f);
-            v.panL = 0.707f;
-            v.panR = 0.707f;
-            v.duration = 0.19f;
+            if (v.theme == 12) {
+                // VALKYRIE_TRANCE: High-tech plasma reactor turbine spin-down (1480 Hz -> 38 Hz) + digital breaker snap!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Plasma turbine spin-down carrier
+                v.env2 = 0.85f;  // High-tech harmonic FM turbine whine
+                v.env3 = 0.65f;  // Crisp digital arc breaker static snap
+                v.env4 = 0.90f;  // FM plasma index collapse
+                v.decay1 = decayForMs(180.0f);
+                v.decay2 = decayForMs(130.0f);
+                v.decay3 = decayForMs(72.0f);
+                v.decay4 = decayForMs(95.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.45f;
+                v.duration = 0.195f;
+            } else {
+                // Instant CRT/power-cut "プチュン…": 740 Hz -> 42 Hz pitch-drop + static snap in 180 ms
+                v.amp = 0.74f;
+                v.env1 = 1.0f;
+                v.env2 = 0.65f;
+                v.env3 = 0.45f;
+                v.decay1 = decayForMs(175.0f);
+                v.decay2 = decayForMs(125.0f);
+                v.decay3 = decayForMs(75.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.duration = 0.19f;
+            }
             break;
 
         case MaterialPair::RainbowUpgrade: {
-            // pitchSeed < 0 -> Metallic "キュイン・キュイン!!" double-chirp siren shimmer
-            // pitchSeed >= 0 -> Sparkling arpeggio note index (0..6: C6-E6-G6-B6-C7-E7-G7)
-            if (ev.pitchSeed < 0.0f) {
+            // pitchSeed < 0 -> Metallic "キュイン・キュイン!!" double-chirp siren shimmer (Theme 12: Plasma-Slash dual laser siren)
+            // pitchSeed >= 0 -> Sparkling arpeggio note index (0..6)
+            if (v.theme == 12) {
+                if (ev.pitchSeed < 0.0f) {
+                    v.param = -1.0f;
+                    v.amp = 0.62f;
+                    v.env1 = 1.0f;   // Twin crossing plasma-slash laser siren
+                    v.env2 = 0.90f;  // High-tech harmonic overtone sheen
+                    v.env3 = 0.80f;  // Crisp plasma-blade slash shimmer
+                    v.env4 = 1.0f;   // Laser FM index bite
+                    v.decay1 = decayForMs(560.0f);
+                    v.decay2 = decayForMs(480.0f);
+                    v.decay3 = decayForMs(360.0f);
+                    v.decay4 = decayForMs(220.0f);
+                    v.panL = 0.707f;
+                    v.panR = 0.707f;
+                    v.stereoSpread = 0.56f;
+                    v.duration = 0.60f;
+                } else {
+                    int idx = std::max(0, std::min(6, static_cast<int>(std::lround(ev.pitchSeed))));
+                    float f = kValkyrieRainbowArp7Hz[idx];
+                    v.param = f;
+                    v.inc1 = (f * 0.9955f) / sampleRate_;  // Stereo detuned plasma supersaw L (0..1)
+                    v.inc2 = (f * 1.0045f) / sampleRate_;  // Stereo detuned plasma supersaw R (0..1)
+                    v.amp = 0.48f;
+                    v.env1 = 1.0f;   // Bright plasma-bell supersaw sustain
+                    v.env2 = 0.90f;  // Crisp laser pluck harmonic sparkle
+                    v.env3 = 0.70f;  // Upper octave trance glint
+                    v.env4 = 1.0f;   // FM plasma onset bite
+                    v.decay1 = decayForMs(320.0f);
+                    v.decay2 = decayForMs(230.0f);
+                    v.decay3 = decayForMs(170.0f);
+                    v.decay4 = decayForMs(68.0f);
+                    v.duration = 0.35f;
+                }
+            } else if (ev.pitchSeed < 0.0f) {
                 v.param = -1.0f;
                 v.amp = 0.56f;
                 v.env1 = 1.0f;
@@ -1988,21 +2269,39 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::ShutterSlam:
-            // Heavy metallic dual-door "ガシャッ!!" clang + metallic resonance ring
-            setFreq(412.0f, 1095.0f, 2480.0f, 4310.0f);
-            v.amp = 0.72f;
-            v.env1 = 1.0f;   // Sub/low mechanical door thud
-            v.env2 = 0.92f;  // Mid steel clang
-            v.env3 = 0.78f;  // High metallic plate ring
-            v.env4 = 0.65f;  // Shimmering latch overtone
-            v.decay1 = decayForMs(160.0f);
-            v.decay2 = decayForMs(240.0f);
-            v.decay3 = decayForMs(290.0f);
-            v.decay4 = decayForMs(180.0f);
-            v.panL = 0.707f;
-            v.panR = 0.707f;
-            v.stereoSpread = 0.40f;
-            v.duration = 0.34f;
+            if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Orbital Hangar Blast-Door Hydraulic Slam + titanium sub + cyber lock-in ping!
+                setFreq(554.365f, 1318.510f, 1760.000f, 2637.020f);
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Titanium bulkhead sub-slam
+                v.env2 = 0.94f;  // Pneumatic hydraulic air hiss & titanium clang
+                v.env3 = 0.86f;  // Dual-stage bulkhead ring
+                v.env4 = 0.88f;  // High-tech cyber lock-in confirmation ping
+                v.decay1 = decayForMs(185.0f);
+                v.decay2 = decayForMs(240.0f);
+                v.decay3 = decayForMs(310.0f);
+                v.decay4 = decayForMs(220.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.48f;
+                v.duration = 0.36f;
+            } else {
+                // Heavy metallic dual-door "ガシャッ!!" clang + metallic resonance ring
+                setFreq(412.0f, 1095.0f, 2480.0f, 4310.0f);
+                v.amp = 0.72f;
+                v.env1 = 1.0f;   // Sub/low mechanical door thud
+                v.env2 = 0.92f;  // Mid steel clang
+                v.env3 = 0.78f;  // High metallic plate ring
+                v.env4 = 0.65f;  // Shimmering latch overtone
+                v.decay1 = decayForMs(160.0f);
+                v.decay2 = decayForMs(240.0f);
+                v.decay3 = decayForMs(290.0f);
+                v.decay4 = decayForMs(180.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.40f;
+                v.duration = 0.34f;
+            }
             break;
 
         case MaterialPair::PushMashTick: {
@@ -2069,6 +2368,58 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 12 && ev.pitchSeed < -20.0f) {
+                // VALKYRIE_TRANCE: Soaring laser-trance supersaw pluck arpeggio voice (pure integer harmonics!)
+                float laserF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = (laserF * 0.9955f) / sampleRate_;
+                v.inc2 = (laserF * 1.0045f) / sampleRate_;
+                v.amp = 0.38f;
+                v.env1 = 1.0f;   // Crisp laser-trance pluck sustain
+                v.env2 = 1.0f;   // Fast FM plasma sheen decay
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(75.0f);
+                v.duration = 0.44f;
+                break;
+            }
+            if (v.theme == 12 && ev.pitchSeed < 0.0f) {
+                // VALKYRIE_TRANCE: Plasma-wing afterburner ignition + titanium thruster lock preamble!
+                v.param = -1.0f;
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic thruster sub-ignition shockwave
+                v.env2 = 1.0f;   // Plasma turbine ignition sweep & roar
+                v.env3 = 0.90f;  // Titanium wing-lock shimmer halo
+                v.env4 = 1.0f;   // High-tech ignition attack brightness
+                v.decay1 = decayForMs(1050.0f);
+                v.decay2 = decayForMs(1250.0f);
+                v.decay3 = decayForMs(950.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.74f;
+                break;
+            }
+            if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Euphoric Symphonic Eurobeat-Trance F#m -> A-Major supersaw fanfare chord voice!
+                float tranceF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 440.000f;
+                const bool isFmLift = (ev.impactSpeed < 2.0f);
+                v.param = tranceF;
+                v.inc1 = (tranceF * 0.9932f) / sampleRate_;
+                v.inc2 = (tranceF * 0.9978f) / sampleRate_;
+                v.inc3 = (tranceF * 1.0022f) / sampleRate_;
+                v.inc4 = (tranceF * 1.0068f) / sampleRate_;
+                v.amp = isFmLift ? 0.34f : 0.36f;
+                v.env1 = 1.0f;   // Lush euphoric supersaw trance sustain
+                v.env2 = 1.0f;   // Bright trance filter opening bloom
+                v.env3 = 0.90f;  // High-octave symphonic cyber sheen
+                v.decay1 = decayForMs(isFmLift ? 230.0f : 1500.0f);
+                v.decay2 = decayForMs(isFmLift ? 115.0f : 360.0f);
+                v.decay3 = decayForMs(isFmLift ? 170.0f : 1100.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = isFmLift ? 0.160f : 0.88f;
+                break;
+            }
             if (v.theme == 11 && ev.pitchSeed < -20.0f) {
                 // DRAGON_PHOENIX: Soaring pentatonic Koto/Guzheng & Erhu upward sweep voice (pure integer harmonics!)
                 float kotoF = -ev.pitchSeed;
@@ -2413,6 +2764,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.60f;
                 v.duration = 0.96f;
+            } else if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Valkyrie Afterburner Thruster Crash + 7-note ascending plasma laser-arp +
+                // euphoric F#m -> A-Major supersaw trance drop chord!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic twin-thruster afterburner sub-ignition
+                v.env2 = 1.0f;   // Titanium wing-lock clang & ion thruster roar
+                v.env3 = 0.96f;  // Euphoric F#m -> A-Major supersaw trance drop chord
+                v.env4 = 1.0f;   // Supersaw filter & plasma sheen bloom
+                v.decay1 = decayForMs(1400.0f);
+                v.decay2 = decayForMs(950.0f);
+                v.decay3 = decayForMs(1900.0f);
+                v.decay4 = decayForMs(420.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -2433,14 +2800,31 @@ void AudioEngine::spawnIntoPool(
             break;
 
         case MaterialPair::GlassShatter:
-            // Dramatic screen-shatter crystalline burst on 擬似連 (Pseudo-continuation x2/x3!)
-            setFreq(2850.0f * pitchVar, 5400.0f * pitchVar, 8600.0f * pitchVar);
-            v.amp = 0.48f;
-            v.env1 = 1.0f; v.env2 = 0.92f; v.env3 = 0.85f;
-            v.decay1 = decayForMs(185.0f);
-            v.decay2 = decayForMs(140.0f);
-            v.decay3 = decayForMs(100.0f);
-            v.duration = 0.23f;
+            if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Energy-shield plasma barrier shatter (downward grid collapse + crystalline hex shards!)
+                v.amp = 0.56f;
+                v.env1 = 1.0f;   // Downward energy-field collapse chirp (3200 -> 420 Hz)
+                v.env2 = 0.94f;  // Crystalline hex-grid plasma glints
+                v.env3 = 0.88f;  // High-passed electric shatter crackle
+                v.env4 = 1.0f;   // Laser FM shard glint
+                v.decay1 = decayForMs(210.0f);
+                v.decay2 = decayForMs(175.0f);
+                v.decay3 = decayForMs(120.0f);
+                v.decay4 = decayForMs(85.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.25f;
+            } else {
+                // Dramatic screen-shatter crystalline burst on 擬似連 (Pseudo-continuation x2/x3!)
+                setFreq(2850.0f * pitchVar, 5400.0f * pitchVar, 8600.0f * pitchVar);
+                v.amp = 0.48f;
+                v.env1 = 1.0f; v.env2 = 0.92f; v.env3 = 0.85f;
+                v.decay1 = decayForMs(185.0f);
+                v.decay2 = decayForMs(140.0f);
+                v.decay3 = decayForMs(100.0f);
+                v.duration = 0.23f;
+            }
             break;
 
         case MaterialPair::PushSlam:
@@ -2525,6 +2909,25 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.58f;
                 v.duration = 0.58f;
+            } else if (v.theme == 12) {
+                // VALKYRIE_TRANCE: Cockpit Overdrive Detonation — instant thruster sub-shockwave +
+                // plasma-charge laser chirp + bright A-Major supersaw overdrive stab!
+                v.amp = 0.78f;
+                v.inc2 = (440.000f * 0.9950f) / sampleRate_;  // A4 supersaw stab (0..1 phase)
+                v.inc3 = (554.365f * 1.0050f) / sampleRate_;  // C#5 supersaw stab (0..1 phase)
+                v.inc4 = 659.255f / sampleRate_;              // E5 supersaw stab (0..1 phase)
+                v.env1 = 1.0f;   // Instant thruster sub-shockwave
+                v.env2 = 1.0f;   // Wide stereo A-Major supersaw overdrive stab
+                v.env3 = 0.94f;  // Rising plasma-chime confirmation cascade
+                v.env4 = 1.0f;   // Bright trance filter & laser bite
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(880.0f);
+                v.decay3 = decayForMs(860.0f);
+                v.decay4 = decayForMs(220.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.54f;
             } else {
                 // Heavy tactile PUSH button detonation slam + sub-bass shockwave
                 setFreq(74.0f, 440.0f, 2200.0f);
@@ -3140,6 +3543,66 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (dragonSub + gongL + phxL * v.env3) * envScale * v.panL;
                 sampleR = (dragonSub + gongR + phxR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Plasma-Wing Ignition Sweep + thruster sub-booster +
+                // rising 6-note Valkyrie plasma lock-on chime & cyber-trance halo! (zero std::exp, zero wrap clicks!)
+                // 1. Tight plasma booster sub-drop (38 Hz + 86 Hz sweep)
+                float fBoost = 38.0f + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau055_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fBoost * dt);
+                float boostAtk = std::min(1.0f, v.elapsed / 0.003f);
+                float subBoost = fastTanh(1.78f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                                 v.env1 * boostAtk * 0.52f;
+
+                // 2. Soaring laser-trance plasma-wing ignition sweep (480 -> 2880 Hz + ion air sweep)
+                float ignU = clampf(v.elapsed / 0.155f, 0.0f, 1.0f);
+                float fIgn = 480.0f + 2400.0f * ignU * ignU;
+                v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * fIgn * dt);
+                float rawIon = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.30f * (rawIon - v.lpState));
+                float ionEnv = (v.elapsed < 0.210f) ? (1.0f - v.elapsed / 0.210f) : 0.0f;
+                float ionWhoosh = fastTanh((rawIon - v.lpState * 0.50f) * 1.35f) * ionEnv * 0.26f;
+
+                float ignFm = (1.60f * v.env4 + 0.35f) * fastSin(v.phase4 * 2.0f);
+                float ignGate = 1.0f / (1.0f + v.elapsed * 8.5f);
+                float sweepL = (fastSin(v.phase4 + ignFm) * 0.40f + fastSin(v.phase4 * 3.0f) * 0.14f) * v.env2 * ignGate;
+                float sweepR = (fastSin(v.phase4 - ignFm + 0.45f) * 0.40f - fastSin(v.phase4 * 3.0f) * 0.14f) * v.env2 * ignGate;
+
+                // 3. Rising 6-note Valkyrie plasma lock-on chime (50..250 ms, A5 -> C#7 sweeping L -> R!)
+                float lockL = 0.0f;
+                float lockR = 0.0f;
+                for (int cIdx = 0; cIdx < 6; ++cIdx) {
+                    float tC = v.elapsed - (0.050f + static_cast<float>(cIdx) * 0.036f);
+                    if (tC >= 0.0f && tC < 0.360f) {
+                        float cAtk = std::min(1.0f, tC / 0.0025f);
+                        float cDec = 1.0f / (1.0f + tC * 10.5f);
+                        float cBr = 1.0f / (1.0f + tC * 26.0f);
+                        float fC = kValkyrieIgnitionChime6Hz[cIdx];
+                        float cFm = (1.40f * cBr) * fastSin(kTwoPi * (fC * 2.0f) * tC);
+                        float cSig = (fastSin(kTwoPi * fC * tC + cFm) * 0.62f +
+                                      fastSin(kTwoPi * (fC * 2.0f) * tC) * (0.24f * cBr + 0.08f) +
+                                      fastSin(kTwoPi * (fC * 3.0f) * tC) * (0.12f * cBr)) *
+                                     cAtk * cDec * cDec * 0.34f;
+                        float cPan = 0.16f + (static_cast<float>(cIdx) / 5.0f) * 0.68f;
+                        lockL += cSig * (1.0f - cPan) * 1.40f;
+                        lockR += cSig * cPan * 1.40f;
+                    }
+                }
+                // Lush stereo supersaw A5/A6 cyber lock-on halo landing at 155 ms!
+                if (v.elapsed >= 0.155f) {
+                    float tH = v.elapsed - 0.155f;
+                    float hAtk = std::min(1.0f, tH / 0.012f);
+                    v.phase2 = wrap01(v.phase2 + v.inc2);
+                    v.phase3 = wrap01(v.phase3 + v.inc3);
+                    float sawL = blepSaw(v.phase2, v.inc2);
+                    float sawR = blepSaw(v.phase3, v.inc3);
+                    float shimmer = fastSin(kTwoPi * v.phase2 * 2.0f) * 0.24f;
+                    lockL += fastTanh((sawL * 0.42f + shimmer) * 1.32f) * v.env3 * hAtk * 0.34f;
+                    lockR += fastTanh((sawR * 0.42f - shimmer * 0.85f) * 1.32f) * v.env3 * hAtk * 0.34f;
+                }
+
+                sampleL = (subBoost + sweepL + ionWhoosh + lockL * v.env3) * envScale * v.panL;
+                sampleR = (subBoost + sweepR - ionWhoosh * 0.85f + lockR * v.env3) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * v.pitchEnv1;
@@ -3174,28 +3637,99 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::BlackoutPuchun: {
-            // Power-cut pitch-drop: 740 Hz -> 42 Hz + crisp static click in 180 ms
-            float fDrop = 42.0f + 698.0f * v.pitchEnv1;
-            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
-            v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
-            v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.02f) * dt);
+            if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Plasma reactor turbine spin-down (1480 Hz -> 38 Hz) + digital breaker snap!
+                float fDrop = 38.0f + 1442.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau032_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.0f) * dt);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fDrop * 3.0f) * dt);
 
-            float rawNoise = fastNoise(v.noiseState);
-            v.lpState += 0.22f * (rawNoise - v.lpState);
-            float hpStatic = rawNoise - v.lpState;
+                float rawNoise = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.28f * (rawNoise - v.lpState));
+                float hpArc = rawNoise - v.lpState;
+                float breakerSnap = (v.elapsed < 0.010f)
+                    ? (1.0f - v.elapsed / 0.010f) * (hpArc * 0.65f + fastSin(kTwoPi * 3600.0f * v.elapsed) * 0.35f)
+                    : 0.0f;
 
-            float click = (v.elapsed < 0.008f) ? (1.0f - v.elapsed / 0.008f) * (hpStatic * 0.70f + 0.45f) : 0.0f;
-            float body = (std::sin(v.phase1) * 0.72f + std::sin(v.phase2) * 0.28f) * v.env1;
-            float grit = hpStatic * v.env3 * 0.18f;
+                float fmMod = (1.55f * v.env4) * fastSin(v.phase2);
+                float bodyL = (fastSin(v.phase1 + fmMod) * 0.62f + fastSin(v.phase2) * 0.24f + fastSin(v.phase3) * 0.14f) * v.env1;
+                float bodyR = (fastSin(v.phase1 - fmMod + 0.35f) * 0.62f + fastSin(v.phase2) * 0.24f - fastSin(v.phase3) * 0.14f) * v.env1;
+                float arcTail = hpArc * v.env3 * 0.22f;
+                sampleL = fastTanh((bodyL + breakerSnap + arcTail) * 1.38f) * envScale * v.panL;
+                sampleR = fastTanh((bodyR + breakerSnap - arcTail * 0.85f) * 1.38f) * envScale * v.panR;
+            } else {
+                // Power-cut pitch-drop: 740 Hz -> 42 Hz + crisp static click in 180 ms
+                float fDrop = 42.0f + 698.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.02f) * dt);
 
-            float mono = std::tanh((body + click + grit) * 1.35f) * envScale;
-            sampleL = mono * v.panL;
-            sampleR = mono * v.panR;
+                float rawNoise = fastNoise(v.noiseState);
+                v.lpState += 0.22f * (rawNoise - v.lpState);
+                float hpStatic = rawNoise - v.lpState;
+
+                float click = (v.elapsed < 0.008f) ? (1.0f - v.elapsed / 0.008f) * (hpStatic * 0.70f + 0.45f) : 0.0f;
+                float body = (std::sin(v.phase1) * 0.72f + std::sin(v.phase2) * 0.28f) * v.env1;
+                float grit = hpStatic * v.env3 * 0.18f;
+
+                float mono = std::tanh((body + click + grit) * 1.35f) * envScale;
+                sampleL = mono * v.panL;
+                sampleR = mono * v.panR;
+            }
             break;
         }
 
         case MaterialPair::RainbowUpgrade: {
-            if (v.param < 0.0f) {
+            if (v.theme == 12) {
+                if (v.param < 0.0f) {
+                    // Theme 12 (VALKYRIE_TRANCE): Twin crossing plasma-slash dual laser siren! (zero std::exp, independent phases!)
+                    float fLaser = 1320.0f;
+                    if (v.elapsed < 0.24f) {
+                        fLaser = 1320.0f + 1680.0f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dRainbowSiren1_);
+                    } else {
+                        if (v.subStage == 0) {
+                            v.subStage = 1;
+                            v.pitchEnv1 = 1.0f;
+                        }
+                        fLaser = 1760.0f + 2240.0f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = std::max(0.04076220f, v.pitchEnv1 * dRainbowSiren2_);
+                    }
+                    // Independent wrapped phases for laser carrier, octave, and fifth harmonic!
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fLaser * dt);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fLaser * 2.0f) * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fLaser * 1.5f) * dt);
+                    float slashAtk = std::min(1.0f, v.elapsed / 0.004f);
+                    float fmLaser = (1.65f * v.env4 + 0.30f) * fastSin(v.phase3);
+                    float rawN = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.34f * (rawN - v.lpState));
+                    float plasmaEdge = (rawN - v.lpState) * v.env3 * 0.18f;
+                    float sigL = (fastSin(v.phase1 + fmLaser) * v.env1 * 0.52f +
+                                  fastSin(v.phase2 + 0.5f) * v.env2 * 0.30f + plasmaEdge);
+                    float sigR = (fastSin(v.phase1 - fmLaser + 0.45f) * v.env1 * 0.52f +
+                                  fastSin(v.phase2 - 0.5f) * v.env2 * 0.30f - plasmaEdge * 0.85f);
+                    sampleL = fastTanh(sigL * 1.32f) * slashAtk * envScale * v.panL;
+                    sampleR = fastTanh(sigR * 1.32f) * slashAtk * envScale * v.panR;
+                } else {
+                    // Sparkling detuned stereo plasma-supersaw bell arpeggio note (pure integer harmonics!)
+                    v.phase1 = wrap01(v.phase1 + v.inc1);
+                    v.phase2 = wrap01(v.phase2 + v.inc2);
+                    float radL = kTwoPi * v.phase1;
+                    float radR = kTwoPi * v.phase2;
+                    float arpAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                    float fmL = 1.50f * v.env4 * fastSin(radL * 2.0f);
+                    float fmR = 1.50f * v.env4 * fastSin(radR * 2.0f);
+                    float noteL = (fastSin(radL + fmL) * v.env1 * 0.52f +
+                                   blepSaw(v.phase1, v.inc1) * v.env2 * 0.28f +
+                                   fastSin(radL * 2.0f) * v.env3 * 0.22f) * 0.50f;
+                    float noteR = (fastSin(radR - fmR) * v.env1 * 0.52f +
+                                   blepSaw(v.phase2, v.inc2) * v.env2 * 0.28f +
+                                   fastSin(radR * 2.0f) * v.env3 * 0.22f) * 0.50f;
+                    sampleL = fastTanh(noteL * 1.28f) * arpAtk * envScale * v.panL;
+                    sampleR = fastTanh(noteR * 1.28f) * arpAtk * envScale * v.panR;
+                }
+            } else if (v.param < 0.0f) {
                 // Iconic double-chirp metallic "キュイン・キュイン!!" siren shimmer
                 float fSiren = 1200.0f;
                 if (v.elapsed < 0.24f) {
@@ -3234,36 +3768,70 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::ShutterSlam: {
-            // Heavy dual-door metallic slam ("ガシャッ!!")
-            float fThud = 42.0f + 54.0f * v.pitchEnv1;
-            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
-            v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThud * dt);
-            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
-            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
-            v.phase4 = wrapTwoPi(v.phase4 + v.inc4);
+            if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Orbital Hangar Blast-Door Hydraulic Slam + cyber lock-in ping!
+                float fBulk = 38.0f + 68.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fBulk * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + v.inc2);  // 1318.51 Hz titanium ring
+                v.phase3 = wrapTwoPi(v.phase3 + v.inc3);  // 1760.00 Hz cyber-lock ping
+                v.phase4 = wrapTwoPi(v.phase4 + v.inc4);  // 2637.02 Hz lock overtone
 
-            float noise = fastNoise(v.noiseState);
-            v.lpState += 0.35f * (noise - v.lpState);
-            float metallicNoise = noise - v.lpState * 0.45f;
+                float rawHiss = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.32f * (rawHiss - v.lpState));
+                float pneumatic = rawHiss - v.lpState * 0.55f;
 
-            // Dual-door stagger burst: main slam at 0ms + heavy steel latch slam at 14ms
-            float impactBurst = 0.0f;
-            if (v.elapsed < 0.042f) {
-                impactBurst += (1.0f - v.elapsed / 0.042f) * 0.72f;
+                float hydroEnv = 0.0f;
+                if (v.elapsed < 0.048f) {
+                    hydroEnv += (1.0f - v.elapsed / 0.048f) * 0.68f;
+                }
+                if (v.elapsed >= 0.020f && v.elapsed < 0.064f) {
+                    hydroEnv += (1.0f - (v.elapsed - 0.020f) / 0.044f) * 0.52f;
+                }
+                float thud = fastTanh(1.70f * fastSin(v.phase1)) * v.env1 * 0.54f;
+                float lockPing = 0.0f;
+                if (v.elapsed >= 0.032f) {
+                    float tLock = v.elapsed - 0.032f;
+                    float lAtk = std::min(1.0f, tLock / 0.003f);
+                    lockPing = (fastSin(v.phase3) * 0.36f + fastSin(v.phase4) * 0.22f) * v.env4 * lAtk;
+                }
+                float ringL = fastSin(v.phase2 + 0.75f * fastSin(v.phase3)) * v.env3 * 0.32f + lockPing * 1.08f;
+                float ringR = fastSin(v.phase2 - 0.75f * fastSin(v.phase3) + 0.6f) * v.env3 * 0.32f + lockPing * 0.92f;
+                float hiss = pneumatic * hydroEnv * 0.48f;
+                sampleL = (thud + ringL + hiss) * envScale * v.panL;
+                sampleR = (thud + ringR - hiss * 0.85f) * envScale * v.panR;
+            } else {
+                // Heavy dual-door metallic slam ("ガシャッ!!")
+                float fThud = 42.0f + 54.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThud * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+                v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+                v.phase4 = wrapTwoPi(v.phase4 + v.inc4);
+
+                float noise = fastNoise(v.noiseState);
+                v.lpState += 0.35f * (noise - v.lpState);
+                float metallicNoise = noise - v.lpState * 0.45f;
+
+                // Dual-door stagger burst: main slam at 0ms + heavy steel latch slam at 14ms
+                float impactBurst = 0.0f;
+                if (v.elapsed < 0.042f) {
+                    impactBurst += (1.0f - v.elapsed / 0.042f) * 0.72f;
+                }
+                if (v.elapsed >= 0.014f && v.elapsed < 0.056f) {
+                    impactBurst += (1.0f - (v.elapsed - 0.014f) / 0.042f) * 0.55f;
+                }
+
+                float thud = std::tanh(1.6f * std::sin(v.phase1)) * v.env1 * 0.55f;
+                float clangL = (std::sin(v.phase2 + 0.9f * std::sin(v.phase3)) * v.env2 * 0.42f +
+                                std::sin(v.phase4) * v.env4 * 0.25f);
+                float clangR = (std::sin(v.phase2 - 0.9f * std::sin(v.phase3) + 0.7f) * v.env2 * 0.42f +
+                                std::sin(v.phase4 + 1.1f) * v.env4 * 0.25f);
+                float crash = metallicNoise * impactBurst * 0.55f;
+
+                sampleL = (thud + clangL + crash) * envScale * v.panL;
+                sampleR = (thud + clangR - crash * 0.85f) * envScale * v.panR;
             }
-            if (v.elapsed >= 0.014f && v.elapsed < 0.056f) {
-                impactBurst += (1.0f - (v.elapsed - 0.014f) / 0.042f) * 0.55f;
-            }
-
-            float thud = std::tanh(1.6f * std::sin(v.phase1)) * v.env1 * 0.55f;
-            float clangL = (std::sin(v.phase2 + 0.9f * std::sin(v.phase3)) * v.env2 * 0.42f +
-                            std::sin(v.phase4) * v.env4 * 0.25f);
-            float clangR = (std::sin(v.phase2 - 0.9f * std::sin(v.phase3) + 0.7f) * v.env2 * 0.42f +
-                            std::sin(v.phase4 + 1.1f) * v.env4 * 0.25f);
-            float crash = metallicNoise * impactBurst * 0.55f;
-
-            sampleL = (thud + clangL + crash) * envScale * v.panL;
-            sampleR = (thud + clangR - crash * 0.85f) * envScale * v.panR;
             break;
         }
 
@@ -3317,6 +3885,93 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 12 && v.param < -20.0f) {
+                // Theme 12 (VALKYRIE_TRANCE): Soaring laser-trance supersaw pluck arpeggio voice (pure integer harmonics!)
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float radL = kTwoPi * v.phase1;
+                float radR = kTwoPi * v.phase2;
+                float pAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                float fmL = 1.45f * v.env2 * fastSin(radL * 2.0f);
+                float fmR = 1.45f * v.env2 * fastSin(radR * 2.0f);
+                float sigL = fastTanh((blepSaw(v.phase1, v.inc1) * (0.38f + 0.16f * v.env2) +
+                                       fastSin(radL + fmL) * 0.48f +
+                                       fastSin(radL * 2.0f) * (0.18f * v.env2)) * 1.32f) * v.env1 * pAtk * envScale;
+                float sigR = fastTanh((blepSaw(v.phase2, v.inc2) * (0.38f + 0.16f * v.env2) +
+                                       fastSin(radR - fmR) * 0.48f +
+                                       fastSin(radR * 2.0f) * (0.18f * v.env2)) * 1.32f) * v.env1 * pAtk * envScale;
+                sampleL = sigL * v.panL;
+                sampleR = sigR * v.panR;
+                break;
+            }
+            if (v.theme == 12 && v.param < 0.0f) {
+                // Theme 12 (VALKYRIE_TRANCE): Plasma-wing afterburner ignition + titanium thruster lock preamble!
+                float fThr = 30.0f + 78.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThr * dt);
+                float tAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float subThr = fastTanh(1.85f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                               v.env1 * tAtk * 0.54f;
+
+                // Plasma turbine upward sweep + crisp titanium wing-lock clangs at 0 ms & 34 ms
+                float swU = clampf(v.elapsed / 0.220f, 0.0f, 1.0f);
+                float fTurb = 340.0f + 2160.0f * swU * swU;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fTurb * dt);
+                float rawAir = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.24f * (rawAir - v.lpState));
+                float ionRoar = fastTanh((rawAir - v.lpState * 0.45f) * 1.40f) *
+                                ((v.elapsed < 0.260f) ? (1.0f - v.elapsed / 0.260f) : 0.0f) * 0.28f;
+                float turbFm = (1.50f * v.env4) * fastSin(v.phase2 * 2.0f);
+                float turbGate = 1.0f / (1.0f + v.elapsed * 7.5f);
+                float turbL = fastSin(v.phase2 + turbFm) * v.env2 * turbGate * 0.36f + ionRoar;
+                float turbR = fastSin(v.phase2 - turbFm + 0.5f) * v.env2 * turbGate * 0.36f - ionRoar * 0.85f;
+
+                float lockL = 0.0f;
+                float lockR = 0.0f;
+                const float lockT[2] = {0.0f, 0.034f};
+                for (int k = 0; k < 2; ++k) {
+                    float tL = v.elapsed - lockT[k];
+                    if (tL >= 0.0f && tL < 0.140f) {
+                        float eL = 1.0f / ((1.0f + tL * 18.0f) * (1.0f + tL * 18.0f));
+                        float mSig = (fastSin(kTwoPi * 1760.0f * tL) * 0.36f +
+                                      fastSin(kTwoPi * 2637.02f * tL) * 0.26f +
+                                      fastSin(kTwoPi * 3520.0f * tL) * 0.18f) * eL * 0.60f;
+                        lockL += mSig * ((k == 0) ? 1.15f : 0.85f);
+                        lockR += mSig * ((k == 0) ? 0.85f : 1.15f);
+                    }
+                }
+                sampleL = (subThr + turbL + lockL) * envScale * v.panL;
+                sampleR = (subThr + turbR + lockR) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Euphoric Symphonic Eurobeat-Trance Supersaw Fanfare Chord!
+                float vibV = 1.0f + 0.0042f * fastSin(kTwoPi * 6.0f * v.elapsed);
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3 * vibV);
+                v.phase4 = wrap01(v.phase4 + v.inc4 * vibV);
+
+                float s1 = blepSaw(v.phase1, v.inc1);
+                float s2 = blepSaw(v.phase2, v.inc2);
+                float s3 = blepSaw(v.phase3, v.inc3);
+                float s4 = blepSaw(v.phase4, v.inc4);
+                float subWarm = fastSin(kTwoPi * v.phase1) * 0.24f;
+                float cyberSheen = (fastSin(kTwoPi * v.phase3 * 2.0f) * 0.20f +
+                                    fastSin(kTwoPi * v.phase4 * 3.0f) * 0.10f) * v.env3;
+
+                float rawL = s1 * 0.34f + s2 * 0.26f + s3 * 0.20f + s4 * 0.16f + subWarm + cyberSheen;
+                float rawR = s4 * 0.34f + s3 * 0.26f + s2 * 0.20f + s1 * 0.16f + subWarm - cyberSheen * 0.82f;
+                float cut = 0.18f + 0.50f * v.env2;
+                v.lpState = flushDenormal(v.lpState + cut * (((rawL + rawR) * 0.5f) - v.lpState));
+                float side = (rawL - rawR) * 0.5f;
+                float atk = std::min(1.0f, v.elapsed / 0.010f);
+                sampleL = fastTanh((v.lpState + side * (0.48f + 0.40f * v.env2)) * 1.42f) *
+                          v.env1 * atk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - side * (0.48f + 0.40f * v.env2)) * 1.42f) *
+                          v.env1 * atk * envScale * v.panR;
+                break;
+            }
             if (v.theme == 11 && v.param < -20.0f) {
                 // Theme 11 (DRAGON_PHOENIX): Soaring pentatonic Koto/Guzheng & Erhu upward sweep voice (pure integer harmonics!)
                 v.phase1 = wrap01(v.phase1 + v.inc1);
@@ -4206,6 +4861,92 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + gongL + sweepL + symL) * envScale * v.panL;
                 sampleR = (sub + gongR + sweepR + symR) * envScale * v.panR;
+            } else if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Valkyrie Afterburner Thruster Crash + 7-note ascending plasma laser-arp +
+                // euphoric F#m -> A-Major supersaw trance drop chord! (zero std::exp, zero wrap clicks!)
+                // 1. Seismic twin-thruster afterburner sub-ignition + titanium wing-lock clang (0..260 ms)
+                float fThr = 30.0f + 78.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThr * dt);
+                float tAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float sub = fastTanh(1.86f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                            v.env1 * tAtk * 0.50f;
+
+                float nIon = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.22f * (nIon - v.lpState));
+                float thrL = 0.0f;
+                float thrR = 0.0f;
+                const float lockT[2] = {0.0f, 0.026f};
+                for (int k = 0; k < 2; ++k) {
+                    float tK = v.elapsed - lockT[k];
+                    if (tK >= 0.0f && tK < 0.220f) {
+                        float kAtk = std::min(1.0f, tK / 0.003f);
+                        float kDec = 1.0f / (1.0f + tK * 14.0f);
+                        float ion = fastTanh((nIon - v.lpState * 0.45f) * 1.65f) * 0.46f;
+                        float wingClang = (fastSin(kTwoPi * (1480.0f + 420.0f * static_cast<float>(k)) * tK) * 0.34f +
+                                           fastSin(kTwoPi * (2960.0f + 560.0f * static_cast<float>(k)) * tK) * 0.20f) *
+                                          (1.0f / (1.0f + tK * 26.0f));
+                        float sig = (ion + wingClang) * kAtk * kDec * 0.62f;
+                        thrL += sig * ((k == 0) ? 1.16f : 0.84f);
+                        thrR += sig * ((k == 0) ? 0.84f : 1.16f);
+                    }
+                }
+
+                // 2. Rapid 7-note ascending plasma-wing laser arpeggio (75..315 ms, F#5 -> A6 sweeping L -> R!)
+                float laserL = 0.0f;
+                float laserR = 0.0f;
+                for (int aIdx = 0; aIdx < 7; ++aIdx) {
+                    float tA = v.elapsed - (0.075f + static_cast<float>(aIdx) * 0.036f);
+                    if (tA >= 0.0f && tA < 0.260f) {
+                        float aAtk = std::min(1.0f, tA / 0.0025f);
+                        float aDec = 1.0f / (1.0f + tA * 11.5f);
+                        float aBr = 1.0f / (1.0f + tA * 28.0f);
+                        float fA = kValkyriePlasmaArp7Hz[aIdx];
+                        float aFm = (1.55f * aBr) * fastSin(kTwoPi * (fA * 2.0f) * tA);
+                        float aSig = fastTanh((fastSin(kTwoPi * fA * tA + aFm) * 0.62f +
+                                               fastSin(kTwoPi * (fA * 2.0f) * tA) * (0.24f * aBr) +
+                                               fastSin(kTwoPi * (fA * 3.0f) * tA) * (0.14f * aBr)) * 1.34f) *
+                                     aAtk * aDec * aDec * 0.36f;
+                        float aPan = 0.16f + (static_cast<float>(aIdx) / 6.0f) * 0.68f;
+                        laserL += aSig * (1.0f - aPan) * 1.40f;
+                        laserR += aSig * aPan * 1.40f;
+                    }
+                }
+
+                // 3. Euphoric F#m -> A-Major supersaw trance drop chord (340..960 ms)
+                //    Stage 0 (340..475 ms): F#m (F#4, A4, C#5) -> Stage 1 (475..960 ms): A-Major (A4, C#5, E5)!
+                float dropL = 0.0f;
+                float dropR = 0.0f;
+                if (v.elapsed >= 0.340f) {
+                    const bool isAMajor = (v.elapsed >= 0.475f);
+                    float tD = v.elapsed - (isAMajor ? 0.475f : 0.340f);
+                    float dGate = std::min(1.0f, tD / 0.011f);
+                    if (!isAMajor && v.elapsed > 0.464f) {
+                        dGate *= clampf((0.475f - v.elapsed) / 0.011f, 0.0f, 1.0f);
+                    }
+                    float fD1 = isAMajor ? 440.000f : 369.994f;  // A4 / F#4
+                    float fD2 = isAMajor ? 554.365f : 440.000f;  // C#5 / A4
+                    float fD3 = isAMajor ? 659.255f : 554.365f;  // E5 / C#5
+                    float iD1 = (fD1 * 0.9955f) * dt;
+                    float iD2 = (fD2 * 1.0045f) * dt;
+                    float iD3 = fD3 * dt;
+                    v.phase2 = wrap01(v.phase2 + iD1);
+                    v.phase3 = wrap01(v.phase3 + iD2);
+                    v.phase4 = wrap01(v.phase4 + iD3);
+
+                    float ds1 = blepSaw(v.phase2, iD1);
+                    float ds2 = blepSaw(v.phase3, iD2);
+                    float ds3 = blepSaw(v.phase4, iD3);
+                    float octSheen = fastSin(kTwoPi * v.phase4 * 2.0f) * (0.22f / (1.0f + tD * 6.5f));
+                    float dMid = ds1 * 0.36f + ds2 * 0.34f + ds3 * 0.30f;
+                    float dSide = (ds1 - ds2) * 0.34f + octSheen;
+                    float dGain = v.env3 * dGate * (isAMajor ? 0.56f : 0.44f);
+                    dropL = fastTanh((dMid + dSide) * 1.48f) * dGain;
+                    dropR = fastTanh((dMid - dSide) * 1.48f) * dGain;
+                }
+
+                sampleL = (sub + thrL * v.env2 + laserL + dropL) * envScale * v.panL;
+                sampleR = (sub + thrR * v.env2 + laserR + dropR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * v.pitchEnv1;
@@ -4492,6 +5233,58 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (subRoar + gongL + phxL * v.env3) * envScale * v.panL;
                 sampleR = (subRoar + gongR + phxR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 12) {
+                // Theme 12 (VALKYRIE_TRANCE): Cockpit Overdrive Detonation — instant thruster sub-shockwave +
+                // rapid plasma-charge chirp + wide stereo A-Major supersaw overdrive stab! (zero std::exp!)
+                float fPush = 38.0f + 88.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fPush * dt);
+                float pAtk = std::min(1.0f, v.elapsed / 0.003f);
+                float sub = fastTanh(1.86f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                            v.env1 * pAtk * 0.54f;
+
+                // Rapid plasma-charge laser chirp (0..95 ms, continuous elapsed -> zero clicks!)
+                float chirp = 0.0f;
+                if (v.elapsed < 0.095f) {
+                    float uC = v.elapsed / 0.095f;
+                    float cEnv = (1.0f - uC) * std::min(1.0f, v.elapsed / 0.0025f);
+                    float phaseC = kTwoPi * (740.0f * v.elapsed + 1250.0f * v.elapsed * uC);
+                    chirp = fastSin(phaseC + 1.2f * cEnv * fastSin(phaseC * 2.0f)) * cEnv * 0.40f;
+                }
+
+                // Wide stereo A-Major supersaw overdrive stab (A4 + C#5 + E5)
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                v.phase4 = wrap01(v.phase4 + v.inc4);
+                float s1 = blepSaw(v.phase2, v.inc2);
+                float s2 = blepSaw(v.phase3, v.inc3);
+                float s3 = blepSaw(v.phase4, v.inc4);
+                float rawMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                float rawSide = (s1 - s2) * 0.32f;
+                float lpC = 0.20f + 0.52f * v.env4;
+                v.lpState = flushDenormal(v.lpState + lpC * (rawMid - v.lpState));
+                float stabL = fastTanh((v.lpState + rawSide) * 1.48f) * v.env2 * pAtk * 0.44f;
+                float stabR = fastTanh((v.lpState - rawSide) * 1.48f) * v.env2 * pAtk * 0.44f;
+
+                // Rising 5-note cyber-chime confirmation burst (16..104 ms)
+                float chL = 0.0f;
+                float chR = 0.0f;
+                for (int cIdx = 0; cIdx < 5; ++cIdx) {
+                    float tC = v.elapsed - (0.016f + static_cast<float>(cIdx) * 0.022f);
+                    if (tC >= 0.0f && tC < 0.280f) {
+                        float cAtk = std::min(1.0f, tC / 0.002f);
+                        float cDec = 1.0f / (1.0f + tC * 12.0f);
+                        float fC = kValkyrieIgnitionChime6Hz[cIdx + 1];
+                        float cSig = (fastSin(kTwoPi * fC * tC) * 0.64f +
+                                      fastSin(kTwoPi * (fC * 2.0f) * tC) * 0.24f) * cAtk * cDec * cDec * 0.30f;
+                        float cPan = 0.20f + (static_cast<float>(cIdx) / 4.0f) * 0.60f;
+                        chL += cSig * (1.0f - cPan) * 1.40f;
+                        chR += cSig * cPan * 1.40f;
+                    }
+                }
+
+                sampleL = (sub + chirp + stabL + chL * v.env3) * envScale * v.panL;
+                sampleR = (sub - chirp * 0.85f + stabR + chR * v.env3) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -4508,6 +5301,68 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         default: {
+            if (v.theme == 12 && v.pair == MaterialPair::GlassShatter) {
+                // Theme 12 (VALKYRIE_TRANCE): Energy-Shield Plasma Barrier Shatter! (zero std::exp, zero wrap clicks!)
+                float fGrid = 420.0f + 2780.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fGrid * dt);
+                float gridFm = (1.50f * v.env4) * fastSin(v.phase1 * 2.0f);
+                float gridDrop = fastSin(v.phase1 + gridFm) * v.env1 * 0.38f;
+
+                // Staggered crystalline hex-shield plasma shards (continuous elapsed -> zero wrap clicks!)
+                static constexpr float kShardHz[4] = {2637.020f, 3520.000f, 4434.922f, 5274.041f};
+                float shardL = 0.0f;
+                float shardR = 0.0f;
+                for (int sIdx = 0; sIdx < 4; ++sIdx) {
+                    float tS = v.elapsed - static_cast<float>(sIdx) * 0.011f;
+                    if (tS >= 0.0f && tS < 0.160f) {
+                        float sAtk = std::min(1.0f, tS / 0.0018f);
+                        float sDec = 1.0f / (1.0f + tS * 19.0f);
+                        float sTone = (fastSin(kTwoPi * kShardHz[sIdx] * tS) * 0.62f +
+                                       fastSin(kTwoPi * (kShardHz[sIdx] * 2.0f) * tS) * 0.26f) * sAtk * sDec * 0.34f;
+                        float sPan = (sIdx & 1) ? 0.72f : 0.28f;
+                        shardL += sTone * (1.0f - sPan) * 1.40f;
+                        shardR += sTone * sPan * 1.40f;
+                    }
+                }
+                float rawSh = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.38f * (rawSh - v.lpState));
+                float elecBurst = (rawSh - v.lpState) * ((v.elapsed < 0.065f) ? (1.0f - v.elapsed / 0.065f) : 0.0f) * 0.42f;
+                sampleL = fastTanh((gridDrop + shardL * v.env2 + elecBurst) * 1.32f) * envScale * v.panL;
+                sampleR = fastTanh((gridDrop + shardR * v.env2 - elecBurst * 0.85f) * 1.32f) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 12 && v.pair == MaterialPair::PocketVZone) {
+                // Theme 12 (VALKYRIE_TRANCE): V-Zone Plasma Lock-On Cyber-Trance Chime (A5 -> E6 -> A6)!
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float vAtk = std::min(1.0f, v.elapsed / 0.005f);
+                float sL = blepSaw(v.phase1, v.inc1) * 0.36f + fastSin(kTwoPi * v.phase1) * 0.32f;
+                float sR = blepSaw(v.phase2, v.inc2) * 0.36f + fastSin(kTwoPi * v.phase2) * 0.32f;
+                v.lpState = flushDenormal(v.lpState + (0.22f + 0.34f * v.env4) * (((sL + sR) * 0.5f) - v.lpState));
+                float side = (sL - sR) * 0.5f;
+
+                static constexpr float kVZoneStepsHz[3] = {880.000f, 1318.510f, 1760.000f};  // A5, E6, A6
+                float arpL = 0.0f;
+                float arpR = 0.0f;
+                for (int vIdx = 0; vIdx < 3; ++vIdx) {
+                    float tV = v.elapsed - static_cast<float>(vIdx) * 0.055f;
+                    if (tV >= 0.0f && tV < 0.420f) {
+                        float aAtk = std::min(1.0f, tV / 0.003f);
+                        float aDec = 1.0f / (1.0f + tV * 7.5f);
+                        float fV = kVZoneStepsHz[vIdx];
+                        float vFm = (1.35f / (1.0f + tV * 24.0f)) * fastSin(kTwoPi * (fV * 2.0f) * tV);
+                        float vSig = (fastSin(kTwoPi * fV * tV + vFm) * 0.62f +
+                                      fastSin(kTwoPi * (fV * 2.0f) * tV) * 0.24f) * aAtk * aDec * 0.42f;
+                        float vPan = 0.26f + static_cast<float>(vIdx) * 0.24f;
+                        arpL += vSig * (1.0f - vPan) * 1.40f;
+                        arpR += vSig * vPan * 1.40f;
+                    }
+                }
+                sampleL = fastTanh(((v.lpState + side) * v.env1 * 0.52f + arpL * v.env2) * 1.32f) * vAtk * envScale * v.panL;
+                sampleR = fastTanh(((v.lpState - side) * v.env1 * 0.52f + arpR * v.env2) * 1.32f) * vAtk * envScale * v.panR;
+                break;
+            }
             // Standard modal + kinetic percussion / chime renderer
             if (v.sweepRate > 0.0f) {
                 float rise = 1.0f + std::min(1.55f, v.elapsed * v.sweepRate);
@@ -5636,6 +6491,220 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 12: VALKYRIE_TRANCE (ヴァルキリー・トランス / 168-190 BPM Euphoric Symphonic Eurobeat / Cyber-Trance!)
+    // ========================================================================
+    if (theme == 12) {
+        if (mode == 0) {
+            // Mode 0: 168 BPM Normal Orbital Trance (F#m -> D -> E -> C#m)
+            // Punchy four-on-the-floor orbital trance kick
+            if ((beatStep & 3) == 0) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.94f : 0.84f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.62f;
+            }
+            // Crisp trance clap/snare on beats 2 & 4
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.68f : 0.46f;
+                bgm_.snareDecay = bgm_.dValkyrieSnare;
+                bgm_.valkyrieSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.68f : 0.42f;
+                bgm_.valkyrieSnareBodyPitch = 0.90f;
+                bgm_.valkyrieSnareBodyPhase = 0.0f;
+            }
+            // Crisp 16th-note high-passed metallic hi-hat pattern
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.50f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.30f : 0.20f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Driving offbeat octave trance bassline
+            int32_t bassMidi = kValkyrieIdleBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.42f : ((beatStep % 4 == 2) ? 0.98f : 0.78f);
+            bgm_.bassFilterEnv = (beatStep % 4 == 2) ? 0.95f : 0.68f;
+            // Bright uplifting orbital chord stabs on beat 1 & beat 3 (plus syncopated step 6/14)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kValkyrieIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kValkyrieIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kValkyrieIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.80f : 0.62f;
+                bgm_.valkyrieStabBrightEnv = (beatStep == 0 || beatStep == 8) ? 0.90f : 0.72f;
+            }
+            // Lush 3-oscillator supersaw orbital lead motif
+            int8_t leadMidi = kValkyrieIdleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.86f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.valkyrieLeadBrightEnv = 0.88f;
+            }
+            // Shimmering 16th-note orbital crystal trance arp
+            if ((beatStep & 1) == 0 || (beatStep % 4 == 3)) {
+                bgm_.arpFreq = midiToHz(kValkyrieIdleArpMidi[halfBar][beatStep & 3]);
+                bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.60f : 0.46f;
+                bgm_.valkyrieArpBrightEnv = 0.92f;
+                bgm_.valkyrieArpPanStep = beatStep & 7;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 176 BPM Reach Rising Super-Saw Arp (F#m -> D -> Bm -> C#7 rising orbital pre-drop!)
+            const bool reachKick = ((beatStep & 3) == 0) ||
+                                   (bar == 3 && ((beatStep & 1) == 0));
+            if (reachKick) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 1.04f : 0.82f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.84f : 0.44f;
+            }
+            // Accelerating pre-drop snare roll on bar 3!
+            const bool reachSnare = (beatStep == 4 || beatStep == 12) ||
+                                    (bar == 3 && (beatStep >= 8 && ((beatStep & 1) == 0 || beatStep >= 13)));
+            if (reachSnare) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.88f : (0.58f + static_cast<float>(beatStep - 8) * 0.04f);
+                bgm_.snareDecay = bgm_.dValkyrieSnare;
+                bgm_.valkyrieSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.90f : 0.64f;
+                bgm_.valkyrieSnareBodyPitch = 1.0f;
+                bgm_.valkyrieSnareBodyPhase = 0.0f;
+            }
+            // Relentless 16th-note high-passed metallic hi-hat
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.58f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.34f : 0.24f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Driving offbeat octave trance bassline
+            int32_t bassMidi = kValkyrieBattleBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.40f : 0.98f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.48f : 1.0f;
+            // Syncopated rising minor-to-major uplifting chord stabs
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kValkyrieBattleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kValkyrieBattleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kValkyrieBattleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.88f : 0.72f;
+                bgm_.valkyrieStabBrightEnv = 0.96f;
+            }
+            int8_t leadMidi = kValkyrieBattleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.96f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.valkyrieLeadBrightEnv = 0.98f;
+            }
+            // Signature Reach Rising 16th Super-Saw Arp climbing upward with bar tension!
+            int32_t arpClimbOct = (beatStep >= 8) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kValkyrieBattleArpMidi[halfBar][beatStep & 3] + arpClimbOct);
+            bgm_.arpEnv = ((beatStep & 3) == 0 || (beatStep & 3) == 2) ? 0.78f : 0.64f;
+            bgm_.valkyrieArpBrightEnv = 1.0f;
+            bgm_.valkyrieArpPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 184 BPM BONUS Euphoric Trance Drop (D -> E -> F#m -> A/E uplifting minor-to-major anthem!)
+            if ((beatStep & 3) == 0 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 1.06f : 0.84f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.96f : 0.50f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.94f : 0.72f;
+                bgm_.snareDecay = bgm_.dValkyrieSnare;
+                bgm_.valkyrieSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.94f : 0.68f;
+                bgm_.valkyrieSnareBodyPitch = 1.0f;
+                bgm_.valkyrieSnareBodyPhase = 0.0f;
+            }
+            // Crisp 16th-note high-passed metallic hi-hat
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.64f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.36f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Driving offbeat octave trance bassline (root on 0/1 -> +12 octave punch on 2/3!)
+            int32_t bassMidi = kValkyrieBonusBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.38f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.42f : 1.0f;
+            // Bright euphoric minor-to-major uplifting supersaw chord stabs!
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kValkyrieBonusChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kValkyrieBonusChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kValkyrieBonusChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.92f : 0.78f;
+                bgm_.valkyrieStabBrightEnv = 1.0f;
+            }
+            // Soaring lush 3-oscillator detuned supersaw trance lead melody!
+            int8_t leadMidi = kValkyrieBonusLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.valkyrieLeadBrightEnv = 1.0f;
+            }
+            // Sparkling 16th-note euphoric trance pluck arpeggio
+            bgm_.arpFreq = midiToHz(kValkyrieBonusArpMidi[halfBar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.68f : 0.54f;
+            bgm_.valkyrieArpBrightEnv = 1.0f;
+            bgm_.valkyrieArpPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 190 BPM RUSH Hyper-Valkyrie Eurobeat (F#m -> D -> A -> E blazing cyber-eurobeat climax!)
+            if ((beatStep & 3) == 0 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 1.0f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 13 || beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.98f : 0.78f;
+                bgm_.snareDecay = bgm_.dValkyrieSnare;
+                bgm_.valkyrieSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 1.0f : 0.74f;
+                bgm_.valkyrieSnareBodyPitch = 1.0f;
+                bgm_.valkyrieSnareBodyPhase = 0.0f;
+            }
+            // Blistering 190 BPM crisp 16th-note high-passed metallic hi-hat
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.68f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.38f : 0.28f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Classic hyper-Eurobeat alternating offbeat octave bassline (root, +12, root, +12!)
+            int32_t bassMidi = kValkyrieRushBassMidi[halfBar] + ((beatStep & 1) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.36f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
+            // High-energy ecstatic uplifting trance chord stabs!
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kValkyrieRushChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kValkyrieRushChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kValkyrieRushChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.82f;
+                bgm_.valkyrieStabBrightEnv = 1.0f;
+            }
+            // High-altitude blazing 3-oscillator supersaw Eurobeat lead hook!
+            int8_t leadMidi = kValkyrieRushLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.valkyrieLeadBrightEnv = 1.0f;
+            }
+            // Hyper-speed 16th-note octave-leaping plasma-trance arpeggio
+            int32_t rushArpOct = (beatStep & 2) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kValkyrieRushArpMidi[halfBar][beatStep & 3] + rushArpOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.72f : 0.58f;
+            bgm_.valkyrieArpBrightEnv = 1.0f;
+            bgm_.valkyrieArpPanStep = beatStep & 7;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 11: DRAGON_PHOENIX (龍凰交響 / Imperial Dragon & Phoenix Symphonic-Metal!)
     // ========================================================================
     if (theme == 11) {
@@ -6224,7 +7293,7 @@ void AudioEngine::renderBgmSample(
         bgm_.activeMode = targetMode;
         const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
                                     bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
-                                    bgm_.activeTheme == 11);
+                                    bgm_.activeTheme == 11 || bgm_.activeTheme == 12);
         if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
@@ -6234,7 +7303,7 @@ void AudioEngine::renderBgmSample(
             bgm_.resetSequence();
             const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
                                         bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
-                                        bgm_.activeTheme == 11);
+                                        bgm_.activeTheme == 11 || bgm_.activeTheme == 12);
             if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
@@ -6246,11 +7315,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar / 0.16 Raijin normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar / 0.16 Raijin, Dragon & Valkyrie normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 10 || theme == 11) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
+            case 0: targetGain = (theme == 10 || theme == 11 || theme == 12) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -6283,8 +7352,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7..11 run rhythmic sequences below)
-    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10 && theme != 11) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7..12 run rhythmic sequences below)
+    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10 && theme != 11 && theme != 12) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -6484,6 +7553,8 @@ void AudioEngine::renderBgmSample(
         bpm = kRaijinIdleBpm;
     } else if (targetMode == 0 && theme == 11) {
         bpm = kDragonIdleBpm;
+    } else if (targetMode == 0 && theme == 12) {
+        bpm = kValkyrieIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
@@ -6587,12 +7658,19 @@ void AudioEngine::renderBgmSample(
             kickDecay = (targetMode == 0) ? bgm_.dDragonKickTaiko : bgm_.dDragonKick;
             pitchDecay = bgm_.dDragonKickPitch;
             drive = (targetMode == 0) ? 1.56f : 1.80f;
+        } else if (theme == 12) {
+            // VALKYRIE_TRANCE: Punchy Four-on-the-Floor Eurobeat / Cyber-Trance Kick!
+            baseKick = 46.0f;
+            sweepKick = (targetMode >= 2) ? 168.0f : 150.0f;
+            kickDecay = bgm_.dValkyrieKick;
+            pitchDecay = bgm_.dValkyrieKickPitch;
+            drive = (targetMode >= 2) ? 1.82f : 1.72f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))))));
+        float clickAmt = (theme == 12) ? 0.54f : ((theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f)))))));
         if (theme == 8) {
             float taikoHit = 0.0f;
             if (bgm_.sengokuTaikoHitEnv > 0.001f) {
@@ -6631,39 +7709,52 @@ void AudioEngine::renderBgmSample(
         bgm_.dragonTaikoHitEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM & Stellar Trance FEVER/RUSH; balanced on Symphonic Metal)
-    float sidechainDepth = (theme == 11)
-        ? ((targetMode >= 2) ? 0.44f : 0.28f)
-        : ((theme == 10)
-            ? ((targetMode >= 2) ? 0.56f : 0.36f)
-            : ((theme == 9)
-                ? ((targetMode >= 2) ? 0.50f : 0.18f)
-                : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))))));
+    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM, Stellar Trance & Valkyrie Eurobeat-Trance)
+    float sidechainDepth = (theme == 12)
+        ? ((targetMode >= 2) ? 0.58f : 0.40f)
+        : ((theme == 11)
+            ? ((targetMode >= 2) ? 0.44f : 0.28f)
+            : ((theme == 10)
+                ? ((targetMode >= 2) ? 0.56f : 0.36f)
+                : ((theme == 9)
+                    ? ((targetMode >= 2) ? 0.50f : 0.18f)
+                    : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)))))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
-    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
+    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2) || theme == 12) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Snare / Dragon Imperial Kit
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Snare / Dragon Imperial Kit / Valkyrie Metallic Trance Kit
     float percL = 0.0f;
     float percR = 0.0f;
     const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
     const bool raijinPercActive = (theme == 10 && bgm_.raijinSnareBodyEnv > 0.001f);
     const bool dragonPercActive = (theme == 11 && (bgm_.dragonSnareBodyEnv > 0.001f || bgm_.dragonGongEnv > 0.001f));
+    const bool valkyriePercActive = (theme == 12 && bgm_.valkyrieSnareBodyEnv > 0.001f);
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
         (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
-        sengokuPercActive || raijinPercActive || dragonPercActive) {
+        sengokuPercActive || raijinPercActive || dragonPercActive || valkyriePercActive) {
         float n = fastNoise(bgm_.noiseState);
-        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : 0.32f);
+        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : ((theme == 12) ? 0.42f : 0.32f));
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11) ? 0.22f : 0.24f));
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11) ? 0.22f : ((theme == 12) ? 0.24f : 0.24f)));
         float hat = hpHat * bgm_.hatEnv * hatGain;
+        if (theme == 12 && bgm_.hatEnv > 0.001f) {
+            // VALKYRIE_TRANCE: Crisp 16th-note high-passed metallic hi-hat (dual independent phases + HP noise!)
+            bgm_.valkyrieHatPhase1 = wrapTwoPi(bgm_.valkyrieHatPhase1 + kTwoPi * 6180.0f * dt);
+            bgm_.valkyrieHatPhase2 = wrapTwoPi(bgm_.valkyrieHatPhase2 + kTwoPi * 9240.0f * dt);
+            float rawMetalHat = hpHat * 0.68f +
+                                (fastSin(bgm_.valkyrieHatPhase1) * 0.22f + fastSin(bgm_.valkyrieHatPhase2) * 0.18f);
+            bgm_.valkyrieHatHpLp = flushDenormal(bgm_.valkyrieHatHpLp + 0.36f * (rawMetalHat - bgm_.valkyrieHatHpLp));
+            float crispHpMetal = rawMetalHat - bgm_.valkyrieHatHpLp;
+            hat = crispHpMetal * bgm_.hatEnv * 0.26f;
+        }
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11) ? 0.30f : 0.18f)));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11) ? 0.26f : 0.35f));
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10 || theme == 11) ? 0.38f : 0.36f));
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12) ? 0.26f : 0.35f));
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10 || theme == 11 || theme == 12) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         float raijinCrackL = 0.0f;
         float raijinCrackR = 0.0f;
@@ -6728,6 +7819,24 @@ void AudioEngine::renderBgmSample(
                 bgm_.dragonSnareBodyEnv = 0.0f;
             }
             snare = fastTanh((snare * 0.90f + dBodyHit) * 1.50f);
+        } else if (theme == 12) {
+            // VALKYRIE_TRANCE: Crisp Layered Eurobeat-Trance Snare & Stereo Clap!
+            float vBodyHit = 0.0f;
+            if (bgm_.valkyrieSnareBodyEnv > 0.001f) {
+                float fVBody = 192.0f + 148.0f * bgm_.valkyrieSnareBodyPitch;
+                bgm_.valkyrieSnareBodyPhase = wrapTwoPi(bgm_.valkyrieSnareBodyPhase + kTwoPi * fVBody * dt);
+                vBodyHit = fastSin(bgm_.valkyrieSnareBodyPhase) * bgm_.valkyrieSnareBodyEnv * 0.30f;
+                bgm_.valkyrieSnareBodyEnv *= bgm_.dValkyrieSnareBody;
+                bgm_.valkyrieSnareBodyPitch *= bgm_.dValkyrieSnareBodyPitch;
+            } else {
+                bgm_.valkyrieSnareBodyEnv = 0.0f;
+            }
+            float nClapR = fastNoise(bgm_.noiseState);
+            bgm_.valkyrieClapLpL = flushDenormal(bgm_.valkyrieClapLpL + 0.34f * (n - bgm_.valkyrieClapLpL));
+            bgm_.valkyrieClapLpR = flushDenormal(bgm_.valkyrieClapLpR + 0.34f * (nClapR - bgm_.valkyrieClapLpR));
+            raijinCrackL = fastTanh((bgm_.valkyrieClapLpL - bgm_.hatLp * 0.30f) * 1.40f) * bgm_.snareEnv * 0.22f;
+            raijinCrackR = fastTanh((bgm_.valkyrieClapLpR - bgm_.hatLp * 0.30f) * 1.40f) * bgm_.snareEnv * 0.22f;
+            snare = fastTanh((snare * 0.84f + vBodyHit) * 1.46f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -6783,6 +7892,7 @@ void AudioEngine::renderBgmSample(
         bgm_.raijinSnareBodyEnv = 0.0f;
         bgm_.dragonSnareBodyEnv = 0.0f;
         bgm_.dragonGongEnv = 0.0f;
+        bgm_.valkyrieSnareBodyEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -6942,6 +8052,19 @@ void AudioEngine::renderBgmSample(
                 bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dDragonBassFast : bgm_.dDragonBass;
                 bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
             }
+        } else if (theme == 12) {
+            // VALKYRIE_TRANCE: Driving Offbeat Octave Eurobeat / Cyber-Trance Bassline!
+            // Tight PolyBLEP saw + subtly detuned stereo partner saw (independent wrapped 0..1 phase) + punchy clean sub!
+            float incB2 = (bgm_.bassFreq * 1.0042f) * dt;
+            bgm_.valkyrieBassPhase2 = wrap01(bgm_.valkyrieBassPhase2 + incB2);
+            float sawB2 = blepSaw(bgm_.valkyrieBassPhase2, incB2);
+            float rawTranceBass = sub * 0.44f + (saw + sawB2) * 0.38f;
+            float tranceBassCut = 0.11f + ((targetMode >= 2) ? 0.44f : 0.34f) * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + tranceBassCut * (rawTranceBass - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.54f) * bgm_.bassEnv * pump * 0.50f;
+            bassSide = (saw - sawB2) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.09f;
+            bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dValkyrieBassFast : bgm_.dValkyrieBass;
+            bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -6956,14 +8079,50 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..11 all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..12 all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7 || theme == 8 || theme == 9 || theme == 10 || theme == 11);
+                            theme == 7 || theme == 8 || theme == 9 || theme == 10 || theme == 11 || theme == 12);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 11) {
+        if (theme == 12) {
+            // VALKYRIE_TRANCE: Lush Detuned 3-Oscillator Supersaw Trance Lead (independent wrapped 0..1 phases!)
+            // Smooth 6.0 Hz euphoric trance vibrato + wide stereo 3-osc PolyBLEP supersaw + warm octave-below support!
+            bgm_.valkyrieVibPhase = wrapTwoPi(bgm_.valkyrieVibPhase + kTwoPi * 6.0f * dt);
+            float vibOnset = 1.0f - 0.78f * bgm_.leadAttackEnv;
+            float fLeadV = bgm_.leadFreq * (1.0f + (0.0068f * vibOnset) * fastSin(bgm_.valkyrieVibPhase));
+
+            float incVL = (fLeadV * 0.9938f) * dt;   // Osc 1: -10.8 cents (independent phase)
+            float incVC = fLeadV * dt;               // Osc 2: center      (independent phase)
+            float incVR = (fLeadV * 1.0062f) * dt;   // Osc 3: +10.7 cents (independent phase)
+            float incVSub = (fLeadV * 0.5f) * dt;    // Symphonic sub-octave reinforcement
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incVL);
+            bgm_.valkyrieLeadPhaseC = wrap01(bgm_.valkyrieLeadPhaseC + incVC);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incVR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incVSub);
+
+            float sVL = blepSaw(bgm_.leadPhaseL, incVL);
+            float sVC = blepSaw(bgm_.valkyrieLeadPhaseC, incVC);
+            float sVR = blepSaw(bgm_.leadPhaseR, incVR);
+            float sVSub = blepSaw(bgm_.leadPhaseSub, incVSub) * ((targetMode >= 2) ? 0.22f : 0.14f);
+            float cyberTop = fastSin(kTwoPi * bgm_.valkyrieLeadPhaseC * 2.0f) * (0.14f * bgm_.valkyrieLeadBrightEnv);
+
+            float rawVL = sVL * 0.46f + sVC * 0.34f + sVR * 0.16f + sVSub + cyberTop;
+            float rawVR = sVR * 0.46f + sVC * 0.34f + sVL * 0.16f + sVSub - cyberTop * 0.85f;
+            float lpCutV = 0.24f + 0.34f * bgm_.valkyrieLeadBrightEnv;
+            bgm_.leadLpL = flushDenormal(bgm_.leadLpL + lpCutV * (rawVL - bgm_.leadLpL));
+            bgm_.leadLpR = flushDenormal(bgm_.leadLpR + lpCutV * (rawVR - bgm_.leadLpR));
+
+            float leadGainV = bgm_.leadEnv * ((targetMode == 0) ? 0.34f : (0.36f + 0.10f * pump));
+            leadL = fastTanh(bgm_.leadLpL * 1.38f) * leadGainV;
+            leadR = fastTanh(bgm_.leadLpR * 1.38f) * leadGainV;
+
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dValkyrieLeadFast : bgm_.dValkyrieLead;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+            bgm_.valkyrieLeadBrightEnv *= bgm_.dValkyrieLeadBright;
+            if (bgm_.valkyrieLeadBrightEnv < 1e-4f) bgm_.valkyrieLeadBrightEnv = 0.0f;
+        } else if (theme == 11) {
             // DRAGON_PHOENIX: Expressive Vibrato Erhu / Symphonic String Lead!
             // Singing bowed-string timbre (pure integer harmonics + bowed PolyBLEP saw + rosin bow chiff +
             // delayed expressive 5.8 Hz Erhu vibrato + graceful hua-yin scoop + stereo wooden soundbox SVF!)
@@ -7343,12 +8502,49 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass / Valkyrie Uplifting Chord Stabs
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10 || theme == 11);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10 || theme == 11 || theme == 12);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        if (theme == 11) {
+        if (theme == 12) {
+            // VALKYRIE_TRANCE: Bright Euphoric Minor-to-Major Uplifting Chord Stabs!
+            // 3-note stereo detuned supersaw chord stack (6 independent wrapped 0..1 phases, zero phase discontinuities!)
+            float i1L = (bgm_.padFreq1 * 0.9955f) * dt;
+            float i1R = (bgm_.padFreq1 * 1.0045f) * dt;
+            float i2L = (bgm_.padFreq2 * 0.9958f) * dt;
+            float i2R = (bgm_.padFreq2 * 1.0042f) * dt;
+            float i3L = (bgm_.padFreq3 * 0.9960f) * dt;
+            float i3R = (bgm_.padFreq3 * 1.0040f) * dt;
+
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1L);
+            bgm_.valkyrieStabPhase1R = wrap01(bgm_.valkyrieStabPhase1R + i1R);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2L);
+            bgm_.valkyrieStabPhase2R = wrap01(bgm_.valkyrieStabPhase2R + i2R);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3L);
+            bgm_.valkyrieStabPhase3R = wrap01(bgm_.valkyrieStabPhase3R + i3R);
+
+            float stL = (blepSaw(bgm_.padPhase1, i1L) * 0.36f +
+                         blepSaw(bgm_.padPhase2, i2L) * 0.34f +
+                         blepSaw(bgm_.padPhase3, i3L) * 0.30f);
+            float stR = (blepSaw(bgm_.valkyrieStabPhase1R, i1R) * 0.36f +
+                         blepSaw(bgm_.valkyrieStabPhase2R, i2R) * 0.34f +
+                         blepSaw(bgm_.valkyrieStabPhase3R, i3R) * 0.30f);
+
+            float stabCut = 0.14f + 0.44f * bgm_.valkyrieStabBrightEnv;
+            bgm_.padLpL = flushDenormal(bgm_.padLpL + stabCut * (stL - bgm_.padLpL));
+            bgm_.padLpR = flushDenormal(bgm_.padLpR + stabCut * (stR - bgm_.padLpR));
+
+            float stabPump = 0.62f + 0.38f * pump;
+            float stabGain = bgm_.padEnv * stabPump * ((targetMode == 0) ? 0.30f : 0.36f);
+            padL = fastTanh(bgm_.padLpL * 1.36f) * stabGain;
+            padR = fastTanh(bgm_.padLpR * 1.36f) * stabGain;
+
+            bgm_.padEnv *= (targetMode >= 2) ? bgm_.dValkyrieStabShort : bgm_.dValkyrieStab;
+            bgm_.valkyrieStabBrightEnv *= bgm_.dValkyrieStabBright;
+            if (bgm_.padEnv < 1e-4f) bgm_.padEnv = 0.0f;
+            if (bgm_.valkyrieStabBrightEnv < 1e-4f) bgm_.valkyrieStabBrightEnv = 0.0f;
+        } else if (theme == 11) {
             // DRAGON_PHOENIX: Majestic Imperial Brass & Symphonic String Chord Pads!
             // 3-voice stereo brass stack (PolyBLEP brass saws + warm French horn fundamentals) with heroic brass bell bloom!
             float iB1 = (bgm_.padFreq1 * 0.9975f) * dt;
@@ -7490,10 +8686,40 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto
+    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto / Theme 12 Rising Super-Saw Arp
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 11 && bgm_.arpEnv > 0.001f) {
+    if (theme == 12 && bgm_.arpEnv > 0.001f) {
+        // VALKYRIE_TRANCE: Rising Stereo Detuned Super-Saw 16th-Note Trance Arpeggio!
+        float incAL = (bgm_.arpFreq * 0.9952f) * dt;
+        float incAR = (bgm_.arpFreq * 1.0048f) * dt;
+        bgm_.valkyrieArpPhaseL = wrap01(bgm_.valkyrieArpPhaseL + incAL);
+        bgm_.valkyrieArpPhaseR = wrap01(bgm_.valkyrieArpPhaseR + incAR);
+        float brV = bgm_.valkyrieArpBrightEnv;
+        float radAL = kTwoPi * bgm_.valkyrieArpPhaseL;
+        float radAR = kTwoPi * bgm_.valkyrieArpPhaseR;
+
+        float rawArpL = blepSaw(bgm_.valkyrieArpPhaseL, incAL) * (0.56f + 0.14f * brV) +
+                        fastSin(radAL) * 0.28f + fastSin(radAL * 2.0f) * (0.18f * brV);
+        float rawArpR = blepSaw(bgm_.valkyrieArpPhaseR, incAR) * (0.56f + 0.14f * brV) +
+                        fastSin(radAR) * 0.28f + fastSin(radAR * 2.0f) * (0.18f * brV);
+        float arpCut = (targetMode == 1)
+            ? (0.16f + 0.44f * brV + 0.12f * (static_cast<float>(bgm_.stepIndex) / 64.0f))
+            : (0.18f + 0.42f * brV);
+        bgm_.valkyrieArpLpL = flushDenormal(bgm_.valkyrieArpLpL + arpCut * (rawArpL - bgm_.valkyrieArpLpL));
+        bgm_.valkyrieArpLpR = flushDenormal(bgm_.valkyrieArpLpR + arpCut * (rawArpR - bgm_.valkyrieArpLpR));
+
+        float vPan = 0.20f + (static_cast<float>(bgm_.valkyrieArpPanStep & 7) / 7.0f) * 0.60f;
+        float arpPump = 0.72f + 0.28f * pump;
+        float arpGain = bgm_.arpEnv * arpPump * ((targetMode == 1) ? 0.36f : ((targetMode == 0) ? 0.28f : 0.32f));
+        arpL = fastTanh(bgm_.valkyrieArpLpL * 1.28f) * (1.0f - vPan) * 1.40f * arpGain;
+        arpR = fastTanh(bgm_.valkyrieArpLpR * 1.28f) * vPan * 1.40f * arpGain;
+
+        bgm_.arpEnv *= (targetMode >= 2) ? bgm_.dValkyrieArpFast : bgm_.dValkyrieArp;
+        bgm_.valkyrieArpBrightEnv *= bgm_.dValkyrieArpBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.valkyrieArpBrightEnv < 1e-4f) bgm_.valkyrieArpBrightEnv = 0.0f;
+    } else if (theme == 11 && bgm_.arpEnv > 0.001f) {
         // DRAGON_PHOENIX: Plucked Resonant Koto / Guzheng Arpeggios!
         // Silk/nylon string integer harmonics (1x..5x) + crisp ivory plectrum transient + soundboard stereo sweep!
         float incK = bgm_.arpFreq * dt;
@@ -7835,6 +9061,48 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
                             gNote.impactSpeed = 3.0f;
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, gNote, gMajDelay);
                         }
+                    } else if (activeMachineTheme == 12) {
+                        // VALKYRIE_TRANCE: Plasma-wing afterburner ignition preamble (1 voice) +
+                        // soaring 5-note laser-trance supersaw pluck sweep (5 voices) +
+                        // euphoric F#m -> A-Major symphonic eurobeat-trance supersaw fanfare (2+4 voices)
+                        // = 12 voices total (strictly inside 24-voice Signature FX bank!)
+                        CollisionEvent thrusterIntro = ev;
+                        thrusterIntro.pitchSeed = -1.0f;
+                        thrusterIntro.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, thrusterIntro, 0);
+
+                        // 5 soaring laser-trance supersaw pluck sweep voices (60..240 ms, L -> R)
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent laserNote = ev;
+                            laserNote.pitchSeed = -kValkyrieFanfareArp5Hz[i];
+                            laserNote.x = -0.14f + (static_cast<float>(i) / 4.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.060f + static_cast<float>(i) * 0.045f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, laserNote, dFrames);
+                        }
+
+                        // 2 dramatic F#m uplifting eurobeat lift voices (275 ms; impactSpeed=1.0f selects short lift)
+                        const float fmLiftHz[2] = {369.994f, 554.365f};  // F#4, C#5
+                        const float fmLiftPan[2] = {-0.08f, +0.08f};
+                        int32_t fmDelay = static_cast<int32_t>(sampleRate_ * 0.275f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent fmNote = ev;
+                            fmNote.pitchSeed = fmLiftHz[i];
+                            fmNote.x = fmLiftPan[i];
+                            fmNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fmNote, fmDelay);
+                        }
+
+                        // 4 radiant A-Major euphoric symphonic eurobeat-trance supersaw resolve voices (400 ms)
+                        const float aMajTranceHz[4] = {440.000f, 554.365f, 659.255f, 880.000f};  // A4, C#5, E5, A5
+                        const float aMajTrancePan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t aMajDelay = static_cast<int32_t>(sampleRate_ * 0.400f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent aNote = ev;
+                            aNote.pitchSeed = aMajTranceHz[i];
+                            aNote.x = aMajTrancePan[i];
+                            aNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, aNote, aMajDelay);
+                        }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
                         const float roots[6] = {523.251f, 659.255f, 783.991f, 1046.502f, 1318.510f, 1567.982f};
@@ -7998,7 +9266,7 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 12-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 13-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
