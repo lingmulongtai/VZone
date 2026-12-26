@@ -421,15 +421,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.78f, 0.86f, 1.0f, 1.9f)
         }
 
-        // 11l. Precision CNC-Machined Chrome/Titanium 3D PUSH Cap (high metallic + low emissive -> crisp engraving shadows!)
+        // 11l. Precision CNC-Machined Gunmetal-Chrome 3D PUSH Cap (high metallic contrast + deep recess shadows!)
         crystalPushCap = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.76f, 0.80f, 0.86f)
+            setParameter("baseColor", 0.62f, 0.66f, 0.74f)
             setParameter("metallic", 0.96f)
-            setParameter("roughness", 0.16f)
+            setParameter("roughness", 0.14f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.90f)
+            setParameter("clearCoat", 0.96f)
             setParameter("clearCoatRoughness", 0.04f)
-            setParameter("emissiveColor", 0.65f, 0.78f, 1.0f, 0.04f)
+            setParameter("emissiveColor", 0.65f, 0.78f, 1.0f, 0.02f)
         }
 
         // 11m. Iconic Bottom-Right Pearl-White & Chrome Rotary Handle Knob
@@ -566,19 +566,23 @@ class PbrMaterialLibrary(private val engine: Engine) {
         val hc = theme.hesoColor
 
         graphicaPearlWhite.setParameter("baseColor", ap[0], ap[1], ap[2])
-        // P1-2: Give colored lower decks rich metallic automotive clearcoat sheen (zero flat plastic!)
+        // Automotive pearl clearcoat + glossy anodized metallic lower armor (eliminates flat-plastic feel!)
         val isPearlWhite = ap[0] > 0.85f && ap[1] > 0.85f && ap[2] > 0.85f
-        val primaryMetallic = if (isPearlWhite) 0.18f else if (ap[0] > 0.85f && ap[2] < 0.4f) 0.95f else 0.72f
-        val primaryRoughness = if (isPearlWhite) 0.16f else 0.19f
+        val primaryMetallic = if (isPearlWhite) 0.42f else if (ap[0] > 0.85f && ap[2] < 0.4f) 0.95f else 0.78f
+        val primaryRoughness = if (isPearlWhite) 0.12f else 0.15f
         graphicaPearlWhite.setParameter("metallic", primaryMetallic)
         graphicaPearlWhite.setParameter("roughness", primaryRoughness)
+        graphicaPearlWhite.setParameter("clearCoat", 1.0f)
+        graphicaPearlWhite.setParameter("clearCoatRoughness", 0.04f)
 
-        // Deep anodized metallic inlays (richer & glossier than matte plastic!)
-        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.82f, aa[1] * 0.82f, aa[2] * 0.82f)
-        graphicaMatteBlack.setParameter("metallic", 0.82f)
-        graphicaMatteBlack.setParameter("roughness", 0.20f)
+        // Deep candy-anodized metallic inlays with high-gloss clearcoat
+        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.80f, aa[1] * 0.80f, aa[2] * 0.80f)
+        graphicaMatteBlack.setParameter("metallic", 0.90f)
+        graphicaMatteBlack.setParameter("roughness", 0.15f)
+        graphicaMatteBlack.setParameter("clearCoat", 1.0f)
+        graphicaMatteBlack.setParameter("clearCoatRoughness", 0.04f)
         val accentBright = aa[1] > 0.6f || (aa[0] > 0.8f && aa[2] > 0.4f)
-        graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.16f else 0f)
+        graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.14f else 0f)
 
         // Clamp upper frame gold/metallic base slightly <= 0.88 so 24K gold never clips white under studio IBL!
         graphicaUpperGold.setParameter(
@@ -691,8 +695,9 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.16f + 0.16f * pulse)
             }
             hotSpin -> {
-                crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.16f, 0.10f, 4.8f + 2.6f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.28f, 0.10f, 0.40f + 0.24f * pulse)
+                // Keep CNC engraving relief razor-sharp (restrained cap tint) while internal crystal core blazes crimson-gold!
+                crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.16f, 0.10f, 5.4f + 2.8f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.24f, 0.12f, 0.10f + 0.08f * pulse)
             }
             feverActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.74f, 0.18f, 2.8f + 2.2f * pulse)

@@ -234,7 +234,8 @@ class GraphicaCabinetMeshesTest {
             "HanemonoWingGimmick" to GraphicaCabinetMeshes.buildHanemonoWingGimmickRaw(),
             "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw(),
             "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw(),
-            "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw()
+            "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw(),
+            "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -289,21 +290,49 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun stellarAngelGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildStellarAngelGimmickRaw()
+        val stats = auditRawMesh("StellarAngelGimmick", raw)
+        assertWatertightSolid("StellarAngelGimmick", stats)
+
+        // Exact envelope parity with SengokuKatana / LupinTriggerEmblem drop-down gimmicks
+        assertTrue("xMin >= -0.088 (was ${stats.minX})", stats.minX >= -0.088f)
+        assertTrue("xMax <= +0.088 (was ${stats.maxX})", stats.maxX <= 0.088f)
+        assertTrue("yMin >= -0.044 (was ${stats.minY})", stats.minY >= -0.044f)
+        assertTrue("yMax <= +0.044 (was ${stats.maxY})", stats.maxY <= 0.044f)
+        assertTrue("zMin >= +0.014 (was ${stats.minZ})", stats.minZ >= 0.014f - 1e-6f)
+        assertTrue("zMax <= +0.026 (was ${stats.maxZ})", stats.maxZ <= 0.026f + 1e-6f)
+
+        // Majestic six-winged seraph wingspan, 12-ray Gothic halo crown height & 8-point Star Sapphire boss peak
+        assertTrue("Six-winged seraph tips should span at least ±0.084m", stats.minX <= -0.084f && stats.maxX >= 0.084f)
+        assertTrue("Gothic rose-window halo crown & pendant should span at least ±0.041m", stats.minY <= -0.041f && stats.maxY >= 0.041f)
+        assertTrue("Central 8-point Star Sapphire crystal boss peak should reach >= +0.0258m", stats.maxZ >= 0.0258f)
+        assertTrue("Left/right seraph wings must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-4f)
+    }
+
+    @Test
     fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
         val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
         val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
         val haou = auditRawMesh("HaouPushCap", GraphicaCabinetMeshes.buildHaouPushCapRaw())
         val lupin = auditRawMesh("LupinPushCap", GraphicaCabinetMeshes.buildLupinPushCapRaw())
         val sengoku = auditRawMesh("SengokuPushCap", GraphicaCabinetMeshes.buildSengokuPushCapRaw())
+        val stellarAngel = auditRawMesh("StellarAngelPushCap", GraphicaCabinetMeshes.buildStellarAngelPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
         assertWatertightSolid("HaouPushCap", haou)
         assertWatertightSolid("LupinPushCap", lupin)
         assertWatertightSolid("SengokuPushCap", sengoku)
+        assertWatertightSolid("StellarAngelPushCap", stellarAngel)
 
-        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin & Sengoku
-        for ((name, cap) in listOf("HaouPushCap" to haou, "LupinPushCap" to lupin, "SengokuPushCap" to sengoku)) {
+        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin, Sengoku & StellarAngel
+        for ((name, cap) in listOf(
+            "HaouPushCap" to haou,
+            "LupinPushCap" to lupin,
+            "SengokuPushCap" to sengoku,
+            "StellarAngelPushCap" to stellarAngel
+        )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
             assertEquals("$name minY vs Garo", garo.minY, cap.minY, 1e-5f)
@@ -534,5 +563,96 @@ class GraphicaCabinetMeshesTest {
             assertTrue("$name: central optical well must recess to <= 0.00085m (got $minInnerWellZ)", minInnerWellZ <= 0.00085f)
             assertTrue("$name: central optical well must stay concave <= 0.0012m (got $maxInnerWellZ)", maxInnerWellZ <= 0.0012f)
         }
+    }
+
+    @Test
+    fun stageAndRightHighwayIsWatertightWithSmoothBeveledStageAndClearSpillway() {
+        val raw = GraphicaCabinetMeshes.buildStageAndRightHighwayRaw()
+        val stats = auditRawMesh("StageAndRightHighway", raw)
+        assertWatertightSolid("StageAndRightHighway", stats)
+
+        // Preserve exact outer playfield & LCD surround envelope
+        assertTrue("Stage/Highway xMin >= -0.098 (was ${stats.minX})", stats.minX >= -0.098f)
+        assertTrue("Stage/Highway xMax <= +0.198 (was ${stats.maxX})", stats.maxX <= 0.198f)
+        assertTrue("Stage/Highway yMin >= +0.086 (was ${stats.minY})", stats.minY >= 0.086f)
+        assertTrue("Stage/Highway yMax <= +0.436 (was ${stats.maxY})", stats.maxY <= 0.436f)
+        assertTrue("Stage/Highway zMin >= -0.0025 (was ${stats.minZ})", stats.minZ >= -0.0025f)
+        assertTrue("Stage/Highway zMax <= +0.0190 (was ${stats.maxZ})", stats.maxZ <= 0.0190f)
+
+        // Verify smooth 28+ segment stage cradle density & clean central ball spillway clearance (x in [-0.011, +0.011], y in [0.188, 0.1935])
+        val stageUniqueX = HashSet<Int>()
+        var spillwayCollisionVerts = 0
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            if (abs(px) <= 0.0745f && py in 0.193f..0.228f) {
+                stageUniqueX.add(kotlin.math.round(px * 2000f).toInt())
+            }
+            if (abs(px) < 0.0112f && py in 0.184f..0.1925f && pz > 0.001f) {
+                spillwayCollisionVerts++
+            }
+        }
+        assertTrue("Expected smooth >= 28-segment stage sweep (unique X bands=${stageUniqueX.size})", stageUniqueX.size >= 28)
+        assertEquals("Central ball spillway throat (|x| < 0.0112, y in [0.184, 0.1925]) must stay clear", 0, spillwayCollisionVerts)
+    }
+
+    @Test
+    fun pinSocketAoCollarIsWatertightWithExactMacroClearance() {
+        val raw = ProceduralMeshes.buildPinSocketAoRaw()
+        val stats = auditRawMesh("PinSocketAo", raw)
+        assertWatertightSolid("PinSocketAo", stats)
+
+        // Exact refined annular dimensions & z-fighting-free elevation above playfield (z = 0)
+        assertEquals("PinSocketAo minX", -0.00184f, stats.minX, 1e-6f)
+        assertEquals("PinSocketAo maxX", 0.00184f, stats.maxX, 1e-6f)
+        assertEquals("PinSocketAo minY", -0.00184f, stats.minY, 1e-6f)
+        assertEquals("PinSocketAo maxY", 0.00184f, stats.maxY, 1e-6f)
+        assertEquals("PinSocketAo minZ", 0.00004f, stats.minZ, 1e-6f)
+        assertEquals("PinSocketAo maxZ", 0.00024f, stats.maxZ, 1e-6f)
+
+        var minR = Float.POSITIVE_INFINITY
+        var maxR = 0f
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val r = sqrt(v[b] * v[b] + v[b + 1] * v[b + 1])
+            minR = min(minR, r)
+            maxR = max(maxR, r)
+        }
+        assertEquals("PinSocketAo innerR", 0.00090f, minR, 1e-5f)
+        assertEquals("PinSocketAo outerR", 0.00184f, maxR, 1e-5f)
+    }
+
+    @Test
+    fun startMedallionBezelIsWatertightStadiumWithExactDimensions() {
+        val raw = ProceduralMeshes.buildStartMedallionBezelRaw()
+        val stats = auditRawMesh("StartMedallionBezel", raw)
+        assertWatertightSolid("StartMedallionBezel", stats)
+
+        // Exact centered stadium frame bounds: 0.080m x 0.026m x [0.00010, 0.00210]
+        assertEquals("StartMedallionBezel minX", -0.040f, stats.minX, 1e-5f)
+        assertEquals("StartMedallionBezel maxX", 0.040f, stats.maxX, 1e-5f)
+        assertEquals("StartMedallionBezel minY", -0.013f, stats.minY, 1e-5f)
+        assertEquals("StartMedallionBezel maxY", 0.013f, stats.maxY, 1e-5f)
+        assertEquals("StartMedallionBezel minZ", 0.00010f, stats.minZ, 1e-6f)
+        assertEquals("StartMedallionBezel maxZ", 0.00210f, stats.maxZ, 1e-6f)
+
+        // Confirm open inlaid START plate aperture with exact concentric rimWidth = 0.0028m
+        val halfStraight = 0.0270f
+        var minStadiumR = Float.POSITIVE_INFINITY
+        var maxStadiumR = 0f
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]
+            val clampedX = px.coerceIn(-halfStraight, halfStraight)
+            val dx = px - clampedX
+            val r = sqrt(dx * dx + py * py)
+            minStadiumR = min(minStadiumR, r)
+            maxStadiumR = max(maxStadiumR, r)
+        }
+        assertEquals("StartMedallionBezel outer semicircular radius", 0.0130f, maxStadiumR, 1e-5f)
+        assertEquals("StartMedallionBezel inner aperture radius (outerR - rimWidth)", 0.0102f, minStadiumR, 1e-5f)
     }
 }

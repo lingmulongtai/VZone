@@ -64,6 +64,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgHaou: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_haou_battle)
     private val bgLupin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_lupin_heist)
     private val bgSengoku: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_sengoku_zan)
+    private val bgStellar: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_stellar_angel)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -167,7 +168,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -187,6 +188,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.HAOU_FIST -> bgHaou ?: bgOni
             MachineId.LUPIN_TRIGGER -> bgLupin ?: bgGaro
             MachineId.SENGOKU_ZAN -> bgSengoku ?: bgGaro
+            MachineId.STELLAR_ANGEL -> bgStellar ?: bgNormal
         }
 
         if (activeBmp != null) {
@@ -210,6 +212,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.HAOU_FIST -> Color.argb(76, 255, 58, 22)
                 MachineId.LUPIN_TRIGGER -> Color.argb(68, 28, 232, 150)
                 MachineId.SENGOKU_ZAN -> Color.argb(76, 255, 42, 74)
+                MachineId.STELLAR_ANGEL -> Color.argb(68, 72, 168, 255)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -572,6 +575,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.STELLAR_ANGEL -> {
+                // Celestial Cathedral Sapphire & Rose-Gold Seraphic Aurora Sweep!
+                fillPaint.shader = RadialGradient(
+                    LCD_W * 0.5f, 225f, 245f,
+                    intArrayOf(Color.argb(alpha, 255, 240, 248), Color.argb(alpha, 82, 174, 255), Color.argb(alpha, 18, 34, 96)),
+                    floatArrayOf(0f, 0.48f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -605,6 +619,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.NEON_CYBER -> Color.argb(195, 255, 68, 198)
                 state.machineId == MachineId.LUPIN_TRIGGER -> Color.argb(200, 44, 248, 168)
                 state.machineId == MachineId.SENGOKU_ZAN -> Color.argb(210, 255, 134, 164)
+                state.machineId == MachineId.STELLAR_ANGEL -> Color.argb(215, 148, 212, 255)
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -943,36 +958,57 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     state.cutInFlash > 0.30f ||
                     state.sublineText == machine.cutInCallout
 
-                if (!sakiBannerActive && state.headlineText.isNotEmpty() && state.headlineText != machine.sakiBareCallout) {
+                val hasSpHeadline = !sakiBannerActive && state.headlineText.isNotEmpty() && state.headlineText != machine.sakiBareCallout
+                val hasSpSubline = !sakiBannerActive &&
+                    state.sublineText.isNotEmpty() &&
+                    state.sublineText != machine.cutInCallout &&
+                    state.sublineText != state.headlineText
+
+                // Dark translucent gothic backing ribbon behind SP title & subtitle so gold lettering
+                // stays 100% legible over bright stained-glass / battle LCD backdrops!
+                if (hasSpHeadline || hasSpSubline) {
+                    val bandTop = 44f
+                    val bandBot = if (hasSpSubline) 132f else 98f
+                    fillPaint.shader = LinearGradient(
+                        0f, bandTop, LCD_W.toFloat(), bandTop,
+                        intArrayOf(Color.argb(40, 4, 6, 16), Color.argb(205, 5, 8, 22), Color.argb(205, 5, 8, 22), Color.argb(40, 4, 6, 16)),
+                        floatArrayOf(0f, 0.14f, 0.86f, 1f),
+                        Shader.TileMode.CLAMP
+                    )
+                    canvas.drawRect(0f, bandTop, LCD_W.toFloat(), bandBot, fillPaint)
+                    fillPaint.shader = null
+                    strokePaint.strokeWidth = 2.0f
+                    strokePaint.color = Color.argb(170, 255, 220, 118)
+                    canvas.drawLine(36f, bandTop + 1f, LCD_W - 36f, bandTop + 1f, strokePaint)
+                    canvas.drawLine(36f, bandBot - 1f, LCD_W - 36f, bandBot - 1f, strokePaint)
+                }
+
+                if (hasSpHeadline) {
                     drawCalligraphyText(
                         text = state.headlineText,
                         x = cx,
-                        y = 78f,
-                        size = 34f,
-                        topColor = Color.rgb(255, 248, 185),
+                        y = 80f,
+                        size = 33f,
+                        topColor = Color.rgb(255, 248, 195),
                         botColor = if (state.phase == SpinPhase.PSEUDO_3) {
                             Color.rgb(255, 34, 78)
                         } else {
-                            Color.rgb(255, 168, 28)
+                            Color.rgb(255, 178, 36)
                         },
-                        outlineColor = Color.rgb(34, 6, 16),
+                        outlineColor = Color.rgb(16, 4, 12),
                         maxWidth = 408f
                     )
                 }
 
-                if (!sakiBannerActive &&
-                    state.sublineText.isNotEmpty() &&
-                    state.sublineText != machine.cutInCallout &&
-                    state.sublineText != state.headlineText
-                ) {
+                if (hasSpSubline) {
                     drawCalligraphyText(
                         text = state.sublineText,
                         x = cx,
-                        y = 118f,
-                        size = 23f,
+                        y = 117f,
+                        size = 22f,
                         topColor = Color.WHITE,
-                        botColor = Color.rgb(165, 228, 255),
-                        outlineColor = Color.rgb(12, 18, 42),
+                        botColor = Color.rgb(175, 234, 255),
+                        outlineColor = Color.rgb(8, 12, 28),
                         maxWidth = 408f
                     )
                 }
@@ -1037,6 +1073,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(255, 38, 68),
                 Color.rgb(34, 4, 10),
                 Color.rgb(255, 206, 72)
+            )
+            MachineId.STELLAR_ANGEL -> CalloutStyle(
+                Color.rgb(244, 250, 255),
+                Color.rgb(86, 176, 255),
+                Color.rgb(12, 22, 58),
+                Color.rgb(255, 162, 202)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 8)
+        val clampedTheme = themeIndex.coerceIn(0, 9)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 9: e 蒼星・アークエンジェル ∞ — Midnight Sapphire Cathedral + Rose-Gold Stained Glass + Platinum!
+        9 -> BoardPalette(
+            outerSurround = Color.rgb(4, 7, 18),
+            baseCenter = Color.rgb(16, 28, 62),
+            baseMid = Color.rgb(10, 17, 42),
+            baseRim = Color.rgb(6, 11, 28),
+            baseEdge = Color.rgb(4, 7, 18),
+            leftTintTop = Color.argb(32, 68, 154, 255),
+            leftTintMid = Color.argb(24, 255, 148, 192),
+            leftTintBot = Color.argb(22, 118, 188, 255),
+            aimArcColor = Color.argb(215, 116, 196, 255),
+            aimTickColor = Color.argb(228, 255, 182, 206),
+            warpAccent = Color.rgb(106, 192, 255),
+            windmillOuter = Color.rgb(122, 202, 255),
+            windmillInner = Color.rgb(255, 152, 192),
+            highwayFillTop = Color.argb(122, 22, 46, 98),
+            highwayFillMid = Color.argb(136, 98, 52, 86),
+            highwayFillBot = Color.argb(140, 26, 42, 92),
+            highwayRailOuter = Color.argb(242, 248, 212, 192),
+            highwayRailInner = Color.argb(222, 96, 184, 255),
+            highwayChevronPrimary = Color.rgb(138, 208, 255),
+            highwayChevronSecondary = Color.rgb(255, 162, 196),
+            throughInner = Color.rgb(112, 202, 255),
+            throughOuter = Color.rgb(24, 96, 196),
+            denchuInner = Color.rgb(255, 148, 192),
+            denchuOuter = Color.rgb(168, 42, 102),
+            attackerInner = Color.rgb(255, 212, 178),
+            attackerOuter = Color.rgb(66, 132, 232),
+            vLampInner = Color.rgb(255, 156, 198),
+            vLampOuter = Color.rgb(72, 118, 228),
+            hesoInner = Color.rgb(102, 188, 255),
+            hesoOuter = Color.rgb(32, 82, 192),
+            leftPocketInner = Color.rgb(136, 212, 255),
+            leftPocketOuter = Color.rgb(34, 98, 188),
+            stageGlowInner = Color.argb(110, 128, 198, 255),
+            stageGlowOuter = Color.argb(48, 255, 148, 194),
+            medalRimLight = Color.rgb(255, 226, 212),
+            medalRimDark = Color.rgb(58, 108, 186),
+            medalPlateTop = Color.rgb(14, 26, 58),
+            medalPlateBot = Color.rgb(7, 13, 32),
+            medalText = Color.rgb(242, 248, 255),
+            medalJewel = Color.rgb(92, 178, 255),
+            portalTrimOuter = Color.argb(240, 248, 208, 192),
+            portalTrimInner = Color.argb(182, 92, 180, 255)
+        )
         // 8: e 戦国・天下無双 斬 — Glossy Urushi Black Lacquer + Vermilion Shrine + Antique Gold-Leaf Makie!
         8 -> BoardPalette(
             outerSurround = Color.rgb(7, 4, 6),
@@ -585,6 +630,7 @@ object BoardArtworkGenerator {
             6 -> drawHaouSevenStarBackdrop(c, portalCx, portalCy, portalR)
             7 -> drawLupinVaultBackdrop(c, portalCx, portalCy, portalR)
             8 -> drawSengokuMakieBackdrop(c, portalCx, portalCy, portalR)
+            9 -> drawStellarCathedralBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1201,6 +1247,24 @@ object BoardArtworkGenerator {
                 speedPaint.color = Color.argb(85, 255, 58, 172)
                 c.drawLine(wx(0.184f), wy(0.448f), wx(0.184f), wy(0.145f), speedPaint)
             }
+
+            // Stellar Angel: Delicate stained-glass celestial rose-gold & sapphire lancet arches
+            9 -> {
+                val archPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.6f
+                    color = Color.argb(105, 255, 206, 224)
+                }
+                for (i in 0 until 6) {
+                    val ay = wy(0.428f - i * 0.050f)
+                    val ax = wx(0.146f)
+                    val lancet = Path().apply {
+                        moveTo(ax - 24f, ay + 14f)
+                        quadTo(ax, ay - 22f, ax + 24f, ay + 14f)
+                    }
+                    c.drawPath(lancet, archPaint)
+                }
+            }
         }
         c.restore()
 
@@ -1302,6 +1366,8 @@ object BoardArtworkGenerator {
         c.drawRoundRect(glossRect, halfH * 0.5f, halfH * 0.5f, p)
 
         // Faceted jewel studs on left & right shoulders (100% machine-themed gem + shadow)
+        // Reset alpha to 255 before radial gradient shader (glossRect above left alpha=38!)
+        p.color = Color.WHITE
         val studOffset = halfW - halfH * 0.92f
         val studR = halfH * 0.36f
         val jewelDeep = Color.argb(
@@ -1888,5 +1954,38 @@ object BoardArtworkGenerator {
             c.drawOval(RectF(sx - 8f, sy - 4f, sx + 8f, sy + 4f), petalFill)
             c.restore()
         }
+    }
+
+    /**
+     * Theme 9: e 蒼星・アークエンジェル ∞ — Subtle Gothic Stained-Glass Rose Window & Celestial Halo Rings
+     * strictly at alpha <= 32 over deep midnight sapphire velvet!
+     */
+    private fun drawStellarCathedralBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric celestial rose-gold halo rings
+        p.color = Color.argb(30, 255, 212, 196)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 112, 194, 255)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+
+        // 12 stained-glass cathedral rose-window radial mullions
+        p.color = Color.argb(26, 132, 206, 255)
+        p.strokeWidth = 1.8f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.42f).toFloat(),
+                cy + (sin(a) * r * 0.42f).toFloat(),
+                cx + (cos(a) * r * 0.88f).toFloat(),
+                cy + (sin(a) * r * 0.88f).toFloat(),
+                p
+            )
+        }
+        // Twin rose-gold seraphic compass arcs
+        p.color = Color.argb(28, 255, 168, 204)
+        p.strokeWidth = 2.0f
+        c.drawCircle(cx, cy, r * 0.56f, p)
     }
 }

@@ -125,6 +125,7 @@ class PachinkoSceneRenderer(
     private var currentBoardMode: Int = -1
 
     private lateinit var pinMesh: MeshData
+    private lateinit var pinSocketAoMesh: MeshData
     private lateinit var pinRingMesh: MeshData
     private lateinit var hesoCupMesh: MeshData
     private lateinit var sideCupMesh: MeshData
@@ -134,6 +135,7 @@ class PachinkoSceneRenderer(
     private lateinit var outBoreMesh: MeshData
 
     private val pinEntities = mutableListOf<Int>()
+    private val pinSocketAoEntities = mutableListOf<Int>()
     private val pinGroups = mutableListOf<Int>()
     private val pinHighlightEntities = mutableListOf<Int>()
     private val pinHighlightInScene = mutableListOf<Boolean>()
@@ -412,7 +414,8 @@ class PachinkoSceneRenderer(
                 5 -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
                 6 -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
                 7 -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
+                8 -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -433,7 +436,8 @@ class PachinkoSceneRenderer(
                 5 -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
                 6 -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
                 7 -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
+                8 -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -514,6 +518,7 @@ class PachinkoSceneRenderer(
         }
         boardLayoutEntities.clear()
         pinEntities.clear()
+        pinSocketAoEntities.clear()
         pinGroups.clear()
 
         for (i in pinHighlightEntities.indices) {
@@ -577,15 +582,20 @@ class PachinkoSceneRenderer(
         clearBoardLayoutEntities()
         val em = EntityManager.get()
 
-        fun addLayoutRenderable(mesh: MeshData, material: MaterialInstance): Int {
+        fun addLayoutRenderable(
+            mesh: MeshData,
+            material: MaterialInstance,
+            castShadows: Boolean = true,
+            receiveShadows: Boolean = true
+        ): Int {
             val e = em.create()
             RenderableManager.Builder(1)
                 .boundingBox(mesh.boundingBox)
                 .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
                 .material(0, material)
                 .culling(false)
-                .castShadows(true)
-                .receiveShadows(true)
+                .castShadows(castShadows)
+                .receiveShadows(receiveShadows)
                 .build(engine, e)
             scene.addEntity(e)
             boardLayoutEntities.add(e)
@@ -600,7 +610,13 @@ class PachinkoSceneRenderer(
             it.kind == 2 && if (isHanemono) {
                 maxOf(it.ay, it.by) < 0.16f
             } else {
-                !(maxOf(it.ay, it.by) < 0.148f && maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f)
+                val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
+                    maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
+                // Exclude Digipachi curved-stage & warp-floor collision segments already sculpted by smooth beveled stageHighwayMesh!
+                val isCurvedStageDeck = maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) <= 0.089f &&
+                    maxOf(it.ay, it.by) <= 0.258f &&
+                    minOf(it.ay, it.by) in 0.180f..0.226f
+                !isHesoCup && !isCurvedStageDeck
             }
         }
         if (outerRails.isNotEmpty()) {
@@ -616,7 +632,7 @@ class PachinkoSceneRenderer(
             addLayoutRenderable(mesh, if (isHanemono) materials.graphicaUpperGold else materials.yakumonoAcrylic)
         }
 
-        // Brass Pins + Pooled Nail Lab Highlight Rings for active board mode
+        // Brass Pins + Matte Contact-Shadow Socket Collars + Pooled Nail Lab Highlight Rings for active board mode
         for (pin in geometry.pins) {
             val mat = if (pin.group == 3) materials.brassInochiPin else materials.brassPin
             val entity = addLayoutRenderable(pinMesh, mat)
@@ -625,6 +641,15 @@ class PachinkoSceneRenderer(
             engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
             pinEntities.add(entity)
             pinGroups.add(pin.group)
+
+            val aoEntity = addLayoutRenderable(
+                pinSocketAoMesh,
+                materials.opticalBoreBlack,
+                castShadows = false,
+                receiveShadows = false
+            )
+            engine.transformManager.setTransform(engine.transformManager.getInstance(aoEntity), tempMat)
+            pinSocketAoEntities.add(aoEntity)
 
             val ringEntity = em.create()
             RenderableManager.Builder(1)
@@ -736,22 +761,19 @@ class PachinkoSceneRenderer(
     }
 
     fun resetGame() {
+        // Codex P0-2: Reset Nail Lab offsets & macro camera cleanly so physical pins, AO collars & camera all sync to standard!
+        lastAppliedNailLab = NailLabState()
+        nailLabMacroOpen = false
+        nailLabMacroGroup = NailLabGroup.INOCHI
         nativeSim.reset()
-        // Codex P1: Re-apply active Nail Lab offsets after native reset so physical & rendered pins stay 100% synced!
-        nativeSim.setNailLabOffsets(
-            inochiDeltaMm = lastAppliedNailLab.inochiDeltaMm,
-            michiDeltaMm = lastAppliedNailLab.michiDeltaMm,
-            yoriDeltaMm = lastAppliedNailLab.yoriDeltaMm,
-            rightWarpDeltaMm = lastAppliedNailLab.rightWarpDeltaMm
-        )
-        syncPinsAndHighlights(lastAppliedNailLab)
+        nativeSim.setNailLabOffsets(0f, 0f, 0f, 0f)
         nativeSim.setAttackerOpen(false)
         nativeSim.setDenchuOpen(false)
         lastAttackerOpenSent = false
         lastDenchuOpenSent = false
         gameEngine.reset()
         dataLamp.reset()
-        syncPinsAndHighlights(NailLabState())
+        syncPinsAndHighlights(lastAppliedNailLab)
     }
 
     fun pressPushButton() {
@@ -839,6 +861,9 @@ class PachinkoSceneRenderer(
             Matrix.setIdentityM(tempMat, 0)
             Matrix.translateM(tempMat, 0, pin.x, pin.y, 0f)
             tm.setTransform(tm.getInstance(pinEntities[i]), tempMat)
+            if (i < pinSocketAoEntities.size) {
+                tm.setTransform(tm.getInstance(pinSocketAoEntities[i]), tempMat)
+            }
 
             val shouldHighlight = lab.isOpen && pinGroups[i] == lab.selectedGroup.pinGroupId
             val ringEntity = pinHighlightEntities[i]
@@ -1301,8 +1326,18 @@ class PachinkoSceneRenderer(
         engine.transformManager.setTransform(engine.transformManager.getInstance(starEntity), tempMat)
         digipachiOnlyEntities.add(starEntity)
 
+        // 3D Sculpted Metallic START Medallion Bezel hugging the 88x27 mm printed plaque at (0.0, 0.100)
+        val startBezelMesh = registerMesh(ProceduralMeshes.buildStartMedallionBezelMesh(engine))
+        val startBezelEntity = createUnattachedRenderable(startBezelMesh, materials.graphicaUpperGold)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0.0f, 0.100f, 0f)
+        Matrix.scaleM(tempMat, 0, 1.10f, 1.04f, 1.0f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(startBezelEntity), tempMat)
+        digipachiOnlyEntities.add(startBezelEntity)
+
         // 5. Shared Pin & Pocket Cup Meshes (instantiated dynamically per board mode in ensureBoardMode!)
         pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
+        pinSocketAoMesh = registerMesh(ProceduralMeshes.buildPinSocketAoMesh(engine))
         pinRingMesh = registerMesh(ProceduralMeshes.buildPinHighlightRingMesh(engine))
         hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
         sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))

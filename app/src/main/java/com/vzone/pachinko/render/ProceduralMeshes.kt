@@ -145,6 +145,158 @@ object ProceduralMeshes {
     }
 
     /**
+     * Razor-clean closed ultra-thin annular chamfered mounting socket AO collar seated tightly around
+     * every brass nail base (`innerR = 0.00090 m`, `outerR = 0.00184 m`, `z in [0.00004, 0.00024]`,
+     * 24 segments) — subtle 0.22 mm shadow rim past the `r = 0.00162 m` brass seating washer for
+     * realistic board-socket anchoring at 28-deg macro without oversized dark rings.
+     */
+    fun buildPinSocketAoMesh(engine: Engine): MeshData = buildPinSocketAoRaw().upload(engine)
+
+    internal fun buildPinSocketAoRaw(): RawMesh = rawProceduralMesh {
+        val innerR = 0.00090f
+        val outerR = 0.00184f
+        val zMin = 0.00004f
+        val zMax = 0.00024f
+        val profile = listOf(
+            (innerR + 0.00005f) to zMin,       // 0: inner bottom seating corner
+            (outerR - 0.00006f) to zMin,       // 1: outer bottom seating corner
+            outerR to 0.00008f,                // 2: outer chamfered bottom lip
+            outerR to 0.00012f,                // 3: outer perimeter skirt
+            0.00176f to 0.00018f,              // 4: outer subtle contact-shadow bevel
+            0.00168f to zMax,                  // 5: outer socket bezel crown
+            0.00156f to zMax,                  // 6: inner socket bezel crown (tucked cleanly under washer!)
+            0.00142f to 0.00018f,              // 7: recessed inner collar transition
+            (innerR + 0.00007f) to 0.00015f,   // 8: inner bore top chamfer
+            innerR to 0.00011f,                // 9: inner bore upper wall
+            innerR to 0.00007f                 // 10: inner bore lower wall
+        )
+        val n = profile.size
+        // Closed cyclic annular ring loop with analytical outward normals (+dz, -dr)
+        val rings = List(n + 1) { idx ->
+            val i = idx % n
+            val (r, z) = profile[i]
+            val (rp, zp) = profile[(i + n - 1) % n]
+            val (rn, zn) = profile[(i + 1) % n]
+            val d1r = r - rp; val d1z = z - zp
+            val d2r = rn - r; val d2z = zn - z
+            val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+            val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+            val nr = d1z / l1 + d2z / l2
+            val nz = -d1r / l1 - d2r / l2
+            val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+            Ring(r, z, nr / nl, nz / nl)
+        }
+        lathe(24, rings, ORIGIN)
+    }
+
+    /**
+     * Sleek chamfered stadium-shaped 3D raised metallic bezel frame (`totalWidth = 0.080 m`,
+     * `totalHeight = 0.026 m`, `rimWidth = 0.0028 m`, `z in [0.00010, 0.00210]`, 32-segment semicircular
+     * ends, centered at `(0, 0)` so renderer translates it cleanly to `(0.0, 0.100)`).
+     * Frames the 2048 px inlaid `START` plate with true 3D oblique metallic bevel highlights at 28-deg macro!
+     */
+    fun buildStartMedallionBezelMesh(engine: Engine): MeshData = buildStartMedallionBezelRaw().upload(engine)
+
+    internal fun buildStartMedallionBezelRaw(): RawMesh = rawProceduralMesh {
+        val totalWidth = 0.080f
+        val totalHeight = 0.026f
+        val rimWidth = 0.0028f
+        val zMin = 0.00010f
+        val zMax = 0.00210f
+        val endSegments = 32
+        val straightSegments = 6
+
+        val outerR = totalHeight * 0.5f // 0.0130 m
+        val halfStraight = totalWidth * 0.5f - outerR // 0.0270 m
+
+        // Build strictly CCW stadium perimeter stations: (centerX, outwardNormalX, outwardNormalY)
+        data class StadiumStation(val cx: Float, val nx: Float, val ny: Float, val u: Float)
+
+        val stations = ArrayList<StadiumStation>(endSegments * 2 + straightSegments * 2)
+        val arcLen = (PI * outerR).toFloat()
+        val straightLen = 2f * halfStraight
+        val totalPerim = 2f * (arcLen + straightLen)
+
+        // 1. Right semicircle: -90 deg -> +90 deg (32 segments, 33 points)
+        for (i in 0..endSegments) {
+            val frac = i.toFloat() / endSegments
+            val ang = -PI * 0.5 + PI * frac
+            val dist = arcLen * frac
+            stations.add(StadiumStation(halfStraight, cos(ang).toFloat(), sin(ang).toFloat(), dist / totalPerim))
+        }
+        // 2. Top straight rail: +halfStraight -> -halfStraight (interior points 1..straightSegments-1)
+        for (k in 1 until straightSegments) {
+            val frac = k.toFloat() / straightSegments
+            val cx = halfStraight - straightLen * frac
+            val dist = arcLen + straightLen * frac
+            stations.add(StadiumStation(cx, 0f, 1f, dist / totalPerim))
+        }
+        // 3. Left semicircle: +90 deg -> +270 deg (32 segments, 33 points)
+        for (i in 0..endSegments) {
+            val frac = i.toFloat() / endSegments
+            val ang = PI * 0.5 + PI * frac
+            val dist = arcLen + straightLen + arcLen * frac
+            stations.add(StadiumStation(-halfStraight, cos(ang).toFloat(), sin(ang).toFloat(), dist / totalPerim))
+        }
+        // 4. Bottom straight rail: -halfStraight -> +halfStraight (interior points 1..straightSegments-1)
+        for (k in 1 until straightSegments) {
+            val frac = k.toFloat() / straightSegments
+            val cx = -halfStraight + straightLen * frac
+            val dist = 2f * arcLen + straightLen + straightLen * frac
+            stations.add(StadiumStation(cx, 0f, -1f, dist / totalPerim))
+        }
+
+        // Precision 12-point stepped watch-bezel cross-section: (d = inward offset [0..rimWidth], z in [zMin..zMax])
+        // Moving CCW around station loop (+T) and forward along profile (d_m -> d_{m+1}, z_m -> z_{m+1})
+        // yields strictly outward normal (+dz) * n_out + (-dr) * (+Z) where dr = -(d_{m+1} - d_m).
+        val profile = listOf(
+            (rimWidth - 0.00018f) to zMin,       // 0: inner bottom seating edge
+            0.00018f to zMin,                    // 1: outer bottom seating edge
+            0.00000f to (zMin + 0.00018f),       // 2: outer plinth lower edge (exact ±0.040 x ±0.013!)
+            0.00000f to (zMin + 0.00072f),       // 3: outer vertical bezel shoulder
+            0.00038f to (zMin + 0.00126f),       // 4: lower oblique specular chamfer
+            0.00084f to (zMax - 0.00024f),       // 5: upper mirror crown bevel
+            0.00116f to zMax,                    // 6: outer top specular crest (z = 0.00210!)
+            0.00172f to zMax,                    // 7: inner top specular crest (z = 0.00210!)
+            0.00210f to (zMax - 0.00026f),       // 8: inner oblique reveal bevel
+            0.00256f to (zMin + 0.00084f),       // 9: steep inner window reveal
+            rimWidth to (zMin + 0.00048f),       // 10: inner aperture lip
+            rimWidth to (zMin + 0.00018f)        // 11: inner aperture base
+        )
+
+        val numStations = stations.size
+        val numProfile = profile.size
+        // Emit crisp per-band bevel facets with smooth curved normals along the 32-segment semicircular ends
+        for (m in 0 until numProfile) {
+            val mNext = (m + 1) % numProfile
+            val (d0, z0) = profile[m]
+            val (d1, z1) = profile[mNext]
+            val dr = -(d1 - d0) // radial outward change
+            val dz = z1 - z0
+            val segLen = sqrt(dr * dr + dz * dz).coerceAtLeast(1e-9f)
+            val nr = dz / segLen
+            val nz = -dr / segLen
+            val v0 = m.toFloat() / numProfile
+            val v1 = (m + 1).toFloat() / numProfile
+            val r0 = outerR - d0
+            val r1 = outerR - d1
+
+            val row0 = IntArray(numStations + 1)
+            val row1 = IntArray(numStations + 1)
+            for (s in 0..numStations) {
+                val st = stations[s % numStations]
+                val u = if (s == numStations) 1f else st.u
+                val n = Vec(st.nx * nr, st.ny * nr, nz)
+                row0[s] = vertex(Vec(st.cx + st.nx * r0, st.ny * r0, z0), n, u, v0)
+                row1[s] = vertex(Vec(st.cx + st.nx * r1, st.ny * r1, z1), n, u, v1)
+            }
+            for (s in 0 until numStations) {
+                quad(row0[s], row0[s + 1], row1[s + 1], row1[s])
+            }
+        }
+    }
+
+    /**
      * Sleek horizontal 38 mm tapered diamond-comet ribbon for real-time speed trails behind fast-moving steel balls.
      * Local coordinates: x in [-0.038, 0.0], y in [-0.0052, +0.0052], z = 0.0, front-facing +Z normal.
      * U runs 0 (tail) -> 1 (leading head), V runs 0 (bottom edge) -> 0.5 (bright spine) -> 1 (top edge).

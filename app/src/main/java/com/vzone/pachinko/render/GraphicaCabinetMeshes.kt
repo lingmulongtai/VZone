@@ -2196,6 +2196,209 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9j. Machine #10 PUSH Cap: Stellar Angel Gothic Cathedral Rose-Window
+    //     Filigree Disk (8 Arched Tracery Petals), Twin Curved Celestial
+    //     Wing-Brackets & Raised Faceted Star-Halo Crystal Crest Boss
+    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Garo/Lupin/Sengoku)
+    // -------------------------------------------------------------------------
+
+    fun buildStellarAngelPushCapMesh(engine: Engine): MeshData =
+        buildStellarAngelPushCapRaw().upload(engine)
+
+    internal fun buildStellarAngelPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed cathedral rose-window stage
+        // matching buildGaroPushCapMesh, buildHanemonoPushCapMesh, buildLupinPushCapMesh & buildSengokuPushCapMesh identically.
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 12 precision celestial star-rivets encircling the outer watch collar + 4 cardinal filigree clasps
+        for (i in 0 until 12) {
+            val a = (90.0 - i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 3 == 0
+            boss(
+                V3(c * 0.0396f, s * 0.0396f, 0f),
+                r = if (isCardinal) 0.0031f else 0.0020f,
+                low = 0.0112f,
+                high = if (isCardinal) 0.0174f else 0.0162f,
+                sides = if (isCardinal) 8 else 12,
+                bevel = 0.30f
+            )
+            if (isCardinal) {
+                sweep(
+                    listOf(
+                        CabCut(V2(c * 0.0326f, s * 0.0326f), 0.0024f, 1.00f),
+                        CabCut(V2(c * 0.0422f, s * 0.0422f), 0.0026f, 0.88f)
+                    ),
+                    low = 0.0114f,
+                    high = 0.0178f,
+                    bevel = 0.42f
+                )
+            }
+        }
+
+        // Outer Gothic Cathedral Rose-Window Stone-Tracery Perimeter Ring (r = 0.0334m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0334f,
+            width = 0.0019f,
+            low = 0.0142f,
+            high = 0.0200f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // Inner Gothic Rose-Window Halo Collar Ring (r = 0.0166m) framing the central Star-Halo Crest
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0166f,
+            width = 0.0016f,
+            low = 0.0146f,
+            high = 0.0206f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 8 Arched Gothic Cathedral Rose-Window Tracery Petals + Radial Mullions + Trefoil Oculi
+        for (i in 0 until 8) {
+            val centerAng = (i * 45.0) * PI / 180.0
+            val spokeAng = (i * 45.0 + 22.5) * PI / 180.0
+            val cs = cos(spokeAng).toFloat()
+            val ss = sin(spokeAng).toFloat()
+
+            // Pointed Gothic ogive tracery petal arch sweeping cleanly from inner halo to r = 0.0326m
+            gothicRoseArchPetal(
+                cx = 0f,
+                cy = 0f,
+                angleCenterRad = centerAng.toFloat(),
+                halfSpanRad = (21.5 * PI / 180.0).toFloat(),
+                rInner = 0.0164f,
+                rPeak = 0.0326f,
+                barWidth = 0.00145f,
+                zLow = 0.0144f,
+                zHigh = 0.0204f
+            )
+
+            // Radial cathedral mullion rib separating adjacent arched rose-window bays
+            sweep(
+                listOf(
+                    CabCut(V2(cs * 0.0162f, ss * 0.0162f), 0.0014f, 0.96f),
+                    CabCut(V2(cs * 0.0330f, ss * 0.0330f), 0.0016f, 1.00f)
+                ),
+                low = 0.0144f,
+                high = 0.0198f,
+                bevel = 0.42f
+            )
+
+            // Recessed Gothic quatrefoil oculus boss seated gracefully inside each arched tracery petal
+            val ocX = cos(centerAng).toFloat() * 0.0248f
+            val ocY = sin(centerAng).toFloat() * 0.0248f
+            boss(
+                V3(ocX, ocY, 0f),
+                r = 0.0024f,
+                low = 0.0146f,
+                high = 0.0196f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // Twin Curved Celestial Wing-Brackets sweeping symmetrically left & right inside the Rose-Window Disk
+        for (sign in listOf(-1f, 1f)) {
+            // Curved celestial pinion crescent bracket cradling the central Star-Halo Crest
+            val bracketSteps = 10
+            val bracketPath = List(bracketSteps + 1) { s ->
+                val u = s.toFloat() / bracketSteps
+                val ang = (-64.0 + 132.0 * u) * PI / 180.0
+                val rad = 0.0196f + 0.0026f * sin(u * PI.toFloat())
+                val px = sign * (cos(ang).toFloat() * rad)
+                val py = sin(ang).toFloat() * rad * 1.04f
+                val w = 0.0015f + 0.0012f * sin(u * PI.toFloat())
+                CabCut(V2(px, py), w, 0.78f + 0.22f * sin(u * PI.toFloat()))
+            }
+            sweep(bracketPath, low = 0.0164f, high = 0.0224f, bevel = 0.45f)
+
+            // 3 Layered Feathered Celestial Wing-Bracket Plumes fanning upward & outward inside r <= 0.0334m
+            // Upper soaring wing-bracket plume
+            seraphFeatherBlade(
+                root = V2(sign * 0.0148f, 0.0075f),
+                tip = V2(sign * 0.0280f, 0.0178f),
+                archSign = sign,
+                archAmt = 0.0024f,
+                maxHalfW = 0.0031f,
+                zBack = 0.0168f,
+                zEdge = 0.0200f,
+                zRidge = 0.0228f,
+                steps = 8
+            )
+            // Mid hero wing-bracket plume
+            seraphFeatherBlade(
+                root = V2(sign * 0.0158f, 0.0005f),
+                tip = V2(sign * 0.0324f, 0.0052f),
+                archSign = sign,
+                archAmt = 0.0020f,
+                maxHalfW = 0.0030f,
+                zBack = 0.0166f,
+                zEdge = 0.0198f,
+                zRidge = 0.0226f,
+                steps = 8
+            )
+            // Lower graceful wing-bracket plume
+            seraphFeatherBlade(
+                root = V2(sign * 0.0150f, -0.0068f),
+                tip = V2(sign * 0.0294f, -0.0108f),
+                archSign = -sign,
+                archAmt = 0.0018f,
+                maxHalfW = 0.0027f,
+                zBack = 0.0164f,
+                zEdge = 0.0194f,
+                zRidge = 0.0220f,
+                steps = 8
+            )
+        }
+
+        // Raised Central Star-Halo Bezel Collar + 8 Cathedral Claw Prongs + Faceted 8-Point Star Crystal Boss
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0132f,
+            width = 0.0013f,
+            low = 0.0182f,
+            high = 0.0224f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+        for (i in 0 until 8) {
+            val ang = (i * 45.0 + 22.5) * PI / 180.0
+            boss(
+                V3(cos(ang).toFloat() * 0.0124f, sin(ang).toFloat() * 0.0124f, 0f),
+                r = 0.0015f,
+                low = 0.0192f,
+                high = 0.0230f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // Blazing Central Faceted 8-Point Star-Halo Crystal Crest Boss peaking identically at z = +0.0248m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0134f,
+            rDiagonal = 0.0106f,
+            rValley = 0.0058f,
+            zBase = 0.0190f,
+            zGirdle = 0.0210f,
+            zCrown1 = 0.0226f,
+            zCrown2 = 0.0238f,
+            zTable = 0.0245f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. GRAPHICA Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -2338,22 +2541,22 @@ object GraphicaCabinetMeshes {
                 CabXSection(xOutR, yOutB, yInB, -0.002f, 0.0175f, 0.0022f)
             )
         )
-        // Left bar
+        // Left bar (seated cleanly inside the top/bottom frame bars with zero coincident corner edges)
         loftY(
             listOf(
-                YSection(yOutB, xOutL, xInL, -0.002f, 0.0175f, 0.0022f),
-                YSection(yInB, xOutL, xInL, -0.002f, 0.0180f, 0.0022f),
-                YSection(yInT, xOutL, xInL, -0.002f, 0.0180f, 0.0022f),
-                YSection(yOutT, xOutL, xInL, -0.002f, 0.0175f, 0.0022f)
+                YSection(yOutB + 0.0010f, xOutL, xInL, -0.0018f, 0.0173f, 0.0021f),
+                YSection(yInB + 0.0010f, xOutL, xInL, -0.0018f, 0.0178f, 0.0021f),
+                YSection(yInT - 0.0010f, xOutL, xInL, -0.0018f, 0.0178f, 0.0021f),
+                YSection(yOutT - 0.0010f, xOutL, xInL, -0.0018f, 0.0173f, 0.0021f)
             )
         )
-        // Right bar
+        // Right bar (seated cleanly inside the top/bottom frame bars with zero coincident corner edges)
         loftY(
             listOf(
-                YSection(yOutB, xInR, xOutR, -0.002f, 0.0175f, 0.0022f),
-                YSection(yInB, xInR, xOutR, -0.002f, 0.0180f, 0.0022f),
-                YSection(yInT, xInR, xOutR, -0.002f, 0.0180f, 0.0022f),
-                YSection(yOutT, xInR, xOutR, -0.002f, 0.0175f, 0.0022f)
+                YSection(yOutB + 0.0010f, xInR, xOutR, -0.0018f, 0.0173f, 0.0021f),
+                YSection(yInB + 0.0010f, xInR, xOutR, -0.0018f, 0.0178f, 0.0021f),
+                YSection(yInT - 0.0010f, xInR, xOutR, -0.0018f, 0.0178f, 0.0021f),
+                YSection(yOutT - 0.0010f, xInR, xOutR, -0.0018f, 0.0173f, 0.0021f)
             )
         )
         // 4 sculpted metallic corner gusset caps on the LCD bezel
@@ -2367,62 +2570,131 @@ object GraphicaCabinetMeshes {
             boss(V3(c.x, c.y, 0f), 0.0072f, 0.011f, 0.0182f, sides = 8, bevel = 0.28f)
         }
 
-        // 11b. 3D curved Center Stage shelf (x in [-0.074, +0.074], y in [0.194, 0.226], z in [0.000, +0.018])
-        // Smooth parabolic stage shelf dipping gently toward center exit above Heso (0, 0.132)
-        val stageSteps = 16
-        val stageSections = List(stageSteps + 1) { i ->
-            val t = -1f + 2f * i / stageSteps // -1..+1
-            val x = t * 0.074f
-            val dip = 1f - t * t // 1 at center, 0 at edges
-            val yBot = 0.204f - 0.010f * dip // 0.194 at center, 0.204 at ends
-            val yTop = yBot + 0.018f + 0.004f * (1f - dip)
-            CabXSection(x, yBot, yTop, 0.000f, 0.0055f, 0.0012f)
-        }
-        loftX(stageSections)
+        // 11b. High-Craft 28-Segment Beveled Curved Center Stage Cradle & Gracefully Tapered Ball-Guide Deflectors
+        //      (x in [-0.0785, +0.0785], y in [0.1875, 0.2275], z in [0.0002, 0.0178])
+        //      Recessed curved backplate stays cleanly behind dropping balls (z <= 0.0022m at center throat) while
+        //      twin curved retaining lips & tapered central funnel deflectors frame an OPEN [-0.0115, +0.0115] chute!
+        val stageSteps = 28
+        fun stageYBot(t: Float): Float = 0.1945f + 0.0102f * t * t
+        fun stageYTop(t: Float): Float = stageYBot(t) + 0.0182f + 0.0046f * t * t
 
-        // Sculpted curved front retaining guard rail along the bottom edge of the Center Stage
-        val guardPath = List(stageSteps + 1) { i ->
-            val t = -1f + 2f * i / stageSteps
-            val x = t * 0.074f
-            val dip = 1f - t * t
-            val y = 0.205f - 0.0095f * dip
-            CabCut(V2(x, y), 0.0022f, 0.78f + 0.22f * abs(t))
-        }
-        sweep(guardPath, low = 0.0045f, high = 0.0180f, bevel = 0.42f)
+        // 1. Smooth 28-segment bullnose-beveled curved stage cradle shell with 4-station softly rounded entry cheeks
+        sculptedStageCradle(
+            centerSteps = stageSteps,
+            cheekSteps = 4,
+            halfSpanCore = 0.0740f,
+            cheekExtend = 0.0042f,
+            yBotFn = ::stageYBot,
+            yTopFn = ::stageYTop,
+            zBack = 0.0002f,
+            zDeckFn = { t -> 0.0018f + 0.0026f * smoothstep(0.10f, 0.55f, abs(t)) }
+        )
 
-        // Center V-funnel deflector ribs guiding stage balls smoothly toward Heso (x = 0)
+        // 2. Smooth 28-segment (14 per side) chamfered lower retaining guard lips + stepped lower outer bevel sills
+        //    Sweeping symmetrically inward from rounded entry cheeks & tapering gracefully at the open center chute
+        val wingLipSteps = stageSteps / 2
         for (sign in listOf(-1f, 1f)) {
-            sweep(
-                listOf(
-                    CabCut(V2(sign * 0.068f, 0.214f), 0.0020f, 0.85f),
-                    CabCut(V2(sign * 0.040f, 0.206f), 0.0024f, 1.00f),
-                    CabCut(V2(sign * 0.015f, 0.201f), 0.0020f, 0.80f)
-                ),
-                low = 0.0040f,
-                high = 0.0145f,
-                bevel = 0.38f
-            )
+            val guardWing = List(wingLipSteps + 1) { k ->
+                val u = k.toFloat() / wingLipSteps // 0 = outer cheek, 1 = central chute shoulder
+                val ax = 0.0742f - (0.0742f - 0.0156f) * u
+                val t = ax / 0.0740f
+                val y = stageYBot(t) + 0.0006f
+                val cheekRound = 1f - 0.28f * (1f - smoothstep(0.0f, 0.18f, u))
+                val chuteTaper = 1f - 0.18f * smoothstep(0.78f, 1.0f, u)
+                val width = (0.0021f * cheekRound * chuteTaper).coerceAtLeast(0.0013f)
+                val height = (0.98f * cheekRound * chuteTaper).coerceAtLeast(0.68f)
+                CabCut(V2(sign * ax, y), width, height)
+            }
+            sweep(guardWing, low = 0.0034f, high = 0.0176f, bevel = 0.48f)
+
+            // Stepped lower outer bevel sill molding catching secondary studio specular glint along each wing
+            val sillWing = List(wingLipSteps + 1) { k ->
+                val u = k.toFloat() / wingLipSteps
+                val ax = 0.0734f - (0.0734f - 0.0168f) * u
+                val t = ax / 0.0740f
+                val y = stageYBot(t) - 0.0005f
+                val endTaper = 0.68f + 0.32f * sin(u * PI.toFloat()).coerceAtLeast(0f)
+                CabCut(V2(sign * ax, y), 0.00135f * endTaper, 0.72f + 0.28f * endTaper)
+            }
+            sweep(sillWing, low = 0.0016f, high = 0.0086f, bevel = 0.48f)
         }
 
-        // Left Warp Tunnel Roof (connecting left playfield warp entrance smoothly onto the Center Stage)
-        loftX(
-            listOf(
-                CabXSection(-0.094f, 0.220f, 0.246f, 0.0118f, 0.0180f, 0.0016f),
-                CabXSection(-0.076f, 0.214f, 0.238f, 0.0118f, 0.0180f, 0.0016f),
-                CabXSection(-0.058f, 0.208f, 0.228f, 0.0118f, 0.0172f, 0.0015f)
-            )
-        )
-        // Left warp tunnel upper cheek wall
-        sweep(
-            listOf(
-                CabCut(V2(-0.094f, 0.244f), 0.0026f),
-                CabCut(V2(-0.076f, 0.236f), 0.0026f),
-                CabCut(V2(-0.058f, 0.226f), 0.0022f)
-            ),
-            low = 0.000f,
-            high = 0.0175f,
-            bevel = 0.35f
-        )
+        // 3. Smooth 28-segment chamfered upper horizon cowl lip tucked beneath the recessed LCD bezel
+        val upperLipPath = List(stageSteps + 1) { i ->
+            val t = -1f + 2f * i / stageSteps
+            val x = t * 0.0746f
+            val y = stageYTop(t) - 0.0015f
+            val cheekTaper = 1f - 0.28f * smoothstep(0.84f, 1.0f, abs(t))
+            CabCut(V2(x, y), 0.0015f * cheekTaper, 0.78f + 0.22f * cheekTaper)
+        }
+        sweep(upperLipPath, low = 0.0032f, high = 0.0098f, bevel = 0.48f)
+
+        // 4. Softly rounded left & right entry cheek fairings wrapping smoothly from lower guard lip to upper cowl
+        for (sign in listOf(-1f, 1f)) {
+            val cheekArcSteps = 10
+            val yLowEnd = stageYBot(1f) + 0.0006f
+            val yHighEnd = stageYTop(1f) - 0.0015f
+            val yMid = (yLowEnd + yHighEnd) * 0.5f
+            val yRad = (yHighEnd - yLowEnd) * 0.5f
+            val cheekPath = List(cheekArcSteps + 1) { k ->
+                val u = k.toFloat() / cheekArcSteps
+                val ang = -PI * 0.5 + PI * u
+                val cx = sign * (0.0738f + 0.0040f * cos(ang).toFloat())
+                val cy = yMid + yRad * sin(ang).toFloat()
+                val w = 0.0015f + 0.0005f * sin(u * PI.toFloat())
+                val h = 0.68f + 0.26f * (1f - u)
+                CabCut(V2(cx, cy), w, h)
+            }
+            sweep(cheekPath, low = 0.0030f, high = 0.0156f, bevel = 0.48f)
+        }
+
+        // 5. Gracefully tapered twin central ball-guide funnel deflectors (smooth C2 S-curve + generous fillet
+        //    transitioning into softly tapered teardrop guide noses flanking x = ±0.0115m — ZERO boxy L-tabs!)
+        for (sign in listOf(-1f, 1f)) {
+            val funnelPts = buildList {
+                // Smooth outer-to-inner curved wing approach (9 stations)
+                for (k in 0..8) {
+                    val u = k / 8f
+                    val x = sign * (0.0665f - 0.0500f * u)
+                    val y = 0.2000f + 0.0138f * (1f - u).pow(1.62f)
+                    val w = 0.00115f + 0.00105f * sin(u * PI.toFloat() * 0.72f)
+                    val h = 0.60f + 0.40f * sin(u * PI.toFloat() * 0.66f)
+                    add(CabCut(V2(x, y), w, h))
+                }
+                // Generous curved fillet corner curving smoothly downward into the central spillway guide tab
+                add(CabCut(V2(sign * 0.0144f, 0.1984f), 0.00195f, 0.96f))
+                add(CabCut(V2(sign * 0.0135f, 0.1962f), 0.00180f, 0.92f))
+                add(CabCut(V2(sign * 0.0132f, 0.1938f), 0.00160f, 0.85f))
+                // Gracefully tapered teardrop guide nose flanking central drop slot (inner face >= 0.0115m)
+                add(CabCut(V2(sign * 0.0133f, 0.1916f), 0.00138f, 0.76f))
+                add(CabCut(V2(sign * 0.0136f, 0.1898f), 0.00112f, 0.66f))
+                add(CabCut(V2(sign * 0.0140f, 0.1885f), 0.00082f, 0.54f))
+            }
+            sweep(funnelPts, low = 0.0032f, high = 0.0144f, bevel = 0.48f)
+        }
+
+        // 6. Smooth 10-station curved Left Warp Tunnel Roof & sculpted upper cheek fairing
+        val warpSteps = 10
+        val warpRoofSections = List(warpSteps + 1) { i ->
+            val u = i.toFloat() / warpSteps
+            val x = -0.0940f + 0.0360f * u
+            val yB = 0.2200f - 0.0115f * u + 0.0014f * sin(u * PI.toFloat())
+            val yT = 0.2460f - 0.0175f * u + 0.0016f * sin(u * PI.toFloat())
+            val zHigh = 0.0178f - 0.0014f * u * u
+            val bev = 0.0018f - 0.0003f * u
+            CabXSection(x, yB, yT, 0.0118f, zHigh, bev)
+        }
+        loftX(warpRoofSections)
+
+        val warpCheekPath = List(warpSteps + 1) { i ->
+            val u = i.toFloat() / warpSteps
+            val x = -0.0940f + 0.0360f * u
+            val y = 0.2442f - 0.0176f * u + 0.0016f * sin(u * PI.toFloat())
+            val w = 0.0024f - 0.0005f * u * u
+            val h = 1.00f - 0.14f * u * u
+            CabCut(V2(x, y), w, h)
+        }
+        sweep(warpCheekPath, low = 0.0002f, high = 0.0174f, bevel = 0.44f)
 
         // 11c. Right-Shooting Highway (x in [+0.094, +0.192], y in [0.080, 0.430])
         // Inner right-lane metallic divider chute wall (separating LCD / center from right lane)
@@ -5218,6 +5490,371 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21e. Machine Gimmick #10: Stellar Angel Six-Winged Celestial Seraph Halo Crest
+    //      Three layered feathered archangel wing-tiers sweeping symmetrically left & right
+    //      with crisp beveled feather quills, framing a pierced 12-ray Gothic Rose-Window
+    //      Halo Ring and a radiant central 8-Point Star Sapphire Crystal Boss!
+    //      Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.044, +0.044], z in [+0.014, +0.026]
+    // -------------------------------------------------------------------------
+
+    fun buildStellarAngelGimmickMesh(engine: Engine): MeshData =
+        buildStellarAngelGimmickRaw().upload(engine)
+
+    internal fun buildStellarAngelGimmickRaw(): RawMesh = rawMesh {
+        // 21e-a. Pierced 12-Ray Gothic Rose-Window Halo Ring (openwork tracery bays + 12 radiant sunburst rays)
+        // Outer stepped Gothic cathedral halo bezel ring (r = 0.0312m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0312f,
+            width = 0.0023f,
+            low = 0.0154f,
+            high = 0.0224f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Outer delicate halo filigree rim collar catching secondary specular reflections (r = 0.0334m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0334f,
+            width = 0.0012f,
+            low = 0.0150f,
+            high = 0.0204f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Inner Gothic rose-window collar ring (r = 0.0200m) framing the central Star Sapphire Boss
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0200f,
+            width = 0.0018f,
+            low = 0.0166f,
+            high = 0.0228f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 Pierced Gothic Rose-Window Lancet Arch Bays + 12 Radial Mullions + 12 Radiant Beveled Halo Rays
+        for (i in 0 until 12) {
+            val rayAng = (90.0 - i * 30.0) * PI / 180.0
+            val bayAng = (90.0 - i * 30.0 - 15.0) * PI / 180.0
+            val cr = cos(rayAng).toFloat()
+            val sr = sin(rayAng).toFloat()
+            val isVerticalAxis = (i == 0 || i == 6)
+            val isPrimaryRay = (i % 2 == 0)
+
+            // Pierced Gothic ogive arch tracery spanning between adjacent radial mullions (open rose-window!)
+            gothicRoseArchPetal(
+                cx = 0f,
+                cy = 0f,
+                angleCenterRad = bayAng.toFloat(),
+                halfSpanRad = (14.2 * PI / 180.0).toFloat(),
+                rInner = 0.0200f,
+                rPeak = 0.0308f,
+                barWidth = 0.00125f,
+                zLow = 0.0160f,
+                zHigh = 0.0220f
+            )
+
+            // Radial Gothic mullion bridging inner collar to outer halo ring
+            sweep(
+                listOf(
+                    CabCut(V2(cr * 0.0196f, sr * 0.0196f), 0.00135f, 0.96f),
+                    CabCut(V2(cr * 0.0318f, sr * 0.0318f), 0.00150f, 1.00f)
+                ),
+                low = 0.0160f,
+                high = 0.0222f,
+                bevel = 0.42f
+            )
+
+            // Radiant beveled Gothic Halo Ray projecting outward from outer halo ring (strictly inside y in ±0.0434m)
+            val rayStartR = 0.0308f
+            val rayTipR = when {
+                isVerticalAxis -> 0.0432f
+                isPrimaryRay -> 0.0412f
+                else -> 0.0384f
+            }
+            val rayHalfW = when {
+                isVerticalAxis -> 0.0036f
+                isPrimaryRay -> 0.0026f
+                else -> 0.0019f
+            }
+            val rayZR = if (isVerticalAxis) 0.0246f else if (isPrimaryRay) 0.0234f else 0.0222f
+            val rayZE = if (isVerticalAxis) 0.0196f else 0.0188f
+            val rayZB = 0.0148f
+
+            val px = -sr
+            val py = cr
+            val shoulderR = rayStartR + (rayTipR - rayStartR) * 0.34f
+            fun rPt(along: Float, across: Float, z: Float) =
+                V3(cr * along + px * across, sr * along + py * across, z)
+
+            val bL = rPt(rayStartR, rayHalfW * 0.82f, rayZE)
+            val bR = rPt(rayStartR, -rayHalfW * 0.82f, rayZE)
+            val bF = rPt(rayStartR, 0f, rayZR - 0.0006f)
+            val bB = rPt(rayStartR, 0f, rayZB)
+            val sL = rPt(shoulderR, rayHalfW, rayZE)
+            val sR = rPt(shoulderR, -rayHalfW, rayZE)
+            val sF = rPt(shoulderR, 0f, rayZR)
+            val sB = rPt(shoulderR, 0f, rayZB)
+            val tip = rPt(rayTipR, 0f, rayZE + 0.0004f)
+
+            // Strictly outward diamond-section faceted sunburst ray spear
+            facetQuad(bR, sR, sF, bF)
+            facetQuad(bF, sF, sL, bL)
+            facetQuad(bL, sL, sB, bB)
+            facetQuad(bB, sB, sR, bR)
+            facetTri(sR, tip, sF)
+            facetTri(sF, tip, sL)
+            facetTri(sL, tip, sB)
+            facetTri(sB, tip, sR)
+            // Seal inner root face cleanly inside halo bezel
+            facetTri(bR, bF, bB)
+            facetTri(bF, bL, bB)
+
+            // Small cathedral halo pearl stud crowning the outer bezel at each ray root
+            boss(
+                V3(cr * 0.0314f, sr * 0.0314f, 0f),
+                r = if (isPrimaryRay) 0.0021f else 0.0015f,
+                low = 0.0196f,
+                high = if (isPrimaryRay) 0.0238f else 0.0226f,
+                sides = 8,
+                bevel = 0.32f
+            )
+        }
+
+        // 12-o'clock Cathedral Crown Diamond Jewel & 6-o'clock Celestial Pendant Diamond
+        diamondGem(0f, 0.0355f, 0.0224f, rx = 0.0038f, ry = 0.0052f, depthFront = 0.0026f, depthBack = 0.0020f, uBase = 0.5f)
+        diamondGem(0f, -0.0355f, 0.0220f, rx = 0.0034f, ry = 0.0048f, depthFront = 0.0024f, depthBack = 0.0018f, uBase = 0.5f)
+
+        // 21e-b. Six-Winged Celestial Seraph Archangel Wing-Tiers (3 Layered Feathered Wing-Tiers x Left & Right)
+        for (sign in listOf(-1f, 1f)) {
+            // --- WING TIER 1 (Upper Soaring Crown Seraph Wings) ---
+            // Sculpted upper pinion coverlet arch anchoring the soaring upper feathers to the halo
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0255f, 0.0185f), 0.0034f, 0.92f),
+                    CabCut(V2(sign * 0.0420f, 0.0305f), 0.0038f, 1.00f),
+                    CabCut(V2(sign * 0.0605f, 0.0378f), 0.0024f, 0.84f)
+                ),
+                low = 0.0156f,
+                high = 0.0234f,
+                bevel = 0.45f
+            )
+            // 3 soaring beveled upper archangel feather quills (strictly y <= +0.0426m, |x| <= 0.084m)
+            seraphFeatherBlade(
+                root = V2(sign * 0.0250f, 0.0195f),
+                tip = V2(sign * 0.0670f, 0.0408f),
+                archSign = sign,
+                archAmt = 0.0034f,
+                maxHalfW = 0.0038f,
+                zBack = 0.0146f,
+                zEdge = 0.0190f,
+                zRidge = 0.0234f,
+                steps = 10
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0285f, 0.0155f),
+                tip = V2(sign * 0.0775f, 0.0338f),
+                archSign = sign,
+                archAmt = 0.0036f,
+                maxHalfW = 0.0041f,
+                zBack = 0.0148f,
+                zEdge = 0.0194f,
+                zRidge = 0.0238f,
+                steps = 10
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0305f, 0.0110f),
+                tip = V2(sign * 0.0835f, 0.0242f),
+                archSign = sign,
+                archAmt = 0.0032f,
+                maxHalfW = 0.0040f,
+                zBack = 0.0150f,
+                zEdge = 0.0196f,
+                zRidge = 0.0240f,
+                steps = 10
+            )
+
+            // --- WING TIER 2 (Primary Hero Archangel Sweeping Wings — full ±0.0868m wingspan!) ---
+            // Sculpted layered armored wing-shoulder coverlet plate & sweeping leading pinion ridge
+            val shoulderCoverlet = listOf(
+                V2(sign * 0.0280f, 0.0115f),
+                V2(sign * 0.0490f, 0.0145f),
+                V2(sign * 0.0630f, 0.0070f),
+                V2(sign * 0.0560f, -0.0065f),
+                V2(sign * 0.0400f, -0.0110f),
+                V2(sign * 0.0275f, -0.0070f)
+            )
+            extrudeBeveledPoly(shoulderCoverlet, zBack = 0.0146f, zFront = 0.0226f, bevelXY = 0.0018f, bevelZ = 0.0022f)
+
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0305f, 0.0085f), 0.0030f, 0.94f),
+                    CabCut(V2(sign * 0.0510f, 0.0115f), 0.0034f, 1.00f),
+                    CabCut(V2(sign * 0.0705f, 0.0128f), 0.0020f, 0.80f)
+                ),
+                low = 0.0198f,
+                high = 0.0248f,
+                bevel = 0.45f
+            )
+
+            // 4 dramatic layered primary archangel feather quills fanning majestically out to ±0.0868m!
+            seraphFeatherBlade(
+                root = V2(sign * 0.0315f, 0.0068f),
+                tip = V2(sign * 0.0868f, 0.0124f),
+                archSign = sign,
+                archAmt = 0.0034f,
+                maxHalfW = 0.0044f,
+                zBack = 0.0154f,
+                zEdge = 0.0202f,
+                zRidge = 0.0246f,
+                steps = 12
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0320f, 0.0012f),
+                tip = V2(sign * 0.0856f, 0.0010f),
+                archSign = sign,
+                archAmt = 0.0028f,
+                maxHalfW = 0.0042f,
+                zBack = 0.0152f,
+                zEdge = 0.0198f,
+                zRidge = 0.0242f,
+                steps = 12
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0312f, -0.0045f),
+                tip = V2(sign * 0.0812f, -0.0102f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                maxHalfW = 0.0039f,
+                zBack = 0.0150f,
+                zEdge = 0.0194f,
+                zRidge = 0.0236f,
+                steps = 10
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0298f, -0.0098f),
+                tip = V2(sign * 0.0740f, -0.0196f),
+                archSign = sign,
+                archAmt = 0.0018f,
+                maxHalfW = 0.0036f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zRidge = 0.0230f,
+                steps = 10
+            )
+
+            // 3 faceted sapphire micro-jewel inlays mounted along the primary wing-shoulder coverlet
+            val shoulderGems = arrayOf(
+                Triple(0.0385f, 0.0055f, 0.0028f),
+                Triple(0.0475f, 0.0025f, 0.0025f),
+                Triple(0.0550f, -0.0015f, 0.0022f)
+            )
+            for ((idx, g) in shoulderGems.withIndex()) {
+                val gx = sign * g.first
+                val gy = g.second
+                val gr = g.third
+                boss(V3(gx, gy, 0f), r = gr * 1.15f, low = 0.0206f, high = 0.0236f, sides = 6, bevel = 0.30f)
+                diamondGem(
+                    cx = gx,
+                    cy = gy,
+                    cz = 0.0228f,
+                    rx = gr * 0.85f,
+                    ry = gr * 1.05f,
+                    depthFront = 0.0022f,
+                    depthBack = 0.0016f,
+                    uBase = (idx + 0.5f) / shoulderGems.size
+                )
+            }
+
+            // --- WING TIER 3 (Lower Sweeping Cherub Pinion Wings) ---
+            // Sculpted lower pinion anchor rib
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0250f, -0.0165f), 0.0028f, 0.90f),
+                    CabCut(V2(sign * 0.0410f, -0.0260f), 0.0032f, 1.00f),
+                    CabCut(V2(sign * 0.0550f, -0.0315f), 0.0020f, 0.80f)
+                ),
+                low = 0.0148f,
+                high = 0.0222f,
+                bevel = 0.44f
+            )
+            // 3 graceful downward-sweeping beveled lower cherub feathers (strictly y >= -0.0422m)
+            seraphFeatherBlade(
+                root = V2(sign * 0.0282f, -0.0142f),
+                tip = V2(sign * 0.0680f, -0.0272f),
+                archSign = -sign,
+                archAmt = 0.0026f,
+                maxHalfW = 0.0035f,
+                zBack = 0.0144f,
+                zEdge = 0.0186f,
+                zRidge = 0.0226f,
+                steps = 10
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0260f, -0.0182f),
+                tip = V2(sign * 0.0590f, -0.0342f),
+                archSign = -sign,
+                archAmt = 0.0026f,
+                maxHalfW = 0.0033f,
+                zBack = 0.0142f,
+                zEdge = 0.0182f,
+                zRidge = 0.0222f,
+                steps = 10
+            )
+            seraphFeatherBlade(
+                root = V2(sign * 0.0225f, -0.0218f),
+                tip = V2(sign * 0.0468f, -0.0398f),
+                archSign = -sign,
+                archAmt = 0.0022f,
+                maxHalfW = 0.0030f,
+                zBack = 0.0142f,
+                zEdge = 0.0180f,
+                zRidge = 0.0218f,
+                steps = 9
+            )
+        }
+
+        // 21e-c. Radiant Central 8-Point Star Sapphire Crystal Boss peaking cleanly at z = +0.0260m!
+        // Multi-stepped octagonal cathedral jewel cradle & 8 corner claw prongs
+        val starCradle = List(8) { i ->
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            V2(cos(a).toFloat() * 0.0196f, sin(a).toFloat() * 0.0196f)
+        }
+        extrudeBeveledPoly(starCradle, zBack = 0.0168f, zFront = 0.0224f, bevelXY = 0.0016f, bevelZ = 0.0018f)
+
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            boss(
+                V3(cos(a).toFloat() * 0.0166f, sin(a).toFloat() * 0.0166f, 0f),
+                r = 0.0022f,
+                low = 0.0198f,
+                high = 0.0244f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // Central Blazing 8-Point Faceted Star Sapphire Crystal Boss peaking cleanly at z = +0.0260m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0186f,
+            rDiagonal = 0.0148f,
+            rValley = 0.0078f,
+            zBase = 0.0190f,
+            zGirdle = 0.0214f,
+            zCrown1 = 0.0234f,
+            zCrown2 = 0.0249f,
+            zTable = 0.0257f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 22. Vintage Hanemono Articulated Brass Mechanical Wing Paddle (羽根モノ 機械羽根)
     //     Local pivot at (0, 0, 0) — mounted at (±0.068f, 0.372f, 0f), rotated around Z by ±wingOpenAngle
     //     Length ~0.038 m extending inward/upward from pivot, z in [+0.002, +0.017]
@@ -7106,6 +7743,286 @@ private class CabinetMeshBuilder {
                 CabRing(0.0000f, zPeak, 0f, 1f)
             )
         )
+    }
+
+    /**
+     * Watertight sculpted 3D feathered archangel wing quill curving gracefully from [root] to [tip]
+     * with a crisp raised central rachis ridge (`zRidge`), beveled vane edges (`zEdge`), and closed
+     * beveled back (`zBack`). [archSign] = +1 arches toward +left; -1 arches toward -left.
+     */
+    fun seraphFeatherBlade(
+        root: V2,
+        tip: V2,
+        archSign: Float,
+        archAmt: Float,
+        maxHalfW: Float,
+        zBack: Float,
+        zEdge: Float,
+        zRidge: Float,
+        steps: Int = 10
+    ) {
+        require(steps >= 4)
+        val chord = tip - root
+        val uDir = chord.unit()
+        // Arch normal points upward on both left & right wings when archSign matches wing sign
+        val archDir = uDir.left() * (if (archSign >= 0f) 1f else -1f)
+
+        val pts = Array(steps + 1) { i ->
+            val t = i.toFloat() / steps
+            val arch = sin(t * PI.toFloat()).coerceAtLeast(0f) * (1f - 0.15f * t)
+            root + chord * t + archDir * (archAmt * arch)
+        }
+
+        // Build 6-vertex strictly convex CCW beveled feather rings for stations 0..steps-1
+        val rings = Array(steps) { i ->
+            val t = i.toFloat() / steps
+            val c = pts[i]
+            val fwd = (pts[min(steps, i + 1)] - pts[max(0, i - 1)]).unit()
+            val left = fwd.left() // fwd x left = +Z strictly regardless of wing side
+            // Organic archangel feather silhouette: full beveled mid-vane tapering cleanly to quill tip
+            val wEnv = (0.36f + 0.64f * sin(t.pow(0.76f) * PI.toFloat()).coerceAtLeast(0f)) * (1f - 0.20f * t * t)
+            val hw = (maxHalfW * wEnv).coerceAtLeast(maxHalfW * 0.22f)
+            val thickEnv = 1.0f - 0.24f * t * t
+            val zR = zEdge + (zRidge - zEdge) * thickEnv
+            val zB = zEdge - (zEdge - zBack) * thickEnv
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+            arrayOf(
+                p(-hw * 0.44f, zB),
+                p(hw * 0.44f, zB),
+                p(hw, zEdge),
+                p(hw * 0.15f, zR),
+                p(-hw * 0.15f, zR),
+                p(-hw, zEdge)
+            )
+        }
+
+        // Faceted beveled feather vane bands (strictly outward CCW)
+        for (i in 0 until steps - 1) {
+            val rA = rings[i]
+            val rB = rings[i + 1]
+            val u0 = i.toFloat() / steps
+            val u1 = (i + 1).toFloat() / steps
+            for (j in 0 until 6) {
+                val k = (j + 1) % 6
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 6f, u1, (j + 1) / 6f)
+            }
+        }
+
+        // Closed pinion root cap (-fwd outward)
+        val rootCenter = V3(pts[0].x, pts[0].y, (zBack + zRidge) * 0.5f)
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(rings[0][k], rings[0][j], rootCenter, 0f, 0.5f)
+        }
+
+        // Crisp pointed feather quill tip cap (+fwd outward)
+        val tipPt = V3(pts[steps].x, pts[steps].y, zEdge + (zRidge - zEdge) * 0.18f)
+        val lastRing = rings.last()
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(lastRing[j], lastRing[k], tipPt, 1f, 0.5f)
+        }
+    }
+
+    /**
+     * Watertight pointed Gothic Cathedral Ogive Arch tracery rib sweeping symmetrically from
+     * `(rInner, angleCenter - halfSpan)` up to a sharp Gothic cusp at `(rPeak, angleCenter)`
+     * and back down to `(rInner, angleCenter + halfSpan)` — leaving a genuinely pierced rose-window aperture!
+     */
+    fun gothicRoseArchPetal(
+        cx: Float,
+        cy: Float,
+        angleCenterRad: Float,
+        halfSpanRad: Float,
+        rInner: Float,
+        rPeak: Float,
+        barWidth: Float,
+        zLow: Float,
+        zHigh: Float
+    ) {
+        val halfSteps = 6
+        val path = buildList {
+            // Left lancet curve climbing from base to pointed cathedral apex
+            for (k in 0..halfSteps) {
+                val u = k.toFloat() / halfSteps
+                val ang = angleCenterRad - halfSpanRad * (1f - u).pow(1.22f)
+                val r = rInner + (rPeak - rInner) * sin(u * PI * 0.5).toFloat().pow(0.86f)
+                val w = barWidth * (0.92f + 0.14f * sin(u * PI.toFloat()))
+                val h = 0.88f + 0.12f * u
+                add(CabCut(V2(cx + cos(ang) * r, cy + sin(ang) * r), w, h))
+            }
+            // Right lancet curve descending symmetrically from cathedral apex back to inner collar
+            for (k in 1..halfSteps) {
+                val u = 1f - k.toFloat() / halfSteps
+                val ang = angleCenterRad + halfSpanRad * (1f - u).pow(1.22f)
+                val r = rInner + (rPeak - rInner) * sin(u * PI * 0.5).toFloat().pow(0.86f)
+                val w = barWidth * (0.92f + 0.14f * sin(u * PI.toFloat()))
+                val h = 0.88f + 0.12f * u
+                add(CabCut(V2(cx + cos(ang) * r, cy + sin(ang) * r), w, h))
+            }
+        }
+        sweep(path, low = zLow, high = zHigh, bevel = 0.44f)
+    }
+
+    /**
+     * Watertight blazing 8-Point Faceted Star Sapphire Crystal Boss (4 cardinal rays, 4 diagonal rays,
+     * 8 sharp crystal valleys) rising through multi-tier star-cut bevel facets to a radiant star apex at [zPeak].
+     */
+    fun starSapphireBoss(
+        cx: Float,
+        cy: Float,
+        rCardinal: Float,
+        rDiagonal: Float,
+        rValley: Float,
+        zBase: Float,
+        zGirdle: Float,
+        zCrown1: Float,
+        zCrown2: Float,
+        zTable: Float,
+        zPeak: Float
+    ) {
+        fun starRing(scale: Float, z: Float): Array<V3> = Array(16) { i ->
+            val ang = (i * 22.5) * PI / 180.0
+            val r = when {
+                i % 4 == 0 -> rCardinal * scale
+                i % 4 == 2 -> rDiagonal * scale
+                else -> rValley * scale
+            }
+            V3(cx + cos(ang).toFloat() * r, cy + sin(ang).toFloat() * r, z)
+        }
+
+        val r0 = starRing(0.94f, zBase)
+        val r1 = starRing(1.00f, zGirdle)
+        val r2 = starRing(0.76f, zCrown1)
+        val r3 = starRing(0.46f, zCrown2)
+        val r4 = starRing(0.22f, zTable)
+        val pBot = V3(cx, cy, zBase)
+        val pTop = V3(cx, cy, zPeak)
+
+        for (i in 0 until 16) {
+            val j = (i + 1) % 16
+            val u0 = i / 16f
+            val u1 = (i + 1) / 16f
+            facetTri(r0[j], r0[i], pBot, 0.5f, 0.0f)
+            facetQuad(r0[i], r0[j], r1[j], r1[i], u0, 0.08f, u1, 0.24f)
+            facetQuad(r1[i], r1[j], r2[j], r2[i], u0, 0.24f, u1, 0.50f)
+            facetQuad(r2[i], r2[j], r3[j], r3[i], u0, 0.50f, u1, 0.76f)
+            facetQuad(r3[i], r3[j], r4[j], r4[i], u0, 0.76f, u1, 0.94f)
+            facetTri(r4[i], r4[j], pTop, 0.5f, 1.0f)
+        }
+    }
+
+    /**
+     * Watertight multi-chamfered curved stage cradle loft with smooth U-interpolated specular normals
+     * across [centerSteps] curved segments and [cheekSteps] softly rounded elliptical entry cheek stations
+     * at each flank (12-vertex strictly convex CCW bullnose-beveled cross-section).
+     */
+    fun sculptedStageCradle(
+        centerSteps: Int,
+        cheekSteps: Int,
+        halfSpanCore: Float,
+        cheekExtend: Float,
+        yBotFn: (Float) -> Float,
+        yTopFn: (Float) -> Float,
+        zBack: Float,
+        zDeckFn: (Float) -> Float
+    ) {
+        data class CradleStation(val x: Float, val yBot: Float, val yTop: Float, val zDeck: Float)
+
+        val stations = ArrayList<CradleStation>(centerSteps + cheekSteps * 2 + 1)
+        val yBotEnd = yBotFn(1f)
+        val yTopEnd = yTopFn(1f)
+        val yMidEnd = (yBotEnd + yTopEnd) * 0.5f
+        val yHalfEnd = (yTopEnd - yBotEnd) * 0.5f
+        val zDeckEnd = zDeckFn(1f)
+
+        // Left softly rounded elliptical entry cheek (strictly ascending x from -(core+extend) -> -core)
+        for (s in 0 until cheekSteps) {
+            val phi = (PI * 0.5 * s / cheekSteps)
+            val cosP = cos(phi).toFloat()
+            val sinP = sin(phi).toFloat()
+            val x = -(halfSpanCore + cheekExtend * cosP)
+            val hScale = 0.44f + 0.56f * sinP.pow(0.75f)
+            val zScale = 0.46f + 0.54f * sinP.pow(0.70f)
+            val yB = yMidEnd - yHalfEnd * hScale
+            val yT = yMidEnd + yHalfEnd * hScale
+            val zD = zBack + (zDeckEnd - zBack) * zScale
+            stations.add(CradleStation(x, yB, yT, zD))
+        }
+        // Smooth parabolic 28-segment curved cradle body
+        for (i in 0..centerSteps) {
+            val t = -1f + 2f * i / centerSteps
+            stations.add(CradleStation(t * halfSpanCore, yBotFn(t), yTopFn(t), zDeckFn(t)))
+        }
+        // Right softly rounded elliptical entry cheek (strictly ascending x from +core -> +(core+extend))
+        for (s in 1..cheekSteps) {
+            val phi = (PI * 0.5 * (cheekSteps - s) / cheekSteps)
+            val cosP = cos(phi).toFloat()
+            val sinP = sin(phi).toFloat()
+            val x = halfSpanCore + cheekExtend * cosP
+            val hScale = 0.44f + 0.56f * sinP.pow(0.75f)
+            val zScale = 0.46f + 0.54f * sinP.pow(0.70f)
+            val yB = yMidEnd - yHalfEnd * hScale
+            val yT = yMidEnd + yHalfEnd * hScale
+            val zD = zBack + (zDeckEnd - zBack) * zScale
+            stations.add(CradleStation(x, yB, yT, zD))
+        }
+
+        // 12-vertex strictly convex CCW bullnose-beveled cross-section (viewed from +X)
+        val rings = stations.map { st ->
+            val h = (st.yTop - st.yBot).coerceAtLeast(0.002f)
+            val d = (st.zDeck - zBack).coerceAtLeast(0.001f)
+            val bB = minOf(0.0007f, h * 0.14f, d * 0.24f)
+            val rY = minOf(0.0025f, h * 0.24f)
+            val rZ = minOf(0.0016f, d * 0.40f)
+            arrayOf(
+                V3(st.x, st.yBot + bB, zBack),
+                V3(st.x, st.yTop - bB, zBack),
+                V3(st.x, st.yTop, zBack + bB),
+                V3(st.x, st.yTop, st.zDeck - rZ),
+                V3(st.x, st.yTop - rY * 0.28f, st.zDeck - rZ * 0.34f),
+                V3(st.x, st.yTop - rY * 0.72f, st.zDeck - rZ * 0.08f),
+                V3(st.x, st.yTop - rY, st.zDeck),
+                V3(st.x, st.yBot + rY, st.zDeck),
+                V3(st.x, st.yBot + rY * 0.72f, st.zDeck - rZ * 0.08f),
+                V3(st.x, st.yBot + rY * 0.28f, st.zDeck - rZ * 0.34f),
+                V3(st.x, st.yBot, st.zDeck - rZ),
+                V3(st.x, st.yBot, zBack + bB)
+            )
+        }
+
+        val xMin = stations.first().x
+        val xSpan = (stations.last().x - xMin).coerceAtLeast(1e-6f)
+        for (j in 0 until 12) {
+            val k = (j + 1) % 12
+            val v0 = j / 12f
+            val v1 = (j + 1) / 12f
+            for ((i, ring) in rings.withIndex()) {
+                val a = ring[j]
+                val b = ring[k]
+                val prev = rings[max(0, i - 1)]
+                val next = rings[min(rings.lastIndex, i + 1)]
+                val n = (b - a).cross((next[j] - prev[j]) + (next[k] - prev[k])).unit()
+                val u = (stations[i].x - xMin) / xSpan
+                val start = vertex(a, n, u, v0)
+                vertex(b, n, u, v1)
+                if (i > 0) quad(start - 2, start - 1, start + 1, start)
+            }
+        }
+
+        // Closed convex end-cap seals at both softly rounded cheek noses
+        for (i in listOf(0, rings.lastIndex)) {
+            val st = stations[i]
+            val n = if (i == 0) V3(-1f, 0f, 0f) else V3(1f, 0f, 0f)
+            val ySpan = (st.yTop - st.yBot).coerceAtLeast(1e-6f)
+            val zSpan = (st.zDeck - zBack).coerceAtLeast(1e-6f)
+            val start = vertexCount
+            for (p in rings[i]) vertex(p, n, (p.y - st.yBot) / ySpan, (p.z - zBack) / zSpan)
+            for (j in 1..10) {
+                if (i == 0) triangle(start, start + j + 1, start + j)
+                else triangle(start, start + j, start + j + 1)
+            }
+        }
     }
 
     /**
