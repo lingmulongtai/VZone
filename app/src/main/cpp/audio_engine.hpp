@@ -225,6 +225,7 @@ private:
 
     struct BgmSynth {
         int32_t activeMode = 0;
+        int32_t pendingMode = -1;
         int32_t activeTheme = 0;
         int32_t pendingTheme = -1;
         int32_t stepIndex = 0;
@@ -282,7 +283,7 @@ private:
         float arpFreq = 880.0f;
         float arpEnv = 0.0f;
 
-        // Idle parlor crystal shimmer
+        // Idle parlor crystal shimmer & lively lounge groove (Themes 0..5)
         float idlePhase1 = 0.0f;
         float idlePhase2 = 0.0f;
         float idlePhase3 = 0.0f;
@@ -291,6 +292,44 @@ private:
         float idleChimeFreq = 1174.66f;
         float idleTimer = 0.0f;
         int32_t idleNoteIdx = 0;
+        float idleGroovePos = 0.0f;
+        int32_t idleGrooveStep = 0;
+        float idleKickPhase = 0.0f;
+        float idleKickEnv = 0.0f;
+        float idleKickPitch = 0.0f;
+        float idleHatEnv = 0.0f;
+        float idleHatLp = 0.0f;
+        float idleBassPhase = 0.0f;
+        float idleBassEnv = 0.0f;
+        float idleBassLp = 0.0f;
+
+        // Tokyo Parlor Hyper-Energy BGM layers (crash cymbal, layered clap, sidechain-pumped supersaw brass/chord wall, arcade sparkle)
+        float crashEnv = 0.0f;
+        float crashPhase1 = 0.0f;
+        float crashPhase2 = 0.0f;
+        float crashPhase3 = 0.0f;
+        float crashLp = 0.0f;
+        float clapEnv = 0.0f;
+        float clapLpL = 0.0f;
+        float clapLpR = 0.0f;
+        float wallFreq1 = 293.665f;
+        float wallFreq2 = 369.994f;
+        float wallFreq3 = 440.000f;
+        float wallPhase1L = 0.0f;
+        float wallPhase1R = 0.0f;
+        float wallPhase2L = 0.0f;
+        float wallPhase2R = 0.0f;
+        float wallPhase3L = 0.0f;
+        float wallPhase3R = 0.0f;
+        float wallEnv = 0.0f;
+        float wallBrightEnv = 0.0f;
+        float wallLpL = 0.0f;
+        float wallLpR = 0.0f;
+        float sparklePhaseL = 0.0f;
+        float sparklePhaseR = 0.0f;
+        float sparkleEnv = 0.0f;
+        float busTameLpL = 0.0f;
+        float busTameLpR = 0.0f;
 
         // Theme 6 (HAOU_FIST) arena power-chord, lead vibrato & half-time idle stomp state
         float bassFifthPhase = 0.0f;
@@ -625,6 +664,15 @@ private:
         float dPharaohOudBright = 0.9993f;
         float dPharaohOudPluck = 0.9970f;
         float dPharaohOudBend = 0.9991f;
+        float dIdleKick = 0.9997f;
+        float dIdleHat = 0.9945f;
+        float dIdleBass = 0.9998f;
+        float dCrash = 0.9999f;
+        float dClap = 0.9994f;
+        float dWallStab = 0.9997f;
+        float dWallSustain = 0.9999f;
+        float dWallBright = 0.9992f;
+        float dSparkle = 0.9996f;
 
         void resetSequence();
     };
@@ -647,6 +695,7 @@ private:
         float& outR
     );
     void triggerBgmStep(int32_t mode, int32_t theme, int32_t step);
+    void triggerParlorHyperLayer(int32_t mode, int32_t theme, int32_t step);
 
     // Exclusively protects start(), stop(), ~AudioEngine(), and onErrorAfterClose()
     // NEVER locked inside onAudioReady() (which remains 100% lock-free & zero-alloc).
@@ -738,6 +787,9 @@ private:
     float dOceanChirp2_ = 0.999f;
     float dRainbowSiren1_ = 0.999f;
     float dRainbowSiren2_ = 0.999f;
+    float dRainbowSiren3_ = 0.999f;
+    float dTau042_ = 0.999f;
+    float dTau095_ = 0.999f;
 };
 
 }  // namespace vzone
