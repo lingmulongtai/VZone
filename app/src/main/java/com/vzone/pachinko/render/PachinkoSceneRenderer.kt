@@ -205,7 +205,7 @@ class PachinkoSceneRenderer(
 
         val em = EntityManager.get()
         for (entity in staticEntities) {
-            scene.removeEntity(entity)
+            scene.remove(entity)
             engine.destroyEntity(entity)
             em.destroy(entity)
         }
@@ -214,7 +214,7 @@ class PachinkoSceneRenderer(
         for (i in ballEntities.indices) {
             val e = ballEntities[i]
             if (e != 0) {
-                if (ballInScene[i]) scene.removeEntity(e)
+                if (ballInScene[i]) scene.remove(e)
                 engine.destroyEntity(e)
                 em.destroy(e)
                 ballEntities[i] = 0
@@ -227,7 +227,7 @@ class PachinkoSceneRenderer(
             keyLightEntity, vZoneLightEntity, hesoLightEntity, fillLightEntity
         ).forEach { e ->
             if (e != 0) {
-                scene.removeEntity(e)
+                scene.remove(e)
                 engine.destroyEntity(e)
                 em.destroy(e)
             }
@@ -540,7 +540,7 @@ class PachinkoSceneRenderer(
                 quatAndTranslationToMat4(qx, qy, qz, qw, x, y, z, tempMat)
                 tm.setTransform(tm.getInstance(ballEntities[i]), tempMat)
             } else if (ballInScene[i]) {
-                scene.removeEntity(ballEntities[i])
+                scene.remove(ballEntities[i])
                 ballInScene[i] = false
             }
         }

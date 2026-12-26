@@ -416,7 +416,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         return createFromPackage(pkg, "VZoneLedEmissive")
     }
 
-    private fun VertexAttributeUv0() = com.google.android.filament.VertexBuffer.VertexAttribute.UV0
+    private fun VertexAttributeUv0() = MaterialBuilder.VertexAttribute.UV0
 
     private fun createFromPackage(pkg: MaterialPackage, label: String): Material {
         check(pkg.isValid) { "Failed to compile Filament runtime material: $label" }
