@@ -52,15 +52,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             MaterialBuilder.shutdown()
         }
 
-        // 1. Mirror-polished hardened chrome steel pachinko ball
+        // 1. Mirror-polished hardened chrome steel pachinko ball (pure PBR metallic, zero fake emissive!)
         chromeBall = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.96f, 0.97f, 1.0f)
+            setParameter("baseColor", 0.90f, 0.93f, 0.97f)
             setParameter("metallic", 1.0f)
-            setParameter("roughness", 0.035f)
+            setParameter("roughness", 0.088f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.55f)
-            setParameter("clearCoatRoughness", 0.025f)
-            setParameter("emissiveColor", 0.04f, 0.05f, 0.07f, 0.25f)
+            setParameter("clearCoat", 0.25f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
         // 2. Machined brass nail (warm golden metallic sheen)
@@ -263,13 +263,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             }
         }
 
-        // Dynamic V-Zone cup & Yakumono crown pulse
-        val vBoost = if (feverActive) 4.2f else (1.35f + vZoneGlow * 4.5f)
-        pocketVZone.setParameter("emissiveColor", 1.0f, 0.72f, 0.14f, vBoost)
-        yakumonoGold.setParameter("emissiveColor", 0.95f, 0.62f, 0.10f, if (feverActive) 1.4f else (0.20f + vZoneGlow * 1.6f))
+        // Dynamic V-Zone cup & Yakumono crown pulse (additive vZoneGlow even during FEVER for repeat-hit rush!)
+        val feverBaseV = if (feverActive) 3.4f else 1.25f
+        val vBoost = feverBaseV + vZoneGlow * 5.2f
+        pocketVZone.setParameter("emissiveColor", 1.0f, 0.74f, 0.16f, vBoost)
+        val crownBase = if (feverActive) 1.15f else 0.18f
+        yakumonoGold.setParameter("emissiveColor", 0.98f, 0.68f, 0.12f, crownBase + vZoneGlow * 2.4f)
 
         // Dynamic Heso cup ruby glow
-        val hBoost = 0.55f + hesoGlow * 3.8f + sakiBareFlash * 4.2f
+        val hBoost = 0.55f + hesoGlow * 4.2f + sakiBareFlash * 4.8f
         pocketHeso.setParameter("emissiveColor", 1.0f, 0.12f, 0.28f, hBoost)
     }
 
@@ -367,16 +369,16 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
                     float2 uv = getUV0();
-                    // Razor-clean diagonal studio glass reflection bands (no flat milky IBL washout)
+                    // Subtle anti-reflective tempered glass specular streaks (valid GLSL ES 3.0 smoothstep edge ordering)
                     float d1 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.96);
-                    float streak1 = smoothstep(0.085, 0.0, d1) * 0.075;
+                    float streak1 = (1.0 - smoothstep(0.0, 0.065, d1)) * 0.036;
                     float d2 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.83);
-                    float streak2 = smoothstep(0.022, 0.0, d2) * 0.055;
+                    float streak2 = (1.0 - smoothstep(0.0, 0.018, d2)) * 0.026;
                     // Subtle beveled glass perimeter edge glint
-                    float edgeX = smoothstep(0.465, 0.50, abs(uv.x - 0.5));
-                    float edgeY = smoothstep(0.470, 0.50, abs(uv.y - 0.5));
-                    float edgeRim = max(edgeX, edgeY) * 0.11;
-                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + edgeRim, 0.0, 0.16);
+                    float edgeX = smoothstep(0.472, 0.50, abs(uv.x - 0.5));
+                    float edgeY = smoothstep(0.476, 0.50, abs(uv.y - 0.5));
+                    float edgeRim = max(edgeX, edgeY) * 0.08;
+                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + edgeRim, 0.0, 0.12);
                     material.baseColor = float4(materialParams.glassTint * alpha, alpha);
                 }
                 """.trimIndent()

@@ -17,6 +17,7 @@ import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
 import com.google.android.filament.Texture
+import com.google.android.filament.ToneMapper
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
@@ -80,11 +81,13 @@ class PachinkoSceneRenderer(
     @Entity private var keyLightEntity: Int = 0
     @Entity private var vZoneLightEntity: Int = 0
     @Entity private var hesoLightEntity: Int = 0
-    @Entity private var fillLightEntity: Int = 0
+    @Entity private var rightRimLightEntity: Int = 0
+    @Entity private var leftRimLightEntity: Int = 0
+    @Entity private var impactLightEntity: Int = 0
 
-    private var leftWindmillPos = floatArrayOf(-0.094f, 0.220f)
-    private var rightWindmillPos = floatArrayOf(0.094f, 0.220f)
-    private val vGatePivot = floatArrayOf(0.0f, 0.342f)
+    private var leftWindmillPos = floatArrayOf(-0.094f, 0.222f)
+    private var rightWindmillPos = floatArrayOf(0.094f, 0.222f)
+    private var vGatePivot = floatArrayOf(0.0f, 0.344f)
 
     private val ballBuffer = FloatArray(VZoneNative.MAX_ACTIVE_BALLS * VZoneNative.FLOATS_PER_BALL)
     private val tempMat = FloatArray(16)
@@ -94,9 +97,13 @@ class PachinkoSceneRenderer(
     private var lastFrameNanos = 0L
     private var elapsedSec = 0f
     private var uiThrottleAccum = 0f
-    private var fpsFrames = 0
-    private var fpsAccum = 0f
+    private var renderedFrames = 0
+    private var fpsWindowStartNanos = 0L
     private var currentFps = 60
+    private var impactFlashTimer = 0f
+    private var impactFlashStrength = 0f
+    private var impactFlashX = 0f
+    private var impactFlashY = 0.27f
 
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -120,11 +127,12 @@ class PachinkoSceneRenderer(
         view.scene = scene
 
         // High-craft cinema post-processing: ACES filmic tone mapping + tight HDR LED Bloom
+        val aces = ToneMapper.ACES()
         colorGrading = ColorGrading.Builder()
-            .toneMapping(ColorGrading.ToneMapping.ACES)
-            .exposure(-0.28f)
+            .toneMapper(aces)
+            .exposure(-0.26f)
             .contrast(1.16f)
-            .saturation(1.18f)
+            .saturation(1.16f)
             .build(engine)
         view.colorGrading = colorGrading
         view.antiAliasing = View.AntiAliasing.FXAA
@@ -226,7 +234,8 @@ class PachinkoSceneRenderer(
 
         listOf(
             leftWindmillEntity, rightWindmillEntity, vGateEntity,
-            keyLightEntity, vZoneLightEntity, hesoLightEntity, fillLightEntity
+            keyLightEntity, vZoneLightEntity, hesoLightEntity,
+            rightRimLightEntity, leftRimLightEntity, impactLightEntity
         ).forEach { e ->
             if (e != 0) {
                 scene.remove(e)
@@ -291,17 +300,27 @@ class PachinkoSceneRenderer(
             .build(engine, keyLightEntity)
         scene.addEntity(keyLightEntity)
 
-        // 2. Cool cyan side rim fill light for chrome steel ball edge separation
-        fillLightEntity = em.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.45f, 0.82f, 1.0f)
-            .intensity(24_000f)
-            .direction(0.55f, 0.15f, -0.82f)
-            .castShadows(false)
-            .build(engine, fillLightEntity)
-        scene.addEntity(fillLightEntity)
+        // 2. Active right-side cool cyan point rim light (Filament supports 1 directional + multiple point lights!)
+        rightRimLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(0.38f, 0.84f, 1.0f)
+            .intensity(95f)
+            .position(0.34f, 0.36f, 0.28f)
+            .falloff(1.25f)
+            .build(engine, rightRimLightEntity)
+        scene.addEntity(rightRimLightEntity)
 
-        // 3. Dynamic golden V-Zone accent point light inside central yakumono chamber
+        // 3. Active left-side warm champagne-gold point rim light for dramatic brass nail contrast
+        leftRimLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.80f, 0.42f)
+            .intensity(85f)
+            .position(-0.34f, 0.34f, 0.28f)
+            .falloff(1.25f)
+            .build(engine, leftRimLightEntity)
+        scene.addEntity(leftRimLightEntity)
+
+        // 4. Dynamic golden V-Zone accent point light inside central yakumono chamber
         vZoneLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.78f, 0.22f)
@@ -311,7 +330,7 @@ class PachinkoSceneRenderer(
             .build(engine, vZoneLightEntity)
         scene.addEntity(vZoneLightEntity)
 
-        // 4. Dynamic ruby Heso start-chucker point light
+        // 5. Dynamic ruby Heso start-chucker point light
         hesoLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.16f, 0.34f)
@@ -320,6 +339,16 @@ class PachinkoSceneRenderer(
             .falloff(0.18f)
             .build(engine, hesoLightEntity)
         scene.addEntity(hesoLightEntity)
+
+        // 6. Local high-speed steel-on-brass collision spark point light (45 ms flash at exact impact XY)
+        impactLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.94f, 0.78f)
+            .intensity(0f)
+            .position(0.0f, 0.27f, 0.015f)
+            .falloff(0.085f)
+            .build(engine, impactLightEntity)
+        scene.addEntity(impactLightEntity)
     }
 
     private fun buildStaticScene(geometry: BoardGeometry) {
@@ -432,8 +461,15 @@ class PachinkoSceneRenderer(
             rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
         }
 
-        // 3. Oscillating crimson V-Gate blade inside Yakumono
-        val vGateMesh = registerMesh(ProceduralMeshes.buildVGateMesh(engine))
+        // 3. Oscillating crimson V-Gate blade synchronized 1:1 with C++ BoardGeometry.vGate
+        vGatePivot = floatArrayOf(geometry.vGate.pivotX, geometry.vGate.pivotY)
+        val vGateMesh = registerMesh(
+            ProceduralMeshes.buildVGateMesh(
+                engine = engine,
+                armLength = geometry.vGate.armLength,
+                halfThickness = geometry.vGate.halfThickness
+            )
+        )
         vGateEntity = createDynamicRenderable(vGateMesh, materials.vGateBlade)
     }
 
@@ -485,17 +521,18 @@ class PachinkoSceneRenderer(
         lastFrameNanos = frameTimeNanos
         elapsedSec += dt
 
-        // FPS tracker
-        fpsFrames++
-        fpsAccum += dt
-        if (fpsAccum >= 0.5f) {
-            currentFps = (fpsFrames / fpsAccum).toInt().coerceIn(1, 240)
-            fpsFrames = 0
-            fpsAccum = 0f
-        }
-
         // 1. Step 480 Hz C++20 physics & read transforms + telemetry
         val (activeBalls, telemetry) = nativeSim.stepAndRead(dt, ballBuffer)
+
+        // Trigger crisp 45 ms local platinum-gold impact spark light on strong steel-pin/ball collisions
+        if (telemetry.frameMaxPinImpact > 1.35f) {
+            impactFlashTimer = 0.048f
+            impactFlashStrength = ((telemetry.frameMaxPinImpact - 1.1f) * 22f).coerceIn(10f, 48f)
+            impactFlashX = telemetry.frameMaxPinImpactX
+            impactFlashY = telemetry.frameMaxPinImpactY
+        } else {
+            impactFlashTimer = (impactFlashTimer - dt).coerceAtLeast(0f)
+        }
 
         // 2. Drive dopamine game loop, priority FX audio & haptics using exact per-frame counts
         if (telemetry.frameLaunches > 0) {
@@ -577,24 +614,38 @@ class PachinkoSceneRenderer(
         val lm = engine.lightManager
         val vLightInst = lm.getInstance(vZoneLightEntity)
         if (vLightInst != 0) {
-            val intensity = if (loopState.isFeverActive) {
-                55f + 35f * sin(elapsedSec * 15f)
-            } else {
-                18f + telemetry.vZoneGlow * 65f
-            }
-            lm.setIntensity(vLightInst, intensity)
+            val feverBase = if (loopState.isFeverActive) 48f + 26f * sin(elapsedSec * 15f) else 18f
+            lm.setIntensity(vLightInst, feverBase + telemetry.vZoneGlow * 85f)
         }
         val hLightInst = lm.getInstance(hesoLightEntity)
         if (hLightInst != 0) {
             lm.setIntensity(hLightInst, 12f + telemetry.hesoGlow * 55f + loopState.sakiBareFlash * 75f)
         }
+        val impactInst = lm.getInstance(impactLightEntity)
+        if (impactInst != 0) {
+            if (impactFlashTimer > 0f) {
+                val frac = (impactFlashTimer / 0.048f).coerceIn(0f, 1f)
+                lm.setPosition(impactInst, impactFlashX, impactFlashY, 0.014f)
+                lm.setIntensity(impactInst, impactFlashStrength * frac)
+            } else {
+                lm.setIntensity(impactInst, 0f)
+            }
+        }
 
-        // 6. Submit Filament frame
+        // 6. Submit Filament frame and measure true successfully rendered FPS over real wall clock
         val sc = swapChain
         if (sc != null && uiHelper.isReadyToRender) {
             if (renderer.beginFrame(sc, frameTimeNanos)) {
                 renderer.render(view)
                 renderer.endFrame()
+                if (fpsWindowStartNanos == 0L) fpsWindowStartNanos = frameTimeNanos
+                renderedFrames++
+                val windowSec = (frameTimeNanos - fpsWindowStartNanos) * 1e-9f
+                if (windowSec >= 0.5f) {
+                    currentFps = (renderedFrames / windowSec).toInt().coerceIn(1, 240)
+                    renderedFrames = 0
+                    fpsWindowStartNanos = frameTimeNanos
+                }
             }
         }
 

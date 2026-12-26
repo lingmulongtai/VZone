@@ -133,8 +133,11 @@ fun SteplessPachinkoHandle(
                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Active glowing power arc (rotated to start at 135 deg so sweep gradient has zero seam)
+            // Active glowing power arc (Butt cap + explicit solid round endcaps -> zero gradient color bleed!)
             if (animatedPower > 0.01f) {
+                val strokePx = 7.dp.toPx()
+                val capR = strokePx * 0.5f
+                val activeSweep = sweepTotal * animatedPower
                 rotate(degrees = startAngle, pivot = Offset(cx, cy)) {
                     drawArc(
                         brush = Brush.sweepGradient(
@@ -146,13 +149,27 @@ fun SteplessPachinkoHandle(
                             center = Offset(cx, cy)
                         ),
                         startAngle = 0f,
-                        sweepAngle = sweepTotal * animatedPower,
+                        sweepAngle = activeSweep,
                         useCenter = false,
                         topLeft = arcTopLeft,
                         size = arcSize,
-                        style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = strokePx, cap = StrokeCap.Butt)
                     )
                 }
+                // Crisp solid start cap at 135 deg
+                val startRad = startAngle * (PI / 180.0)
+                drawCircle(
+                    color = Color(0xFF39C6FF),
+                    radius = capR,
+                    center = Offset(cx + (cos(startRad) * outerR).toFloat(), cy + (sin(startRad) * outerR).toFloat())
+                )
+                // Crisp solid active tip cap matching current zone color
+                val endRad = (startAngle + activeSweep) * (PI / 180.0)
+                drawCircle(
+                    color = zoneColor,
+                    radius = capR,
+                    center = Offset(cx + (cos(endRad) * outerR).toFloat(), cy + (sin(endRad) * outerR).toFloat())
+                )
             }
 
             // Zone calibration ticks along perimeter (25%, 50%, 72%, 90%)

@@ -106,52 +106,47 @@ object ProceduralIblBuilder {
                 val dy = cosT
                 val dz = sinT * cos(phi) // +Z is toward viewer in front of pachinko glass
 
-                // Base dark parlor ambience
-                var r = 0.06f + 0.08f * max(0f, dy)
-                var g = 0.08f + 0.09f * max(0f, dy)
-                var b = 0.14f + 0.13f * max(0f, dy)
+                // Base ultra-dark parlor shadow band around equator so chrome spheres show bold metallic curvature!
+                val darkHorizonMask = 1.0f - 0.88f * exp(-18f * dy * dy)
+                var r = (0.04f + 0.06f * max(0f, dy)) * darkHorizonMask
+                var g = (0.05f + 0.07f * max(0f, dy)) * darkHorizonMask
+                var b = (0.09f + 0.11f * max(0f, dy)) * darkHorizonMask
 
-                // 1. Overhead studio LED strip angled high (highlights curved balls & brass pins, avoids washing out flat board)
-                val overheadStrip = exp(-20f * (dy - 0.84f) * (dy - 0.84f)) *
-                    exp(-4.5f * (dz - 0.35f) * (dz - 0.35f))
-                r += 8.5f * overheadStrip
-                g += 8.8f * overheadStrip
-                b += 9.5f * overheadStrip
+                // 1. Razor-sharp narrow overhead linear studio LED tube (gives authentic crisp reflection arc on chrome balls)
+                val overheadStrip = exp(-55f * (dy - 0.78f) * (dy - 0.78f)) *
+                    exp(-5.0f * (dz - 0.48f) * (dz - 0.48f))
+                r += 11.0f * overheadStrip
+                g += 11.4f * overheadStrip
+                b += 12.2f * overheadStrip
 
-                // 2. Front-left warm champagne-gold cabinet strip light (makes brass pins gleam!)
-                val leftGold = exp(-22f * (dx + 0.72f) * (dx + 0.72f)) *
-                    exp(-8f * (dz - 0.58f) * (dz - 0.58f)) *
-                    exp(-2.8f * dy * dy)
-                r += 7.0f * leftGold
-                g += 5.0f * leftGold
-                b += 2.0f * leftGold
+                // 2. Front-left crisp champagne-gold vertical rim bar (warm brass contrast on left hemisphere)
+                val leftGold = exp(-36f * (dx + 0.74f) * (dx + 0.74f)) *
+                    exp(-10f * (dz - 0.56f) * (dz - 0.56f)) *
+                    exp(-3.5f * (dy - 0.12f) * (dy - 0.12f))
+                r += 6.5f * leftGold
+                g += 4.6f * leftGold
+                b += 1.6f * leftGold
 
-                // 3. Front-right electric cyan accent strip (luxury contrast on opposite side of chrome spheres)
-                val rightCyan = exp(-22f * (dx - 0.72f) * (dx - 0.72f)) *
-                    exp(-8f * (dz - 0.58f) * (dz - 0.58f)) *
-                    exp(-2.8f * dy * dy)
-                r += 1.4f * rightCyan
-                g += 5.4f * rightCyan
+                // 3. Front-right crisp electric-cyan vertical rim bar (cool metallic separation on right hemisphere)
+                val rightCyan = exp(-36f * (dx - 0.74f) * (dx - 0.74f)) *
+                    exp(-10f * (dz - 0.56f) * (dz - 0.56f)) *
+                    exp(-3.5f * (dy - 0.12f) * (dy - 0.12f))
+                r += 1.2f * rightCyan
+                g += 5.2f * rightCyan
                 b += 7.8f * rightCyan
 
-                // 4. Lower-front ruby/magenta parlor neon bounce (warm-crimson lower reflection rim)
-                val lowerNeon = exp(-18f * (dy + 0.58f) * (dy + 0.58f)) *
-                    exp(-6f * (dz - 0.65f) * (dz - 0.65f))
-                r += 3.8f * lowerNeon
-                g += 0.55f * lowerNeon
-                b += 1.40f * lowerNeon
+                // 4. Subtle cool-steel lower bounce (replaces pink cast so balls read as genuine chrome steel)
+                val lowerBounce = exp(-28f * (dy + 0.62f) * (dy + 0.62f)) *
+                    exp(-7f * (dz - 0.62f) * (dz - 0.62f))
+                r += 1.2f * lowerBounce
+                g += 1.5f * lowerBounce
+                b += 2.4f * lowerBounce
 
-                // 5. Crisp angled key specular dot (catches curved ball tops & nail domes cleanly)
-                val keySpot = exp(-42f * ((dx - 0.32f) * (dx - 0.32f) + (dy - 0.58f) * (dy - 0.58f) + (dz - 0.74f) * (dz - 0.74f)))
-                r += 12.0f * keySpot
-                g += 11.6f * keySpot
-                b += 11.0f * keySpot
-
-                // Subtle horizon grid bands so spherical reflections show dramatic depth
-                val horizonGlow = exp(-35f * abs(dy)) * max(0f, dz)
-                r += 0.35f * horizonGlow
-                g += 0.42f * horizonGlow
-                b += 0.58f * horizonGlow
+                // 5. Pinpoint overhead specular glint for dramatic spherical depth
+                val keySpot = exp(-90f * ((dx - 0.24f) * (dx - 0.24f) + (dy - 0.52f) * (dy - 0.52f) + (dz - 0.82f) * (dz - 0.82f)))
+                r += 14.0f * keySpot
+                g += 13.8f * keySpot
+                b += 13.4f * keySpot
 
                 data.putShort(floatToHalf(r))
                 data.putShort(floatToHalf(g))

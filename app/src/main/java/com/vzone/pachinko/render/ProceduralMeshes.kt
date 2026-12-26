@@ -199,14 +199,14 @@ object ProceduralMeshes {
         width: Float = 0.428f,
         height: Float = 0.548f,
         z: Float = 0.0f
-    ): MeshData = mesh(engine) { plate(width, height, z) }
+    ): MeshData = mesh(engine) { chamferedPlate(width, height, z, cut = 0.024f) }
 
     fun buildFrontGlassMesh(
         engine: Engine,
-        width: Float = 0.436f,
-        height: Float = 0.556f,
+        width: Float = 0.432f,
+        height: Float = 0.546f,
         z: Float = 0.0144f
-    ): MeshData = mesh(engine) { plate(width, height, z) }
+    ): MeshData = mesh(engine) { chamferedPlate(width, height, z, cut = 0.024f) }
 
     fun buildCabinetBezelMesh(engine: Engine): MeshData = mesh(engine) {
         // Follow the section from the outer back edge, over the polished steps
@@ -429,6 +429,34 @@ private class MeshBuilder {
         val bottom = 0.270f - height * 0.5f
         val top = 0.270f + height * 0.5f
         face(Vec(-x, bottom, z), Vec(x, bottom, z), Vec(x, top, z), Vec(-x, top, z))
+    }
+
+    /** Chamfered octagonal plate matching cabinet bezel contour while preserving exact [0..1] UVs. */
+    fun chamferedPlate(width: Float, height: Float, z: Float, cut: Float) {
+        val x = width * 0.5f
+        val cy = 0.270f
+        val bottom = cy - height * 0.5f
+        val top = cy + height * 0.5f
+        val n = Vec(0f, 0f, 1f)
+        val centerIdx = vertex(Vec(0f, cy, z), n, 0.5f, 0.5f)
+        val pts = listOf(
+            Vec(-x + cut, bottom, z),
+            Vec(x - cut, bottom, z),
+            Vec(x, bottom + cut, z),
+            Vec(x, top - cut, z),
+            Vec(x - cut, top, z),
+            Vec(-x + cut, top, z),
+            Vec(-x, top - cut, z),
+            Vec(-x, bottom + cut, z)
+        )
+        val ringIdx = pts.map { p ->
+            val u = (p.x + x) / width
+            val v = (p.y - bottom) / height
+            vertex(p, n, u, v)
+        }
+        for (i in ringIdx.indices) {
+            triangle(centerIdx, ringIdx[i], ringIdx[(i + 1) % ringIdx.size])
+        }
     }
 
     /** Profile goes from back to front. Pole fans avoid zero-area quads. */

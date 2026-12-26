@@ -197,9 +197,9 @@ object BoardArtworkGenerator {
         drawPocketHalo(c, -0.118f, 0.128f, 0.022f, Color.rgb(52, 225, 255), Color.rgb(20, 105, 185))
         drawPocketHalo(c, 0.118f, 0.128f, 0.022f, Color.rgb(52, 225, 255), Color.rgb(20, 105, 185))
 
-        // 7. Windmill decorative rosette rings
-        drawWindmillRosette(c, -0.094f, 0.220f, 0.022f)
-        drawWindmillRosette(c, 0.094f, 0.220f, 0.022f)
+        // 7. Windmill decorative rosette rings (aligned 1:1 with C++ physics windmills at y=0.222m)
+        drawWindmillRosette(c, -0.094f, 0.222f, 0.022f)
+        drawWindmillRosette(c, 0.094f, 0.222f, 0.022f)
 
         // 8. Michi-kugi (道釘) golden guide chevron stripes leading toward Heso
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -214,15 +214,15 @@ object BoardArtworkGenerator {
         drawAimArc(c, domeCx, domeCy, wr(0.174f), 205f, 228f, Color.argb(120, 96, 228, 255))
         drawAimArc(c, domeCx, domeCy, wr(0.174f), -32f, -8f, Color.argb(125, 255, 185, 65))
 
-        // 10. Crisp metallic typography accents etched on acrylic face
+        // 10. Crisp metallic typography accents etched on acrylic face (unobstructed below Yakumono)
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(175, 240, 206, 128)
+            color = Color.argb(200, 248, 214, 134)
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            letterSpacing = 0.22f
-            textSize = 24f
+            letterSpacing = 0.24f
+            textSize = 23f
         }
-        c.drawText("V-ZONE", wx(0f), wy(0.244f) + 6f, labelPaint)
+        c.drawText("V-ZONE", wx(0f), wy(0.214f) + 6f, labelPaint)
 
         labelPaint.textSize = 18f
         labelPaint.color = Color.argb(185, 255, 122, 148)

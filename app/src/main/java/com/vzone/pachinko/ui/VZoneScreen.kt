@@ -111,30 +111,28 @@ fun VZoneScreen() {
             }
         )
 
-        // 2. Dramatic crimson Saki-bare / gold Fever edge glow overlay
-        if (gameLoop.sakiBareFlash > 0.02f) {
+        // 2. Razor-clean perimeter-only crimson Saki-bare / electric gold Fever edge aura (keeps obsidian backdrop jet-black!)
+        if (gameLoop.sakiBareFlash > 0.02f || gameLoop.isFeverActive) {
+            val isSaki = gameLoop.sakiBareFlash > 0.02f
+            val auraColor = if (isSaki) Color(0xFFFF143C) else Color(0xFFFFC13B)
+            val auraAlpha = if (isSaki) (gameLoop.sakiBareFlash * 0.55f).coerceIn(0f, 0.55f) else 0.28f
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xFFFF1238).copy(alpha = (gameLoop.sakiBareFlash * 0.42f).coerceIn(0f, 0.42f))
-                            )
+                        Brush.verticalGradient(
+                            0.0f to auraColor.copy(alpha = auraAlpha),
+                            0.06f to Color.Transparent,
+                            0.94f to Color.Transparent,
+                            1.0f to auraColor.copy(alpha = auraAlpha)
                         )
                     )
-            )
-        } else if (gameLoop.isFeverActive) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
                     .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xFFFFB82E).copy(alpha = 0.16f)
-                            )
+                        Brush.horizontalGradient(
+                            0.0f to auraColor.copy(alpha = auraAlpha * 0.85f),
+                            0.08f to Color.Transparent,
+                            0.92f to Color.Transparent,
+                            1.0f to auraColor.copy(alpha = auraAlpha * 0.85f)
                         )
                     )
             )
@@ -280,40 +278,41 @@ fun VZoneScreen() {
             }
         }
 
-        // 4. Center Kinetic Banner Flash (先バレ / リーチ / V-ZONE FEVER)
+        // 4. Upper Theatre Kinetic Banner Flash (positioned cleanly between Reel strip and Cabinet dome — never covers V-Gate!)
         AnimatedVisibility(
             visible = gameLoop.bannerText.isNotEmpty() && gameLoop.bannerTimer > 0f,
-            enter = fadeIn() + scaleIn(initialScale = 0.85f),
-            exit = fadeOut() + scaleOut(targetScale = 1.08f),
+            enter = fadeIn() + scaleIn(initialScale = 0.88f),
+            exit = fadeOut() + scaleOut(targetScale = 1.04f),
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(bottom = 110.dp)
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 104.dp)
         ) {
             val isFever = gameLoop.bannerText.contains("FEVER") || gameLoop.bannerText.contains("RUSH")
             val isHot = gameLoop.bannerText.contains("先バレ") || gameLoop.bannerText.contains("リーチ")
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.horizontalGradient(
-                            if (isFever) listOf(Color(0xE6C46A00), Color(0xE6FF2D75))
-                            else if (isHot) listOf(Color(0xE6990822), Color(0xE6E82542))
-                            else listOf(Color(0xCC0D2345), Color(0xCC1B4680))
+                            if (isFever) listOf(Color(0xE8CC7000), Color(0xE8FF2A70))
+                            else if (isHot) listOf(Color(0xE8990822), Color(0xE8E82542))
+                            else listOf(Color(0xD90D2345), Color(0xD91B4680))
                         )
                     )
                     .border(
                         1.5.dp,
                         if (isFever) Color(0xFFFFE57F) else Color(0xFFFF758F),
-                        RoundedCornerShape(16.dp)
+                        RoundedCornerShape(14.dp)
                     )
-                    .padding(horizontal = 22.dp, vertical = 9.dp)
+                    .padding(horizontal = 20.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = gameLoop.bannerText,
                     color = Color.White,
-                    fontSize = 20.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 1.5.sp
+                    letterSpacing = 1.4.sp
                 )
             }
         }
