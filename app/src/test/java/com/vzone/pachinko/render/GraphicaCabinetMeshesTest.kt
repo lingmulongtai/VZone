@@ -1607,4 +1607,104 @@ class GraphicaCabinetMeshesTest {
             stats.triangles in 4500..6500
         )
     }
+
+    @Test
+    fun sideInterlockClawsAreWatertightSymmetricWithinBounds() {
+        val rightRaw = GraphicaCabinetMeshes.buildSideInterlockClawRaw(isRight = true)
+        val leftRaw = GraphicaCabinetMeshes.buildSideInterlockClawRaw(isRight = false)
+        val right = auditRawMesh("SideInterlockClaw_R", rightRaw)
+        val left = auditRawMesh("SideInterlockClaw_L", leftRaw)
+
+        assertWatertightSolid("SideInterlockClaw_R", right)
+        assertWatertightSolid("SideInterlockClaw_L", left)
+
+        // Exact Z clearance strictly in front of z = 0.028 m front glass (z in [0.0420, 0.0560])
+        assertEquals("Right claw minZ", 0.0420f, right.minZ, 1e-5f)
+        assertEquals("Right claw maxZ", 0.0560f, right.maxZ, 1e-5f)
+        assertEquals("Right claw tip reaches exact -0.1635m for center interlock", -0.1635f, right.minX, 1e-5f)
+        assertEquals("Right claw pivot outer radius", 0.0150f, right.maxX, 1e-5f)
+        assertTrue("Right claw Y envelope stays compact (got [${right.minY}, ${right.maxY}])", right.minY >= -0.0480f && right.maxY <= 0.0220f)
+
+        // Exact left/right mirror symmetry across X = 0
+        assertEquals("Mirror minX == -maxX", -right.maxX, left.minX, 1e-5f)
+        assertEquals("Mirror maxX == -minX", -right.minX, left.maxX, 1e-5f)
+        assertEquals("Mirror minY", right.minY, left.minY, 1e-5f)
+        assertEquals("Mirror maxY", right.maxY, left.maxY, 1e-5f)
+        assertEquals("Mirror minZ", right.minZ, left.minZ, 1e-5f)
+        assertEquals("Mirror maxZ", right.maxZ, left.maxZ, 1e-5f)
+        assertEquals("Mirror triangle count", right.triangles, left.triangles)
+        assertEquals("Mirror signed volume", right.signedVolume, left.signedVolume, right.signedVolume * 1e-4)
+    }
+
+    @Test
+    fun rotatingHaloGearIsWatertightWithTwelveTeethAndVCrest() {
+        val raw = GraphicaCabinetMeshes.buildRotatingHaloGearRaw()
+        val stats = auditRawMesh("RotatingHaloGear", raw)
+        assertWatertightSolid("RotatingHaloGear", stats)
+
+        // Exact outer 12-tooth gear diameter & Z profile (clears portal bezel z = 0.0488 when mounted at z = 0.048)
+        assertEquals("RotatingHaloGear minX", -0.0440f, stats.minX, 1e-5f)
+        assertEquals("RotatingHaloGear maxX", 0.0440f, stats.maxX, 1e-5f)
+        assertEquals("RotatingHaloGear minY", -0.0440f, stats.minY, 1e-5f)
+        assertEquals("RotatingHaloGear maxY", 0.0440f, stats.maxY, 1e-5f)
+        assertEquals("RotatingHaloGear minZ", 0.0010f, stats.minZ, 1e-5f)
+        assertEquals("RotatingHaloGear maxZ", 0.0130f, stats.maxZ, 1e-5f)
+
+        // Verify all 12 distinct outer gear teeth occupy all 12 x 30-degree angular sectors!
+        val toothSectors = HashSet<Int>()
+        var vCrestPeakCount = 0
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            val r = sqrt(px * px + py * py)
+            if (r >= 0.0432f) {
+                val deg = ((kotlin.math.atan2(py.toDouble(), px.toDouble()) * 180.0 / kotlin.math.PI) + 375.0) % 360.0
+                toothSectors.add((deg / 30.0).toInt() % 12)
+            }
+            if (pz >= 0.0128f && r <= 0.030f) {
+                vCrestPeakCount++
+            }
+        }
+        assertEquals("Expected all 12 radial gear teeth sectors", 12, toothSectors.size)
+        assertTrue("Expected sculpted rising faceted V-crest peaking near z = 0.0130m (got $vCrestPeakCount verts)", vCrestPeakCount >= 6)
+    }
+
+    @Test
+    fun topPatoBeaconAssemblyIsWatertightWithClearInnerReflector() {
+        val collarRaw = GraphicaCabinetMeshes.buildTopPatoCollarRaw()
+        val beaconRaw = GraphicaCabinetMeshes.buildTopPatoBeaconRaw()
+        val reflectorRaw = GraphicaCabinetMeshes.buildTopPatoReflectorRaw()
+
+        val collar = auditRawMesh("TopPatoCollar", collarRaw)
+        val beacon = auditRawMesh("TopPatoBeacon", beaconRaw)
+        val reflector = auditRawMesh("TopPatoReflector", reflectorRaw)
+
+        assertWatertightSolid("TopPatoCollar", collar)
+        assertWatertightSolid("TopPatoBeacon", beacon)
+        assertWatertightSolid("TopPatoReflector", reflector)
+
+        // Verify fluted beacon dome bounds & 24 Fresnel flutes around Y axis
+        assertEquals("TopPatoBeacon minY", -0.0055f, beacon.minY, 1e-5f)
+        assertEquals("TopPatoBeacon maxY", 0.0360f, beacon.maxY, 1e-5f)
+        assertTrue("TopPatoBeacon symmetric in X", abs(beacon.minX + beacon.maxX) < 1e-5f)
+        assertTrue("TopPatoBeacon symmetric in Z", abs(beacon.minZ + beacon.maxZ) < 1e-5f)
+        assertEquals("TopPatoBeacon outer flute crest radius", 0.0249f, beacon.maxX, 1e-4f)
+
+        // Verify spinning inner reflector fits strictly inside the fluted dome trough (r = 0.0227 m) with >= 5 mm clearance!
+        var maxReflectorR = 0f
+        val rv = reflectorRaw.vertices
+        for (i in 0 until reflectorRaw.vertexCount) {
+            val b = i * 9
+            val r = sqrt(rv[b] * rv[b] + rv[b + 2] * rv[b + 2])
+            maxReflectorR = max(maxReflectorR, r)
+        }
+        assertTrue("Reflector max radial extent ($maxReflectorR) must clear dome inner trough (0.0227m) by >= 4.5mm", maxReflectorR <= 0.0180f)
+        assertTrue("Reflector Y bounds [${reflector.minY}, ${reflector.maxY}] must stay strictly inside dome", reflector.minY > beacon.minY && reflector.maxY < beacon.maxY - 0.006f)
+
+        // Verify chrome collar anchors behind dome into cabinet crown plinth (minZ <= -0.030) and seats below dome base
+        assertTrue("Collar rear bracket extends back to anchor into plinth (minZ=${collar.minZ})", collar.minZ <= -0.030f)
+        assertEquals("Collar bottom Y", -0.0220f, collar.minY, 1e-5f)
+        assertEquals("Collar top Y", -0.0040f, collar.maxY, 1e-5f)
+    }
 }

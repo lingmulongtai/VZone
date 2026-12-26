@@ -9820,6 +9820,390 @@ object GraphicaCabinetMeshes {
         boss(V3(-0.0195f, 0.2015f, 0f), r = 0.0024f, low = 0.0150f, high = 0.0180f, sides = 12, bevel = 0.30f)
         boss(V3(0.0195f, 0.2015f, 0f), r = 0.0024f, low = 0.0150f, high = 0.0180f, sides = 12, bevel = 0.30f)
     }
+
+    // -------------------------------------------------------------------------
+    // 24. Articulated Side Interlock Blade-Claw (合体ギミック!! Left & Right Pair)
+    //     Local pivot at (0, 0, 0); mounted inside upper-left (-0.165, 0.355) &
+    //     upper-right (+0.165, 0.355) cabinet frame at z in [0.042, 0.056] m
+    //     (cleanly +14 mm in front of the z = 0.028 m playfield glass & LCD bezel).
+    //     Parked tucked along the circular portal ring at idle; swings inward &
+    //     slams together dead-center over the LCD during SP/PUSH/CRASH/UPGRADE!
+    // -------------------------------------------------------------------------
+
+    fun buildSideInterlockClawMesh(engine: Engine, isRight: Boolean): MeshData =
+        buildSideInterlockClawRaw(isRight).upload(engine)
+
+    internal fun buildSideInterlockClawRaw(isRight: Boolean): RawMesh = rawMesh {
+        val sign = if (isRight) 1f else -1f
+        val inward = -sign
+
+        // 24a. CNC-Turned Articulated Pivot Hinge Turret anchored at local (0, 0)
+        //      Spans exact z in [0.0420, 0.0558] with stepped bearing collar & axle dome
+        lathe(
+            segments = 28,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0000f, 0.0420f, 0f, -1f),
+                CabRing(0.0142f, 0.0420f, 0f, -1f),
+                CabRing(0.0150f, 0.0430f, 0.78f, -0.62f),
+                CabRing(0.0150f, 0.0512f, 1f, 0f),
+                CabRing(0.0142f, 0.0524f, 0.80f, 0.60f),
+                CabRing(0.0108f, 0.0542f, 0.45f, 0.89f),
+                CabRing(0.0068f, 0.0554f, 0.30f, 0.95f),
+                CabRing(0.0000f, 0.0558f, 0f, 1f)
+            )
+        )
+        // Machined hexagonal locking bezel ring framing the pivot axle cap
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0092f,
+            rOuter = 0.0138f,
+            zLow = 0.0508f,
+            zHigh = 0.0546f,
+            phaseDeg = 30f
+        )
+
+        // 24b. Armored Hydraulic Shoulder Gauntlet wrapping pivot into the sweeping blade root
+        val shoulderPoly = listOf(
+            V2(inward * -0.0070f, -0.0110f),
+            V2(inward * 0.0160f, -0.0210f),
+            V2(inward * 0.0480f, -0.0200f),
+            V2(inward * 0.0540f, -0.0080f),
+            V2(inward * 0.0440f, 0.0100f),
+            V2(inward * 0.0140f, 0.0140f),
+            V2(inward * -0.0070f, 0.0090f)
+        )
+        extrudeBeveledPoly(shoulderPoly, zBack = 0.0430f, zFront = 0.0532f, bevelXY = 0.0020f, bevelZ = 0.0024f)
+
+        // 24c. Primary Swept Crescent Interlocking Blade-Claw (curves along outer ring when tucked,
+        //      reaches exact |x| = 0.1635 m so left & right tips lock tightly at x = ±1.5 mm!)
+        val mainSteps = 10
+        val mainPts = Array(mainSteps + 1) { i ->
+            val t = i.toFloat() / mainSteps
+            val ax = 0.0120f + (0.1635f - 0.0120f) * t
+            val y = -0.0040f - 0.0160f * t - 0.0160f * sin(t * PI.toFloat())
+            V2(inward * ax, y)
+        }
+        imperialDragonHorn(
+            pts = mainPts,
+            rootHalfW = 0.0108f,
+            zBack = 0.0430f,
+            zEdge = 0.0488f,
+            zCrown = 0.0534f,
+            zRidge = 0.0560f,
+            knuckleCount = 3
+        )
+
+        // 24d. Upper Interlocking Crown Pincer Blade branching cleanly from mid-arm
+        artDecoFeatherBlade(
+            root = V2(inward * 0.0440f, -0.0110f),
+            tip = V2(inward * 0.1520f, 0.0115f),
+            archSign = -inward,
+            archAmt = 0.0048f,
+            rootHalfW = 0.0068f,
+            tipHalfW = 0.0036f,
+            zBack = 0.0436f,
+            zEdge = 0.0484f,
+            zCrown = 0.0524f,
+            zRidge = 0.0550f,
+            steps = 8
+        )
+
+        // 24e. Lower Serrated Talon Fang sweeping beneath the primary interlocking jaw
+        artDecoFeatherBlade(
+            root = V2(inward * 0.0500f, -0.0240f),
+            tip = V2(inward * 0.1360f, -0.0440f),
+            archSign = inward,
+            archAmt = 0.0042f,
+            rootHalfW = 0.0062f,
+            tipHalfW = 0.0030f,
+            zBack = 0.0434f,
+            zEdge = 0.0480f,
+            zCrown = 0.0518f,
+            zRidge = 0.0542f,
+            steps = 7
+        )
+
+        // 24f. Sculpted Dorsal Armor Plates & 3 Faceted Energy-Crest Jewel Studs along spine
+        dragonScaleShield(
+            cx = inward * 0.0320f,
+            cy = -0.0090f,
+            angleRad = if (isRight) (PI + 0.24).toFloat() else -0.24f,
+            halfL = 0.0155f,
+            halfW = 0.0095f,
+            zBack = 0.0496f,
+            zEdge = 0.0528f,
+            zRidge = 0.0556f
+        )
+        dragonScaleShield(
+            cx = inward * 0.0720f,
+            cy = -0.0230f,
+            angleRad = if (isRight) (PI + 0.06).toFloat() else -0.06f,
+            halfL = 0.0135f,
+            halfW = 0.0076f,
+            zBack = 0.0492f,
+            zEdge = 0.0524f,
+            zRidge = 0.0554f
+        )
+        for ((idx, tStud) in floatArrayOf(0.28f, 0.52f, 0.74f).withIndex()) {
+            val sx = inward * (0.0120f + (0.1635f - 0.0120f) * tStud)
+            val sy = -0.0040f - 0.0160f * tStud - 0.0160f * sin(tStud * PI.toFloat())
+            val scale = 1f - 0.18f * idx
+            diamondGem(
+                cx = sx,
+                cy = sy,
+                cz = 0.0528f,
+                rx = 0.0056f * scale,
+                ry = 0.0038f * scale,
+                depthFront = 0.0032f,
+                depthBack = 0.0030f,
+                uBase = tStud
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 25. Rotating 12-Tooth Mechanical Halo Gear + Rising Faceted V Crest
+    //     Local origin (0, 0, 0), rTip = 0.0440 m, z in [0.0010, 0.0130] m.
+    //     Perched at top-center (0.0, 0.445, 0.048) -> clears portal ring & glass,
+    //     spins gently at idle and surges +Z at 540–720 deg/s during climax!
+    // -------------------------------------------------------------------------
+
+    fun buildRotatingHaloGearMesh(engine: Engine): MeshData =
+        buildRotatingHaloGearRaw().upload(engine)
+
+    internal fun buildRotatingHaloGearRaw(): RawMesh = rawMesh {
+        // 25a. Closed CNC-Turned Outer Gear Pitch Ring (r in [0.0258, 0.0362], z in [0.0010, 0.0088])
+        lathe(
+            segments = 48,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0268f, 0.0010f, 0f, -1f),
+                CabRing(0.0352f, 0.0010f, 0f, -1f),
+                CabRing(0.0362f, 0.0020f, 0.71f, -0.71f),
+                CabRing(0.0362f, 0.0076f, 1f, 0f),
+                CabRing(0.0350f, 0.0088f, 0.71f, 0.71f),
+                CabRing(0.0270f, 0.0088f, 0f, 1f),
+                CabRing(0.0258f, 0.0076f, -0.71f, 0.71f),
+                CabRing(0.0258f, 0.0020f, -1f, 0f),
+                CabRing(0.0268f, 0.0010f, -0.71f, -0.71f)
+            )
+        )
+
+        // 25b. 12 Precision Involute Mechanical Gear Teeth radially spaced every 30 deg (exact rTip = 0.0440 m!)
+        val toothCount = 12
+        val rRoot = 0.0342f
+        val rTipShoulder = 0.0434f
+        val rTipApex = 0.0440f
+        for (i in 0 until toothCount) {
+            val a = i * (2.0 * PI / toothCount)
+            fun polar(r: Float, da: Double): V2 =
+                V2((r * cos(a + da)).toFloat(), (r * sin(a + da)).toFloat())
+            val toothPoly = listOf(
+                polar(rRoot, -0.135),
+                polar(rTipShoulder, -0.066),
+                polar(rTipApex, 0.0),
+                polar(rTipShoulder, 0.066),
+                polar(rRoot, 0.135)
+            )
+            extrudeBeveledPoly(toothPoly, zBack = 0.0014f, zFront = 0.0092f, bevelXY = 0.0008f, bevelZ = 0.0012f)
+
+            // 12 Machined Gear-Face Rivet Studs offset 15 deg between teeth for high-RPM specular strobe
+            val aStud = a + PI / toothCount
+            val rStud = 0.0309f
+            boss(
+                center = V3((rStud * cos(aStud)).toFloat(), (rStud * sin(aStud)).toFloat(), 0f),
+                r = 0.0021f,
+                low = 0.0080f,
+                high = 0.0102f,
+                sides = 8,
+                bevel = 0.25f
+            )
+        }
+
+        // 25c. 6 Open-Worked Beveled Radial Structural Spokes connecting hub to gear pitch ring
+        for (i in 0 until 6) {
+            val a = (i * 60.0 + 30.0) * PI / 180.0
+            val dx = cos(a).toFloat()
+            val dy = sin(a).toFloat()
+            val px = -dy
+            val py = dx
+            val r0 = 0.0120f
+            val r1 = 0.0272f
+            val hw = 0.0030f
+            val spokePoly = listOf(
+                V2(dx * r0 - px * hw, dy * r0 - py * hw),
+                V2(dx * r1 - px * hw, dy * r1 - py * hw),
+                V2(dx * r1 + px * hw, dy * r1 + py * hw),
+                V2(dx * r0 + px * hw, dy * r0 + py * hw)
+            )
+            extrudeBeveledPoly(spokePoly, zBack = 0.0020f, zFront = 0.0076f, bevelXY = 0.0007f, bevelZ = 0.0010f)
+        }
+
+        // 25d. Central Stepped Turbine Hub Collar (r = 0.0158 m, z in [0.0010, 0.0102])
+        lathe(
+            segments = 36,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0000f, 0.0010f, 0f, -1f),
+                CabRing(0.0148f, 0.0010f, 0f, -1f),
+                CabRing(0.0158f, 0.0020f, 0.71f, -0.71f),
+                CabRing(0.0158f, 0.0086f, 1f, 0f),
+                CabRing(0.0144f, 0.0100f, 0.71f, 0.71f),
+                CabRing(0.0000f, 0.0102f, 0f, 1f)
+            )
+        )
+
+        // 25e. Sculpted Rising Faceted Heroic 'V' Crest crowning the gear hub (peaking at z = 0.0130 m!)
+        for (sign in listOf(-1f, 1f)) {
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0008f, -0.0190f),
+                tip = V2(sign * 0.0245f, 0.0205f),
+                archSign = -sign,
+                archAmt = 0.0032f,
+                rootHalfW = 0.0046f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0064f,
+                zEdge = 0.0094f,
+                zCrown = 0.0118f,
+                zRidge = 0.0130f,
+                steps = 7
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0080f, -0.0040f),
+                tip = V2(sign * 0.0285f, 0.0105f),
+                archSign = -sign,
+                archAmt = 0.0018f,
+                rootHalfW = 0.0030f,
+                tipHalfW = 0.0018f,
+                zBack = 0.0068f,
+                zEdge = 0.0092f,
+                zCrown = 0.0110f,
+                zRidge = 0.0122f,
+                steps = 6
+            )
+        }
+        // Central faceted diamond keystone crest embedded in the V-apex
+        diamondGem(
+            cx = 0.0f,
+            cy = -0.0040f,
+            cz = 0.0102f,
+            rx = 0.0058f,
+            ry = 0.0078f,
+            depthFront = 0.0028f,
+            depthBack = 0.0024f,
+            uBase = 0.5f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 26. Iconic Parlor 3D Revolving Pato-Light Siren Dome Assembly (パトランプ)
+    //     3 modular watertight meshes mounted atop the cabinet crown:
+    //     - buildTopPatoCollarMesh: machined chrome collar + cooling fins + rear plinth mount
+    //     - buildTopPatoBeaconMesh: 24-flute translucent ruby/gold optical siren dome
+    //     - buildTopPatoReflectorMesh: spinning parabolic mirror reflector vane + halogen core
+    // -------------------------------------------------------------------------
+
+    fun buildTopPatoCollarMesh(engine: Engine): MeshData =
+        buildTopPatoCollarRaw().upload(engine)
+
+    internal fun buildTopPatoCollarRaw(): RawMesh = rawMesh {
+        // Stepped CNC mirror-chrome siren pedestal collar along local Y axis (y in [-0.0220, -0.0040])
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0220f, yMax = -0.0160f, r = 0.0285f, segments = 36)
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0160f, yMax = -0.0128f, r = 0.0256f, segments = 36)
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0128f, yMax = -0.0102f, r = 0.0274f, segments = 36)
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0102f, yMax = -0.0040f, r = 0.0262f, segments = 36)
+
+        // 8 machined perimeter mounting cap-screws around the base flange
+        for (i in 0 until 8) {
+            val a = i * (2.0 * PI / 8.0)
+            cylinderY(
+                cx = (0.0242f * cos(a)).toFloat(),
+                cz = (0.0242f * sin(a)).toFloat(),
+                yMin = -0.0160f,
+                yMax = -0.0110f,
+                r = 0.0020f,
+                segments = 10
+            )
+        }
+
+        // Solid rear cantilevered mounting lug bolting cleanly into the cabinet header plinth
+        beveledBox(
+            x0 = -0.0235f,
+            x1 = 0.0235f,
+            y0 = -0.0215f,
+            y1 = -0.0065f,
+            z0 = -0.0320f,
+            z1 = 0.0040f,
+            bevel = 0.0020f
+        )
+    }
+
+    fun buildTopPatoBeaconMesh(engine: Engine): MeshData =
+        buildTopPatoBeaconRaw().upload(engine)
+
+    internal fun buildTopPatoBeaconRaw(): RawMesh = rawMesh {
+        // 24-flute optical Fresnel ruby/gold revolving beacon dome about local Y axis
+        // Outer crest radius = 0.0249 m (trough = 0.0227 m), y in [-0.0055, +0.0360] m
+        flutedPatoDomeY(
+            segments = 96,
+            flutes = 24,
+            rBase = 0.0238f,
+            yBase = -0.0055f,
+            yCylTop = 0.0175f,
+            yApex = 0.0360f,
+            fluteAmp = 0.0011f
+        )
+    }
+
+    fun buildTopPatoReflectorMesh(engine: Engine): MeshData =
+        buildTopPatoReflectorRaw().upload(engine)
+
+    internal fun buildTopPatoReflectorRaw(): RawMesh = rawMesh {
+        // Spinning inner parabolic mirror reflector vane + halogen filament core strictly inside r <= 0.0175 m!
+        // 26a. Drive spindle, rotary platter base & glowing halogen bulb capsule
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0030f, yMax = 0.0015f, r = 0.0155f, segments = 28)
+        cylinderY(cx = 0f, cz = 0f, yMin = -0.0030f, yMax = 0.0245f, r = 0.0026f, segments = 20)
+        cylinderY(cx = 0f, cz = 0f, yMin = 0.0055f, yMax = 0.0195f, r = 0.0052f, segments = 24)
+
+        // 26b. Curved concave parabolic mirror scoop behind the bulb, opening toward +Z to project the sweeping beam!
+        val arcSteps = 10
+        val maxAng = 72.0 * PI / 180.0
+        val rInner = 0.0112f
+        val rOuter = 0.0166f
+        val scoopPtsXZ = buildList {
+            // Outer arc from -maxAng to +maxAng around -Z
+            for (i in 0..arcSteps) {
+                val a = -maxAng + (2.0 * maxAng) * i / arcSteps
+                add(V2((rOuter * sin(a)).toFloat(), (-rOuter * cos(a)).toFloat()))
+            }
+            // Inner concave arc returning from +maxAng to -maxAng
+            for (i in arcSteps downTo 0) {
+                val a = -maxAng + (2.0 * maxAng) * i / arcSteps
+                add(V2((rInner * sin(a)).toFloat(), (-rInner * cos(a)).toFloat()))
+            }
+        }
+        extrudeBeveledPolyY(
+            rawPtsXZ = scoopPtsXZ,
+            yMin = 0.0012f,
+            yMax = 0.0258f,
+            bevelXZ = 0.0006f,
+            bevelY = 0.0008f
+        )
+
+        // 26c. Rear machined counterweight spine & top retention collar ring
+        beveledBox(
+            x0 = -0.0024f,
+            x1 = 0.0024f,
+            y0 = 0.0020f,
+            y1 = 0.0235f,
+            z0 = -0.0172f,
+            z1 = -0.0140f,
+            bevel = 0.0006f
+        )
+        cylinderY(cx = 0f, cz = 0f, yMin = 0.0235f, yMax = 0.0265f, r = 0.0058f, segments = 20)
+    }
 }
 
 // =============================================================================
@@ -12687,6 +13071,198 @@ private class CabinetMeshBuilder {
         for (j in 0 until 8) {
             val k = (j + 1) % 8
             facetTri(lastRing[j], lastRing[k], tipPt, 1f, 0.5f)
+        }
+    }
+
+    /**
+     * Watertight beveled vertical extrusion along +Y of any simple 2D polygon in the (X, Z) plane.
+     * Uses the even cyclic permutation `(Z, X, Y)` (det = +1) so CCW triangulation & bevel normals
+     * are strictly outward with positive signed volume.
+     */
+    fun extrudeBeveledPolyY(
+        rawPtsXZ: List<V2>,
+        yMin: Float,
+        yMax: Float,
+        bevelXZ: Float = 0f,
+        bevelY: Float = 0f
+    ) {
+        if (rawPtsXZ.size < 3) return
+        // Map input (x, z) -> cyclic (u = z, v = x) so (u, v, y) -> V3(v, y, u) has det +1!
+        val ptsZX = ensureCcw(rawPtsXZ.map { V2(it.y, it.x) })
+        val n = ptsZX.size
+        val dy = yMax - yMin
+        val safeBy = min(bevelY, dy * 0.36f)
+        val insetPts = if (bevelXZ > 1e-6f && safeBy > 1e-6f) {
+            safeInsetPolygon(ptsZX, bevelXZ) ?: safeInsetPolygon(ptsZX, bevelXZ * 0.45f)
+        } else {
+            null
+        }
+
+        val capPoly = insetPts ?: ptsZX
+        val tris = earClipTriangulate(capPoly)
+
+        var minU = Float.POSITIVE_INFINITY
+        var maxU = Float.NEGATIVE_INFINITY
+        var minV = Float.POSITIVE_INFINITY
+        var maxV = Float.NEGATIVE_INFINITY
+        for (p in ptsZX) {
+            minU = min(minU, p.x); maxU = max(maxU, p.x)
+            minV = min(minV, p.y); maxV = max(maxV, p.y)
+        }
+        val spanU = (maxU - minU).coerceAtLeast(1e-6f)
+        val spanV = (maxV - minV).coerceAtLeast(1e-6f)
+        fun toV3(p: V2, y: Float) = V3(p.y, y, p.x)
+
+        // Top cap (+Y)
+        val topN = V3(0f, 1f, 0f)
+        val topIdx = IntArray(capPoly.size) { i ->
+            val p = capPoly[i]
+            vertex(toV3(p, yMax), topN, (p.x - minU) / spanU, (p.y - minV) / spanV)
+        }
+        for (t in tris.indices step 3) {
+            triangle(topIdx[tris[t]], topIdx[tris[t + 1]], topIdx[tris[t + 2]])
+        }
+
+        // Bottom cap (-Y)
+        val botN = V3(0f, -1f, 0f)
+        val botIdx = IntArray(capPoly.size) { i ->
+            val p = capPoly[i]
+            vertex(toV3(p, yMin), botN, (p.x - minU) / spanU, (p.y - minV) / spanV)
+        }
+        for (t in tris.indices step 3) {
+            triangle(botIdx[tris[t]], botIdx[tris[t + 2]], botIdx[tris[t + 1]])
+        }
+
+        if (insetPts != null) {
+            val y1 = yMin + safeBy
+            val y2 = yMax - safeBy
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                val bi = toV3(insetPts[i], yMin)
+                val bj = toV3(insetPts[j], yMin)
+                val m1i = toV3(ptsZX[i], y1)
+                val m1j = toV3(ptsZX[j], y1)
+                val m2i = toV3(ptsZX[i], y2)
+                val m2j = toV3(ptsZX[j], y2)
+                val ti = toV3(insetPts[i], yMax)
+                val tj = toV3(insetPts[j], yMax)
+                facetQuad(bi, bj, m1j, m1i)
+                facetQuad(m1i, m1j, m2j, m2i)
+                facetQuad(m2i, m2j, tj, ti)
+            }
+        } else {
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                facetQuad(
+                    toV3(ptsZX[i], yMin),
+                    toV3(ptsZX[j], yMin),
+                    toV3(ptsZX[j], yMax),
+                    toV3(ptsZX[i], yMax)
+                )
+            }
+        }
+    }
+
+    /**
+     * Watertight fluted optical Pato-Light siren dome revolved about +Y with analytical outward
+     * normals along all [flutes] vertical Fresnel ribs and seamless crown-pole closure.
+     */
+    fun flutedPatoDomeY(
+        segments: Int,
+        flutes: Int,
+        rBase: Float,
+        yBase: Float,
+        yCylTop: Float,
+        yApex: Float,
+        fluteAmp: Float
+    ) {
+        data class DomeStation(val r: Float, val y: Float, val fluteScale: Float)
+
+        val domeH = (yApex - yCylTop).coerceAtLeast(0.004f)
+        val stations = buildList {
+            // Closed flat bottom seating base (no flutes at gasket seam)
+            add(DomeStation(0.0f, yBase, 0.0f))
+            add(DomeStation(rBase * 0.94f, yBase, 0.0f))
+            add(DomeStation(rBase, yBase + 0.0014f, 0.0f))
+            // Smooth fluted cylindrical lens skirt rising to dome shoulder
+            val cylSteps = 6
+            for (s in 1..cylSteps) {
+                val t = s.toFloat() / cylSteps
+                val y = (yBase + 0.0014f) + (yCylTop - (yBase + 0.0014f)) * t
+                val fScale = smoothstep(0.0f, 0.30f, t)
+                add(DomeStation(rBase, y, fScale))
+            }
+            // Elliptical hemispherical dome crown with tapering Fresnel flutes converging smoothly to apex
+            val domeSteps = 8
+            for (k in 1 until domeSteps) {
+                val phi = PI * 0.5 * k / domeSteps
+                val r = rBase * cos(phi).toFloat()
+                val y = yCylTop + domeH * sin(phi).toFloat()
+                val fScale = (1f - smoothstep(0.35f, 0.92f, k.toFloat() / domeSteps)) * cos(phi).toFloat()
+                add(DomeStation(r, y, fScale))
+            }
+            add(DomeStation(0.0f, yApex, 0.0f))
+        }
+
+        val ringCount = stations.size
+        // Precompute exact 3D ring vertices (wrapping index segments == 0 cleanly)
+        val grid = Array(ringCount) { row ->
+            val st = stations[row]
+            if (st.r == 0f) {
+                arrayOf(V3(0f, st.y, 0f))
+            } else {
+                Array(segments + 1) { i ->
+                    val wrap = i % segments
+                    val ang = 2.0 * PI * wrap / segments
+                    val rad = st.r + fluteAmp * st.fluteScale * cos(flutes * ang).toFloat()
+                    V3(sin(ang).toFloat() * rad, st.y, cos(ang).toFloat() * rad)
+                }
+            }
+        }
+
+        var previous = 0
+        for (row in 0 until ringCount) {
+            val st = stations[row]
+            val start = vertexCount
+            val v = row.toFloat() / (ringCount - 1)
+            if (st.r == 0f) {
+                val n = if (row == 0) V3(0f, -1f, 0f) else V3(0f, 1f, 0f)
+                vertex(grid[row][0], n, 0.5f, v)
+            } else {
+                for (i in 0..segments) {
+                    val wrap = i % segments
+                    val prevI = (wrap - 1 + segments) % segments
+                    val nextI = (wrap + 1) % segments
+                    val pCurr = grid[row][wrap]
+                    val tTheta = grid[row][nextI] - grid[row][prevI]
+                    val pBelow = if (row > 0) {
+                        val bRow = grid[row - 1]
+                        if (bRow.size == 1) bRow[0] else bRow[wrap]
+                    } else pCurr
+                    val pAbove = if (row < ringCount - 1) {
+                        val aRow = grid[row + 1]
+                        if (aRow.size == 1) aRow[0] else aRow[wrap]
+                    } else pCurr
+                    val tRow = pAbove - pBelow
+                    val rawN = tTheta.cross(tRow)
+                    val n = if (rawN.length() > 1e-10f) rawN.unit() else V3(pCurr.x, 0f, pCurr.z).unit()
+                    vertex(pCurr, n, i.toFloat() / segments, v)
+                }
+            }
+            if (row > 0) {
+                val prevR = stations[row - 1].r
+                repeat(segments) { i ->
+                    val a = previous + i
+                    val b = start + i
+                    when {
+                        prevR == 0f && st.r == 0f -> Unit
+                        prevR == 0f -> triangle(previous, b + 1, b)
+                        st.r == 0f -> triangle(a, a + 1, start)
+                        else -> quad(a, a + 1, b + 1, b)
+                    }
+                }
+            }
+            previous = start
         }
     }
 
