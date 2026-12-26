@@ -82,6 +82,50 @@ class GitHubApkUpdaterTest {
     }
 
     @Test
+    fun privateRepoApiAssetValidationAndAuthHeaderScopingAreStrict() {
+        val validApiUrl = "https://api.github.com/repos/lingmulongtai/VZone/releases/assets/987654321"
+        assertTrue(GitHubApkUpdater.isTrustedApiAssetUrl(validApiUrl))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("http://api.github.com/repos/lingmulongtai/VZone/releases/assets/987654321"))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("https://api.github.com/repos/other/VZone/releases/assets/987654321"))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("https://api.github.com/repos/lingmulongtai/VZone/releases/assets/abc"))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("$validApiUrl?token=leak"))
+
+        // Auth header MUST attach ONLY to api.github.com and NEVER to CDN redirect hosts!
+        assertTrue(GitHubApkUpdater.shouldAttachAuthHeader(validApiUrl))
+        assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("https://objects.githubusercontent.com/signed-apk"))
+        assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("https://release-assets.githubusercontent.com/signed-apk"))
+        assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("https://github.com/lingmulongtai/VZone/releases/download/v1.6.0/VZone-v1.6.0.apk"))
+        assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("http://api.github.com/repos/lingmulongtai/VZone/releases/latest"))
+
+        // Token masking never exposes prefix or full secret
+        assertEquals("", GitHubApkUpdater.maskToken(null))
+        assertEquals("••••", GitHubApkUpdater.maskToken("123456"))
+        assertEquals("••••9z8y", GitHubApkUpdater.maskToken("github_pat_dummyvalue9z8y"))
+
+        val payload = """
+            {
+              "tag_name": "v1.6.0",
+              "html_url": "https://github.com/lingmulongtai/VZone/releases/tag/v1.6.0",
+              "draft": false,
+              "prerelease": false,
+              "body": "Private repo OTA release",
+              "assets": [
+                {
+                  "name": "VZone-v1.6.0.apk",
+                  "url": "$validApiUrl",
+                  "browser_download_url": "https://github.com/lingmulongtai/VZone/releases/download/v1.6.0/VZone-v1.6.0.apk",
+                  "size": 24567890
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = GitHubApkUpdater.parseReleaseJson(payload, "1.5.0")
+        assertTrue(parsed is GitHubApkUpdater.CheckResult.Available)
+        val art = (parsed as GitHubApkUpdater.CheckResult.Available).update.artifact!!
+        assertEquals(validApiUrl, art.apiAssetUrl)
+    }
+
+    @Test
     fun parseReleaseJsonIgnoresDraftsAndSameVersion() {
         val draftJson = """{"tag_name":"v0.2.0","draft":true,"prerelease":false,"assets":[]}"""
         assertTrue(GitHubApkUpdater.parseReleaseJson(draftJson, "0.1.0") is GitHubApkUpdater.CheckResult.UpToDate)
