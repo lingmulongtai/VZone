@@ -893,8 +893,8 @@ fun VZoneScreen() {
         }
 
         // 4. DIRECT TRANSPARENT TOUCH HIT ZONES LOCKED ONTO 3D CRYSTAL PUSH TOWER & 3D ROTARY HANDLE
-        // (ZERO misaligned 2D green circle rings! Pure physical 3D hardware interaction!)
-        if (!nailLabState.isOpen) {
+        // (ZERO misaligned 2D green circle rings! Disabled whenever Nail Lab or any parlor drawer is open!)
+        if (!nailLabState.isOpen && !anyDrawerOpen) {
             val pushSize = 114.dp
             val pushOffsetX = (screenW * uiSnapshot.pushScreenX - pushSize / 2).coerceIn(0.dp, screenW - pushSize)
             val pushOffsetY = if (uiSnapshot.pushOnScreen) {
