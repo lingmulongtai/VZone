@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(11, PachinkoMachineCatalog.machines.size)
+        assertEquals(12, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 11 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 12 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(11, cutIns.size)
+        assertEquals(12, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -152,6 +152,12 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(120, engine.settings.machine.stSpins)
         assertEquals(7500, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.DRAGON_PHOENIX)
+        assertEquals(MachineId.DRAGON_PHOENIX, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(160, engine.settings.machine.stSpins)
+        assertEquals(10500, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -310,7 +316,7 @@ class GameStateEngineTest {
 
     @Test
     fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
-        assertEquals(11, PachinkoMachineCatalog.machines.size)
+        assertEquals(12, PachinkoMachineCatalog.machines.size)
         val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, lupin.id.themeIndex)
         val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
@@ -335,6 +341,12 @@ class GameStateEngineTest {
         val rCont = 1.0 - Math.pow(rMiss, raijin.stSpins.toDouble())
         assertTrue("RAIJIN_GOD ST120 continuation rate must be ~84.5% (got $rCont)", rCont in 0.835..0.855)
 
+        val dragon = PachinkoMachineCatalog.byId(MachineId.DRAGON_PHOENIX)
+        assertEquals(11, dragon.id.themeIndex)
+        val dMiss = 1.0 - dragon.authenticRushProb.toDouble()
+        val dCont = 1.0 - Math.pow(dMiss, dragon.stSpins.toDouble())
+        assertTrue("DRAGON_PHOENIX ST160 continuation rate must be ~90.0% (got $dCont)", dCont in 0.895..0.905)
+
         // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
         val authEngine = GameStateEngine(Random(909))
         authEngine.selectMachine(MachineId.SENGOKU_ZAN)
@@ -349,9 +361,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 11 machines have unique theme indices 0..10 and positive specs
+        // Verify all 12 machines have unique theme indices 0..11 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..10).toSet(), indices)
+        assertEquals((0..11).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
@@ -422,5 +434,44 @@ class GameStateEngineTest {
         }
         val stRate = stWins.toDouble() / stSamples.toDouble()
         assertTrue("Batched onDenchuEntry(100) must evaluate 100 trials (~81%, got $stRate)", stRate in 0.72..0.90)
+    }
+
+    @Test
+    fun specSwitchClearsPracticeReservesAndAllFourBonusTiersAreReachable() {
+        val engine = GameStateEngine(Random(2026))
+        engine.selectMachine(MachineId.DRAGON_PHOENIX)
+        assertEquals(MachineSpecMode.PRACTICE, engine.settings.specMode)
+
+        // Queue 4 practice-rate reserves (1/9) plus active spin
+        repeat(5) { engine.onHesoEntry() }
+        assertTrue(
+            "Expected active spin or buffered practice reserves",
+            engine.state.reserveGrades.isNotEmpty() || engine.state.phase != SpinPhase.IDLE
+        )
+
+        // Switching to Authentic spec MUST wipe all practice-rate reserves & active spin immediately!
+        engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349))
+        assertEquals(SpinPhase.IDLE, engine.state.phase)
+        assertTrue("Practice reserves must not leak into Authentic mode", engine.state.reserveGrades.isEmpty())
+        assertFalse(engine.state.isPracticeShowcase)
+
+        // Verify all 4 bonus tiers (1500, 3000, 6000, 10500) are reachable on DRAGON_PHOENIX in RUSH!
+        val seenTiers = mutableSetOf<Int>()
+        val rushEngine = GameStateEngine(Random(10500))
+        rushEngine.selectMachine(MachineId.DRAGON_PHOENIX)
+        repeat(400) {
+            rushEngine.onVZoneDirectEntry()
+            repeat(220) {
+                if (rushEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
+                rushEngine.update(0.05f)
+            }
+            if (rushEngine.state.phase == SpinPhase.RUSH_ST) {
+                rushEngine.onDenchuEntry(1)
+                if (rushEngine.state.bonusTargetBalls > 0) {
+                    seenTiers.add(rushEngine.state.bonusTargetBalls)
+                }
+            }
+        }
+        assertEquals(setOf(1500, 3000, 6000, 10500), seenTiers)
     }
 }

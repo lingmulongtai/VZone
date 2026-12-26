@@ -172,6 +172,18 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         bonusAutoTickAccum = 0f
     }
 
+    /** Updates custom settings and resets buffered reserves/active spins whenever specMode changes! */
+    fun updateSettings(next: GameCustomSettings) {
+        val specChanged = settings.specMode != next.specMode
+        val machineChanged = settings.machineId != next.machineId
+        settings = next
+        if (machineChanged) {
+            selectMachine(next.machineId)
+        } else if (specChanged) {
+            reset()
+        }
+    }
+
     fun selectMachine(machineId: MachineId) {
         if (settings.machineId == machineId && state.machineId == machineId) return
         settings = settings.copy(machineId = machineId)
@@ -371,10 +383,19 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         totalSpins = state.totalSpins + spinsConsumed
                     )
                     val roll = rng.nextFloat()
-                    val balls = when {
-                        roll < 0.14f -> m.bonusTiers.last()
-                        roll < 0.42f -> m.bonusTiers[(m.bonusTiers.size - 2).coerceAtLeast(0)]
-                        else -> m.bonusTiers.first()
+                    val balls = if (m.bonusTiers.size >= 4) {
+                        when {
+                            roll < 0.14f -> m.bonusTiers[3]
+                            roll < 0.36f -> m.bonusTiers[2]
+                            roll < 0.64f -> m.bonusTiers[1]
+                            else -> m.bonusTiers[0]
+                        }
+                    } else {
+                        when {
+                            roll < 0.14f -> m.bonusTiers.last()
+                            roll < 0.42f -> m.bonusTiers[(m.bonusTiers.size - 2).coerceAtLeast(0)]
+                            else -> m.bonusTiers.first()
+                        }
                     }
                     val useBlackout = balls >= 6000 && rng.nextFloat() < 0.55f
                     return if (useBlackout) {
@@ -720,6 +741,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 超昇格!! $valNow!!"
                                 MachineId.SENGOKU_ZAN -> "天下無双 超昇格!! $valNow!!"
                                 MachineId.RAIJIN_GOD -> "雷神GOD 超昇格!! $valNow!!"
+                                MachineId.DRAGON_PHOENIX -> "龍凰Ω 超昇格!! $valNow!!"
                                 else -> "超昇格!! $valNow!!"
                             }
                         } else {
@@ -735,6 +757,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.SENGOKU_ZAN -> "天下無双昇格!! $valNow!!"
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 昇格!! $valNow!!"
                                 MachineId.RAIJIN_GOD -> "雷神昇格!! $valNow!!"
+                                MachineId.DRAGON_PHOENIX -> "龍凰Ω 昇格!! $valNow!!"
                             }
                         }
                         state = state.copy(
@@ -843,10 +866,19 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             else -> 1
         }
         val roll = rng.nextFloat()
-        currentBonusBalls = when {
-            roll < 0.16f -> m.bonusTiers.last()
-            roll < 0.52f -> m.bonusTiers[minOf(1, m.bonusTiers.lastIndex)]
-            else -> m.bonusTiers.first()
+        currentBonusBalls = if (m.bonusTiers.size >= 4) {
+            when {
+                roll < 0.10f -> m.bonusTiers[3]
+                roll < 0.26f -> m.bonusTiers[2]
+                roll < 0.56f -> m.bonusTiers[1]
+                else -> m.bonusTiers[0]
+            }
+        } else {
+            when {
+                roll < 0.16f -> m.bonusTiers.last()
+                roll < 0.52f -> m.bonusTiers[minOf(1, m.bonusTiers.lastIndex)]
+                else -> m.bonusTiers.first()
+            }
         }
         currentWillBlackout = currentWillWin && currentBonusBalls >= 6000 && rng.nextFloat() < 0.55f
         currentEntersRush = (settings.specMode == MachineSpecMode.PRACTICE) || (roll < m.rushEntryRate)
@@ -925,6 +957,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val nextCombo = state.feverCombo + 1
         val label = when {
             balls >= 12000 -> "超12000 BONUS!!"
+            balls >= 10500 -> if (m.id == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500 MILLENNIUM BONUS!!" else "極限 10500 BONUS!!"
             balls >= 9000 -> if (m.id == MachineId.STELLAR_ANGEL) "蒼星 9000 INFINITY BONUS!!" else "極限 9000 BONUS!!"
             balls >= 7500 -> if (m.id == MachineId.RAIJIN_GOD) "雷神 7500 GOD BONUS!!" else "超 7500 BONUS!!"
             balls >= 6000 -> when (m.id) {
