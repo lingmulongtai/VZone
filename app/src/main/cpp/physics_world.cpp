@@ -907,7 +907,7 @@ void PhysicsWorld::checkPockets() {
                         frameCounts_.throughEntries += 1;
 
                         CollisionEvent ev;
-                        ev.pair = MaterialPair::PocketSide;
+                        ev.pair = MaterialPair::ThroughGateZip;
                         ev.impactSpeed = std::max(1.0f, length(ball.vel));
                         ev.x = pocket.x;
                         ev.y = pocket.y;
@@ -974,6 +974,7 @@ void PhysicsWorld::checkPockets() {
                         attackerGlow_ = 1.0f;
                         frameCounts_.attackerEntries += 1;
                         ev.pair = MaterialPair::AttackerPayout;
+                        ev.pitchSeed = -1.0f;  // Auto-climb pentatonic combo ladder in AudioEngine
                         break;
                     case PocketKind::Out:
                     case PocketKind::VZone:

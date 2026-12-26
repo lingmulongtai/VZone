@@ -224,24 +224,38 @@ enum class MaterialPair : uint8_t {
     GimmickCrash = 17,
     GlassShatter = 18,
     PushSlam = 19,
-    AttackerPayout = 20
+    AttackerPayout = 20,
+    BlackoutPuchun = 21,
+    RainbowUpgrade = 22,
+    ShutterSlam = 23,
+    PushMashTick = 24,
+    ThroughGateZip = 25
 };
 
-inline bool isPriorityAudioPair(MaterialPair pair) {
-    return pair == MaterialPair::SolenoidLaunch ||
-           pair == MaterialPair::PocketHeso ||
-           pair == MaterialPair::PocketVZone ||
-           pair == MaterialPair::PocketSide ||
+inline bool isSignatureFxPair(MaterialPair pair) {
+    return pair == MaterialPair::PocketVZone ||
            pair == MaterialPair::SakiBareAlert ||
            pair == MaterialPair::FeverFanfare ||
+           pair == MaterialPair::GimmickCrash ||
+           pair == MaterialPair::GlassShatter ||
+           pair == MaterialPair::PushSlam ||
+           pair == MaterialPair::BlackoutPuchun ||
+           pair == MaterialPair::RainbowUpgrade ||
+           pair == MaterialPair::ShutterSlam;
+}
+
+inline bool isPriorityAudioPair(MaterialPair pair) {
+    return isSignatureFxPair(pair) ||
+           pair == MaterialPair::SolenoidLaunch ||
+           pair == MaterialPair::PocketHeso ||
+           pair == MaterialPair::PocketSide ||
            pair == MaterialPair::KruunEnter ||
            pair == MaterialPair::KruunStageDrop ||
            pair == MaterialPair::ReachTick ||
            pair == MaterialPair::NailHammerTap ||
-           pair == MaterialPair::GimmickCrash ||
-           pair == MaterialPair::GlassShatter ||
-           pair == MaterialPair::PushSlam ||
-           pair == MaterialPair::AttackerPayout;
+           pair == MaterialPair::AttackerPayout ||
+           pair == MaterialPair::PushMashTick ||
+           pair == MaterialPair::ThroughGateZip;
 }
 
 struct CollisionEvent {

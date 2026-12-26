@@ -10,11 +10,33 @@
 
 namespace vzone {
 
-// Low-latency procedural modal & kinetic synthesizer driven directly by physics events:
-// - 28 collision voices (brass pin pings, steel clacks, glass clinks, rails, windmills)
-// - 8 priority voices (solenoid, pockets, Saki-bare sub-bass slam, 3-stage FEVER arpeggio,
-//   Kruun drop chimes, Reach heartbeat ticks, 0.1mm Nail Lab hammer taps)
-// - Continuous velocity-modulated Kruun bowl orbital rolling shimmer!
+enum class BgmMode : int32_t {
+    Idle = 0,
+    SpBattle = 1,
+    Bonus = 2,
+    Rush = 3,
+    SilenceFreeze = 4
+};
+
+enum class MachineTheme : int32_t {
+    Onigakari2 = 0,
+    EvaImpact = 1,
+    GaroGold = 2,
+    OceanParadise = 3,
+    NeonCyber = 4
+};
+
+// Low-latency procedural pachinko sound & real-time 5-theme BGM synthesizer:
+// - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
+//   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
+//   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
+//     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
+//   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
+//     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
+//     Detuned Supersaw Fever Fanfare, Gimmick Anvil Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 5-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//   3ms SILENCE_FREEZE) with click-free theme crossfade, automatic FX ducking, DC blocking,
+//   denormal protection, and soft clipping.
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     AudioEngine();
@@ -24,6 +46,13 @@ public:
     void stop();
     void setMuted(bool muted);
     bool isMuted() const { return muted_.load(std::memory_order_relaxed); }
+
+    void setBgmMode(int32_t mode);
+    int32_t bgmMode() const { return bgmMode_.load(std::memory_order_relaxed); }
+    void setBgmMuted(bool muted);
+    bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
+    void setMachineTheme(int32_t themeIndex);
+    int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
 
     void enqueueEvent(const CollisionEvent& ev);
     void setKruunOrbitalSpeed(float speedMetersPerSec);
@@ -38,60 +67,209 @@ public:
 
 private:
     static constexpr int kCollisionVoices = 28;
-    static constexpr int kPriorityVoices = 10;
+    static constexpr int kScoringVoices = 14;
+    static constexpr int kSignatureVoices = 16;
+
     static constexpr int kQueueSize = 128;
-    static constexpr int kPriorityQueueSize = 32;
+    static constexpr int kScoringQueueSize = 64;
+    static constexpr int kSignatureQueueSize = 32;
 
     struct Voice {
         bool active = false;
         MaterialPair pair = MaterialPair::SteelBrassPin;
+        int32_t theme = 0;
         float phase1 = 0.0f;
         float phase2 = 0.0f;
         float phase3 = 0.0f;
+        float phase4 = 0.0f;
         float inc1 = 0.0f;
         float inc2 = 0.0f;
         float inc3 = 0.0f;
+        float inc4 = 0.0f;
         float amp = 0.0f;
         float decay1 = 0.998f;
         float decay2 = 0.996f;
         float decay3 = 0.994f;
+        float decay4 = 0.995f;
         float env1 = 0.0f;
         float env2 = 0.0f;
         float env3 = 0.0f;
+        float env4 = 0.0f;
         float panL = 0.707f;
         float panR = 0.707f;
+        float stereoSpread = 0.0f;
         float sweepRate = 0.0f;
+        float param = 0.0f;
         float elapsed = 0.0f;
         float duration = 0.1f;
         int32_t startDelayFrames = 0;
         uint32_t noiseState = 1u;
+        float lpState = 0.0f;
+    };
+
+    struct BgmSynth {
+        int32_t activeMode = 0;
+        int32_t activeTheme = 0;
+        int32_t pendingTheme = -1;
+        int32_t stepIndex = 0;
+        float stepSamplePos = 0.0f;
+        float gainSmoothed = 0.0f;
+        float duckSmoothed = 1.0f;
+        float lfoPhase = 0.0f;
+
+        // Kick drum
+        float kickPhase = 0.0f;
+        float kickEnv = 0.0f;
+        float kickPitchEnv = 0.0f;
+        float sidechainEnv = 0.0f;
+
+        // Snare / Clap & Hi-hat
+        float hatEnv = 0.0f;
+        float hatDecay = 0.995f;
+        float snareEnv = 0.0f;
+        float snareDecay = 0.999f;
+        float hatLp = 0.0f;
+        float snareLp = 0.0f;
+        uint32_t noiseState = 0x9E3779B9u;
+
+        // Bass synth (PolyBLEP saw / warm sine + 1-pole resonant-style LP filter)
+        float bassPhase = 0.0f;
+        float bassSubPhase = 0.0f;
+        float bassFreq = 55.0f;
+        float bassEnv = 0.0f;
+        float bassFilterEnv = 0.0f;
+        float bassLp = 0.0f;
+
+        // Stereo detuned supersaw / brass-fifth / choir / marimba / cyber Lead
+        float leadPhaseL = 0.0f;
+        float leadPhaseR = 0.0f;
+        float leadPhaseSub = 0.0f;
+        float leadPhaseFifth = 0.0f;
+        float leadFreq = 440.0f;
+        float leadEnv = 0.0f;
+        float leadAttackEnv = 0.0f;
+        float leadLpL = 0.0f;
+        float leadLpR = 0.0f;
+
+        // Pad / Tension String / Choir / Sparkling Arpeggio
+        float padPhase1 = 0.0f;
+        float padPhase2 = 0.0f;
+        float padPhase3 = 0.0f;
+        float padFreq1 = 293.66f;
+        float padFreq2 = 349.23f;
+        float padFreq3 = 440.0f;
+        float padEnv = 0.0f;
+        float padLpL = 0.0f;
+        float padLpR = 0.0f;
+
+        float arpPhase = 0.0f;
+        float arpFreq = 880.0f;
+        float arpEnv = 0.0f;
+
+        // Idle parlor crystal shimmer
+        float idlePhase1 = 0.0f;
+        float idlePhase2 = 0.0f;
+        float idlePhase3 = 0.0f;
+        float idleChimePhase = 0.0f;
+        float idleChimeEnv = 0.0f;
+        float idleChimeFreq = 1174.66f;
+        float idleTimer = 0.0f;
+        int32_t idleNoteIdx = 0;
+
+        // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
+        float cachedSampleRate = 0.0f;
+        float dIdleChime = 0.9999f;
+        float dIdleMarimba = 0.9998f;
+        float dKickSlow = 0.9998f;
+        float dKickTight = 0.9997f;
+        float dKickPunch = 0.9996f;
+        float dKickPitch = 0.9988f;
+        float dKickPitchTight = 0.9982f;
+        float dSidechain = 0.9997f;
+        float dSidechainTight = 0.9996f;
+        float dSnareNorm = 0.9996f;
+        float dSnareIndustrial = 0.9997f;
+        float dSnareRim = 0.9992f;
+        float dHatOpen = 0.9978f;
+        float dHatOpenFast = 0.9976f;
+        float dHatClosed = 0.9928f;
+        float dHatTight = 0.9920f;
+        float dHatShaker = 0.9955f;
+        float dBassNorm = 0.9998f;
+        float dBassTight = 0.9997f;
+        float dBassBouncy = 0.9998f;
+        float dBassCyber = 0.9996f;
+        float dBassFilt = 0.9996f;
+        float dBassFiltTight = 0.9994f;
+        float dLeadNorm = 0.9999f;
+        float dLeadFast = 0.9998f;
+        float dLeadMarimba = 0.9998f;
+        float dLeadCyber = 0.9998f;
+        float dLeadAttack = 0.9992f;
+        float dArpNorm = 0.9997f;
+        float dArpShort = 0.9995f;
+
+        void updateSampleRate(float sampleRate);
+        void resetSequence();
     };
 
     void spawnIntoPool(Voice* pool, int poolSize, int& cursor, const CollisionEvent& ev, int32_t delayFrames);
-    float renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
+    void renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
+    void renderBgmSample(
+        int32_t targetMode,
+        int32_t targetTheme,
+        bool bgmMuted,
+        bool signatureActive,
+        float dt,
+        float& outL,
+        float& outR
+    );
+    void triggerBgmStep(int32_t mode, int32_t theme, int32_t step);
 
     std::mutex lifecycleMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
 
     std::array<Voice, kCollisionVoices> collisionVoices_{};
-    std::array<Voice, kPriorityVoices> priorityVoices_{};
+    std::array<Voice, kScoringVoices> scoringVoices_{};
+    std::array<Voice, kSignatureVoices> signatureVoices_{};
     int nextCollisionIdx_ = 0;
-    int nextPriorityIdx_ = 0;
+    int nextScoringIdx_ = 0;
+    int nextSignatureIdx_ = 0;
 
     std::array<CollisionEvent, kQueueSize> collisionQueue_{};
     std::atomic<uint32_t> colWrite_{0};
     std::atomic<uint32_t> colRead_{0};
 
-    std::array<CollisionEvent, kPriorityQueueSize> priorityQueue_{};
-    std::atomic<uint32_t> priWrite_{0};
-    std::atomic<uint32_t> priRead_{0};
+    std::array<CollisionEvent, kScoringQueueSize> scoringQueue_{};
+    std::atomic<uint32_t> scoWrite_{0};
+    std::atomic<uint32_t> scoRead_{0};
 
+    std::array<CollisionEvent, kSignatureQueueSize> signatureQueue_{};
+    std::atomic<uint32_t> sigWrite_{0};
+    std::atomic<uint32_t> sigRead_{0};
+
+    BgmSynth bgm_{};
+
+    // Automatic Right Attacker pentatonic combo ladder state (audio thread only)
+    int32_t autoAttackerCombo_ = 0;
+    int64_t samplesSinceAttacker_ = 1000000;
+
+    // Kruun saucer rolling resonance state
     std::atomic<float> kruunSpeedTarget_{0.0f};
     float kruunSpeedSmoothed_ = 0.0f;
     float kruunRollPhase1_ = 0.0f;
     float kruunRollPhase2_ = 0.0f;
     uint32_t kruunNoiseState_ = 0x13579BDFu;
 
+    // Master stereo DC blocker state (audio thread only)
+    float dcPrevInL_ = 0.0f;
+    float dcPrevOutL_ = 0.0f;
+    float dcPrevInR_ = 0.0f;
+    float dcPrevOutR_ = 0.0f;
+
+    std::atomic<int32_t> bgmMode_{0};
+    std::atomic<bool> bgmMuted_{false};
+    std::atomic<int32_t> machineTheme_{0};
     std::atomic<bool> muted_{false};
     std::atomic<bool> running_{false};
     float sampleRate_ = 48000.0f;

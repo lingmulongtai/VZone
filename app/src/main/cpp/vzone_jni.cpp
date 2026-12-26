@@ -10,6 +10,20 @@
 
 namespace {
 
+constexpr jint kFxSakiBare = 1;
+constexpr jint kFxFeverFanfare = 2;
+constexpr jint kFxReachTick = 3;
+constexpr jint kFxNailHammer = 4;
+constexpr jint kFxGimmickCrash = 5;
+constexpr jint kFxGlassShatter = 6;
+constexpr jint kFxPushSlam = 7;
+constexpr jint kFxBlackoutPuchun = 8;
+constexpr jint kFxRainbowUpgrade = 9;
+constexpr jint kFxShutterSlam = 10;
+constexpr jint kFxPushMash = 11;
+constexpr jint kFxThroughZip = 12;
+constexpr jint kFxAttackerCombo = 13;
+
 struct NativeEngineState {
     std::mutex mutex;
     vzone::PhysicsWorld world;
@@ -67,6 +81,27 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMuted(JNIEnv* /*env*/,
 }
 
 JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmMode(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint mode) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setBgmMode(mode);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmMuted(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jboolean muted) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setBgmMuted(muted == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMachineTheme(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint themeIndex) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setMachineTheme(themeIndex);
+}
+
+JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
     JNIEnv* /*env*/,
     jclass /*cls*/,
@@ -83,13 +118,26 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
     ev.z = 0.01f;
     ev.pitchSeed = std::max(0.0f, std::min(1.0f, param));
     switch (fxKind) {
-        case 1: ev.pair = vzone::MaterialPair::SakiBareAlert; break;
-        case 2: ev.pair = vzone::MaterialPair::FeverFanfare; break;
-        case 3: ev.pair = vzone::MaterialPair::ReachTick; break;
-        case 4: ev.pair = vzone::MaterialPair::NailHammerTap; break;
-        case 5: ev.pair = vzone::MaterialPair::GimmickCrash; break;
-        case 6: ev.pair = vzone::MaterialPair::GlassShatter; break;
-        case 7: ev.pair = vzone::MaterialPair::PushSlam; break;
+        case kFxSakiBare:       ev.pair = vzone::MaterialPair::SakiBareAlert; break;
+        case kFxFeverFanfare:   ev.pair = vzone::MaterialPair::FeverFanfare; break;
+        case kFxReachTick:      ev.pair = vzone::MaterialPair::ReachTick; break;
+        case kFxNailHammer:     ev.pair = vzone::MaterialPair::NailHammerTap; break;
+        case kFxGimmickCrash:   ev.pair = vzone::MaterialPair::GimmickCrash; break;
+        case kFxGlassShatter:   ev.pair = vzone::MaterialPair::GlassShatter; break;
+        case kFxPushSlam:       ev.pair = vzone::MaterialPair::PushSlam; break;
+        case kFxBlackoutPuchun: ev.pair = vzone::MaterialPair::BlackoutPuchun; break;
+        case kFxRainbowUpgrade: ev.pair = vzone::MaterialPair::RainbowUpgrade; break;
+        case kFxShutterSlam:    ev.pair = vzone::MaterialPair::ShutterSlam; break;
+        case kFxPushMash:       ev.pair = vzone::MaterialPair::PushMashTick; break;
+        case kFxThroughZip:
+            ev.pair = vzone::MaterialPair::ThroughGateZip;
+            ev.x = 0.148f;  // Right-Shooting Highway stereo pan
+            break;
+        case kFxAttackerCombo:
+            ev.pair = vzone::MaterialPair::AttackerPayout;
+            ev.x = 0.126f;  // 58 mm Right Attacker stereo pan
+            ev.pitchSeed = std::max(0.0f, std::min(15.0f, param));
+            break;
         default: return;
     }
     state->audio.enqueueEvent(ev);
@@ -155,6 +203,20 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeReset(JNIEnv* /*env*/, jc
     std::lock_guard<std::mutex> lock(state->mutex);
     state->world.reset();
     state->audio.setKruunOrbitalSpeed(0.0f);
+    state->audio.setBgmMode(0);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeAddCredits(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jint delta
+) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->world.addCredits(static_cast<int32_t>(delta));
 }
 
 JNIEXPORT void JNICALL

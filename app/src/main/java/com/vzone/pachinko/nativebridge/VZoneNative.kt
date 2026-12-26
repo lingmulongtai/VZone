@@ -100,6 +100,22 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeSetMuted(handle, muted)
     }
 
+    fun setBgmMode(mode: Int) = synchronized(lock) {
+        if (handle != 0L) nativeSetBgmMode(handle, mode)
+    }
+
+    fun setBgmMuted(muted: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeSetBgmMuted(handle, muted)
+    }
+
+    fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex)
+    }
+
+    fun triggerFx(fxKind: Int, param: Float = 0.5f) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, fxKind, param)
+    }
+
     fun triggerSakiBareAudio() = synchronized(lock) {
         if (handle != 0L) nativeTriggerFx(handle, FX_SAKI_BARE, 0.5f)
     }
@@ -126,6 +142,30 @@ class VZoneNative : AutoCloseable {
 
     fun triggerPushSlamAudio() = synchronized(lock) {
         if (handle != 0L) nativeTriggerFx(handle, FX_PUSH_SLAM, 0.5f)
+    }
+
+    fun triggerBlackoutPuchunAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_BLACKOUT_PUCHUN, 0.5f)
+    }
+
+    fun triggerRainbowUpgradeAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_RAINBOW_UPGRADE, 0.5f)
+    }
+
+    fun triggerShutterSlamAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_SHUTTER_SLAM, 0.5f)
+    }
+
+    fun triggerPushMashAudio(chargeProgress: Float) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_PUSH_MASH, chargeProgress.coerceIn(0f, 1f))
+    }
+
+    fun triggerThroughZipAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_THROUGH_ZIP, 0.5f)
+    }
+
+    fun triggerAttackerComboAudio(comboStep: Int) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_ATTACKER_COMBO, comboStep.coerceIn(0, 15).toFloat())
     }
 
     fun setDenchuOpen(open: Boolean) = synchronized(lock) {
@@ -157,6 +197,10 @@ class VZoneNative : AutoCloseable {
 
     fun reset() = synchronized(lock) {
         if (handle != 0L) nativeReset(handle)
+    }
+
+    fun addCredits(delta: Int) = synchronized(lock) {
+        if (handle != 0L) nativeAddCredits(handle, delta)
     }
 
     fun stepAndRead(deltaSeconds: Float, ballTransformsOut: FloatArray): Pair<Int, SimulationTelemetry> = synchronized(lock) {
@@ -261,13 +305,32 @@ class VZoneNative : AutoCloseable {
     companion object {
         const val MAX_ACTIVE_BALLS = 64
         const val FLOATS_PER_BALL = 7
-        private const val FX_SAKI_BARE = 1
-        private const val FX_FEVER_FANFARE = 2
-        private const val FX_REACH_TICK = 3
-        private const val FX_NAIL_HAMMER = 4
-        private const val FX_GIMMICK_CRASH = 5
-        private const val FX_GLASS_SHATTER = 6
-        private const val FX_PUSH_SLAM = 7
+
+        const val FX_SAKI_BARE = 1
+        const val FX_FEVER_FANFARE = 2
+        const val FX_REACH_TICK = 3
+        const val FX_NAIL_HAMMER = 4
+        const val FX_GIMMICK_CRASH = 5
+        const val FX_GLASS_SHATTER = 6
+        const val FX_PUSH_SLAM = 7
+        const val FX_BLACKOUT_PUCHUN = 8
+        const val FX_RAINBOW_UPGRADE = 9
+        const val FX_SHUTTER_SLAM = 10
+        const val FX_PUSH_MASH = 11
+        const val FX_THROUGH_ZIP = 12
+        const val FX_ATTACKER_COMBO = 13
+
+        const val BGM_MODE_IDLE = 0
+        const val BGM_MODE_SP_BATTLE = 1
+        const val BGM_MODE_BONUS = 2
+        const val BGM_MODE_RUSH = 3
+        const val BGM_MODE_SILENCE_FREEZE = 4
+
+        const val MACHINE_THEME_ONIGAKARI_2 = 0
+        const val MACHINE_THEME_EVA_IMPACT = 1
+        const val MACHINE_THEME_GARO_GOLD = 2
+        const val MACHINE_THEME_OCEAN_PARADISE = 3
+        const val MACHINE_THEME_NEON_CYBER = 4
 
         init {
             System.loadLibrary("vzone_native")
@@ -278,6 +341,9 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeStartAudio(handle: Long): Boolean
         @JvmStatic private external fun nativeStopAudio(handle: Long)
         @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
+        @JvmStatic private external fun nativeSetBgmMode(handle: Long, mode: Int)
+        @JvmStatic private external fun nativeSetBgmMuted(handle: Long, muted: Boolean)
+        @JvmStatic private external fun nativeSetMachineTheme(handle: Long, themeIndex: Int)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
         @JvmStatic private external fun nativeSetDenchuOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetAttackerOpen(handle: Long, open: Boolean)
@@ -291,6 +357,7 @@ class VZoneNative : AutoCloseable {
         )
         @JvmStatic private external fun nativeFireOnce(handle: Long, powerOverride: Float): Boolean
         @JvmStatic private external fun nativeReset(handle: Long)
+        @JvmStatic private external fun nativeAddCredits(handle: Long, delta: Int)
         @JvmStatic private external fun nativeStepAndRead(
             handle: Long,
             deltaSeconds: Float,
