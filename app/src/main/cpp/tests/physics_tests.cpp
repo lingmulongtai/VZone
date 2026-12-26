@@ -797,11 +797,11 @@ void testContinuousRightShootZeroLeftBounce() {
     runContinuous100(20260418ULL, 0.92f, true,  false, "RUSH-DenOpen ");
     runContinuous100(20260419ULL, 0.92f, false, false, "NORMAL-Closed");
 
-    // 2. Full right-shoot band p = 0.88..1.00 (50 single shots per power = 250 balls): 0 left drops!
+    // 2. Full right-shoot band p = 0.84..1.00 (50 single shots per power = 300 balls): 0 left drops!
     int bandTotal = 0;
     int bandRight = 0;
     int bandLeft = 0;
-    for (float p : {0.88f, 0.90f, 0.92f, 0.95f, 1.00f}) {
+    for (float p : {0.84f, 0.86f, 0.88f, 0.92f, 0.96f, 1.00f}) {
         for (int s = 1; s <= 50; ++s) {
             PhysicsWorld w(static_cast<uint64_t>(s) * 1315423911ULL);
             w.setAttackerOpen(true);
@@ -824,10 +824,10 @@ void testContinuousRightShootZeroLeftBounce() {
             assert(t.timeoutCount == 0);
         }
     }
-    std::cout << "  [RightBand p=0.88..1.00] right=" << bandRight << "/" << bandTotal
+    std::cout << "  [RightBand p=0.84..1.00] right=" << bandRight << "/" << bandTotal
               << " leftDrops=" << bandLeft << "\n";
-    assert(bandLeft == 0 && "Right-shoot band p=0.88..1.00 must have ZERO left drops");
-    assert(bandRight == bandTotal && "100% of p=0.88..1.00 shots must enter right highway cleanly");
+    assert(bandLeft == 0 && "Right-shoot band p=0.84..1.00 must have ZERO left drops");
+    assert(bandRight == bandTotal && "100% of p=0.84..1.00 shots must enter right highway cleanly");
 
     // 3. Normal left-shoot Bukkomi (p = 0.50f) must produce ZERO false rightHighwayDrops!
     {
@@ -905,6 +905,193 @@ void testCredits64BitAndAutoRefillToggle() {
     std::cout << "[PASS] testCredits64BitAndAutoRefillToggle\n";
 }
 
+void testPlasticGuideChutesAndMultiPowerRapidFire() {
+    // 1. Verify Digipachi & Hanemono molded polycarbonate guide rails (RailKind::YakumonoAcrylic, e <= 0.18)
+    {
+        PhysicsWorld digi(101ULL);
+        int intakeMatches = 0;
+        for (int i = 0; i < 6; ++i) {
+            const Vec2& p0 = plastic_guides::kDigipachiRightIntakeHood[i];
+            const Vec2& p1 = plastic_guides::kDigipachiRightIntakeHood[i + 1];
+            for (const auto& r : digi.board().rails) {
+                if (r.kind == RailKind::YakumonoAcrylic &&
+                    std::abs(r.ax - p0.x) < 1e-5f && std::abs(r.ay - p0.y) < 1e-5f &&
+                    std::abs(r.bx - p1.x) < 1e-5f && std::abs(r.by - p1.y) < 1e-5f) {
+                    assert(r.restitution >= 0.13f && r.restitution <= 0.18f &&
+                           "Polycarbonate intake hood must have dampened low restitution (0.14..0.18)");
+                    ++intakeMatches;
+                    break;
+                }
+            }
+        }
+        assert(intakeMatches == 6 && "All 6 Digipachi upper-right polycarbonate intake hood segments must exist");
+
+        PhysicsWorld hane(102ULL);
+        hane.setBoardMode(1);
+        int shoulderMatches = 0;
+        for (int i = 0; i < 4; ++i) {
+            const Vec2& p0 = plastic_guides::kHanemonoRightShoulderHood[i];
+            const Vec2& p1 = plastic_guides::kHanemonoRightShoulderHood[i + 1];
+            for (const auto& r : hane.board().rails) {
+                if (r.kind == RailKind::YakumonoAcrylic &&
+                    std::abs(r.ax - p0.x) < 1e-5f && std::abs(r.ay - p0.y) < 1e-5f &&
+                    std::abs(r.bx - p1.x) < 1e-5f && std::abs(r.by - p1.y) < 1e-5f) {
+                    assert(r.restitution >= 0.13f && r.restitution <= 0.18f &&
+                           "Hanemono right shoulder polycarbonate guide must have dampened low restitution");
+                    ++shoulderMatches;
+                    break;
+                }
+            }
+        }
+        assert(shoulderMatches == 4 && "All 4 Hanemono upper-right polycarbonate shoulder segments must exist");
+    }
+
+    // 2. Continuous 100-ball rapid-fire across p = 0.84, 0.85, 0.90, 0.92, 0.96, 1.00 on Digipachi
+    //    across Closed, Denchu-open, and Attacker-open: 0 left drops, 100% right highway, >= 98% station capture!
+    const float testPowers[] = {0.84f, 0.85f, 0.90f, 0.92f, 0.96f, 1.00f};
+    for (float p : testPowers) {
+        for (int mode = 0; mode < 3; ++mode) {
+            const bool denOpen = (mode == 1);
+            const bool atkOpen = (mode == 2);
+            PhysicsWorld w(20261227ULL + static_cast<uint64_t>(mode) * 1000ULL + static_cast<uint64_t>(p * 100.0f));
+            w.setBoardMode(0);
+            w.setDenchuOpen(denOpen);
+            w.setAttackerOpen(atkOpen);
+            w.setHandleState(p, true);
+
+            int leftDrops = 0;
+            int lcdCrossings = 0;
+            std::vector<bool> sawLeft(512, false);
+
+            auto inspect = [&]() {
+                for (const auto& b : w.balls()) {
+                    if (!b.active || !b.exitedLauncher) continue;
+                    bool onLeft = (b.pos.y < 0.415f) &&
+                        ((b.pos.x < 0.080f && b.pos.y > 0.160f) || (b.pos.x < -0.025f && b.pos.y > 0.080f));
+                    if (onLeft && b.id < sawLeft.size() && !sawLeft[b.id]) {
+                        sawLeft[b.id] = true;
+                        ++leftDrops;
+                    }
+                    if (b.pos.x > -0.082f && b.pos.x < 0.082f && b.pos.y > 0.242f && b.pos.y < 0.415f) {
+                        ++lcdCrossings;
+                    }
+                }
+            };
+
+            int guard = 480 * 120;
+            while (w.telemetry().ballsFired < 100 && guard-- > 0) {
+                w.stepFixed(constants::kSubstepDt);
+                inspect();
+            }
+            assert(w.telemetry().ballsFired == 100);
+            w.setHandleState(p, false);
+            for (int step = 0; step < 480 * 16; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                inspect();
+                if (w.telemetry().activeBalls == 0) break;
+            }
+
+            auto t = w.telemetry();
+            assert(leftDrops == 0 && "Continuous right-shoot must have ZERO left drops across p=0.84..1.00");
+            assert(lcdCrossings == 0 && "Continuous right-shoot must NEVER cross LCD");
+            assert(t.activeBalls == 0 && t.timeoutCount == 0);
+            assert(t.rightHighwayDrops == 100 && "100% of balls must enter right highway");
+            assert(t.throughHits >= 98 && "Through-Gate must capture >= 98% across p=0.84..1.00");
+            if (denOpen) {
+                assert(t.denchuHits >= 98 && "Open Denchu must capture >= 98% across p=0.84..1.00");
+                assert(t.attackerHits == 0);
+            } else if (atkOpen) {
+                assert(t.attackerHits >= 98 && "Open Attacker must capture >= 98% across p=0.84..1.00");
+                assert(t.denchuHits == 0);
+            } else {
+                assert(t.denchuHits == 0 && t.attackerHits == 0 && t.outCount == 100);
+            }
+        }
+    }
+    std::cout << "  [MultiPower100 p=0.84,0.85,0.90,0.92,0.96,1.00 x 3 modes] 1800/1800 right=100% left=0\n";
+
+    // 3. Chaotic 5x-cadence rapid-fire with active ball-to-ball collisions across mixed right-shoot powers
+    {
+        for (int mode = 0; mode < 3; ++mode) {
+            const bool denOpen = (mode == 1);
+            const bool atkOpen = (mode == 2);
+            PhysicsWorld w(777555ULL + static_cast<uint64_t>(mode));
+            w.setBoardMode(0);
+            w.setDenchuOpen(denOpen);
+            w.setAttackerOpen(atkOpen);
+
+            int ballBallHits = 0;
+            w.setEventCallback([&](const CollisionEvent& ev) {
+                if (ev.pair == MaterialPair::SteelSteelBall) ++ballBallHits;
+            });
+
+            const float mixPowers[5] = {0.84f, 1.00f, 0.85f, 0.96f, 0.90f};
+            int fired = 0;
+            int leftDrops = 0;
+            int lcdCrossings = 0;
+            std::vector<bool> sawLeft(512, false);
+
+            for (int step = 0; step < 480 * 35; ++step) {
+                if (fired < 100 && step % 58 == 0) {
+                    if (w.fireBall(mixPowers[fired % 5])) ++fired;
+                }
+                w.stepFixed(constants::kSubstepDt);
+                for (const auto& b : w.balls()) {
+                    if (!b.active || !b.exitedLauncher) continue;
+                    bool onLeft = (b.pos.y < 0.415f) &&
+                        ((b.pos.x < 0.080f && b.pos.y > 0.160f) || (b.pos.x < -0.025f && b.pos.y > 0.080f));
+                    if (onLeft && b.id < sawLeft.size() && !sawLeft[b.id]) {
+                        sawLeft[b.id] = true;
+                        ++leftDrops;
+                    }
+                    if (b.pos.x > -0.082f && b.pos.x < 0.082f && b.pos.y > 0.242f && b.pos.y < 0.415f) {
+                        ++lcdCrossings;
+                    }
+                }
+            }
+            auto t = w.telemetry();
+            assert(fired == 100);
+            assert(ballBallHits >= 10 && "Rapid-fire stress test must exercise active ball-to-ball collisions");
+            assert(leftDrops == 0 && "Chaotic rapid-fire with ball collisions must have ZERO left drops");
+            assert(lcdCrossings == 0 && "Chaotic rapid-fire must NEVER push any ball into the sealed LCD");
+            assert(t.activeBalls == 0 && t.timeoutCount == 0);
+            assert(t.rightHighwayDrops == 100 && t.throughHits >= 98);
+            if (denOpen) assert(t.denchuHits >= 98);
+            if (atkOpen) assert(t.attackerHits >= 98);
+            if (!denOpen && !atkOpen) assert(t.outCount == 100);
+        }
+        std::cout << "  [Chaos5x Mixed p=0.84..1.00 w/ ball-ball collisions] 300/300 right=100% left=0\n";
+    }
+
+    // 4. Hanemono (mode = 1) high-power shots along outer right polycarbonate shoulder guide: 0 traps, 0 timeouts
+    {
+        int totalFired = 0;
+        for (float p : {0.84f, 0.92f, 1.00f}) {
+            PhysicsWorld hw(99100ULL + static_cast<uint64_t>(p * 100.0f));
+            hw.setBoardMode(1);
+            hw.setHandleState(p, true);
+            int guard = 480 * 60;
+            while (hw.telemetry().ballsFired < 40 && guard-- > 0) {
+                hw.stepFixed(constants::kSubstepDt);
+            }
+            hw.setHandleState(p, false);
+            for (int step = 0; step < 480 * 24; ++step) {
+                hw.stepFixed(constants::kSubstepDt);
+                if (hw.telemetry().activeBalls == 0) break;
+            }
+            auto t = hw.telemetry();
+            assert(t.ballsFired == 40);
+            assert(t.activeBalls == 0 && t.timeoutCount == 0 &&
+                   "Hanemono high-power right-shoulder shots must drain cleanly with 0 traps/timeouts");
+            totalFired += t.ballsFired;
+        }
+        std::cout << "  [Hanemono High-Power Right Shoulder p=0.84..1.00] " << totalFired << "/" << totalFired
+                  << " clean exits, timeouts=0\n";
+    }
+
+    std::cout << "[PASS] testPlasticGuideChutesAndMultiPowerRapidFire\n";
+}
+
 }  // namespace
 
 int main() {
@@ -921,6 +1108,7 @@ int main() {
     testPinHead3DContactAndGlassBounds();
     testContinuousRightShootZeroLeftBounce();
     testCredits64BitAndAutoRefillToggle();
-    std::cout << "All 13 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head + RightShoot + 64-bit Credits) passed!\n";
+    testPlasticGuideChutesAndMultiPowerRapidFire();
+    std::cout << "All 14 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head + RightShoot + PlasticGuides + 64-bit Credits) passed!\n";
     return 0;
 }
