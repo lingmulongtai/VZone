@@ -35,6 +35,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,7 +54,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,18 +62,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vzone.pachinko.BuildConfig
+import com.vzone.pachinko.game.CreditScaleMode
 import com.vzone.pachinko.game.GameCustomSettings
+import com.vzone.pachinko.game.IcCardSandController
 import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.NailLabState
 import com.vzone.pachinko.game.ParlorTrophy
 import com.vzone.pachinko.game.SessionStatsRepository
+import com.vzone.pachinko.game.UnlimitedCreditLedger
+import com.vzone.pachinko.game.formatFullText
+import com.vzone.pachinko.game.formatJapaneseUnit
 import com.vzone.pachinko.haptics.HapticsController
 import com.vzone.pachinko.nativebridge.VZoneNative
 import com.vzone.pachinko.render.CameraViewMode
 import com.vzone.pachinko.render.PachinkoSceneRenderer
 import com.vzone.pachinko.render.RenderFrameUiSnapshot
 import com.vzone.pachinko.update.GitHubApkUpdater
+import java.math.BigInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -100,12 +107,20 @@ fun VZoneScreen() {
     var cameraMode by remember { mutableStateOf(CameraViewMode.PARLOR_3D) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
 
-    // Parlor Drawers: 5-Machine Island, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
+    // Parlor Drawers: 14-Machine Island, IC Card Sand, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
     var showMachineSheet by remember { mutableStateOf(false) }
+    var showSandSheet by remember { mutableStateOf(false) }
     var showDataLamp by remember { mutableStateOf(false) }
     var showCustomSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var customSettings by remember { mutableStateOf(statsRepo.loadSettings()) }
+    var sandState by remember { mutableStateOf(IcCardSandController.initialState()) }
+    var creditLedger by remember {
+        mutableStateOf(UnlimitedCreditLedger(balanceBalls = BigInteger.valueOf(250L)))
+    }
+    var prevNativeCreditsLong by remember { mutableLongStateOf(250L) }
+    var pendingManualNativeTopUp by remember { mutableLongStateOf(0L) }
+    var lastLedgerJackpots by remember { mutableIntStateOf(0) }
     var bgmOverrideIndex by remember { mutableStateOf(statsRepo.loadBgmOverrideIndex()) }
     var bgmVolume by remember { mutableFloatStateOf(statsRepo.loadBgmVolume()) }
     var sfxVolume by remember { mutableFloatStateOf(statsRepo.loadSfxVolume()) }
@@ -228,7 +243,51 @@ fun VZoneScreen() {
         gameLoop.sakiBareFlash > 0.25f
     // Codex P1: Unified Hanemono wing-scoop range (0.50..0.66 around target 0.58) vs Digipachi right-shoot (>=0.84)
     val isRightShootingActive = isShooting && (if (isHanemonoActive) handlePower in 0.50f..0.66f else handlePower >= 0.84f)
-    val anyDrawerOpen = showMachineSheet || showCustomSheet || showDataLamp || showSettingsSheet || showUpdateSheet
+    val anyDrawerOpen = showMachineSheet || showSandSheet || showCustomSheet || showDataLamp || showSettingsSheet || showUpdateSheet
+    val (creditsDisplayText, creditsUnitLabel) = formatJapaneseUnit(creditLedger.balanceBalls)
+
+    // Sync IC Card Sand state -> native physics auto-refill (card ejected => no free silent top-up!)
+    val allowNativeAutoRefill = sandState.cardInserted &&
+        (sandState.infiniteSpendEnabled || sandState.cardBalanceYen >= IcCardSandController.LEND_UNIT_COST_YEN)
+    LaunchedEffect(allowNativeAutoRefill) {
+        nativeSim.setAutoRefill(allowNativeAutoRefill)
+    }
+
+    // Sync native 64-bit ball deltas seamlessly into uncapped BigInteger UnlimitedCreditLedger
+    LaunchedEffect(telemetry.creditsLong) {
+        val currentNative = telemetry.creditsLong
+        val rawDelta = currentNative - prevNativeCreditsLong
+        prevNativeCreditsLong = currentNative
+        val netDelta = rawDelta - pendingManualNativeTopUp
+        pendingManualNativeTopUp = 0L
+        if (netDelta < 0L) {
+            creditLedger = creditLedger.spendBalls(-netDelta)
+        } else if (netDelta > 0L) {
+            creditLedger = creditLedger.addScaledBalls(netDelta)
+        }
+    }
+
+    // Escalate Zimbabwe hyper-inflation chain multiplier on every new jackpot hit
+    LaunchedEffect(gameLoop.totalJackpots) {
+        if (gameLoop.totalJackpots > lastLedgerJackpots) {
+            val newHits = gameLoop.totalJackpots - lastLedgerJackpots
+            lastLedgerJackpots = gameLoop.totalJackpots
+            repeat(newHits) {
+                creditLedger = creditLedger.onJackpotHit()
+            }
+        } else if (gameLoop.totalJackpots < lastLedgerJackpots) {
+            lastLedgerJackpots = gameLoop.totalJackpots
+        }
+    }
+
+    // Immediate & sustained normal-play right-shoot guard when firing right (>= 0.84) on Digipachi
+    val rightShootingInNormalPlay = !isHanemonoActive && isShooting && handlePower >= 0.84f && !gameLoop.isRightShootPhase
+    LaunchedEffect(rightShootingInNormalPlay) {
+        while (rightShootingInNormalPlay) {
+            rendererRef?.notifyRightShootInputInNormalPlay()
+            delay(900L)
+        }
+    }
 
     // Persist new jackpots, spin counts, and FIFO-queue persistent Hall Achievement Trophies (zero dropped toasts!)
     fun tryUnlockTrophy(trophy: ParlorTrophy) {
@@ -306,6 +365,33 @@ fun VZoneScreen() {
         isShooting = shooting
         rendererRef?.setHandleVisualPower(handlePower)
         nativeSim.setHandle(handlePower, shooting)
+        if (!isHanemonoActive && shooting && handlePower >= 0.84f && !gameLoop.isRightShootPhase) {
+            rendererRef?.notifyRightShootInputInNormalPlay()
+        }
+    }
+
+    fun performSandLend() {
+        val result = IcCardSandController.lendUnit(
+            state = sandState,
+            scaleMode = creditLedger.scaleMode,
+            zimbabweChain = creditLedger.zimbabweChain
+        )
+        sandState = result.state
+        if (result.succeeded) {
+            creditLedger = creditLedger.addExactBalls(result.ballsGranted)
+            val physicalTopUp = IcCardSandController.LEND_UNIT_BASE_BALLS.toLong()
+            pendingManualNativeTopUp += physicalTopUp
+            nativeSim.addCreditsLong(physicalTopUp)
+            if (!isMuted) {
+                nativeSim.triggerNailHammerAudio(0.85f)
+            }
+            haptics.onSidePocketEntry()
+        } else {
+            if (!isMuted) {
+                nativeSim.triggerLeftShootWarningAudio()
+            }
+            haptics.onLeftShootWarning()
+        }
     }
 
     fun startAutoRightShoot() {
@@ -325,6 +411,7 @@ fun VZoneScreen() {
 
     fun closeAllDrawers(keepNailLab: Boolean = false) {
         showMachineSheet = false
+        showSandSheet = false
         showCustomSheet = false
         showDataLamp = false
         showSettingsSheet = false
@@ -500,8 +587,18 @@ fun VZoneScreen() {
                 onToggleMute = {
                     isMuted = !isMuted
                     nativeSim.setMuted(isMuted)
+                    rendererRef?.setAudioMuted(isMuted)
                     haptics.enabled = !isMuted
-                }
+                },
+                creditsDisplayText = creditsDisplayText,
+                creditsUnitLabel = creditsUnitLabel,
+                onOpenSandUnit = {
+                    val next = !showSandSheet
+                    closeAllDrawers()
+                    showSandSheet = next
+                },
+                showSandUnit = showSandSheet,
+                sandCardInserted = sandState.cardInserted
             )
 
             // Compact Brass Hanemono 3-Hole Kruun & Mechanical Wing Status Ribbon (hidden while BONUS/Peak bar occupies top slot!)
@@ -525,14 +622,15 @@ fun VZoneScreen() {
                         text = if (wingsOpen) "✦ 機械羽根: OPEN!!" else "◇ 機械羽根: 待機中",
                         color = if (wingsOpen) Color(0xFFFFE77A) else Color(0xFFCCB888),
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Black
+                        fontWeight = FontWeight.Black,
+                        fontFamily = PachinkoImpactFont
                     )
                     Text(
                         text = "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回",
                         color = if (telemetry.kruunActiveBalls > 0) Color(0xFF66FFB2) else Color(0xFFEBD9A8),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PachinkoDisplayFont
                     )
                 }
             }
@@ -543,10 +641,51 @@ fun VZoneScreen() {
                     lifetimeRecords = lifetimeRecords,
                     onSelectMachine = { id ->
                         isHoldLocked = false
+                        prevNativeCreditsLong = 250L
+                        pendingManualNativeTopUp = 0L
                         setPowerAndHandle(0.50f, false)
                         applyCustomSettings(customSettings.copy(machineId = id))
                     },
                     onClose = { showMachineSheet = false }
+                )
+            }
+
+            AnimatedVisibility(visible = showSandSheet) {
+                val selectedScaleIdx = CreditScaleMode.entries.indexOf(creditLedger.scaleMode).coerceAtLeast(0)
+                IcCardSandSheet(
+                    cardInserted = sandState.cardInserted,
+                    cardBalanceText = sandState.cardBalanceText,
+                    totalInvestedText = sandState.totalInvestedText,
+                    currentBallsText = "${formatFullText(creditLedger.balanceBalls)}発",
+                    scaleModeLabel = "${creditLedger.scaleMode.shortLabel} (${creditLedger.multiplierBadge})",
+                    scaleModes = CreditScaleMode.uiOptions(),
+                    selectedScaleIndex = selectedScaleIdx,
+                    lastReceipt = sandState.lastReceiptSummary,
+                    onToggleCard = {
+                        sandState = if (sandState.cardInserted) {
+                            IcCardSandController.ejectCard(sandState, creditLedger.balanceBalls)
+                        } else {
+                            IcCardSandController.insertCard(sandState)
+                        }
+                        haptics.onSidePocketEntry()
+                    },
+                    onInsertBill = { yen ->
+                        sandState = IcCardSandController.insertBill(sandState, BigInteger.valueOf(yen))
+                        if (!isMuted) nativeSim.triggerNailHammerAudio(0.75f)
+                        haptics.onSidePocketEntry()
+                    },
+                    onInsertHugeBill = { rawYen ->
+                        sandState = IcCardSandController.insertHugeBill(sandState, rawYen)
+                        if (!isMuted) nativeSim.triggerRainbowUpgradeAudio()
+                        haptics.onHesoEntry()
+                    },
+                    onLendBalls = { performSandLend() },
+                    onSelectScale = { idx ->
+                        val mode = CreditScaleMode.entries.getOrElse(idx) { CreditScaleMode.NORMAL_1X }
+                        creditLedger = creditLedger.withScaleMode(mode)
+                        haptics.onNailHammerTap()
+                    },
+                    onClose = { showSandSheet = false }
                 )
             }
 
@@ -612,12 +751,14 @@ fun VZoneScreen() {
                             text = "🏆 実績解除!! ${trophy.title}",
                             color = col,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoImpactFont
                         )
                         Text(
                             text = trophy.desc,
                             color = Color(0xFFD8E4FA),
                             fontSize = 9.5.sp,
+                            fontFamily = PachinkoUiFont,
                             maxLines = 1
                         )
                     }
@@ -668,6 +809,13 @@ fun VZoneScreen() {
                     },
                     onResetMachine = {
                         isHoldLocked = false
+                        creditLedger = UnlimitedCreditLedger(
+                            balanceBalls = BigInteger.valueOf(250L),
+                            scaleMode = creditLedger.scaleMode
+                        )
+                        prevNativeCreditsLong = 250L
+                        pendingManualNativeTopUp = 0L
+                        lastLedgerJackpots = 0
                         setPowerAndHandle(0.50f, false)
                         applyNailLab(NailLabState(), playHammer = false)
                         rendererRef?.resetGame()
@@ -810,6 +958,7 @@ fun VZoneScreen() {
                         color = Color(0xFFFFEE88),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
+                        fontFamily = PachinkoImpactFont,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xE0990822))
@@ -854,12 +1003,13 @@ fun VZoneScreen() {
             }
         }
 
-        // 4c. Foreground Bonus Payout Board, Peak Callout Stamp & Giant One-Tap "▶▶ 右打ち AUTO 開始!! ▶▶" CTA
+        // 4c. Foreground Bonus Payout Board, Peak Callout Stamp, Left-Shoot Hazard Banner & Giant One-Tap CTA
         DopamineForegroundCta(
             gameLoop = gameLoop,
             isRightShootingActive = isRightShootingActive,
             suppressOverlays = anyDrawerOpen || nailLabState.isOpen,
-            onAutoRightShoot = { startAutoRightShoot() }
+            onAutoRightShoot = { startAutoRightShoot() },
+            showLeftShootWarning = gameLoop.leftShootWarningActive
         )
 
         // 5. Ergonomic Single-Thumb Parlor Torque Handle Deck (tucked flush at the bottom of the cabinet!)
@@ -973,16 +1123,22 @@ fun VZoneScreen() {
                                 onClick = {
                                     rendererRef?.setHandleVisualPower(handlePower)
                                     nativeSim.fireOnce(handlePower)
+                                    if (!isHanemonoActive && handlePower >= 0.84f && !gameLoop.isRightShootPhase) {
+                                        rendererRef?.notifyRightShootInputInNormalPlay()
+                                    }
                                 }
                             )
                             ActionPill(
                                 label = "玉貸し",
-                                active = false,
+                                active = showSandSheet,
                                 accent = Color(0xFFFFD046),
                                 onClick = {
-                                    nativeSim.addCredits(250)
-                                    nativeSim.triggerNailHammerAudio(0.85f)
-                                    haptics.onSidePocketEntry()
+                                    if (sandState.cardInserted) {
+                                        performSandLend()
+                                    } else {
+                                        closeAllDrawers()
+                                        showSandSheet = true
+                                    }
                                 }
                             )
                             if (customSettings.specMode == MachineSpecMode.PRACTICE) {
@@ -1035,7 +1191,7 @@ private fun ParlorTorqueSliderBar(
             color = Color(0xFF8CA2CC),
             fontSize = 8.5.sp,
             fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace
+            fontFamily = PachinkoDisplayFont
         )
 
         Column(
@@ -1054,7 +1210,7 @@ private fun ParlorTorqueSliderBar(
                     color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else themeAccent.copy(alpha = 0.85f),
                     fontSize = 7.sp,
                     fontWeight = if (isHanemono && rightShootGuided) FontWeight.Black else FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoUiFont,
                     modifier = Modifier.offset(
                         x = (trackW * (if (isHanemono && rightShootGuided) 0.58f else 0.50f) - 16.dp).coerceIn(0.dp, trackW - 40.dp)
                     )
@@ -1064,7 +1220,7 @@ private fun ParlorTorqueSliderBar(
                     color = Color(0xAAFFD066),
                     fontSize = 7.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoUiFont,
                     modifier = Modifier.offset(x = (trackW * 0.70f - 14.dp).coerceIn(0.dp, trackW - 36.dp))
                 )
                 Text(
@@ -1072,7 +1228,7 @@ private fun ParlorTorqueSliderBar(
                     color = if (!isHanemono && rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
                     fontSize = 7.sp,
                     fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoUiFont,
                     modifier = Modifier.offset(x = (trackW * 0.92f - 22.dp).coerceIn(0.dp, trackW - 34.dp))
                 )
             }
@@ -1190,7 +1346,7 @@ private fun ParlorTorqueSliderBar(
                 color = Color.White,
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace
+                fontFamily = PachinkoDisplayFont
             )
         }
     }
@@ -1235,7 +1391,8 @@ private fun AimChip(
             text = label,
             color = if (selected) Color.White else Color(0xFFD0DCF2),
             fontSize = 9.5.sp,
-            fontWeight = FontWeight.Black
+            fontWeight = FontWeight.Black,
+            fontFamily = if (label.startsWith("▶")) PachinkoImpactFont else PachinkoUiFont
         )
     }
 }
@@ -1263,7 +1420,8 @@ private fun ActionPill(
             text = label,
             color = if (active) Color.White else Color(0xFFEAF1FF),
             fontSize = 9.5.sp,
-            fontWeight = FontWeight.Black
+            fontWeight = FontWeight.Black,
+            fontFamily = if (label == "激アツ") PachinkoDisplayFont else PachinkoUiFont
         )
     }
 }

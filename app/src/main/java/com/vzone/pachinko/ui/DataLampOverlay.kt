@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,7 +136,7 @@ fun DataLampOverlay(
                     color = Color(0xFFFFB24D),
                     fontSize = 9.0.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoDisplayFont,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -171,7 +170,7 @@ fun DataLampOverlay(
                     color = Color(0xFF9EB9E0),
                     fontSize = 8.6.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoUiFont,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -181,7 +180,7 @@ fun DataLampOverlay(
                     color = Color(0xFF69E2FF),
                     fontSize = 8.6.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoDisplayFont,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -214,7 +213,7 @@ fun DataLampOverlay(
                     color = if (stats.netBalanceBalls >= 0) Color(0xFF3BE8B0) else Color(0xFFFF5E7E),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoDisplayFont
                 )
             }
 
@@ -242,19 +241,19 @@ fun DataLampOverlay(
                         text = "+$slumpMaxAbs",
                         color = Color(0xAA79C9A8),
                         fontSize = 7.2.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PachinkoDisplayFont
                     )
                     Text(
                         text = "±0",
                         color = Color(0xBB96AED8),
                         fontSize = 7.2.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PachinkoDisplayFont
                     )
                     Text(
                         text = "-$slumpMaxAbs",
                         color = Color(0xAAE07B93),
                         fontSize = 7.2.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PachinkoDisplayFont
                     )
                 }
             }
@@ -286,7 +285,7 @@ fun DataLampOverlay(
                     color = Color(0xFF66FFB2),
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoDisplayFont
                 )
             }
             val rows = ParlorTrophy.entries.chunked(3)
@@ -363,7 +362,7 @@ private fun LampStatCell(label: String, value: String, color: Color) {
             color = color,
             fontSize = 15.sp,
             fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace
+            fontFamily = PachinkoDisplayFont
         )
     }
 }
