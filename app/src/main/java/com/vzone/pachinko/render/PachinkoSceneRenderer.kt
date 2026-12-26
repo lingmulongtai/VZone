@@ -1,0 +1,660 @@
+package com.vzone.pachinko.render
+
+import android.opengl.Matrix
+import android.view.Choreographer
+import android.view.Surface
+import android.view.SurfaceView
+import com.google.android.filament.Camera
+import com.google.android.filament.ColorGrading
+import com.google.android.filament.Engine
+import com.google.android.filament.Entity
+import com.google.android.filament.EntityManager
+import com.google.android.filament.Filament
+import com.google.android.filament.LightManager
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.RenderableManager
+import com.google.android.filament.Renderer
+import com.google.android.filament.Scene
+import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
+import com.google.android.filament.View
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.DisplayHelper
+import com.google.android.filament.android.UiHelper
+import com.vzone.pachinko.game.GameLoopState
+import com.vzone.pachinko.game.GameStateEngine
+import com.vzone.pachinko.haptics.HapticsController
+import com.vzone.pachinko.nativebridge.BoardGeometry
+import com.vzone.pachinko.nativebridge.SimulationTelemetry
+import com.vzone.pachinko.nativebridge.VZoneNative
+import kotlin.math.cos
+import kotlin.math.sin
+
+data class RenderFrameUiSnapshot(
+    val telemetry: SimulationTelemetry = SimulationTelemetry(),
+    val gameLoop: GameLoopState = GameLoopState(),
+    val fps: Int = 60
+)
+
+/**
+ * Real-time Google Filament PBR 3D renderer for VZone.
+ * Synchronizes 1:1 SI-meter coordinates with the 480 Hz C++20 physics engine and renders:
+ * - Mirror-polished chrome steel balls (up to 64 active pooled entities with 3D spin)
+ * - Lathe-turned brass pins & highlighted 命釘
+ * - Machined steel outer/inner rails & smoked-acrylic + gold V-Crown Yakumono
+ * - Rotating 4-blade faceted windmills & oscillating crimson V-Gate
+ * - Luxury obsidian cabinet frame, animated Bloom LED light bars, and tempered front glass
+ */
+class PachinkoSceneRenderer(
+    private val surfaceView: SurfaceView,
+    private val nativeSim: VZoneNative,
+    private val haptics: HapticsController,
+    private val onUiSnapshot: (RenderFrameUiSnapshot) -> Unit
+) {
+    private val choreographer = Choreographer.getInstance()
+    private val displayHelper = DisplayHelper(surfaceView.context)
+    private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
+
+    private lateinit var engine: Engine
+    private lateinit var renderer: Renderer
+    private lateinit var scene: Scene
+    private lateinit var view: View
+    private lateinit var camera: Camera
+    @Entity private var cameraEntity: Int = 0
+    private var swapChain: SwapChain? = null
+
+    private lateinit var materials: PbrMaterialLibrary
+    private lateinit var envHandle: ProceduralIblBuilder.EnvironmentHandle
+    private lateinit var boardTexture: Texture
+    private lateinit var colorGrading: ColorGrading
+
+    private val meshes = mutableListOf<MeshData>()
+    private val staticEntities = mutableListOf<Int>()
+    private val ballEntities = IntArray(VZoneNative.MAX_ACTIVE_BALLS)
+    private val ballInScene = BooleanArray(VZoneNative.MAX_ACTIVE_BALLS)
+
+    @Entity private var leftWindmillEntity: Int = 0
+    @Entity private var rightWindmillEntity: Int = 0
+    @Entity private var vGateEntity: Int = 0
+    @Entity private var keyLightEntity: Int = 0
+    @Entity private var vZoneLightEntity: Int = 0
+    @Entity private var hesoLightEntity: Int = 0
+    @Entity private var fillLightEntity: Int = 0
+
+    private var leftWindmillPos = floatArrayOf(-0.094f, 0.220f)
+    private var rightWindmillPos = floatArrayOf(0.094f, 0.220f)
+    private val vGatePivot = floatArrayOf(0.0f, 0.342f)
+
+    private val ballBuffer = FloatArray(VZoneNative.MAX_ACTIVE_BALLS * VZoneNative.FLOATS_PER_BALL)
+    private val tempMat = FloatArray(16)
+    private val gameEngine = GameStateEngine()
+
+    private var running = false
+    private var lastFrameNanos = 0L
+    private var elapsedSec = 0f
+    private var uiThrottleAccum = 0f
+    private var fpsFrames = 0
+    private var fpsAccum = 0f
+    private var currentFps = 60
+
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!running) return
+            choreographer.postFrameCallback(this)
+            renderFrame(frameTimeNanos)
+        }
+    }
+
+    fun initialize() {
+        Filament.init()
+        engine = Engine.create()
+        renderer = engine.createRenderer()
+        scene = engine.createScene()
+        view = engine.createView()
+
+        cameraEntity = EntityManager.get().create()
+        camera = engine.createCamera(cameraEntity)
+        view.camera = camera
+        view.scene = scene
+
+        // High-craft post-processing: ACES filmic tone mapping + subtle HDR LED Bloom + anti-aliasing
+        colorGrading = ColorGrading.Builder()
+            .toneMapping(ColorGrading.ToneMapping.ACES)
+            .exposure(0.15f)
+            .contrast(1.08f)
+            .saturation(1.12f)
+            .build(engine)
+        view.colorGrading = colorGrading
+        view.antiAliasing = View.AntiAliasing.FXAA
+        view.isShadowingEnabled = true
+        view.bloomOptions = View.BloomOptions().apply {
+            enabled = true
+            strength = 0.32f
+            resolution = 360
+            levels = 5
+            threshold = true
+            highlight = 1200f
+            blendMode = View.BloomOptions.BlendMode.ADD
+        }
+
+        // Build procedural HDR parlor IBL environment
+        envHandle = ProceduralIblBuilder.buildParlorEnvironment(engine)
+        scene.indirectLight = envHandle.indirectLight
+        scene.skybox = envHandle.skybox
+
+        // Compile runtime PBR materials & generate high-res board artwork texture
+        materials = PbrMaterialLibrary(engine)
+        boardTexture = BoardArtworkGenerator.createBoardTexture(engine)
+        materials.bindBoardTexture(boardTexture)
+
+        // Build full 3D pachinko scene synchronized 1:1 with native C++ board geometry
+        val geometry = nativeSim.readBoardGeometry()
+        buildLights()
+        buildStaticScene(geometry)
+        buildDynamicPool(geometry)
+
+        // Attach SurfaceView lifecycle via Filament UiHelper
+        uiHelper.renderCallback = object : UiHelper.RendererCallback {
+            override fun onNativeWindowChanged(surface: Surface) {
+                swapChain?.let { engine.destroySwapChain(it) }
+                swapChain = engine.createSwapChain(surface)
+                displayHelper.attach(renderer, surfaceView.display)
+            }
+
+            override fun onDetachedFromSurface() {
+                displayHelper.detach()
+                swapChain?.let {
+                    engine.destroySwapChain(it)
+                    engine.flushAndWait()
+                    swapChain = null
+                }
+            }
+
+            override fun onResized(width: Int, height: Int) {
+                view.viewport = Viewport(0, 0, width, height)
+                updateCameraProjection(width, height)
+            }
+        }
+        uiHelper.attachTo(surfaceView)
+    }
+
+    fun resume() {
+        if (running) return
+        running = true
+        lastFrameNanos = 0L
+        nativeSim.startAudio()
+        choreographer.postFrameCallback(frameCallback)
+    }
+
+    fun pause() {
+        running = false
+        choreographer.removeFrameCallback(frameCallback)
+        nativeSim.stopAudio()
+    }
+
+    fun resetGame() {
+        nativeSim.reset()
+        gameEngine.reset()
+    }
+
+    fun destroy() {
+        pause()
+        uiHelper.detach()
+        swapChain?.let { engine.destroySwapChain(it) }
+        swapChain = null
+
+        val em = EntityManager.get()
+        for (entity in staticEntities) {
+            scene.removeEntity(entity)
+            engine.destroyEntity(entity)
+            em.destroy(entity)
+        }
+        staticEntities.clear()
+
+        for (i in ballEntities.indices) {
+            val e = ballEntities[i]
+            if (e != 0) {
+                if (ballInScene[i]) scene.removeEntity(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                ballEntities[i] = 0
+                ballInScene[i] = false
+            }
+        }
+
+        listOf(
+            leftWindmillEntity, rightWindmillEntity, vGateEntity,
+            keyLightEntity, vZoneLightEntity, hesoLightEntity, fillLightEntity
+        ).forEach { e ->
+            if (e != 0) {
+                scene.removeEntity(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+            }
+        }
+
+        meshes.forEach { it.destroy(engine) }
+        meshes.clear()
+
+        materials.destroy()
+        engine.destroyTexture(boardTexture)
+        envHandle.destroy(engine)
+        engine.destroyColorGrading(colorGrading)
+
+        engine.destroyCameraComponent(cameraEntity)
+        em.destroy(cameraEntity)
+        engine.destroyView(view)
+        engine.destroyScene(scene)
+        engine.destroyRenderer(renderer)
+        engine.destroy()
+    }
+
+    private fun updateCameraProjection(width: Int, height: Int) {
+        val aspect = width.toDouble() / height.coerceAtLeast(1).toDouble()
+        // Compute camera distance so the entire 0.47m x 0.58m cabinet fits with comfortable margins
+        // while keeping a subtle realistic 3D parlor viewpoint looking slightly down from above.
+        val fovDeg = 36.0
+        val targetY = 0.258
+        val dist = if (aspect < 0.62) 0.96 else 0.88
+        camera.setProjection(fovDeg, aspect, 0.05, 4.0, Camera.Fov.VERTICAL)
+        camera.lookAt(
+            0.0, targetY - 0.048, dist,   // Eye slightly below center-front for dramatic brass-nail depth
+            0.0, targetY, 0.005,          // Look at playfield center
+            0.0, 1.0, 0.0
+        )
+    }
+
+    private fun buildLights() {
+        val em = EntityManager.get()
+
+        // 1. Overhead-front key directional light casting crisp brass pin shadows onto dark acrylic board
+        keyLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(1.0f, 0.96f, 0.91f)
+            .intensity(78_000f)
+            .direction(-0.22f, -0.46f, -0.86f)
+            .castShadows(true)
+            .shadowOptions(
+                LightManager.ShadowOptions().apply {
+                    mapSize = 1024
+                    shadowCascades = 1
+                    constantBias = 0.0006f
+                    normalBias = 0.5f
+                }
+            )
+            .build(engine, keyLightEntity)
+        scene.addEntity(keyLightEntity)
+
+        // 2. Cool cyan side rim fill light for chrome steel ball edge separation
+        fillLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(0.45f, 0.82f, 1.0f)
+            .intensity(24_000f)
+            .direction(0.55f, 0.15f, -0.82f)
+            .castShadows(false)
+            .build(engine, fillLightEntity)
+        scene.addEntity(fillLightEntity)
+
+        // 3. Dynamic golden V-Zone accent point light inside central yakumono chamber
+        vZoneLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.78f, 0.22f)
+            .intensity(18f)
+            .position(0.0f, 0.275f, 0.026f)
+            .falloff(0.24f)
+            .build(engine, vZoneLightEntity)
+        scene.addEntity(vZoneLightEntity)
+
+        // 4. Dynamic ruby Heso start-chucker point light
+        hesoLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.16f, 0.34f)
+            .intensity(12f)
+            .position(0.0f, 0.145f, 0.024f)
+            .falloff(0.18f)
+            .build(engine, hesoLightEntity)
+        scene.addEntity(hesoLightEntity)
+    }
+
+    private fun buildStaticScene(geometry: BoardGeometry) {
+        // 1. Textured dark acrylic playfield backplate
+        val boardMesh = registerMesh(ProceduralMeshes.buildBoardPlateMesh(engine))
+        addStaticRenderable(boardMesh, materials.boardPlate, castShadows = false, receiveShadows = true)
+
+        // 2. Luxury obsidian outer cabinet bezel & arch ring
+        val bezelMesh = registerMesh(ProceduralMeshes.buildCabinetBezelMesh(engine))
+        addStaticRenderable(bezelMesh, materials.cabinetBezel, castShadows = true, receiveShadows = true)
+
+        // 3. Glowing HDR LED diffuser bars nested around bezel & V-Zone
+        val ledMesh = registerMesh(ProceduralMeshes.buildLedStripsMesh(engine))
+        addStaticRenderable(ledMesh, materials.ledStrips, castShadows = false, receiveShadows = false)
+
+        // 4. Sculpted central gold V-CROWN Yakumono ornament
+        val crownMesh = registerMesh(ProceduralMeshes.buildYakumonoCrownMesh(engine))
+        addStaticRenderable(crownMesh, materials.yakumonoGold, castShadows = true, receiveShadows = true)
+
+        // 5. Extruded 3D rails grouped by material kind
+        val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
+        val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
+        val yakumonoRails = geometry.rails.filter { it.kind == 2 }
+
+        if (outerRails.isNotEmpty()) {
+            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, outerRails))
+            addStaticRenderable(mesh, materials.steelRail, castShadows = true, receiveShadows = true)
+        }
+        if (innerRails.isNotEmpty()) {
+            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, innerRails))
+            addStaticRenderable(mesh, materials.innerRail, castShadows = true, receiveShadows = true)
+        }
+        if (yakumonoRails.isNotEmpty()) {
+            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails))
+            addStaticRenderable(mesh, materials.yakumonoAcrylic, castShadows = true, receiveShadows = true)
+        }
+
+        // 6. All lathe-turned brass pins sharing one GPU VertexBuffer/IndexBuffer
+        val pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
+        for (pin in geometry.pins) {
+            val mat = if (pin.group == 3) materials.brassInochiPin else materials.brassPin
+            val entity = addStaticRenderable(pinMesh, mat, castShadows = true, receiveShadows = true)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, pin.x, pin.y, 0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
+        }
+
+        // 7. Ornate 3D pocket receiver cups
+        val hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
+        val vZoneCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.023f, 0.020f))
+        val sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
+        val outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
+
+        for (pocket in geometry.pockets) {
+            val (cupMesh, cupMat) = when (pocket.kind) {
+                0 -> hesoCupMesh to materials.pocketHeso
+                1 -> vZoneCupMesh to materials.pocketVZone
+                2, 3 -> sideCupMesh to materials.pocketSide
+                else -> outCupMesh to materials.pocketOut
+            }
+            val entity = addStaticRenderable(cupMesh, cupMat, castShadows = true, receiveShadows = true)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, pocket.x, pocket.y, 0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
+        }
+
+        // 8. Front tempered glass pane (rendered last with transparent priority)
+        val glassMesh = registerMesh(ProceduralMeshes.buildFrontGlassMesh(engine))
+        val glassEntity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(glassMesh.boundingBox)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, glassMesh.vertexBuffer, glassMesh.indexBuffer, 0, glassMesh.indexCount)
+            .material(0, materials.frontGlass)
+            .priority(7)
+            .culling(false)
+            .castShadows(false)
+            .receiveShadows(false)
+            .build(engine, glassEntity)
+        scene.addEntity(glassEntity)
+        staticEntities.add(glassEntity)
+    }
+
+    private fun buildDynamicPool(geometry: BoardGeometry) {
+        val em = EntityManager.get()
+
+        // 1. Pooled chrome steel balls (up to 64 active concurrently)
+        val ballMesh = registerMesh(ProceduralMeshes.buildSphereMesh(engine))
+        for (i in 0 until VZoneNative.MAX_ACTIVE_BALLS) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(ballMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, ballMesh.vertexBuffer, ballMesh.indexBuffer, 0, ballMesh.indexCount)
+                .material(0, materials.chromeBall)
+                .culling(false)
+                .castShadows(true)
+                .receiveShadows(true)
+                .build(engine, e)
+            ballEntities[i] = e
+            ballInScene[i] = false
+        }
+
+        // 2. Rotating left & right 4-blade faceted windmills
+        val windmillMesh = registerMesh(ProceduralMeshes.buildWindmillMesh(engine))
+        if (geometry.windmills.isNotEmpty()) {
+            leftWindmillPos = floatArrayOf(geometry.windmills[0].x, geometry.windmills[0].y)
+            leftWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
+        }
+        if (geometry.windmills.size > 1) {
+            rightWindmillPos = floatArrayOf(geometry.windmills[1].x, geometry.windmills[1].y)
+            rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
+        }
+
+        // 3. Oscillating crimson V-Gate blade inside Yakumono
+        val vGateMesh = registerMesh(ProceduralMeshes.buildVGateMesh(engine))
+        vGateEntity = createDynamicRenderable(vGateMesh, materials.vGateBlade)
+    }
+
+    private fun registerMesh(mesh: MeshData): MeshData {
+        meshes.add(mesh)
+        return mesh
+    }
+
+    private fun addStaticRenderable(
+        mesh: MeshData,
+        material: MaterialInstance,
+        castShadows: Boolean,
+        receiveShadows: Boolean
+    ): Int {
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.boundingBox)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
+            .material(0, material)
+            .culling(false)
+            .castShadows(castShadows)
+            .receiveShadows(receiveShadows)
+            .build(engine, entity)
+        scene.addEntity(entity)
+        staticEntities.add(entity)
+        return entity
+    }
+
+    private fun createDynamicRenderable(mesh: MeshData, material: MaterialInstance): Int {
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.boundingBox)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
+            .material(0, material)
+            .culling(false)
+            .castShadows(true)
+            .receiveShadows(true)
+            .build(engine, entity)
+        scene.addEntity(entity)
+        return entity
+    }
+
+    private fun renderFrame(frameTimeNanos: Long) {
+        val dt = if (lastFrameNanos == 0L) {
+            1f / 60f
+        } else {
+            ((frameTimeNanos - lastFrameNanos) * 1e-9f).coerceIn(0.001f, 0.05f)
+        }
+        lastFrameNanos = frameTimeNanos
+        elapsedSec += dt
+
+        // FPS tracker
+        fpsFrames++
+        fpsAccum += dt
+        if (fpsAccum >= 0.5f) {
+            currentFps = (fpsFrames / fpsAccum).toInt().coerceIn(1, 240)
+            fpsFrames = 0
+            fpsAccum = 0f
+        }
+
+        // 1. Step 480 Hz C++20 physics & read transforms + telemetry
+        val (activeBalls, telemetry) = nativeSim.stepAndRead(dt, ballBuffer)
+
+        // 2. Drive dopamine game loop, priority FX audio & haptics using exact per-frame counts
+        if (telemetry.frameLaunches > 0) {
+            haptics.onSolenoidLaunch(telemetry.handlePower)
+        }
+        if (telemetry.frameSideEntries > 0) {
+            haptics.onSidePocketEntry()
+        }
+        repeat(telemetry.frameHesoEntries) {
+            val trig = gameEngine.onHesoEntry()
+            if (trig.sakiBareTriggered) {
+                nativeSim.triggerSakiBareAudio()
+                haptics.onSakiBareAlert()
+            } else {
+                haptics.onHesoEntry()
+            }
+        }
+        repeat(telemetry.frameVZoneEntries) {
+            gameEngine.onVZoneDirectEntry()
+            nativeSim.triggerFeverFanfareAudio()
+            haptics.onVZoneFever()
+        }
+        val loopTriggers = gameEngine.update(dt)
+        if (loopTriggers.jackpotWon) {
+            nativeSim.triggerFeverFanfareAudio()
+            haptics.onVZoneFever()
+        }
+        val loopState = gameEngine.state
+
+        // 3. Update GPU transforms for all active chrome steel balls
+        val tm = engine.transformManager
+        tm.openLocalTransformTransaction()
+        for (i in 0 until VZoneNative.MAX_ACTIVE_BALLS) {
+            if (i < activeBalls) {
+                val base = i * VZoneNative.FLOATS_PER_BALL
+                val x = ballBuffer[base + 0]
+                val y = ballBuffer[base + 1]
+                val z = ballBuffer[base + 2]
+                val qx = ballBuffer[base + 3]
+                val qy = ballBuffer[base + 4]
+                val qz = ballBuffer[base + 5]
+                val qw = ballBuffer[base + 6]
+
+                if (!ballInScene[i]) {
+                    scene.addEntity(ballEntities[i])
+                    ballInScene[i] = true
+                }
+                quatAndTranslationToMat4(qx, qy, qz, qw, x, y, z, tempMat)
+                tm.setTransform(tm.getInstance(ballEntities[i]), tempMat)
+            } else if (ballInScene[i]) {
+                scene.removeEntity(ballEntities[i])
+                ballInScene[i] = false
+            }
+        }
+
+        // 4. Update rotating windmills & oscillating V-Gate transforms
+        if (leftWindmillEntity != 0) {
+            zRotAndTranslationToMat4(telemetry.leftWindmillAngle, leftWindmillPos[0], leftWindmillPos[1], 0f, tempMat)
+            tm.setTransform(tm.getInstance(leftWindmillEntity), tempMat)
+        }
+        if (rightWindmillEntity != 0) {
+            zRotAndTranslationToMat4(telemetry.rightWindmillAngle, rightWindmillPos[0], rightWindmillPos[1], 0f, tempMat)
+            tm.setTransform(tm.getInstance(rightWindmillEntity), tempMat)
+        }
+        if (vGateEntity != 0) {
+            zRotAndTranslationToMat4(telemetry.gateAngle, vGatePivot[0], vGatePivot[1], 0f, tempMat)
+            tm.setTransform(tm.getInstance(vGateEntity), tempMat)
+        }
+        tm.commitLocalTransformTransaction()
+
+        // 5. Animate dynamic LED emissive bars & chamber point lights
+        materials.updateDynamicLights(
+            timeSec = elapsedSec,
+            hesoGlow = telemetry.hesoGlow,
+            vZoneGlow = telemetry.vZoneGlow,
+            feverActive = loopState.isFeverActive,
+            sakiBareFlash = loopState.sakiBareFlash
+        )
+        val lm = engine.lightManager
+        val vLightInst = lm.getInstance(vZoneLightEntity)
+        if (vLightInst != 0) {
+            val intensity = if (loopState.isFeverActive) {
+                55f + 35f * sin(elapsedSec * 15f)
+            } else {
+                18f + telemetry.vZoneGlow * 65f
+            }
+            lm.setIntensity(vLightInst, intensity)
+        }
+        val hLightInst = lm.getInstance(hesoLightEntity)
+        if (hLightInst != 0) {
+            lm.setIntensity(hLightInst, 12f + telemetry.hesoGlow * 55f + loopState.sakiBareFlash * 75f)
+        }
+
+        // 6. Submit Filament frame
+        val sc = swapChain
+        if (sc != null && uiHelper.isReadyToRender) {
+            if (renderer.beginFrame(sc, frameTimeNanos)) {
+                renderer.render(view)
+                renderer.endFrame()
+            }
+        }
+
+        // 7. Throttled UI HUD snapshot (~20 Hz or immediately on important event)
+        uiThrottleAccum += dt
+        val hasEvent = telemetry.frameHesoEntries > 0 || telemetry.frameVZoneEntries > 0 || telemetry.frameLaunches > 0
+        if (uiThrottleAccum >= 0.05f || hasEvent) {
+            uiThrottleAccum = 0f
+            onUiSnapshot(
+                RenderFrameUiSnapshot(
+                    telemetry = telemetry,
+                    gameLoop = loopState,
+                    fps = currentFps
+                )
+            )
+        }
+    }
+
+    private fun quatAndTranslationToMat4(
+        qx: Float,
+        qy: Float,
+        qz: Float,
+        qw: Float,
+        tx: Float,
+        ty: Float,
+        tz: Float,
+        out: FloatArray
+    ) {
+        val xx = qx * qx
+        val yy = qy * qy
+        val zz = qz * qz
+        val xy = qx * qy
+        val xz = qx * qz
+        val yz = qy * qz
+        val wx = qw * qx
+        val wy = qw * qy
+        val wz = qw * qz
+
+        // Column-major 4x4 matrix
+        out[0] = 1f - 2f * (yy + zz)
+        out[1] = 2f * (xy + wz)
+        out[2] = 2f * (xz - wy)
+        out[3] = 0f
+
+        out[4] = 2f * (xy - wz)
+        out[5] = 1f - 2f * (xx + zz)
+        out[6] = 2f * (yz + wx)
+        out[7] = 0f
+
+        out[8] = 2f * (xz + wy)
+        out[9] = 2f * (yz - wx)
+        out[10] = 1f - 2f * (xx + yy)
+        out[11] = 0f
+
+        out[12] = tx
+        out[13] = ty
+        out[14] = tz
+        out[15] = 1f
+    }
+
+    private fun zRotAndTranslationToMat4(angleRad: Float, tx: Float, ty: Float, tz: Float, out: FloatArray) {
+        val c = cos(angleRad)
+        val s = sin(angleRad)
+        out[0] = c; out[1] = s; out[2] = 0f; out[3] = 0f
+        out[4] = -s; out[5] = c; out[6] = 0f; out[7] = 0f
+        out[8] = 0f; out[9] = 0f; out[10] = 1f; out[11] = 0f
+        out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1f
+    }
+}
