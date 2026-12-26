@@ -1,0 +1,362 @@
+package com.vzone.pachinko.render
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+class GraphicaCabinetMeshesTest {
+
+    private data class AuditStats(
+        val vertices: Int,
+        val triangles: Int,
+        val minX: Float,
+        val maxX: Float,
+        val minY: Float,
+        val maxY: Float,
+        val minZ: Float,
+        val maxZ: Float,
+        val signedVolume: Double,
+        val boundaryEdges: Int,
+        val nonManifoldEdges: Int,
+        val degenerateTriangles: Int,
+        val invertedNormalTriangles: Int
+    )
+
+    private fun quantKey(x: Float, y: Float, z: Float): Triple<Int, Int, Int> {
+        val scale = 1_000_000.0
+        return Triple(
+            kotlin.math.round(x * scale).toInt(),
+            kotlin.math.round(y * scale).toInt(),
+            kotlin.math.round(z * scale).toInt()
+        )
+    }
+
+    private fun auditRawMesh(name: String, mesh: RawMesh): AuditStats {
+        assertTrue("$name: empty vertex buffer", mesh.vertexCount > 0)
+        assertTrue("$name: empty index buffer", mesh.indexCount > 0)
+        assertEquals("$name: index count must be multiple of 3", 0, mesh.indexCount % 3)
+
+        val v = mesh.vertices
+        val idx = mesh.indices
+
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+        var minZ = Float.POSITIVE_INFINITY
+        var maxZ = Float.NEGATIVE_INFINITY
+
+        for (i in 0 until mesh.vertexCount) {
+            val base = i * 9
+            val px = v[base]
+            val py = v[base + 1]
+            val pz = v[base + 2]
+            val qx = v[base + 3]
+            val qy = v[base + 4]
+            val qz = v[base + 5]
+            val qw = v[base + 6]
+            val tu = v[base + 7]
+            val tv = v[base + 8]
+
+            assertTrue("$name: non-finite position at vertex $i", px.isFinite() && py.isFinite() && pz.isFinite())
+            assertTrue("$name: non-finite tangent quat at vertex $i", qx.isFinite() && qy.isFinite() && qz.isFinite() && qw.isFinite())
+            assertTrue("$name: non-finite uv at vertex $i", tu.isFinite() && tv.isFinite())
+
+            val qLen = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+            assertTrue("$name: non-unit tangent quat ($qLen) at vertex $i", abs(qLen - 1f) < 1e-3f)
+
+            minX = min(minX, px)
+            maxX = max(maxX, px)
+            minY = min(minY, py)
+            maxY = max(maxY, py)
+            minZ = min(minZ, pz)
+            maxZ = max(maxZ, pz)
+        }
+
+        // Verify stored bounding box agrees with actual vertices
+        assertTrue("$name: minX mismatch", abs(mesh.minX - minX) < 1e-6f)
+        assertTrue("$name: maxX mismatch", abs(mesh.maxX - maxX) < 1e-6f)
+        assertTrue("$name: minY mismatch", abs(mesh.minY - minY) < 1e-6f)
+        assertTrue("$name: maxY mismatch", abs(mesh.maxY - maxY) < 1e-6f)
+        assertTrue("$name: minZ mismatch", abs(mesh.minZ - minZ) < 1e-6f)
+        assertTrue("$name: maxZ mismatch", abs(mesh.maxZ - maxZ) < 1e-6f)
+
+        // Directed edge counts keyed by quantized 3D position so split-normal seams weld cleanly
+        val directedEdges = HashMap<Pair<Triple<Int, Int, Int>, Triple<Int, Int, Int>>, Int>(mesh.indexCount)
+        var signedVolume = 0.0
+        var degenerate = 0
+        var invertedNormals = 0
+
+        for (t in 0 until mesh.indexCount step 3) {
+            val i0 = idx[t]
+            val i1 = idx[t + 1]
+            val i2 = idx[t + 2]
+            assertTrue("$name: index out of range", i0 in 0 until mesh.vertexCount && i1 in 0 until mesh.vertexCount && i2 in 0 until mesh.vertexCount)
+
+            val b0 = i0 * 9
+            val b1 = i1 * 9
+            val b2 = i2 * 9
+
+            val x0 = v[b0].toDouble(); val y0 = v[b0 + 1].toDouble(); val z0 = v[b0 + 2].toDouble()
+            val x1 = v[b1].toDouble(); val y1 = v[b1 + 1].toDouble(); val z1 = v[b1 + 2].toDouble()
+            val x2 = v[b2].toDouble(); val y2 = v[b2 + 1].toDouble(); val z2 = v[b2 + 2].toDouble()
+
+            val ex1 = x1 - x0; val ey1 = y1 - y0; val ez1 = z1 - z0
+            val ex2 = x2 - x0; val ey2 = y2 - y0; val ez2 = z2 - z0
+            val cx = ey1 * ez2 - ez1 * ey2
+            val cy = ez1 * ex2 - ex1 * ez2
+            val cz = ex1 * ey2 - ey1 * ex2
+            val area2 = sqrt(cx * cx + cy * cy + cz * cz)
+            if (area2 < 1e-11) {
+                degenerate++
+            } else {
+                // Check average rotated +Z tangent normal agrees with geometric CCW face normal
+                val fnx = cx / area2; val fny = cy / area2; val fnz = cz / area2
+                var dotSum = 0.0
+                for (b in intArrayOf(b0, b1, b2)) {
+                    val qx = v[b + 3].toDouble()
+                    val qy = v[b + 4].toDouble()
+                    val qz = v[b + 5].toDouble()
+                    val qw = v[b + 6].toDouble()
+                    val nx = 2.0 * (qx * qz + qw * qy)
+                    val ny = 2.0 * (qy * qz - qw * qx)
+                    val nz = 1.0 - 2.0 * (qx * qx + qy * qy)
+                    dotSum += nx * fnx + ny * fny + nz * fnz
+                }
+                if (dotSum < -0.5) invertedNormals++
+            }
+
+            // Tetrahedron signed volume contribution
+            val cross12x = y1 * z2 - z1 * y2
+            val cross12y = z1 * x2 - x1 * z2
+            val cross12z = x1 * y2 - y1 * x2
+            signedVolume += (x0 * cross12x + y0 * cross12y + z0 * cross12z) / 6.0
+
+            val k0 = quantKey(v[b0], v[b0 + 1], v[b0 + 2])
+            val k1 = quantKey(v[b1], v[b1 + 1], v[b1 + 2])
+            val k2 = quantKey(v[b2], v[b2 + 1], v[b2 + 2])
+            for ((a, b) in arrayOf(k0 to k1, k1 to k2, k2 to k0)) {
+                if (a != b) {
+                    val edge = a to b
+                    directedEdges[edge] = (directedEdges[edge] ?: 0) + 1
+                }
+            }
+        }
+
+        var boundaryEdges = 0
+        var nonManifoldEdges = 0
+        for ((edge, fwdCount) in directedEdges) {
+            val revCount = directedEdges[edge.second to edge.first] ?: 0
+            if (fwdCount != 1 || revCount != 1) {
+                if (revCount == 0 && fwdCount == 1) {
+                    boundaryEdges++
+                } else {
+                    nonManifoldEdges++
+                }
+            }
+        }
+
+        val stats = AuditStats(
+            vertices = mesh.vertexCount,
+            triangles = mesh.indexCount / 3,
+            minX = minX, maxX = maxX,
+            minY = minY, maxY = maxY,
+            minZ = minZ, maxZ = maxZ,
+            signedVolume = signedVolume,
+            boundaryEdges = boundaryEdges,
+            nonManifoldEdges = nonManifoldEdges,
+            degenerateTriangles = degenerate,
+            invertedNormalTriangles = invertedNormals
+        )
+
+        println(
+            "MESH_AUDIT $name verts=${stats.vertices} tris=${stats.triangles} " +
+                "x=[${"%.5f".format(minX)},${"%.5f".format(maxX)}] " +
+                "y=[${"%.5f".format(minY)},${"%.5f".format(maxY)}] " +
+                "z=[${"%.5f".format(minZ)},${"%.5f".format(maxZ)}] " +
+                "vol=${"%.3e".format(signedVolume)} bnd=$boundaryEdges nm=$nonManifoldEdges " +
+                "deg=$degenerate invN=$invertedNormals"
+        )
+        return stats
+    }
+
+    private fun assertWatertightSolid(name: String, stats: AuditStats) {
+        assertEquals("$name: degenerate triangles found", 0, stats.degenerateTriangles)
+        assertEquals("$name: open boundary edges found", 0, stats.boundaryEdges)
+        assertEquals("$name: non-manifold/mismatched-winding edges found", 0, stats.nonManifoldEdges)
+        assertEquals("$name: inverted vertex normals found", 0, stats.invertedNormalTriangles)
+        assertTrue("$name: signed volume must be strictly positive (got ${stats.signedVolume})", stats.signedVolume > 0.0)
+    }
+
+    @Test
+    fun haouFistEmblemGimmickIsWatertightWithinStrictBounds() {
+        val mesh = GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw()
+        val stats = auditRawMesh("HaouFistEmblemGimmick", mesh)
+        assertWatertightSolid("HaouFistEmblemGimmick", stats)
+
+        assertTrue("xMin >= -0.088 (was ${stats.minX})", stats.minX >= -0.088f)
+        assertTrue("xMax <= +0.088 (was ${stats.maxX})", stats.maxX <= 0.088f)
+        assertTrue("yMin >= -0.050 (was ${stats.minY})", stats.minY >= -0.050f)
+        assertTrue("yMax <= +0.050 (was ${stats.maxY})", stats.maxY <= 0.050f)
+        assertTrue("zMin >= +0.014 (was ${stats.minZ})", stats.minZ >= 0.014f)
+        assertTrue("zMax <= +0.026 (was ${stats.maxZ})", stats.maxZ <= 0.026f)
+
+        // Ensure dramatic full-width wing silhouette & deep front relief
+        assertTrue("Wings should span at least ±0.084m", stats.minX <= -0.084f && stats.maxX >= 0.084f)
+        assertTrue("Height should span at least ±0.047m", stats.minY <= -0.047f && stats.maxY >= 0.047f)
+        assertTrue("Seven-star relief should peak near +0.0259m", stats.maxZ >= 0.0255f)
+
+        // Count 7 distinct diamond star apex vertices peaking at z >= 0.02585f inside center hex
+        val starPeaks = HashSet<Pair<Int, Int>>()
+        val v = mesh.vertices
+        for (i in 0 until mesh.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            if (pz >= 0.02585f && abs(px) <= 0.030f && abs(py) <= 0.020f) {
+                starPeaks.add(kotlin.math.round(px * 10000f).toInt() to kotlin.math.round(py * 10000f).toInt())
+            }
+        }
+        assertEquals("Expected exactly 7 Big Dipper diamond star peaks", 7, starPeaks.size)
+    }
+
+    @Test
+    fun allMachineGimmicksPassWatertightAndBoundsAudit() {
+        val gimmicks = listOf(
+            "EvaCoreGimmick" to GraphicaCabinetMeshes.buildEvaCoreGimmickRaw(),
+            "GaroSwordGimmick" to GraphicaCabinetMeshes.buildGaroSwordGimmickRaw(),
+            "OceanPearlGimmick" to GraphicaCabinetMeshes.buildOceanPearlGimmickRaw(),
+            "CyberWingGimmick" to GraphicaCabinetMeshes.buildCyberWingGimmickRaw(),
+            "HanemonoWingGimmick" to GraphicaCabinetMeshes.buildHanemonoWingGimmickRaw(),
+            "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw()
+        )
+        for ((name, raw) in gimmicks) {
+            val stats = auditRawMesh(name, raw)
+            assertWatertightSolid(name, stats)
+            assertTrue("$name xMin", stats.minX >= -0.088f)
+            assertTrue("$name xMax", stats.maxX <= 0.088f)
+            assertTrue("$name yMin", stats.minY >= -0.050f)
+            assertTrue("$name yMax", stats.maxY <= 0.050f)
+            assertTrue("$name zMin", stats.minZ >= 0.014f - 1e-6f)
+            assertTrue("$name zMax", stats.maxZ <= 0.026f + 1e-6f)
+        }
+    }
+
+    @Test
+    fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
+        val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
+        val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
+        val haou = auditRawMesh("HaouPushCap", GraphicaCabinetMeshes.buildHaouPushCapRaw())
+
+        assertWatertightSolid("GaroPushCap", garo)
+        assertWatertightSolid("HanemonoPushCap", hanemono)
+        assertWatertightSolid("HaouPushCap", haou)
+
+        // Exact outer diameter & height match vs Garo & Hanemono
+        assertEquals(garo.minX, haou.minX, 1e-5f)
+        assertEquals(garo.maxX, haou.maxX, 1e-5f)
+        assertEquals(garo.minY, haou.minY, 1e-5f)
+        assertEquals(garo.maxY, haou.maxY, 1e-5f)
+        assertEquals(garo.minZ, haou.minZ, 1e-5f)
+        assertEquals(garo.maxZ, haou.maxZ, 1e-5f)
+
+        assertEquals(hanemono.minX, haou.minX, 1e-5f)
+        assertEquals(hanemono.maxX, haou.maxX, 1e-5f)
+        assertEquals(hanemono.minY, haou.minY, 1e-5f)
+        assertEquals(hanemono.maxY, haou.maxY, 1e-5f)
+        assertEquals(hanemono.minZ, haou.minZ, 1e-5f)
+        assertEquals(hanemono.maxZ, haou.maxZ, 1e-5f)
+
+        // Also audit the remaining PUSH caps so all 7 caps are verified
+        val otherCaps = listOf(
+            "CrystalPushCap" to GraphicaCabinetMeshes.buildCrystalPushCapRaw(),
+            "EvaPushCap" to GraphicaCabinetMeshes.buildEvaPushCapRaw(),
+            "OceanPushCap" to GraphicaCabinetMeshes.buildOceanPushCapRaw(),
+            "CyberPushCap" to GraphicaCabinetMeshes.buildCyberPushCapRaw()
+        )
+        for ((name, raw) in otherCaps) {
+            val stats = auditRawMesh(name, raw)
+            assertWatertightSolid(name, stats)
+        }
+    }
+
+    @Test
+    fun brassPinHasSeatingCollarAndSharpCrownRing() {
+        val pinDefault = ProceduralMeshes.buildBrassPinRaw()
+        val statsDefault = auditRawMesh("BrassPin_13.2mm", pinDefault)
+        assertWatertightSolid("BrassPin_13.2mm", statsDefault)
+
+        assertEquals(0.0f, statsDefault.minZ, 1e-6f)
+        assertEquals(0.0132f, statsDefault.maxZ, 1e-5f)
+        assertEquals(-0.00235f, statsDefault.minX, 1e-5f)
+        assertEquals(0.00235f, statsDefault.maxX, 1e-5f)
+
+        // Verify base seating washer flange radius (~0.00205f) in z in [0.0000, 0.0009]
+        var maxBaseR = 0f
+        var sawMidTaper = false
+        val v = pinDefault.vertices
+        for (i in 0 until pinDefault.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            val r = sqrt(px * px + py * py)
+            if (pz in 0.0f..0.00090f) {
+                maxBaseR = max(maxBaseR, r)
+            }
+            if (abs(pz - 0.00090f) < 1e-4f && abs(r - 0.00145f) < 1e-4f) {
+                sawMidTaper = true
+            }
+        }
+        assertEquals("Base flange outer radius must be 0.00205m", 0.00205f, maxBaseR, 1e-5f)
+        assertTrue("Base flange must taper to r=0.00145m at z=0.0009m", sawMidTaper)
+
+        // Verify proportional scaling for taller macro height = 0.0210f
+        val statsTall = auditRawMesh("BrassPin_21.0mm", ProceduralMeshes.buildBrassPinRaw(height = 0.0210f))
+        assertWatertightSolid("BrassPin_21.0mm", statsTall)
+        assertEquals(0.0f, statsTall.minZ, 1e-6f)
+        assertEquals(0.0210f, statsTall.maxZ, 1e-5f)
+    }
+
+    @Test
+    fun pocketCupsAreWatertightMachinedWithExactFootprintAndOpticalSensor() {
+        val cupSpecs = listOf(
+            Triple("PocketCup_Heso", 0.022f, 0.018f),
+            Triple("PocketCup_Side", 0.021f, 0.017f),
+            Triple("PocketCup_Out", 0.028f, 0.015f)
+        )
+        for ((name, width, height) in cupSpecs) {
+            val raw = ProceduralMeshes.buildPocketCupRaw(width, height)
+            val stats = auditRawMesh(name, raw)
+            assertWatertightSolid(name, stats)
+
+            val w = width * 0.5f
+            val h = height * 0.5f
+            val rim = min(w, h) * 0.16f
+            val outside = w + rim
+            // Keep strictly inside original outer footprint envelope so C++ collisions & neighboring pins stay aligned
+            assertTrue("$name xMin within envelope", stats.minX >= -(outside + rim * 3.65f))
+            assertTrue("$name xMax within envelope", stats.maxX <= (outside + rim * 3.65f))
+            assertTrue("$name yMin within envelope", stats.minY >= -(h + rim * 2.45f))
+            assertTrue("$name yMax within envelope", stats.maxY <= (h * 1.15f + rim * 0.45f))
+            assertTrue("$name zMin >= 0", stats.minZ >= -1e-6f)
+            assertTrue("$name zMax <= 0.0135", stats.maxZ <= 0.0135f + 1e-6f)
+            assertTrue("$name front lip reaches >= 98% depth", stats.maxZ >= 0.0132f)
+
+            // Confirm recessed 32-segment optical ball-sensor ring sits cleanly at pocket center
+            val rSensorGroove = min(w, h) * 0.84f * 0.58f
+            var grooveRingVerts = 0
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val r = sqrt(v[b] * v[b] + v[b + 1] * v[b + 1])
+                val pz = v[b + 2]
+                if (abs(r - rSensorGroove) < 1e-4f && abs(pz - 0.0135f * 0.06f) < 1e-4f) {
+                    grooveRingVerts++
+                }
+            }
+            assertTrue("$name: expected 32-segment optical sensor groove ring (got $grooveRingVerts verts)", grooveRingVerts >= 32)
+        }
+    }
+}

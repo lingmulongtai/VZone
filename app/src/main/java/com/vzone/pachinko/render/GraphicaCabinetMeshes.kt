@@ -975,6 +975,12 @@ object GraphicaCabinetMeshes {
             // Crisp vertical jewel girdle wall sealing cleanly into the octagonal bezel
             facetQuad(starBase[i], starBase[j], starVerts[j], starVerts[i], uVal, 0f, (i + 1) / 16f, 1f)
         }
+        // Seal bottom of star crown prism for watertight 2-manifold geometry
+        val starBaseCenter = V3(0f, 0f, 0.0196f)
+        for (i in 0 until 16) {
+            val j = (i + 1) % 16
+            facetTri(starBase[j], starBase[i], starBaseCenter, 0.5f, 0.5f)
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -1093,6 +1099,8 @@ object GraphicaCabinetMeshes {
             // Final faceted triangular crystal crown peak
             facetTri(coreRings.last()[i], coreRings.last()[j], coreApex, 0.5f, 0.5f)
         }
+        // Seal bottom of core crystal plinth for watertight 2-manifold geometry
+        facetTri(coreBase[2], coreBase[1], coreBase[0], 0.5f, 0.5f)
     }
 
     // -------------------------------------------------------------------------
@@ -1431,6 +1439,8 @@ object GraphicaCabinetMeshes {
             facetTri(pTop[i], pTop[j], pApex, 0.5f, 0.5f)
             facetQuad(pBot[i], pBot[j], pTop[j], pTop[i])
         }
+        // Seal bottom of resonance prism for watertight 2-manifold geometry
+        facetTri(pBot[2], pBot[1], pBot[0], 0.5f, 0.5f)
     }
 
     // -------------------------------------------------------------------------
@@ -1502,6 +1512,190 @@ object GraphicaCabinetMeshes {
             zMid = 0.0226f,
             zHigh = 0.0248f
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9g. Machine #7 PUSH Cap: Haou / Hokuto Seven-Star Constellation Ring &
+    //     Forged Twin Crossed Battle-Gauntlet Star Crest (r <= 0.0500m, z in [0, +0.0248m])
+    // -------------------------------------------------------------------------
+
+    fun buildHaouPushCapMesh(engine: Engine): MeshData =
+        buildHaouPushCapRaw().upload(engine)
+
+    internal fun buildHaouPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + armored recessed medallion stage
+        // matching buildGaroPushCapMesh & buildHanemonoPushCapMesh bounds identically.
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0144f, outerRimZ = 0.0154f)
+
+        // 7-Star Constellation Ring around the outer watch collar (7 faceted diamond stars + 7 shock lugs)
+        for (i in 0 until 7) {
+            val starAng = (90.0 + i * (360.0 / 7.0)) * PI / 180.0
+            val sc = cos(starAng).toFloat()
+            val ss = sin(starAng).toFloat()
+            boss(V3(sc * 0.0394f, ss * 0.0394f, 0f), 0.0036f, 0.0114f, 0.0158f, sides = 6, bevel = 0.30f)
+            diamondGem(
+                cx = sc * 0.0394f,
+                cy = ss * 0.0394f,
+                cz = 0.0154f,
+                rx = 0.0029f,
+                ry = 0.0035f,
+                depthFront = 0.0026f,
+                depthBack = 0.0018f,
+                uBase = i / 6f
+            )
+
+            // Heavy chamfered shock-lug bracket anchored between adjacent collar stars
+            val lugAng = (90.0 + (i + 0.5) * (360.0 / 7.0)) * PI / 180.0
+            val lc = cos(lugAng).toFloat()
+            val ls = sin(lugAng).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(lc * 0.0338f, ls * 0.0338f), 0.0026f, 1.00f),
+                    CabCut(V2(lc * 0.0424f, ls * 0.0424f), 0.0030f, 0.88f)
+                ),
+                low = 0.0110f,
+                high = 0.0176f,
+                bevel = 0.42f
+            )
+        }
+
+        // Heavy octagonal battle-armor bezel ring framing the deep-relief medallion core
+        val armorRing = List(9) { i ->
+            val a = ((i % 8) * 45.0 + 22.5) * PI / 180.0
+            CabCut(V2(cos(a).toFloat() * 0.0322f, sin(a).toFloat() * 0.0322f), width = 0.0027f)
+        }
+        sweep(armorRing, low = 0.0138f, high = 0.0204f, bevel = 0.44f, closed = true)
+
+        // Subtle inner machined shock-ring collar uniting the constellation ring
+        arc(
+            V2(0f, 0f),
+            radius = 0.0268f,
+            width = 0.0016f,
+            low = 0.0142f,
+            high = 0.0190f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 42
+        )
+
+        // Twin forged horizontal shock-collar bars flanking the central gauntlet crest
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    CabCut(V2(-0.0235f, sign * 0.0168f), 0.0028f, 0.92f),
+                    CabCut(V2(0.0000f, sign * 0.0182f), 0.0032f, 1.00f),
+                    CabCut(V2(0.0235f, sign * 0.0168f), 0.0028f, 0.92f)
+                ),
+                low = 0.0146f,
+                high = 0.0208f,
+                bevel = 0.42f
+            )
+        }
+
+        // Forged Twin Crossed Battle-Gauntlet Bars (+/-42 deg) with diamond armor cross-section
+        for (deg in floatArrayOf(42f, -42f)) {
+            val rad = deg * PI / 180.0
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            val px = -dy
+            val py = dx
+            val halfLen = 0.0298f
+            val waistLen = 0.0222f
+            val halfW = 0.0044f
+            val zBack = 0.0148f
+            val zEdge = 0.0186f
+            val zRidge = 0.0226f
+
+            fun pt(along: Float, across: Float, z: Float) =
+                V3(dx * along + px * across, dy * along + py * across, z)
+
+            val tipP = pt(halfLen, 0f, zEdge)
+            val tipN = pt(-halfLen, 0f, zEdge)
+            val pL = pt(waistLen, halfW, zEdge)
+            val pR = pt(waistLen, -halfW, zEdge)
+            val pF = pt(waistLen, 0f, zRidge)
+            val pB = pt(waistLen, 0f, zBack)
+            val nL = pt(-waistLen, halfW, zEdge)
+            val nR = pt(-waistLen, -halfW, zEdge)
+            val nF = pt(-waistLen, 0f, zRidge)
+            val nB = pt(-waistLen, 0f, zBack)
+
+            facetQuad(nR, pR, pF, nF)
+            facetQuad(nF, pF, pL, nL)
+            facetQuad(nL, pL, pB, nB)
+            facetQuad(nB, pB, pR, nR)
+            facetTri(pR, tipP, pF)
+            facetTri(pF, tipP, pL)
+            facetTri(pL, tipP, pB)
+            facetTri(pB, tipP, pR)
+            facetTri(nF, tipN, nR)
+            facetTri(nL, tipN, nF)
+            facetTri(nB, tipN, nL)
+            facetTri(nR, tipN, nB)
+
+            // Armored knuckle-guard cuffs mounted toward both ends of each crossed gauntlet bar
+            for (endSign in listOf(-1f, 1f)) {
+                boss(
+                    V3(dx * endSign * 0.0185f, dy * endSign * 0.0185f, 0f),
+                    0.0038f,
+                    0.0160f,
+                    0.0220f,
+                    sides = 6,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Deep-relief forged inner hexagonal battle shield housing the central star crest
+        val centerHex = List(6) { i ->
+            val a = (i * 60.0 + 30.0) * PI / 180.0
+            V2(cos(a).toFloat() * 0.0158f, sin(a).toFloat() * 0.0158f)
+        }
+        extrudeBeveledPoly(centerHex, zBack = 0.0148f, zFront = 0.0214f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+
+        // Diagonal secondary 4-ray iron star crown seated behind the major diamond star
+        val diagStar = List(8) { i ->
+            val a = (i * 45.0 + 45.0) * PI / 180.0
+            val r = if (i % 2 == 0) 0.0142f else 0.0056f
+            V2(cos(a).toFloat() * r, sin(a).toFloat() * r)
+        }
+        extrudeBeveledPoly(diagStar, zBack = 0.0196f, zFront = 0.0234f, bevelXY = 0.0008f, bevelZ = 0.0012f)
+
+        // Central heroic Big Dipper / Fist Star Crown peaking identically at z = +0.0248m
+        boss(V3.ZERO, 0.0098f, 0.0198f, 0.0228f, sides = 8, bevel = 0.28f)
+        diamondGem(
+            cx = 0f,
+            cy = 0f,
+            cz = 0.0214f,
+            rx = 0.0086f,
+            ry = 0.0102f,
+            depthFront = 0.0034f,
+            depthBack = 0.0018f,
+            uBase = 0.5f
+        )
+
+        // Sweeping inner 7-star Big Dipper arc relief floating along the recessed chamber rim
+        val innerStarPts = arrayOf(
+            V2(0.0185f, 0.0105f),
+            V2(0.0215f, -0.0010f),
+            V2(0.0145f, -0.0115f),
+            V2(0.0010f, -0.0138f),
+            V2(-0.0125f, -0.0110f),
+            V2(-0.0205f, -0.0030f),
+            V2(-0.0205f, 0.0090f)
+        )
+        for ((idx, pt) in innerStarPts.withIndex()) {
+            diamondGem(
+                cx = pt.x,
+                cy = pt.y,
+                cz = 0.0208f,
+                rx = 0.0022f,
+                ry = 0.0026f,
+                depthFront = 0.0020f,
+                depthBack = 0.0016f,
+                uBase = idx / 6f
+            )
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -3525,6 +3719,8 @@ object GraphicaCabinetMeshes {
         facetQuad(pBaseBot, pBaseTopR, pTopR, pBot)
         facetQuad(pBaseTopR, pBaseTopL, pTopL, pTopR)
         facetQuad(pBaseTopL, pBaseBot, pBot, pTopL)
+        // Seal bottom of central resonance prism for watertight 2-manifold geometry
+        facetTri(pBaseBot, pBaseTopL, pBaseTopR, 0.5f, 0.5f)
 
         // 20c. 6-Blade Swept Cyber-Valkyrie Energy Wings (3 layered technological blades per side = 6 blades total!)
         for (sign in listOf(-1f, 1f)) {
@@ -3837,6 +4033,274 @@ object GraphicaCabinetMeshes {
             depthBack = 0.0016f,
             uBase = 0.5f
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21b. Machine Gimmick #7: Haou / Hokuto Seven-Star Battle Crest & Clenched Gauntlet Emblem
+    //      Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.050, +0.050], z in [+0.014, +0.026]
+    // -------------------------------------------------------------------------
+
+    fun buildHaouFistEmblemGimmickMesh(engine: Engine): MeshData =
+        buildHaouFistEmblemGimmickRaw().upload(engine)
+
+    internal fun buildHaouFistEmblemGimmickRaw(): RawMesh = rawMesh {
+        // 21b-a. Heavy Forged Hexagonal Iron-Plate Backing & Armored Perimeter Frame
+        val ironHexBacking = listOf(
+            V2(-0.026f, 0.036f),
+            V2(0.026f, 0.036f),
+            V2(0.044f, 0.000f),
+            V2(0.026f, -0.036f),
+            V2(-0.026f, -0.036f),
+            V2(-0.044f, 0.000f)
+        )
+        extrudeBeveledPoly(ironHexBacking, zBack = 0.0140f, zFront = 0.0196f, bevelXY = 0.0024f, bevelZ = 0.0018f)
+
+        // Heavy chamfered perimeter iron bezel bars outlining the hexagonal battle plate
+        val hexFramePath = listOf(
+            CabCut(V2(-0.0245f, 0.0332f), 0.0032f, 1.0f),
+            CabCut(V2(0.0245f, 0.0332f), 0.0032f, 1.0f),
+            CabCut(V2(0.0408f, 0.0000f), 0.0034f, 1.0f),
+            CabCut(V2(0.0245f, -0.0332f), 0.0032f, 1.0f),
+            CabCut(V2(-0.0245f, -0.0332f), 0.0032f, 1.0f),
+            CabCut(V2(-0.0408f, 0.0000f), 0.0034f, 1.0f),
+            CabCut(V2(-0.0245f, 0.0332f), 0.0032f, 1.0f)
+        )
+        sweep(hexFramePath, low = 0.0182f, high = 0.0234f, bevel = 0.42f, closed = true)
+
+        // 6 forged hexagonal armor corner bolts locking the backing plate
+        val hexBoltCoords = arrayOf(
+            V2(-0.0245f, 0.0332f),
+            V2(0.0245f, 0.0332f),
+            V2(0.0408f, 0.0000f),
+            V2(0.0245f, -0.0332f),
+            V2(-0.0245f, -0.0332f),
+            V2(-0.0408f, 0.0000f)
+        )
+        for (p in hexBoltCoords) {
+            boss(V3(p.x, p.y, 0f), 0.0040f, 0.0180f, 0.0244f, sides = 6, bevel = 0.28f)
+        }
+
+        // Armored top battle-crest spike reaching y = +0.0488m & lower anvil chin-fang reaching y = -0.0486m
+        val topCrest = listOf(
+            V2(-0.0155f, 0.030f),
+            V2(0.0155f, 0.030f),
+            V2(0.0085f, 0.042f),
+            V2(0.0000f, 0.0488f),
+            V2(-0.0085f, 0.042f)
+        )
+        extrudeBeveledPoly(topCrest, zBack = 0.0146f, zFront = 0.0230f, bevelXY = 0.0014f, bevelZ = 0.0020f)
+        sweep(
+            listOf(CabCut(V2(0f, 0.032f), 0.0022f, 1.0f), CabCut(V2(0f, 0.046f), 0.0011f, 0.78f)),
+            low = 0.0204f,
+            high = 0.0248f,
+            bevel = 0.44f
+        )
+
+        val botAnvil = listOf(
+            V2(-0.0165f, -0.030f),
+            V2(-0.0085f, -0.042f),
+            V2(0.0000f, -0.0486f),
+            V2(0.0085f, -0.042f),
+            V2(0.0165f, -0.030f)
+        )
+        extrudeBeveledPoly(botAnvil, zBack = 0.0144f, zFront = 0.0226f, bevelXY = 0.0014f, bevelZ = 0.0020f)
+        sweep(
+            listOf(CabCut(V2(0f, -0.032f), 0.0022f, 1.0f), CabCut(V2(0f, -0.046f), 0.0011f, 0.78f)),
+            low = 0.0200f,
+            high = 0.0244f,
+            bevel = 0.44f
+        )
+
+        // 21b-b. Twin Heavy Horizontal Shock-Collar Bars across upper & lower battle plate
+        for (barY in floatArrayOf(0.0218f, -0.0222f)) {
+            val collarBar = listOf(
+                V2(-0.056f, barY - 0.0046f),
+                V2(0.056f, barY - 0.0046f),
+                V2(0.059f, barY),
+                V2(0.056f, barY + 0.0046f),
+                V2(-0.056f, barY + 0.0046f),
+                V2(-0.059f, barY)
+            )
+            extrudeBeveledPoly(collarBar, zBack = 0.0156f, zFront = 0.0236f, bevelXY = 0.0012f, bevelZ = 0.0018f)
+
+            // Twin proud shock-rib rails flanking a recessed center channel
+            for (dy in floatArrayOf(-0.0028f, 0.0028f)) {
+                sweep(
+                    listOf(
+                        CabCut(V2(-0.053f, barY + dy), 0.0013f, 0.96f),
+                        CabCut(V2(0.000f, barY + dy), 0.0014f, 1.00f),
+                        CabCut(V2(0.053f, barY + dy), 0.0013f, 0.96f)
+                    ),
+                    low = 0.0218f,
+                    high = 0.0246f,
+                    bevel = 0.44f
+                )
+            }
+
+            // Heavy outer hydraulic shock-collar clamps anchoring the volcanic side wings
+            for (sign in listOf(-1f, 1f)) {
+                boss(V3(sign * 0.048f, barY, 0f), 0.0062f, 0.0160f, 0.0246f, sides = 8, bevel = 0.28f)
+            }
+        }
+
+        // 21b-c. Twin Jagged Volcanic Flame-Blade Side Wings (strictly x in [-0.0872, +0.0872])
+        for (sign in listOf(-1f, 1f)) {
+            // Primary Upper Volcanic Flame-Blade with fierce jagged trailing edge notch
+            val upperFlame = listOf(
+                V2(sign * 0.036f, 0.016f),
+                V2(sign * 0.058f, 0.033f),
+                V2(sign * 0.066f, 0.028f),
+                V2(sign * 0.0870f, 0.0445f),
+                V2(sign * 0.078f, 0.024f),
+                V2(sign * 0.069f, 0.020f),
+                V2(sign * 0.054f, 0.010f),
+                V2(sign * 0.038f, 0.008f)
+            )
+            extrudeBeveledPoly(upperFlame, zBack = 0.0148f, zFront = 0.0230f, bevelXY = 0.0015f, bevelZ = 0.0020f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.042f, 0.015f), 0.0024f, 0.90f),
+                    CabCut(V2(sign * 0.064f, 0.026f), 0.0028f, 1.00f),
+                    CabCut(V2(sign * 0.083f, 0.040f), 0.0012f, 0.72f)
+                ),
+                low = 0.0204f,
+                high = 0.0248f,
+                bevel = 0.45f
+            )
+
+            // Mid Jagged Volcanic Cleaver Blade flaring horizontally out to ±0.0858m
+            val midBlade = listOf(
+                V2(sign * 0.039f, 0.008f),
+                V2(sign * 0.062f, 0.014f),
+                V2(sign * 0.068f, 0.009f),
+                V2(sign * 0.0858f, 0.0055f),
+                V2(sign * 0.074f, -0.005f),
+                V2(sign * 0.062f, -0.003f),
+                V2(sign * 0.048f, -0.011f),
+                V2(sign * 0.038f, -0.006f)
+            )
+            extrudeBeveledPoly(midBlade, zBack = 0.0144f, zFront = 0.0224f, bevelXY = 0.0015f, bevelZ = 0.0020f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.042f, 0.001f), 0.0023f, 0.92f),
+                    CabCut(V2(sign * 0.064f, 0.004f), 0.0026f, 1.00f),
+                    CabCut(V2(sign * 0.082f, 0.005f), 0.0012f, 0.70f)
+                ),
+                low = 0.0198f,
+                high = 0.0242f,
+                bevel = 0.45f
+            )
+
+            // Lower Slashing Volcanic Fang Blade curving downward to (±0.0772, -0.0362)
+            val lowerFlame = listOf(
+                V2(sign * 0.034f, -0.012f),
+                V2(sign * 0.056f, -0.014f),
+                V2(sign * 0.0772f, -0.0362f),
+                V2(sign * 0.063f, -0.034f),
+                V2(sign * 0.054f, -0.026f),
+                V2(sign * 0.034f, -0.024f)
+            )
+            extrudeBeveledPoly(lowerFlame, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.040f, -0.018f), 0.0021f, 0.90f),
+                    CabCut(V2(sign * 0.058f, -0.024f), 0.0024f, 1.00f),
+                    CabCut(V2(sign * 0.073f, -0.033f), 0.0011f, 0.72f)
+                ),
+                low = 0.0192f,
+                high = 0.0234f,
+                bevel = 0.44f
+            )
+
+            // Fierce upper volcanic magma spur horn flanking the top shock-collar clamp
+            val magmaSpur = listOf(
+                V2(sign * 0.046f, 0.024f),
+                V2(sign * 0.064f, 0.043f),
+                V2(sign * 0.058f, 0.026f)
+            )
+            extrudeBeveledPoly(magmaSpur, zBack = 0.0146f, zFront = 0.0222f, bevelXY = 0.0010f, bevelZ = 0.0018f)
+        }
+
+        // 21b-d. Sculpted Clenched Armored Gauntlet Emblem nested cleanly behind the 7-star relief
+        // Heavy wrist-cuff brace plate
+        val wristCuff = listOf(
+            V2(-0.022f, -0.0175f),
+            V2(0.022f, -0.0175f),
+            V2(0.024f, -0.0105f),
+            V2(-0.024f, -0.0105f)
+        )
+        extrudeBeveledPoly(wristCuff, zBack = 0.0176f, zFront = 0.0218f, bevelXY = 0.0010f, bevelZ = 0.0012f)
+
+        // 4 armored clenched knuckle-guard ridges across the fist core
+        val knuckleXs = floatArrayOf(-0.0165f, -0.0055f, 0.0055f, 0.0165f)
+        val knuckleTopYs = floatArrayOf(0.0145f, 0.0165f, 0.0162f, 0.0138f)
+        for (k in knuckleXs.indices) {
+            val kx = knuckleXs[k]
+            val kyTop = knuckleTopYs[k]
+            val plate = listOf(
+                V2(kx - 0.0044f, -0.0105f),
+                V2(kx + 0.0044f, -0.0105f),
+                V2(kx + 0.0040f, kyTop),
+                V2(kx - 0.0040f, kyTop)
+            )
+            extrudeBeveledPoly(plate, zBack = 0.0178f, zFront = 0.0222f, bevelXY = 0.0009f, bevelZ = 0.0012f)
+        }
+
+        // Curved armored thumb-guard bar locking diagonally across the lower gauntlet face
+        sweep(
+            listOf(
+                CabCut(V2(-0.020f, -0.012f), 0.0034f, 0.92f),
+                CabCut(V2(-0.004f, -0.007f), 0.0038f, 1.00f),
+                CabCut(V2(0.012f, -0.009f), 0.0032f, 0.88f)
+            ),
+            low = 0.0190f,
+            high = 0.0226f,
+            bevel = 0.42f
+        )
+
+        // 21b-e. Bold Central Relief Big Dipper 7-Star Constellation (北斗七星)
+        // 4-star bowl (Dubhe, Merak, Phecda, Megrez) + 3-star handle (Alioth, Mizar, Alkaid)
+        val dipperStars = arrayOf(
+            V2(0.0225f, 0.0135f),   // 0: Dubhe (bowl top-right)
+            V2(0.0255f, -0.0015f),  // 1: Merak (bowl bot-right)
+            V2(0.0080f, -0.0040f),  // 2: Phecda (bowl bot-left)
+            V2(0.0060f, 0.0105f),   // 3: Megrez (bowl top-left / junction)
+            V2(-0.0060f, 0.0130f),  // 4: Alioth (handle 1)
+            V2(-0.0175f, 0.0070f),  // 5: Mizar (handle 2)
+            V2(-0.0265f, -0.0065f)  // 6: Alkaid (handle tip)
+        )
+        val dipperLinks = arrayOf(
+            0 to 1, 1 to 2, 2 to 3, 3 to 0,
+            3 to 4, 4 to 5, 5 to 6
+        )
+        // Crisp forged constellation connector beams linking the 7 stars
+        for ((aIdx, bIdx) in dipperLinks) {
+            sweep(
+                listOf(
+                    CabCut(dipperStars[aIdx], 0.0013f, 1.0f),
+                    CabCut(dipperStars[bIdx], 0.0013f, 1.0f)
+                ),
+                low = 0.0216f,
+                high = 0.0242f,
+                bevel = 0.42f
+            )
+        }
+        // 7 crisp oversized faceted diamond stars (peaking cleanly at z = +0.0259m <= 0.0260m!)
+        val starRx = floatArrayOf(0.0048f, 0.0044f, 0.0042f, 0.0045f, 0.0043f, 0.0046f, 0.0052f)
+        val starRy = floatArrayOf(0.0056f, 0.0052f, 0.0049f, 0.0053f, 0.0051f, 0.0054f, 0.0060f)
+        for (i in dipperStars.indices) {
+            val s = dipperStars[i]
+            diamondGem(
+                cx = s.x,
+                cy = s.y,
+                cz = 0.0231f,
+                rx = starRx[i],
+                ry = starRy[i],
+                depthFront = 0.0028f,
+                depthBack = 0.0023f,
+                uBase = i / 6f
+            )
+        }
     }
 
     // -------------------------------------------------------------------------

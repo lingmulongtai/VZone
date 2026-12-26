@@ -59,46 +59,87 @@ object ProceduralMeshes {
         headRadius: Float = 0.00235f,
         height: Float = 0.0132f
     ): RawMesh = rawProceduralMesh {
-        // Lathe-turned Japanese pachinko brass nail (真鍮釘) with crisp chamfered shoulder collar
-        // and bright faceted/domed specular crown (headRadius ~ 2.35 mm for crisp full-cabinet glint!).
-        val collar = shaftRadius * 1.62f
+        // Lathe-turned Japanese pachinko brass nail (真鍮釘) sculpted for 28-deg Nail Lab macro clarity:
+        // - Grounded seating washer/collar flange (z in [0.0000, 0.0009], r = 2.05 mm -> 1.45 mm -> 0.95 mm)
+        //   with a recessed chamfer groove that casts crisp dark contact shading at the playfield entry.
+        // - Default height stays 13.2 mm to match C++ kPinHeight (0.0132f) and clear kFrontGlassZ (0.0144f);
+        //   passing height = 0.0210f scales the sharp turned crown ring cleanly into z ~ 0.0175..0.0210.
         val scale = height / 0.0132f
-        val rimZBot = 0.0108f * scale
-        val rimZTop = 0.0114f * scale
-        val bevelTopR = headRadius * 0.84f
-        val bevelTopZ = 0.01205f * scale
+        val baseOuterR = shaftRadius * (0.00205f / 0.00095f)
+        val baseMidR = shaftRadius * (0.00178f / 0.00095f)
+        val baseTaperR = shaftRadius * (0.00145f / 0.00095f)
+        val neckBotZ = 0.00915f * scale
+        val undercutZ = 0.01032f * scale
+        val rimZBot = 0.01062f * scale
+        val rimZTop = 0.01128f * scale
+        val crownGrooveZ = 0.01156f * scale
+        val crownLipZ = 0.01182f * scale
+        val bevelTopR = headRadius * 0.80f
+        val bevelTopZ = 0.01212f * scale
         val domeRise = height - bevelTopZ
-        lathe(24, buildList {
-            // Board-seating base collar flange
-            add(Ring(0f, 0f, 0f, -1f))
-            add(Ring(collar * 0.90f, 0f, 0.4f, -1f))
-            add(Ring(collar, 0.00018f * scale))
-            add(Ring(collar, 0.00078f * scale))
-            add(Ring(collar * 0.84f, 0.00102f * scale, 0.45f, 1f))
-            // Turned brass shaft tapering gently into upper shoulder neck
-            add(Ring(shaftRadius, 0.00110f * scale, 1f, 0.20f))
-            add(Ring(shaftRadius * 1.04f, 0.00945f * scale, 1f, -0.06f))
-            // Machined 2-step chamfered shoulder collar flaring crisply up to brass head rim
-            add(Ring(headRadius * 0.72f, 0.01015f * scale, 0.62f, -0.78f))
-            add(Ring(headRadius * 0.92f, 0.01055f * scale, 0.74f, -0.67f))
+        val profile = buildList {
+            // Grounded recessed seating washer/collar flange (z in [0.0000, 0.00090])
+            add(0f to 0f)
+            add(baseOuterR * 0.94f to 0f)
+            add(baseOuterR to 0.00008f)
+            add(baseOuterR to 0.00038f)
+            add(baseMidR to 0.00056f)
+            // Recessed shadow-catching chamfer groove ringing the nail entry point
+            add(baseTaperR * 1.03f to 0.00050f)
+            add(baseTaperR * 1.03f to 0.00068f)
+            add(baseTaperR to 0.00090f)
+            // Clean tapered transition collar into the 0.95 mm lathe-turned brass shaft
+            add(shaftRadius * 1.18f to 0.00104f)
+            add(shaftRadius to 0.00118f)
+            // Turned brass shaft with subtle barrel tension & neck relief line
+            add(shaftRadius * 1.02f to 0.00540f * scale)
+            add(shaftRadius * 1.04f to neckBotZ)
+            // Machined neck undercut ring & sharp flared shoulder collar under head
+            add(shaftRadius * 0.97f to neckBotZ + 0.00022f * scale)
+            add(headRadius * 0.64f to 0.00975f * scale)
+            add(headRadius * 0.84f to 0.01012f * scale)
+            // Sharp undercut shadow groove directly beneath the head rim girdle
+            add(headRadius * 0.80f to undercutZ)
+            add(headRadius * 0.98f to undercutZ + 0.00018f * scale)
             // Bright cylindrical head rim girdle
-            add(Ring(headRadius, rimZBot, 1f, 0f))
-            add(Ring(headRadius, rimZTop, 1f, 0f))
-            // Sharp 45-degree specular bevel crown shoulder (catches studio key-light like a gold ring!)
-            add(Ring(headRadius * 0.96f, rimZTop + 0.00018f * scale, 0.78f, 0.62f))
-            add(Ring(bevelTopR, bevelTopZ, 0.56f, 0.83f))
-            // Smooth domed specular brass crown peaking cleanly at z = height
-            val domeSteps = 6
+            add(headRadius to rimZBot)
+            add(headRadius to rimZTop)
+            // Sharp lathe-turned crown ring notch framing the domed specular brass cap
+            add(headRadius * 0.95f to rimZTop + 0.00014f * scale)
+            add(headRadius * 0.86f to crownGrooveZ)
+            add(headRadius * 0.91f to crownLipZ)
+            add(bevelTopR to bevelTopZ)
+            // Smooth 8-step domed specular brass crown peaking cleanly at z = height
+            val domeSteps = 8
             for (i in 1 until domeSteps) {
                 val phi = (PI * 0.5 * i / domeSteps)
                 val r = bevelTopR * cos(phi).toFloat()
                 val z = bevelTopZ + domeRise * sin(phi).toFloat()
-                val nr = cos(phi).toFloat() / bevelTopR
-                val nz = sin(phi).toFloat() / domeRise
-                add(Ring(r, z, nr, nz))
+                add(r to z)
             }
-            add(Ring(0f, height, 0f, 1f))
-        })
+            add(0f to height)
+        }
+        // Compute analytically outward segment normals (+dz, -dr) averaged smoothly per ring
+        // so zero vertices invert even across crisp undercuts & recessed seating grooves.
+        val rings = profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == profile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(32, rings)
     }
 
     /**
@@ -233,34 +274,160 @@ object ProceduralMeshes {
         innerWidth: Float,
         cupHeight: Float,
         zDepth: Float = 0.0135f
-    ): MeshData = mesh(engine) {
+    ): MeshData = buildPocketCupRaw(innerWidth, cupHeight, zDepth).upload(engine)
+
+    internal fun buildPocketCupRaw(
+        innerWidth: Float,
+        cupHeight: Float,
+        zDepth: Float = 0.0135f
+    ): RawMesh = rawProceduralMesh {
+        require(innerWidth > 0f && cupHeight > 0f && zDepth > 0f)
         val w = innerWidth * 0.5f
         val h = cupHeight * 0.5f
         val rim = minOf(w, h) * 0.16f
         val outside = w + rim
-        fun receiver(x: Float, y: Float, thickness: Float = 1f, height: Float = 1f) =
-            Cut(Vec(x, y), rim * thickness, height)
+        val cornerR = minOf(w * 0.62f, h * 0.62f)
+        val minSensorR = minOf(w, h) * 0.84f
 
-        // A lowered, sloping scoop between the two taller cheeks.
+        // Build smooth rounded U-channel centerline keeping exact inner (width x height) footprint
+        fun roundedUPath(
+            offsetX: Float,
+            offsetY: Float,
+            widthScale: Float,
+            frontHeightScale: Float,
+            sideTopScale: Float = 1f,
+            bottomDip: Float = rim * 0.90f
+        ): List<Cut> {
+            val path = mutableListOf<Cut>()
+            val sideX = outside + offsetX
+            val baseY = -h - offsetY
+            val cxL = -sideX + cornerR
+            val cxR = sideX - cornerR
+            val cyC = baseY + cornerR
+            val topY = h * sideTopScale
+
+            // Left vertical wall descending gently into curved corner
+            path.add(Cut(Vec(-sideX, topY), rim * widthScale * 0.94f, frontHeightScale))
+            path.add(Cut(Vec(-sideX, cyC + (topY - cyC) * 0.42f), rim * widthScale, frontHeightScale))
+            // Smooth 5-segment left lower rounded shoulder
+            for (i in 0..4) {
+                val t = i / 4f
+                val ang = PI + (PI * 0.44) * t
+                val p = Vec(cxL + cos(ang).toFloat() * cornerR, cyC + sin(ang).toFloat() * cornerR)
+                val ht = frontHeightScale * (1f - 0.10f * t)
+                path.add(Cut(p, rim * widthScale * (1.0f + 0.10f * t), ht))
+            }
+            // Gently lowered sloping bottom catch scoop basin
+            path.add(Cut(Vec(0f, baseY - bottomDip), rim * widthScale * 1.28f, frontHeightScale * 0.84f))
+            // Smooth 5-segment right lower rounded shoulder
+            for (i in 0..4) {
+                val t = i / 4f
+                val ang = (PI * 1.56) + (PI * 0.44) * t
+                val p = Vec(cxR + cos(ang).toFloat() * cornerR, cyC + sin(ang).toFloat() * cornerR)
+                val ht = frontHeightScale * (0.90f + 0.10f * t)
+                path.add(Cut(p, rim * widthScale * (1.10f - 0.10f * t), ht))
+            }
+            // Right vertical wall rising back to shoulder mouth
+            path.add(Cut(Vec(sideX, cyC + (topY - cyC) * 0.42f), rim * widthScale, frontHeightScale))
+            path.add(Cut(Vec(sideX, topY), rim * widthScale * 0.94f, frontHeightScale))
+            return path
+        }
+
+        // 1. Thick machined structural U-cup chassis shell (smooth rounded corners & chamfered shoulders)
         sweep(
-            listOf(
-                receiver(-outside, h), receiver(-outside, -h + 2.4f * rim),
-                receiver(-outside + 2.4f * rim, -h, 1.2f, 0.93f),
-                receiver(0f, -h - rim, 1.42f, 0.79f),
-                receiver(outside - 2.4f * rim, -h, 1.2f, 0.93f),
-                receiver(outside, -h + 2.4f * rim), receiver(outside, h)
-            ), 0f, zDepth, bevel = 0.44f
+            roundedUPath(offsetX = 0f, offsetY = 0f, widthScale = 1.02f, frontHeightScale = 1.0f),
+            low = 0f,
+            high = zDepth * 0.88f,
+            bevel = 0.46f
         )
+
+        // 2. Stepped lower outer seating flange / plinth hugging the board surface
+        sweep(
+            roundedUPath(offsetX = rim * 0.24f, offsetY = rim * 0.12f, widthScale = 0.86f, frontHeightScale = 1.0f, sideTopScale = 0.92f, bottomDip = rim * 0.96f),
+            low = 0f,
+            high = zDepth * 0.34f,
+            bevel = 0.42f
+        )
+
+        // 3. Thicker sculpted front retaining lip framing the ball-catch mouth
+        sweep(
+            roundedUPath(offsetX = -rim * 0.08f, offsetY = -rim * 0.06f, widthScale = 1.18f, frontHeightScale = 1.0f, sideTopScale = 0.98f, bottomDip = rim * 0.84f),
+            low = zDepth * 0.66f,
+            high = zDepth,
+            bevel = 0.48f
+        )
+
+        // 4. Beveled inner ball-catch funnel lip guiding falling balls smoothly into the optical sensor bore
+        sweep(
+            roundedUPath(offsetX = -rim * 0.82f, offsetY = -rim * 0.62f, widthScale = 0.66f, frontHeightScale = 0.96f, sideTopScale = 0.88f, bottomDip = rim * 0.48f),
+            low = zDepth * 0.18f,
+            high = zDepth * 0.56f,
+            bevel = 0.48f
+        )
+
+        // 5. Smoothly sculpted chamfered outer ear cheeks & reinforcing shoulder ribs (exact footprint kept!)
         for (side in listOf(-1f, 1f)) {
-            sweep(
-                listOf(
-                    receiver(side * outside, 0.12f * h, 0.65f),
-                    receiver(side * (outside + rim * 1.6f), h * 0.79f, 1.18f),
-                    receiver(side * (outside + rim * 3.3f), h * 1.14f, 0.32f, 0.72f)
-                ), zDepth * 0.23f, zDepth * 0.96f, bevel = 0.67f
+            val cheekSteps = 6
+            val cheekPath = List(cheekSteps + 1) { i ->
+                val t = i / cheekSteps.toFloat()
+                val xOut = outside + rim * (0.04f + 3.05f * t * (1.0f - 0.12f * t))
+                val yPos = h * (0.08f + 0.98f * sin(t * PI.toFloat() * 0.52f))
+                val thick = rim * (0.64f + 0.52f * sin(t * PI.toFloat()) - 0.30f * t * t)
+                val ht = 0.96f - 0.24f * t * t
+                Cut(Vec(side * xOut, yPos), thick.coerceAtLeast(rim * 0.30f), ht)
+            }
+            sweep(cheekPath, low = zDepth * 0.20f, high = zDepth * 0.95f, bevel = 0.54f)
+
+            // Crisp stepped shoulder chamfer trim rib riding atop each cheek wing
+            val ribPath = List(5) { i ->
+                val t = i / 4f
+                val xOut = outside + rim * (0.30f + 2.10f * t)
+                val yPos = h * (0.28f + 0.64f * t)
+                Cut(Vec(side * xOut, yPos), rim * (0.42f - 0.14f * t), 1.0f - 0.16f * t)
+            }
+            sweep(ribPath, low = zDepth * 0.64f, high = zDepth * 0.99f, bevel = 0.48f)
+
+            // Small machined mounting bolt boss seated inside each outer cheek ear
+            boss(
+                Vec(side * (outside + rim * 1.48f), h * 0.66f),
+                r = rim * 0.52f,
+                low = zDepth * 0.16f,
+                high = zDepth * 0.78f,
+                sides = 12,
+                bevel = 0.28f
             )
         }
-        arc(ORIGIN, minOf(w, h) * 0.87f, rim * 0.56f, 0f, zDepth * 0.23f, 0f, 360f, 40)
+
+        // 6. Recessed back wall & deep circular optical ball-sensor ring (segments = 32)
+        // Outer chamfered housing -> steep inner funnel wall -> dark sensor groove -> raised iris -> domed eye
+        val rSensorOuter = minSensorR
+        val rGrooveOuter = rSensorOuter * 0.74f
+        val rGrooveInner = rSensorOuter * 0.58f
+        val rIrisTop = rSensorOuter * 0.50f
+        val rEye = rSensorOuter * 0.28f
+        lathe(32, buildList {
+            // Solid flat seating base resting at z = 0.0000
+            add(Ring(0f, 0f, 0f, -1f))
+            add(Ring(rSensorOuter * 0.96f, 0f, 0.2f, -1f))
+            add(Ring(rSensorOuter, zDepth * 0.04f, 1f, 0f))
+            add(Ring(rSensorOuter, zDepth * 0.26f, 1f, 0f))
+            // Crisp beveled optical sensor bezel crown
+            add(Ring(rSensorOuter * 0.94f, zDepth * 0.32f, 0.45f, 0.89f))
+            add(Ring(rSensorOuter * 0.84f, zDepth * 0.32f, 0f, 1f))
+            // Deep angled recessed funnel plunging into dark circular sensor groove
+            add(Ring(rGrooveOuter, zDepth * 0.12f, -0.78f, 0.62f))
+            add(Ring(rGrooveOuter * 0.94f, zDepth * 0.06f, -0.45f, 0.89f))
+            add(Ring(rGrooveInner, zDepth * 0.06f, 0f, 1f))
+            // Stepped inner optical iris ring catching a delicate circular glint inside the deep cavity
+            add(Ring(rGrooveInner * 0.95f, zDepth * 0.17f, 0.78f, 0.62f))
+            add(Ring(rIrisTop, zDepth * 0.19f, 0.15f, 0.99f))
+            add(Ring(rEye * 1.18f, zDepth * 0.13f, -0.60f, 0.80f))
+            // Smooth central domed optical photodiode lens button
+            add(Ring(rEye, zDepth * 0.14f, 0.72f, 0.69f))
+            add(Ring(rEye * 0.65f, zDepth * 0.195f, 0.45f, 0.89f))
+            add(Ring(rEye * 0.32f, zDepth * 0.218f, 0.22f, 0.98f))
+            add(Ring(0f, zDepth * 0.225f, 0f, 1f))
+        }, ORIGIN)
     }
 
     fun buildBoardPlateMesh(

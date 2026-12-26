@@ -109,6 +109,7 @@ class PachinkoSceneRenderer(
     private lateinit var materials: PbrMaterialLibrary
     private lateinit var envHandle: ProceduralIblBuilder.EnvironmentHandle
     private val boardTextures = arrayOfNulls<Texture>(MachineId.entries.size)
+    private val boardTextureLru = ArrayDeque<Int>()
     private lateinit var lcdRenderer: OnigakariLcdRenderer
     private lateinit var colorGrading: ColorGrading
 
@@ -136,9 +137,9 @@ class PachinkoSceneRenderer(
     private val ballEntities = IntArray(VZoneNative.MAX_ACTIVE_BALLS)
     private val ballInScene = BooleanArray(VZoneNative.MAX_ACTIVE_BALLS)
 
-    // 60 Pooled 3D Chrome Steel Balls packed organically across full tray width in 3 HCP tetrahedral rows (24+23+13)!
-    private val trayBallEntities = IntArray(60)
-    private val trayBallInScene = BooleanArray(60)
+    // 78 Pooled 3D Chrome Steel Balls packed organically cheek-to-cheek in 4 credit-scaled HCP tiers (25+24+17+12)!
+    private val trayBallEntities = IntArray(78)
+    private val trayBallInScene = BooleanArray(78)
 
     // 16 Pooled Real-Time 3D Comet Speed Trails behind fast-moving steel balls!
     private val ballTrailEntities = IntArray(16)
@@ -193,9 +194,11 @@ class PachinkoSceneRenderer(
     @Volatile private var gyroPitchDeg: Float = 0f
     @Volatile private var nailLabMacroOpen: Boolean = false
     @Volatile private var nailLabMacroGroup: NailLabGroup = NailLabGroup.INOCHI
+    @Volatile private var bgmThemeOverride: Int = -1
     @Volatile private var visualHandlePower: Float = 0.50f
     @Volatile private var pushCapPhysicallyPressed: Boolean = false
     private var lastAppliedNailLab: NailLabState = NailLabState()
+    private var kruunCameraHoldTimer: Float = 0f
     private var smoothYawDeg = -2.0f
     private var smoothPitchDeg = 6.2f
     private var smoothTargetX = 0f
@@ -301,7 +304,9 @@ class PachinkoSceneRenderer(
         ensureBoardMode(initialBoardMode)
 
         materials.applyMachineTheme(PachinkoMachineCatalog.byId(gameEngine.settings.machineId).theme)
-        nativeSim.setMachineTheme(gameEngine.settings.machineId.themeIndex)
+        nativeSim.setMachineTheme(
+            if (bgmThemeOverride >= 0) bgmThemeOverride else gameEngine.settings.machineId.themeIndex
+        )
 
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
@@ -364,8 +369,22 @@ class PachinkoSceneRenderer(
     private fun bindMachineBoardTexture(machineId: MachineId) {
         if (!::engine.isInitialized || !::materials.isInitialized) return
         val idx = machineId.themeIndex.coerceIn(0, boardTextures.lastIndex)
-        val tex = boardTextures[idx] ?: BoardArtworkGenerator.createBoardTexture(engine, machineId).also {
-            boardTextures[idx] = it
+        val existing = boardTextures[idx]
+        val tex = if (existing != null) {
+            boardTextureLru.remove(idx)
+            boardTextureLru.addLast(idx)
+            existing
+        } else {
+            // Codex P1: Keep at most 2 resident 2048x2560 mipmapped playfield textures (~53 MiB max across all 7 machines!)
+            while (boardTextureLru.size >= 2) {
+                val oldest = boardTextureLru.removeFirst()
+                boardTextures[oldest]?.let { engine.destroyTexture(it) }
+                boardTextures[oldest] = null
+            }
+            BoardArtworkGenerator.createBoardTexture(engine, machineId).also {
+                boardTextures[idx] = it
+                boardTextureLru.addLast(idx)
+            }
         }
         materials.bindBoardTexture(tex)
     }
@@ -387,7 +406,8 @@ class PachinkoSceneRenderer(
                 2 -> GraphicaCabinetMeshes.buildGaroSwordGimmickMesh(engine)
                 3 -> GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)
                 4 -> GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
+                5 -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -405,7 +425,8 @@ class PachinkoSceneRenderer(
                 2 -> GraphicaCabinetMeshes.buildGaroPushCapMesh(engine)
                 3 -> GraphicaCabinetMeshes.buildOceanPushCapMesh(engine)
                 4 -> GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
+                5 -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -631,6 +652,12 @@ class PachinkoSceneRenderer(
         pushCapPhysicallyPressed = pressed
     }
 
+    fun setBgmThemeOverride(overrideIndex: Int) {
+        bgmThemeOverride = overrideIndex.coerceIn(-1, MachineId.entries.lastIndex)
+        val effective = if (bgmThemeOverride >= 0) bgmThemeOverride else gameEngine.settings.machineId.themeIndex
+        nativeSim.setMachineTheme(effective)
+    }
+
     fun selectMachine(machineId: MachineId) {
         gameEngine.selectMachine(machineId)
         val targetMode = boardModeFor(machineId)
@@ -655,7 +682,9 @@ class PachinkoSceneRenderer(
             attachMachineGimmick(machineId.themeIndex)
             attachMachinePushCap(machineId.themeIndex)
         }
-        nativeSim.setMachineTheme(machineId.themeIndex)
+        nativeSim.setMachineTheme(
+            if (bgmThemeOverride >= 0) bgmThemeOverride else machineId.themeIndex
+        )
         spawnSparkBurst(0f, 0.27f, 0.03f, count = 24, speed = 0.85f)
     }
 
@@ -910,6 +939,7 @@ class PachinkoSceneRenderer(
             boardTextures[i]?.let { engine.destroyTexture(it) }
             boardTextures[i] = null
         }
+        boardTextureLru.clear()
         envHandle.destroy(engine)
         engine.destroyColorGrading(colorGrading)
 
@@ -970,6 +1000,15 @@ class PachinkoSceneRenderer(
                     desiredDist = 0.42f * macroDistScale
                 }
             }
+        } else if (kruunCameraHoldTimer > 0f && currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && cameraMode == CameraViewMode.PARLOR_3D) {
+            // Dramatic auto-zoom suspense camera framing BOTH open 64-deg crimson wings + full 3-Hole Kruun!
+            val kruunScale = (0.45 / aspect.coerceAtLeast(0.40)).coerceIn(0.90, 1.15).toFloat()
+            desiredYaw = -6f + userOrbitYawDeg + gyroYawDeg * 0.5f
+            desiredPitch = 10f + userOrbitPitchDeg + gyroPitchDeg * 0.5f
+            desiredTx = 0.0f
+            desiredTy = 0.272f
+            desiredTz = 0.012f
+            desiredDist = 0.82f * kruunScale
         } else when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
                 // P0-3 & P2: Clean clearance below BiGMO + continuous 3D Lower Tray down to Torque Handle Deck!
@@ -1542,6 +1581,13 @@ class PachinkoSceneRenderer(
             lcdRenderer.render(loopState, elapsedSec)
         }
 
+        // Update Hanemono 3-Hole Kruun dramatic auto-zoom suspense timer
+        if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && telemetry.kruunActiveBalls > 0) {
+            kruunCameraHoldTimer = 0.65f
+        } else if (kruunCameraHoldTimer > 0f) {
+            kruunCameraHoldTimer = (kruunCameraHoldTimer - dt).coerceAtLeast(0f)
+        }
+
         // Update 3D perspective camera (with kinetic zoom-in punch on 先バレ / 巨大役物落下!)
         val climaxPunch = when {
             loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> 1.0f
@@ -1638,48 +1684,60 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Update 60 physical 3D chrome steel balls spanning full Upper Ball Tray width in 3 HCP rows (24 + 23 + 13)!
-        // Exact verified zero-collision coordinates (+1.16 mm ball-to-ball, +2.20 mm tray, +4.66 mm clear guard):
+        // Update 78 physical 3D chrome steel balls tightly packed cheek-to-cheek across 4 credit-scaled HCP tiers!
+        // Visibly grows with real credits: 250->22, 1000->49, 3000->66, 6000+->78 overflowing 3-layer mound!
         val visibleTrayBalls = when {
             telemetry.credits <= 0 -> 0
-            telemetry.credits <= 250 -> ((telemetry.credits * 24 + 249) / 250).coerceIn(1, 24)
-            telemetry.credits <= 500 -> (24 + ((telemetry.credits - 250) * 23 + 249) / 250).coerceIn(24, 47)
-            else -> (47 + ((telemetry.credits - 500) * 13 + 499) / 500).coerceIn(47, 60)
+            telemetry.credits <= 250 -> ((telemetry.credits * 25 + 249) / 250).coerceIn(1, 25)
+            telemetry.credits <= 1000 -> (25 + ((telemetry.credits - 250) * 24 + 749) / 750).coerceIn(25, 49)
+            telemetry.credits <= 3000 -> (49 + ((telemetry.credits - 1000) * 17 + 1999) / 2000).coerceIn(49, 66)
+            else -> (66 + ((telemetry.credits - 3000) * 12 + 4999) / 5000).coerceIn(66, 78)
         }
         val trayJiggle = if (telemetry.frameLaunches > 0) 0.0007f else 0f
-        val pitch = 0.0122f
-        val xStart = -0.1550f
-        val zRow0 = 0.10820f
-        val zRow1 = 0.09763f
-        val zRow2 = 0.10468f
-        val dyRow2 = 0.00996f
+        // Zero-penetration 4-tier HCP lattice: every pair across all 78 balls has center distance >= 11.15 mm (> 11.0 mm)!
+        val pitch = 0.0115f
+        val xStart = -0.1545f
+        val zRow0 = 0.10860f
+        val zRow1 = 0.09864f
+        val zRow2 = 0.10528f
+        val zRow3 = 0.10300f
+        val dyRow2 = 0.00965f
+        val dyRow3 = 0.01965f
         for (i in trayBallEntities.indices) {
             if (i < visibleTrayBalls) {
                 if (!trayBallInScene[i]) {
                     scene.addEntity(trayBallEntities[i])
                     trayBallInScene[i] = true
                 }
+                val jitterX = sin(i * 19.37f) * 0.00015f
+                val jitterZ = cos(i * 11.73f) * 0.00014f
                 val tx: Float
                 val tz: Float
                 val yLayer: Float
                 when {
-                    i < 24 -> {
-                        val col = 23 - i
-                        tx = xStart + col * pitch
-                        tz = zRow0
+                    i < 25 -> {
+                        val col = 24 - i
+                        tx = xStart + col * pitch + jitterX
+                        tz = zRow0 + jitterZ
                         yLayer = 0f
                     }
-                    i < 47 -> {
-                        val col = 22 - (i - 24)
-                        tx = xStart + (col + 0.5f) * pitch
-                        tz = zRow1
+                    i < 49 -> {
+                        val col = 23 - (i - 25)
+                        tx = xStart + (col + 0.5f) * pitch + jitterX
+                        tz = zRow1 + jitterZ
                         yLayer = 0f
+                    }
+                    i < 66 -> {
+                        val col = 16 - (i - 49)
+                        tx = xStart + (col + 4.5f) * pitch + jitterX
+                        tz = zRow2 + jitterZ
+                        yLayer = dyRow2
                     }
                     else -> {
-                        val col = 12 - (i - 47)
-                        tx = xStart + (col + 9.5f) * pitch
-                        tz = zRow2
-                        yLayer = dyRow2
+                        val col = 11 - (i - 66)
+                        tx = xStart + (col + 7.0f) * pitch + jitterX
+                        tz = zRow3 + jitterZ
+                        yLayer = dyRow3
                     }
                 }
                 val tSlope = ((tx + 0.175f) / 0.330f).coerceIn(0f, 1f)
@@ -1687,6 +1745,7 @@ class PachinkoSceneRenderer(
                     (if (trayJiggle > 0f) sin(elapsedSec * 55f + i) * trayJiggle else 0f)
                 Matrix.setIdentityM(tempMat, 0)
                 Matrix.translateM(tempMat, 0, tx, ty, tz)
+                Matrix.rotateM(tempMat, 0, (i * 47f) % 360f, 0.4f, 0.8f, 0.3f)
                 tm.setTransform(tm.getInstance(trayBallEntities[i]), tempMat)
             } else if (trayBallInScene[i]) {
                 scene.remove(trayBallEntities[i])
