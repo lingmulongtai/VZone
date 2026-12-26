@@ -980,51 +980,135 @@ void PhysicsWorld::resolveRails(Ball& ball) {
 
 void PhysicsWorld::resolvePins(Ball& ball) {
     constexpr float R = constants::kBallRadius;
-    constexpr float kHeadZ = 0.0114f;
+    constexpr float kPinHeight = constants::kPinHeight;  // 13.20 mm total lathe height
+    constexpr float kShaftTopZ = 0.00915f;               // 9.15 mm top of cylindrical brass shaft
+
+    const float bz = ball.pos.z;
 
     for (size_t i = 0; i < board_.pins.size(); ++i) {
         const auto& pin = board_.pins[i];
-        float dx = ball.pos.x - pin.x;
-        float dy = ball.pos.y - pin.y;
-        float maxR = R + pin.headRadius;
-        if (std::abs(dx) > maxR || std::abs(dy) > maxR) continue;
+        const float shaftR = pin.shaftRadius;
+        const float headR = pin.headRadius;
+        const float maxReach = R + headR;
 
-        float xyDistSq = dx * dx + dy * dy;
-        float minShaft = R + pin.shaftRadius;
-        bool collided = false;
-        Vec3 normal{0.0f, 0.0f, 0.0f};
-        Vec3 contact{pin.x, pin.y, ball.pos.z};
+        const float dx = ball.pos.x - pin.x;
+        const float dy = ball.pos.y - pin.y;
+        if (std::abs(dx) > maxReach || std::abs(dy) > maxReach) continue;
+
+        const float rhoSq = dx * dx + dy * dy;
+        if (rhoSq >= maxReach * maxReach) continue;
+
+        // Fast exact reject for flat-rolling balls where the cylindrical shaft strictly dominates:
+        // at bz <= 6.0 mm and headR <= 2.2 mm, max head reach is <= 6.23 mm < shaftR + R (6.45 mm).
+        const float shaftReach = R + shaftR;
+        if (bz <= 0.0060f && headR <= 0.0022f && rhoSq >= shaftReach * shaftReach) continue;
+
+        const float rho = std::sqrt(rhoSq);
+
+        // Exact axisymmetric outer radial lathe profile matching ProceduralMeshes.buildBrassPinRaw
+        // scaled to (pin.shaftRadius, pin.headRadius, constants::kPinHeight = 0.0132 m).
+        struct LatheVertex {
+            float r;
+            float z;
+        };
+        constexpr int kProfileVertices = 9;
+        const LatheVertex profile[kProfileVertices] = {
+            {shaftR,        0.00000f},
+            {shaftR,        kShaftTopZ},   // 9.15 mm shaft top
+            {0.64f * headR, 0.00975f},     // flared lower shoulder
+            {0.84f * headR, 0.01012f},     // upper shoulder
+            {0.98f * headR, 0.01050f},     // underside bevel lip
+            {headR,         0.01062f},     // head rim girdle bottom
+            {headR,         0.01128f},     // head rim girdle top
+            {0.80f * headR, 0.01212f},     // top bevel crown
+            {0.00f,         kPinHeight}    // 13.20 mm dome apex
+        };
+
+        // Check whether (rho, bz) lies inside the solid pin cross-section {(r, z) : 0 <= r <= profileR(z)}
+        bool insideSolid = false;
+        if (bz >= 0.0f && bz <= kPinHeight) {
+            for (int k = 0; k < kProfileVertices - 1; ++k) {
+                if (bz >= profile[k].z && bz <= profile[k + 1].z) {
+                    const float segDz = profile[k + 1].z - profile[k].z;
+                    const float t = (segDz > 1e-9f) ? ((bz - profile[k].z) / segDz) : 0.0f;
+                    const float profileR = profile[k].r + (profile[k + 1].r - profile[k].r) * t;
+                    insideSolid = (rho < profileR);
+                    break;
+                }
+            }
+        }
+
+        // Exact closest point (closestRho, closestZ) on the piecewise-linear outer lathe silhouette
+        float bestDistSq = 1e9f;
+        float closestRho = shaftR;
+        float closestZ = clampf(bz, 0.0f, kShaftTopZ);
+        int bestSeg = 0;
+
+        for (int k = 0; k < kProfileVertices - 1; ++k) {
+            const Vec2 c = closestPointOnSegment2D(
+                rho, bz,
+                profile[k].r, profile[k].z,
+                profile[k + 1].r, profile[k + 1].z
+            );
+            const float dr = rho - c.x;
+            const float dz = bz - c.y;
+            const float dSq = dr * dr + dz * dz;
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                closestRho = c.x;
+                closestZ = c.y;
+                bestSeg = k;
+            }
+        }
+
+        // Contact occurs strictly iff the ball center is inside the solid or within R of the silhouette
+        if (!insideSolid && bestDistSq >= R * R) continue;
+
+        float ux = 1.0f;
+        float uy = 0.0f;
+        if (rho > 1e-6f) {
+            ux = dx / rho;
+            uy = dy / rho;
+        }
+
+        float nr = 1.0f;
+        float nz = 0.0f;
         float penetration = 0.0f;
 
-        float dzHead = ball.pos.z - kHeadZ;
-        float headDistSq = xyDistSq + dzHead * dzHead;
-        float minHead = R + pin.headRadius;
-        if (headDistSq < minHead * minHead && headDistSq > 1e-12f && ball.pos.z > kHeadZ - R * 0.4f) {
-            float d = std::sqrt(headDistSq);
-            normal = {dx / d, dy / d, dzHead / d};
-            penetration = minHead - d;
-            contact = {pin.x + normal.x * pin.headRadius, pin.y + normal.y * pin.headRadius, kHeadZ + normal.z * pin.headRadius};
-            collided = true;
-        } else if (xyDistSq < minShaft * minShaft && xyDistSq > 1e-12f) {
-            float d = std::sqrt(xyDistSq);
-            float nx = dx / d;
-            float ny = dy / d;
-            float nz = std::sin(pin.tiltZ);
-            float invLen = 1.0f / std::sqrt(nx * nx + ny * ny + nz * nz);
-            normal = {nx * invLen, ny * invLen, nz * invLen};
-            penetration = minShaft - d;
-            contact = {pin.x + nx * pin.shaftRadius, pin.y + ny * pin.shaftRadius, ball.pos.z};
-            collided = true;
+        if (!insideSolid && bestDistSq > 1e-12f) {
+            const float dist = std::sqrt(bestDistSq);
+            nr = (rho - closestRho) / dist;
+            nz = (bz - closestZ) / dist;
+            penetration = R - dist;
+        } else {
+            // Inside-solid or exact-surface fallback: use outward segment normal (+dz, -dr)
+            const float segDr = profile[bestSeg + 1].r - profile[bestSeg].r;
+            const float segDz = profile[bestSeg + 1].z - profile[bestSeg].z;
+            const float segLen = std::sqrt(segDr * segDr + segDz * segDz);
+            if (segLen > 1e-9f) {
+                nr = segDz / segLen;
+                nz = -segDr / segLen;
+            }
+            penetration = insideSolid ? (R + std::sqrt(bestDistSq)) : R;
         }
 
-        if (collided) {
-            ball.pos = ball.pos + normal * penetration;
-            if (ball.firstPinGroup < 0) {
-                ball.firstPinGroup = static_cast<int8_t>(pin.group);
-            }
-            float seed = static_cast<float>((i * 37) % 100) / 100.0f;
-            applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, 0.64f, 0.09f, MaterialPair::SteelBrassPin, seed);
+        // Subtle physical shaft tilt (pin.tiltZ) applies ONLY when hitting the vertical shaft region
+        if (!insideSolid && bestSeg == 0 && closestZ < kShaftTopZ - 1e-6f) {
+            const float nzTilt = std::sin(pin.tiltZ);
+            const float invLen = 1.0f / std::sqrt(nr * nr + nzTilt * nzTilt);
+            nr *= invLen;
+            nz = nzTilt * invLen;
         }
+
+        const Vec3 normal{ux * nr, uy * nr, nz};
+        const Vec3 contact{pin.x + ux * closestRho, pin.y + uy * closestRho, closestZ};
+
+        ball.pos = ball.pos + normal * penetration;
+        if (ball.firstPinGroup < 0) {
+            ball.firstPinGroup = static_cast<int8_t>(pin.group);
+        }
+        const float seed = static_cast<float>((i * 37) % 100) / 100.0f;
+        applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, 0.64f, 0.09f, MaterialPair::SteelBrassPin, seed);
     }
 }
 

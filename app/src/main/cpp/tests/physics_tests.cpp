@@ -547,6 +547,179 @@ void testHanemonoWingsAnd3HoleKruunPhysics() {
     std::cout << "[PASS] testHanemonoWingsAnd3HoleKruunPhysics\n";
 }
 
+void testPinHead3DContactAndGlassBounds() {
+    PhysicsWorld world(8080ULL);
+
+    // 1. Verify 1:1 3.60 mm pin head diameter unification (headRadius = 1.80 mm, shaftRadius = 0.95 mm)
+    assert(std::abs(constants::kPinHeadRadius - 0.00180f) < 1e-7f);
+    assert(std::abs(constants::kPinShaftRadius - 0.00095f) < 1e-7f);
+    assert(!world.board().pins.empty());
+    for (const auto& p : world.board().pins) {
+        assert(std::abs(p.headRadius - 0.00180f) < 1e-7f);
+        assert(std::abs(p.shaftRadius - 0.00095f) < 1e-7f);
+    }
+
+    // Use isolated crown Ten pin at (0.0, 0.484): nearest neighbor is 26 mm away.
+    // Exact 3D lathe silhouette reach for R = 5.50 mm steel ball:
+    //   - z = 5.50 mm (board face):  6.45 mm (cylindrical shaft)
+    //   - z = 8.40 mm (near glass):  ~6.85 mm (3D lathe head underside bevel)
+    //   - z = 8.90 mm (front glass): ~7.03 mm (3D lathe head underside bevel)
+    const BrassPin& targetPin = world.board().pins.front();
+    assert(std::abs(targetPin.x - 0.0f) < 1e-5f && std::abs(targetPin.y - 0.484f) < 1e-5f);
+    constexpr float R = constants::kBallRadius;
+    constexpr float kMinZ = constants::kBoardFaceZ + R;   // 5.50 mm
+    constexpr float kMaxZ = constants::kFrontGlassZ - R;  // 8.90 mm
+
+    // 2. Flat-rolling ball (z = 5.50 mm) at rho = 6.55 mm clears shaft (6.45 mm) with 0 hits
+    {
+        PhysicsWorld flatW(8081ULL);
+        int idx = flatW.spawnBallAt(
+            {targetPin.x + 0.00655f, targetPin.y + 0.010f, kMinZ},
+            {0.0f, -1.25f, 0.0f},
+            true
+        );
+        assert(idx >= 0);
+        int pinHits = 0;
+        flatW.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) ++pinHits;
+        });
+        for (int step = 0; step < 10; ++step) {
+            flatW.stepFixed(constants::kSubstepDt);
+            const auto& b = flatW.balls()[idx];
+            assert(b.active);
+            assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+        }
+        const auto& b = flatW.balls()[idx];
+        assert(pinHits == 0 && "Flat-rolling ball (z = 5.5 mm) at rho = 6.55 mm must clear shaft with 0 hits");
+        assert(b.pos.y < targetPin.y - 0.008f && "Flat-rolling ball must pass past target pin");
+        assert(std::abs(b.vel.x) < 1e-4f && "Flat-rolling ball must have zero lateral deflection");
+    }
+
+    // 3. Exact 3D lathe boundary at z = 8.40 mm (~6.85 mm):
+    //    (a) Inside boundary (rho = 6.75 mm): collides with downward -Z rebound AND |contact - ball.pos| <= R + 1e-5
+    {
+        PhysicsWorld headInW(8082ULL);
+        int idx = headInW.spawnBallAt(
+            {targetPin.x + 0.00675f, targetPin.y + 0.009f, 0.00840f},
+            {0.0f, -1.25f, 0.005f},
+            true
+        );
+        assert(idx >= 0);
+        int pinHits = 0;
+        float maxPinContactZ = 0.0f;
+        float maxContactDist = 0.0f;
+        headInW.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) {
+                ++pinHits;
+                maxPinContactZ = std::max(maxPinContactZ, ev.z);
+                const Vec3 c{ev.x, ev.y, ev.z};
+                const float d = length(c - headInW.balls()[idx].pos);
+                maxContactDist = std::max(maxContactDist, d);
+            }
+        });
+        float maxVx = 0.0f;
+        float minVz = 10.0f;
+        for (int step = 0; step < 18; ++step) {
+            headInW.stepFixed(constants::kSubstepDt);
+            const auto& b = headInW.balls()[idx];
+            assert(b.active);
+            assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+            maxVx = std::max(maxVx, b.vel.x);
+            minVz = std::min(minVz, b.vel.z);
+        }
+        assert(pinHits >= 1 && "Ball at z = 8.4 mm, rho = 6.75 mm must collide with 3D pin head lathe");
+        assert(maxPinContactZ >= 0.00975f && maxPinContactZ <= constants::kPinHeight + 1e-5f &&
+               "Contact Z must lie strictly on the 3D brass head lathe profile");
+        assert(maxContactDist <= R + 1e-5f &&
+               "3D lathe contact point must lie strictly within ball radius R (<= 5.5 mm)");
+        assert(maxVx > 0.15f && "3D head lathe hit must impart outward XY deflection impulse");
+        assert(minVz < -0.05f && "3D head lathe hit must impart downward -Z rebound toward board");
+    }
+
+    //    (b) Outside boundary (rho = 7.05 mm): passes cleanly with 0 hits (unlike inflated 7.30 mm cylinder!)
+    {
+        PhysicsWorld headOutW(8083ULL);
+        int idx = headOutW.spawnBallAt(
+            {targetPin.x + 0.00705f, targetPin.y + 0.009f, 0.00840f},
+            {0.0f, -1.25f, 0.005f},
+            true
+        );
+        assert(idx >= 0);
+        int pinHits = 0;
+        headOutW.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) ++pinHits;
+        });
+        for (int step = 0; step < 10; ++step) {
+            headOutW.stepFixed(constants::kSubstepDt);
+            const auto& b = headOutW.balls()[idx];
+            assert(b.active);
+            assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+        }
+        assert(pinHits == 0 && "Ball at z = 8.4 mm, rho = 7.05 mm lies outside 3D lathe (~6.85 mm) and must pass cleanly");
+        assert(headOutW.balls()[idx].pos.y < targetPin.y - 0.008f);
+    }
+
+    // 4. Exact 3D glass-ceiling lathe boundary at z = 8.90 mm (~7.03 mm):
+    //    (a) Inside boundary (rho = 6.95 mm): collides with outward XY + -Z rebound, contact dist <= R + 1e-5, Z in [5.5, 8.9]
+    {
+        PhysicsWorld glassInW(8084ULL);
+        int idx = glassInW.spawnBallAt(
+            {targetPin.x + 0.00695f, targetPin.y + 0.009f, kMaxZ},
+            {0.0f, -1.25f, 0.02f},
+            true
+        );
+        assert(idx >= 0);
+        int pinHits = 0;
+        float maxContactDist = 0.0f;
+        glassInW.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) {
+                ++pinHits;
+                const Vec3 c{ev.x, ev.y, ev.z};
+                maxContactDist = std::max(maxContactDist, length(c - glassInW.balls()[idx].pos));
+            }
+        });
+        float maxVx = 0.0f;
+        float minVz = 10.0f;
+        for (int step = 0; step < 18; ++step) {
+            glassInW.stepFixed(constants::kSubstepDt);
+            const auto& b = glassInW.balls()[idx];
+            assert(b.active);
+            assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+            maxVx = std::max(maxVx, b.vel.x);
+            minVz = std::min(minVz, b.vel.z);
+        }
+        assert(pinHits >= 1 && "Ball at z = 8.9 mm, rho = 6.95 mm must collide with 3D pin head lathe");
+        assert(maxContactDist <= R + 1e-5f && "Glass-ceiling lathe contact distance must be <= R + 1e-5");
+        assert(maxVx > 0.15f && "Glass-ceiling head hit must impart outward XY deflection");
+        assert(minVz < -0.05f && "Glass-ceiling head hit must impart downward -Z rebound");
+    }
+
+    //    (b) Outside boundary (rho = 7.12 mm): passes cleanly with 0 hits!
+    {
+        PhysicsWorld glassOutW(8085ULL);
+        int idx = glassOutW.spawnBallAt(
+            {targetPin.x + 0.00712f, targetPin.y + 0.009f, kMaxZ},
+            {0.0f, -1.25f, 0.02f},
+            true
+        );
+        assert(idx >= 0);
+        int pinHits = 0;
+        glassOutW.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) ++pinHits;
+        });
+        for (int step = 0; step < 10; ++step) {
+            glassOutW.stepFixed(constants::kSubstepDt);
+            const auto& b = glassOutW.balls()[idx];
+            assert(b.active);
+            assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+        }
+        assert(pinHits == 0 && "Ball at z = 8.9 mm, rho = 7.12 mm lies outside 3D lathe (~7.03 mm) and must pass cleanly");
+        assert(glassOutW.balls()[idx].pos.y < targetPin.y - 0.008f);
+    }
+
+    std::cout << "[PASS] testPinHead3DContactAndGlassBounds\n";
+}
+
 }  // namespace
 
 int main() {
@@ -560,6 +733,7 @@ int main() {
     testNailLab01MmGroupAdjustment();
     test1024BallBallisticsAndRightHighway();
     testHanemonoWingsAnd3HoleKruunPhysics();
-    std::cout << "All 10 VZone C++20 physics tests (Digipachi + Hanemono) passed!\n";
+    testPinHead3DContactAndGlassBounds();
+    std::cout << "All 11 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head) passed!\n";
     return 0;
 }

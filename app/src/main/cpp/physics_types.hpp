@@ -64,8 +64,8 @@ constexpr float kBoardHeight = 0.540f;            // 540 mm
 constexpr float kBoardFaceZ = 0.0f;
 constexpr float kFrontGlassZ = 0.0144f;           // 14.4 mm clearance from board face
 
-constexpr float kPinShaftRadius = 0.00095f;       // 1.9 mm shaft diameter
-constexpr float kPinHeadRadius = 0.00150f;        // 3.0 mm head diameter
+constexpr float kPinShaftRadius = 0.00095f;       // 1.90 mm shaft diameter
+constexpr float kPinHeadRadius = 0.00180f;        // 3.60 mm head diameter (1:1 with ProceduralMeshes.buildBrassPinMesh)
 constexpr float kPinHeight = 0.0132f;             // 13.2 mm tall brass nail
 
 constexpr float kSubstepHz = 480.0f;
