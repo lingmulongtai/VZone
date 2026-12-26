@@ -301,20 +301,23 @@ fun VZoneScreen() {
         haptics.onHesoEntry()
     }
 
-    fun closeAllDrawers() {
-        showMachineSheet = false
-        showCustomSheet = false
-        showDataLamp = false
-        showSettingsSheet = false
-        showUpdateSheet = false
-    }
-
     fun applyNailLab(next: NailLabState, playHammer: Boolean) {
         nailLabState = next
         rendererRef?.applyNailLabState(next)
         if (playHammer) {
             nativeSim.triggerNailHammerAudio(0.45f)
             haptics.onNailHammerTap()
+        }
+    }
+
+    fun closeAllDrawers(keepNailLab: Boolean = false) {
+        showMachineSheet = false
+        showCustomSheet = false
+        showDataLamp = false
+        showSettingsSheet = false
+        showUpdateSheet = false
+        if (!keepNailLab && nailLabState.isOpen) {
+            applyNailLab(nailLabState.copy(isOpen = false), playHammer = false)
         }
     }
 
@@ -466,7 +469,7 @@ fun VZoneScreen() {
                 },
                 onToggleNailLab = {
                     val nextOpen = !nailLabState.isOpen
-                    if (nextOpen) closeAllDrawers()
+                    if (nextOpen) closeAllDrawers(keepNailLab = true)
                     applyNailLab(nailLabState.copy(isOpen = nextOpen), playHammer = false)
                 },
                 onToggleSettings = {
@@ -599,11 +602,36 @@ fun VZoneScreen() {
                     hasUpdateAvailable = hasUpdateAvailable,
                     gyroEnabled = gyroEnabled,
                     freeOrbitEnabled = freeOrbitEnabled,
+                    isMuted = isMuted,
                     onToggleGyro = {
                         gyroEnabled = !gyroEnabled
                         statsRepo.saveGyroEnabled(gyroEnabled)
                     },
                     onToggleFreeOrbit = { freeOrbitEnabled = !freeOrbitEnabled },
+                    onTestSakiBare = {
+                        if (!isMuted) {
+                            nativeSim.triggerSakiBareAudio()
+                            haptics.onSakiBareAlert()
+                        }
+                    },
+                    onTestBlackout = {
+                        if (!isMuted) {
+                            nativeSim.triggerBlackoutPuchunAudio()
+                            haptics.onSakiBareAlert()
+                        }
+                    },
+                    onTestFever = {
+                        if (!isMuted) {
+                            nativeSim.triggerFeverFanfareAudio()
+                            haptics.onVZoneFever()
+                        }
+                    },
+                    onTestRainbow = {
+                        if (!isMuted) {
+                            nativeSim.triggerRainbowUpgradeAudio()
+                            haptics.onVZoneFever()
+                        }
+                    },
                     onOpenUpdater = {
                         showSettingsSheet = false
                         showUpdateSheet = true
@@ -611,7 +639,7 @@ fun VZoneScreen() {
                     onResetMachine = {
                         isHoldLocked = false
                         setPowerAndHandle(0.50f, false)
-                        nailLabState = NailLabState()
+                        applyNailLab(NailLabState(), playHammer = false)
                         rendererRef?.resetGame()
                     },
                     onClose = { showSettingsSheet = false }

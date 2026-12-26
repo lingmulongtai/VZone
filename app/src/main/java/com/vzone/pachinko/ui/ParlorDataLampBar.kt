@@ -768,6 +768,7 @@ fun MachineSelectorSheet(
                             MachineId.HAOU_FIST -> "★"
                             MachineId.LUPIN_TRIGGER -> "♦"
                             MachineId.SENGOKU_ZAN -> "斬"
+                            MachineId.STELLAR_ANGEL -> "∞"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -997,16 +998,42 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 9-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
+        // Interactive 10-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "♪ BGM ジュークボックス（全9ジャンル Oboe 生シンセ独立切替）",
-                color = Color(0xFF9EB6DE),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "♪ BGM ジュークボックス（全10ジャンル独立切替）",
+                    color = Color(0xFF9EB6DE),
+                    fontSize = 8.9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                val autoSelected = bgmOverrideIndex == -1
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (autoSelected) Color(0x3845D8FF) else Color(0xFF0E1528))
+                        .border(
+                            1.dp,
+                            if (autoSelected) Color(0xFF45D8FF) else Color(0x33657CA6),
+                            RoundedCornerShape(6.dp)
+                        )
+                        .clickable { onSelectBgmOverride(-1) }
+                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (autoSelected) "● 機種標準" else "機種標準",
+                        color = if (autoSelected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
+                        fontSize = 8.2.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
             val jukeboxTracks = listOf(
-                -1 to "機種標準",
                 0 to "鬼トランス",
                 1 to "交響使徒",
                 2 to "牙狼メタル",
@@ -1014,10 +1041,11 @@ fun ParlorCustomSheet(
                 4 to "絶唱シンセ",
                 5 to "羽根ジャズ",
                 6 to "覇王ロック",
-                7 to "ルパン",
-                8 to "戦国和楽"
+                7 to "怪盗ジャズ",
+                8 to "戦国和楽",
+                9 to "聖堂交響"
             )
-            // 2x5 compact grid so ALL 10 options (機種標準 + all 9 genres) fit cleanly with generous breathing room!
+            // Symmetric 2x5 compact grid for ALL 10 Oboe synth genres (highlights machine's native genre in 機種標準 mode!)
             jukeboxTracks.chunked(5).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1025,14 +1053,25 @@ fun ParlorCustomSheet(
                 ) {
                     rowTracks.forEach { (trackIdx, label) ->
                         val selected = bgmOverrideIndex == trackIdx
+                        val isMachineNative = bgmOverrideIndex == -1 && trackIdx == m.id.themeIndex
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(if (selected) Color(0x3845D8FF) else Color(0xFF0E1528))
+                                .background(
+                                    when {
+                                        selected -> Color(0x3845D8FF)
+                                        isMachineNative -> accent.copy(alpha = 0.20f)
+                                        else -> Color(0xFF0E1528)
+                                    }
+                                )
                                 .border(
                                     1.dp,
-                                    if (selected) Color(0xFF45D8FF) else Color(0x33657CA6),
+                                    when {
+                                        selected -> Color(0xFF45D8FF)
+                                        isMachineNative -> accent.copy(alpha = 0.72f)
+                                        else -> Color(0x33657CA6)
+                                    },
                                     RoundedCornerShape(7.dp)
                                 )
                                 .clickable { onSelectBgmOverride(trackIdx) }
@@ -1040,9 +1079,13 @@ fun ParlorCustomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = label,
-                                color = if (selected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
-                                fontSize = 8.4.sp,
+                                text = if (isMachineNative) "♪$label" else label,
+                                color = when {
+                                    selected -> Color(0xFF96EEFF)
+                                    isMachineNative -> Color.White
+                                    else -> Color(0xFFC0D0EA)
+                                },
+                                fontSize = 8.6.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1126,8 +1169,13 @@ fun ParlorSettingsSheet(
     hasUpdateAvailable: Boolean,
     gyroEnabled: Boolean,
     freeOrbitEnabled: Boolean,
+    isMuted: Boolean = false,
     onToggleGyro: () -> Unit,
     onToggleFreeOrbit: () -> Unit,
+    onTestSakiBare: () -> Unit = {},
+    onTestBlackout: () -> Unit = {},
+    onTestFever: () -> Unit = {},
+    onTestRainbow: () -> Unit = {},
     onOpenUpdater: () -> Unit,
     onResetMachine: () -> Unit,
     onClose: () -> Unit,
@@ -1179,6 +1227,36 @@ fun ParlorSettingsSheet(
             TogglePill("1本指カメラ回転", freeOrbitEnabled, Color(0xFFFFC847), Modifier.weight(1f), onToggleFreeOrbit)
         }
 
+        // Interactive Real-Hardware Parlor Soundboard (fires current machine's native Oboe DSP SFX + haptics)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "♪ 実機サウンドテスト（Oboe 生シンセ即試聴）",
+                    color = Color(0xFF9EB6DE),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (isMuted) {
+                    Text(
+                        text = "※ミュート中",
+                        color = Color(0xFFFF6E8A),
+                        fontSize = 8.4.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                SoundTestButton("▶ 先バレ", Color(0xFFFF365E), Modifier.weight(1f), onTestSakiBare)
+                SoundTestButton("▶ プチュン", Color(0xFF9E7BFF), Modifier.weight(1f), onTestBlackout)
+                SoundTestButton("▶ 大当り曲", Color(0xFFFFD046), Modifier.weight(1f), onTestFever)
+                SoundTestButton("▶ 超昇格", Color(0xFF3BE8B0), Modifier.weight(1f), onTestRainbow)
+            }
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(
                 modifier = Modifier
@@ -1224,6 +1302,33 @@ fun ParlorSettingsSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SoundTestButton(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(accent.copy(alpha = 0.18f))
+            .border(1.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 8.8.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
