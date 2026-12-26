@@ -126,6 +126,27 @@ class HapticsController(context: Context) {
         }
     }
 
+    fun onLeftShootWarning() {
+        if (!enabled) return
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.75f)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.85f, 140)
+                .compose()
+            v.vibrate(effect)
+        } else {
+            v.vibrate(
+                VibrationEffect.createWaveform(
+                    longArrayOf(0, 24, 116, 36),
+                    intArrayOf(0, 175, 0, 195),
+                    -1
+                )
+            )
+        }
+    }
+
     fun onVZoneFever() {
         if (!enabled) return
         val v = vibrator ?: return

@@ -54,6 +54,7 @@ enum class CameraViewMode(val label: String) {
 
 data class RenderFrameUiSnapshot(
     val telemetry: SimulationTelemetry = SimulationTelemetry(),
+    val creditsLong: Long = 250L,
     val gameLoop: GameLoopState = GameLoopState(),
     val dataLamp: DataLampSnapshot = DataLampSnapshot(),
     val fps: Int = 60,
@@ -285,8 +286,7 @@ class PachinkoSceneRenderer(
     private var impactFlashStrength = 0f
     private var impactFlashX = 0f
     private var impactFlashY = 0.27f
-    private var lastAttackerOpenSent = false
-    private var lastDenchuOpenSent = false
+    @Volatile private var isAudioMuted: Boolean = false
     private var lastBgmModeSent = -1
     private var smoothDenchuAngle = 0f
     private var smoothAttackerAngle = 0f
@@ -848,8 +848,6 @@ class PachinkoSceneRenderer(
         syncPinsAndHighlights(lastAppliedNailLab)
         nativeSim.setAttackerOpen(false)
         nativeSim.setDenchuOpen(false)
-        lastAttackerOpenSent = false
-        lastDenchuOpenSent = false
         dataLamp.reset()
         if (::materials.isInitialized) {
             materials.applyMachineTheme(PachinkoMachineCatalog.byId(machineId).theme)
@@ -898,11 +896,30 @@ class PachinkoSceneRenderer(
         nativeSim.setNailLabOffsets(0f, 0f, 0f, 0f)
         nativeSim.setAttackerOpen(false)
         nativeSim.setDenchuOpen(false)
-        lastAttackerOpenSent = false
-        lastDenchuOpenSent = false
         gameEngine.reset()
         dataLamp.reset()
         syncPinsAndHighlights(lastAppliedNailLab)
+    }
+
+    fun setAudioMuted(muted: Boolean) {
+        isAudioMuted = muted
+    }
+
+    /**
+     * Immediate input-side normal-play right-shoot guard invoked by VZoneScreen when the player
+     * aims right (power >= 0.84) while shooting during Digipachi normal play.
+     */
+    fun notifyRightShootInputInNormalPlay() {
+        if (gameEngine.settings.machineId.isHanemono) return
+        if (gameEngine.state.isRightShootPhase) return
+        val warn = gameEngine.onRightShootDetectedInNormalPlay()
+        if (warn.leftShootWarningTriggered) {
+            if (!isAudioMuted) {
+                nativeSim.triggerLeftShootWarningAudio()
+            }
+            haptics.onLeftShootWarning()
+            uiThrottleAccum = 0.10f
+        }
     }
 
     fun pressPushButton() {
@@ -939,8 +956,6 @@ class PachinkoSceneRenderer(
             if (specChanged) {
                 nativeSim.setAttackerOpen(false)
                 nativeSim.setDenchuOpen(false)
-                lastAttackerOpenSent = false
-                lastDenchuOpenSent = false
             }
             if (::materials.isInitialized) {
                 materials.applyMachineTheme(custom.machine.theme)
@@ -1857,13 +1872,20 @@ class PachinkoSceneRenderer(
             spawnSparkBurst(0f, 0.258f, 0.020f, count = 12, speed = 0.72f)
             haptics.onHesoEntry()
         }
+        var leftShootWarnTriggered = false
         if (telemetry.frameThroughEntries > 0) {
-            gameEngine.onThroughGatePass(telemetry.frameThroughEntries)
+            val thrTrig = gameEngine.onThroughGatePass(telemetry.frameThroughEntries)
+            if (thrTrig.leftShootWarningTriggered) {
+                leftShootWarnTriggered = true
+            }
             nativeSim.triggerThroughZipAudio()
             spawnSparkBurst(0.148f, 0.352f, 0.018f, count = 8, speed = 0.65f)
         }
         if (telemetry.frameDenchuEntries > 0) {
             val dTrig = gameEngine.onDenchuEntry(telemetry.frameDenchuEntries)
+            if (dTrig.leftShootWarningTriggered) {
+                leftShootWarnTriggered = true
+            }
             // Codex P0-5 + P0-2: Conserve real credits while keeping Practice Showcase credits isolated!
             if (dTrig.creditPayoutBalls > 0 && !gameEngine.state.isPracticeShowcase) {
                 nativeSim.addCredits(dTrig.creditPayoutBalls)
@@ -1883,6 +1905,15 @@ class PachinkoSceneRenderer(
                 spawnSparkBurst(0f, 0.328f, 0.028f, count = 28, speed = 1.1f)
             } else {
                 haptics.onHesoEntry()
+            }
+        }
+        if (!gameEngine.settings.machineId.isHanemono &&
+            telemetry.frameRightHighwayDrops > 0 &&
+            !gameEngine.state.isRightShootPhase
+        ) {
+            val warnTrig = gameEngine.onRightShootDetectedInNormalPlay()
+            if (warnTrig.leftShootWarningTriggered) {
+                leftShootWarnTriggered = true
             }
         }
         repeat(telemetry.frameHesoEntries) {
@@ -1971,17 +2002,20 @@ class PachinkoSceneRenderer(
             nativeSim.triggerFeverFanfareAudio()
             haptics.onVZoneFever()
         }
+        if (loopTriggers.leftShootWarningTriggered) {
+            leftShootWarnTriggered = true
+        }
+        if (leftShootWarnTriggered) {
+            if (!isAudioMuted) {
+                nativeSim.triggerLeftShootWarningAudio()
+            }
+            haptics.onLeftShootWarning()
+        }
         val loopState = gameEngine.state
 
-        // Synchronize motorized Right-Highway gates & Oboe 172 BPM BGM mode
-        if (loopState.denchuOpen != lastDenchuOpenSent) {
-            lastDenchuOpenSent = loopState.denchuOpen
-            nativeSim.setDenchuOpen(loopState.denchuOpen)
-        }
-        if (loopState.attackerOpen != lastAttackerOpenSent) {
-            lastAttackerOpenSent = loopState.attackerOpen
-            nativeSim.setAttackerOpen(loopState.attackerOpen)
-        }
+        // Keep motorized Right-Highway gates 100% synced every frame (BONUS_PAYOUT: Denchu closed, Attacker open!)
+        nativeSim.setDenchuOpen(loopState.denchuOpen)
+        nativeSim.setAttackerOpen(loopState.attackerOpen)
         if (loopState.bgmMode != lastBgmModeSent) {
             lastBgmModeSent = loopState.bgmMode
             nativeSim.setBgmMode(loopState.bgmMode)
@@ -2583,12 +2617,14 @@ class PachinkoSceneRenderer(
             telemetry.frameThroughEntries > 0 || telemetry.frameDenchuEntries > 0 ||
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
             loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
-            loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon
+            loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon ||
+            leftShootWarnTriggered
         if (uiThrottleAccum >= 0.05f || hasEvent) {
             uiThrottleAccum = 0f
             onUiSnapshot(
                 RenderFrameUiSnapshot(
                     telemetry = telemetry,
+                    creditsLong = telemetry.creditsLong,
                     gameLoop = loopState,
                     dataLamp = dataLamp.snapshot,
                     fps = currentFps,
