@@ -341,13 +341,15 @@ class PachinkoSceneRenderer(
         view.dithering = View.Dithering.TEMPORAL
 
         // 3. High-Quality GTAO + Bent Normals + SSCT (Screen-Space Cone-Traced Contact Shadows)
+        //    resolution = 0.5f keeps 1080x2400 -> 540x1200 safely inside GLES 3.0 max_3d_texture_size (2048)
+        //    so GL_TEXTURE_2D_ARRAY stays FBO-complete (zero GL 0x501 / 0x506 errors!).
         view.ambientOcclusionOptions = View.AmbientOcclusionOptions().apply {
             enabled = true
             aoType = View.AmbientOcclusionOptions.AmbientOcclusionType.GTAO
             quality = View.QualityLevel.HIGH
             lowPassFilter = View.QualityLevel.HIGH
             upsampling = View.QualityLevel.HIGH
-            resolution = 1.0f
+            resolution = 0.5f
             bentNormals = true
             intensity = 1.25f
             power = 1.15f
