@@ -5,6 +5,28 @@
 
 namespace vzone {
 
+// Shared 1:1 coordinate contract for molded polycarbonate playfield plastic guides
+// (synced directly with ProceduralMeshes.kt 3D translucent guide & chrome trim builders).
+namespace plastic_guides {
+inline constexpr Vec2 kDigipachiRightIntakeHood[7] = {
+    {0.120f, 0.494f},
+    {0.146f, 0.473f},
+    {0.168f, 0.445f},
+    {0.184f, 0.412f},
+    {0.188f, 0.382f},
+    {0.173f, 0.357f},
+    {0.197f, 0.335f}
+};
+
+inline constexpr Vec2 kHanemonoRightShoulderHood[5] = {
+    {0.145f, 0.474f},
+    {0.168f, 0.444f},
+    {0.185f, 0.410f},
+    {0.195f, 0.372f},
+    {0.202f, 0.335f}
+};
+}  // namespace plastic_guides
+
 struct BoardLayout {
     std::vector<BrassPin> pins;
     std::vector<RailSegment> rails;

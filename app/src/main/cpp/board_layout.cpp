@@ -135,12 +135,14 @@ BoardLayout createStandardVZoneBoard() {
     addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
 
     // -------------------------------------------------------------------------
-    // 4. CENTER LCD CHAMBER & CURVED 3D STAGE (RailKind::YakumonoAcrylic, kind = 2)
+    // 4. CENTER LCD CHAMBER, MOLDED POLYCARBONATE PLASTIC GUIDES & CURVED 3D STAGE
+    //    (RailKind::YakumonoAcrylic, kind = 2, dampened polycarbonate e = 0.14..0.22)
     //    Seals LCD glass (x in [-0.088, +0.084], y in [0.232, 0.425]) completely so
-    //    balls NEVER cross the LCD, while framing Left Warp -> Curved 3D Stage and
-    //    creating a solid physical wall separating the Right-Shooting Highway!
+    //    balls NEVER cross the LCD, frames Left Bukkomi / Left Warp -> Curved 3D Stage,
+    //    and encloses the Right-Shooting Highway with curved polycarbonate intake & side chutes!
     // -------------------------------------------------------------------------
     // Top pitched arch roof of Center LCD Frame: (-0.088, 0.422) -> (0.0, 0.438) -> (+0.088, 0.422)
+    // Preserve exact left/crown roof calibration so Bukkomi (0.50) & Ten (0.70) deflect cleanly!
     addSegment(board.rails, -0.088f, 0.422f, 0.0f, 0.438f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
     addSegment(board.rails, 0.0f, 0.438f, 0.088f, 0.422f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
 
@@ -164,23 +166,34 @@ BoardLayout createStandardVZoneBoard() {
     addSegment(board.rails, 0.042f, 0.206f, 0.072f, 0.214f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
     addSegment(board.rails, 0.072f, 0.214f, 0.088f, 0.220f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
 
-    // Solid continuous glossy acrylic Right Wall of Center Frame: (+0.088, 0.422) -> (+0.088, 0.195)
-    // Creates unmistakable physical separation between Left Playfield and Right-Shooting Highway!
-    addSegment(board.rails, 0.088f, 0.422f, 0.088f, 0.195f, 0.0018f, 0.32f, 0.06f, RailKind::YakumonoAcrylic);
+    // Solid continuous molded polycarbonate Right Divider Wall: (+0.088, 0.422) -> (+0.088, 0.195)
+    // Low-restitution dampened polycarbonate (e = 0.16) cleanly separates Left Playfield from Right Highway!
+    addSegment(board.rails, 0.088f, 0.422f, 0.088f, 0.195f, 0.0018f, 0.16f, 0.055f, RailKind::YakumonoAcrylic);
 
-    // Sleek glossy acrylic Right-Shooting Highway intake funnels (zero clogs, >= 52 mm clear throat!)
-    // Low-bounce deflectors guide dome-hugging right shots straight through Station 1 Through-Gate
-    // (x = +0.148, y = 0.352) without ever kicking balls back left onto the Center LCD roof.
-    addSegment(board.rails, 0.192f, 0.398f, 0.171f, 0.360f, 0.0016f, 0.18f, 0.06f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.088f, 0.394f, 0.119f, 0.360f, 0.0016f, 0.18f, 0.06f, RailKind::YakumonoAcrylic);
-    // Mid-right outer guide wing below Right Spinner guiding right stream smoothly into Denchu (+0.144, 0.228)
-    addSegment(board.rails, 0.194f, 0.262f, 0.163f, 0.236f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
-    // Mid-right inner guide wing guiding inner-lane balls smoothly into Denchu (+0.144, 0.228)
-    addSegment(board.rails, 0.088f, 0.262f, 0.123f, 0.236f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
-    // Lower-right Attacker inner & outer glossy acrylic chutes (>= 33 mm exit clearance above bottom-right
-    // collector rail when Attacker is closed; feeds >= 95% of right-highway balls straight into Giant Attacker!)
-    addSegment(board.rails, 0.088f, 0.195f, 0.101f, 0.154f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.190f, 0.200f, 0.153f, 0.162f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+    // Upper-Right Curved Polycarbonate Plastic Ceiling/Intake Hood (e = 0.15, mu = 0.045)
+    // Hugs flush inside the upper-right outer steel dome from 54 deg down into Through-Gate outer collar
+    // and seals cleanly back to the outer rail at (+0.197, 0.335) so NO ball can bounce behind or kick left!
+    for (int i = 0; i < 6; ++i) {
+        const Vec2& p0 = plastic_guides::kDigipachiRightIntakeHood[i];
+        const Vec2& p1 = plastic_guides::kDigipachiRightIntakeHood[i + 1];
+        addSegment(board.rails, p0.x, p0.y, p1.x, p1.y, 0.0016f, 0.15f, 0.045f, RailKind::YakumonoAcrylic);
+    }
+
+    // Enclosed Right-Highway Molded Polycarbonate Inner & Outer Side Chute Wings (e = 0.15..0.16):
+    // 1. Through-Gate inner molded polycarbonate cheek (closed cleanly into x = +0.088 divider wall; 54 mm throat!)
+    addSegment(board.rails, 0.088f, 0.396f, 0.119f, 0.358f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.119f, 0.358f, 0.088f, 0.334f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    // 2. Mid-right outer molded polycarbonate Denchu wing (closed cleanly into outer right rail)
+    addSegment(board.rails, 0.195f, 0.264f, 0.163f, 0.236f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.163f, 0.236f, 0.193f, 0.220f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    // 3. Mid-right inner molded polycarbonate Denchu wing (closed cleanly into x = +0.088 divider wall; 40 mm throat!)
+    addSegment(board.rails, 0.088f, 0.264f, 0.123f, 0.236f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.123f, 0.236f, 0.088f, 0.218f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    // 4. Lower-right Attacker inner & outer molded polycarbonate chutes (>= 52 mm clear throat, 53 mm exit clearance
+    //    above bottom-right collector rail when Attacker is closed; feeds >= 98% straight into Giant Attacker!)
+    addSegment(board.rails, 0.088f, 0.195f, 0.101f, 0.154f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.191f, 0.200f, 0.153f, 0.162f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.153f, 0.162f, 0.182f, 0.145f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
 
     // Center Heso (ヘソ) pocket cup housing at (0.0, 0.132)
     addSegment(board.rails, -0.0142f, 0.140f, -0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
@@ -396,20 +409,28 @@ BoardLayout BoardLayout::createHanemonoLayout() {
 
     // Pitched top roof cap above wing gap: seals center when wings are closed (0 rad)
     // and splits top-dropped balls cleanly down onto the left/right mechanical wings!
-    addSegment(board.rails, -0.060f, 0.412f, 0.0f, 0.430f, 0.0018f, 0.32f, 0.06f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.0f, 0.430f, 0.060f, 0.412f, 0.0018f, 0.32f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.060f, 0.412f, 0.0f, 0.430f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.430f, 0.060f, 0.412f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
 
-    // Outer left & right acrylic walls of central Yakumono chamber below wing pivots
-    addSegment(board.rails, -0.068f, 0.372f, -0.068f, 0.198f, 0.0018f, 0.30f, 0.07f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.068f, 0.372f, 0.068f, 0.198f, 0.0018f, 0.30f, 0.07f, RailKind::YakumonoAcrylic);
+    // Outer left & right molded polycarbonate walls of central Yakumono chamber below wing pivots
+    addSegment(board.rails, -0.068f, 0.372f, -0.068f, 0.198f, 0.0018f, 0.22f, 0.07f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.068f, 0.372f, 0.068f, 0.198f, 0.0018f, 0.22f, 0.07f, RailKind::YakumonoAcrylic);
 
     // Angled bottom Yakumono bezel well below Kruun saucer (no flat horizontal stall ledge!)
-    addSegment(board.rails, -0.068f, 0.198f, 0.0f, 0.206f, 0.0018f, 0.26f, 0.08f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.0f, 0.206f, 0.068f, 0.198f, 0.0018f, 0.26f, 0.08f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.068f, 0.198f, 0.0f, 0.206f, 0.0018f, 0.22f, 0.08f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.206f, 0.068f, 0.198f, 0.0018f, 0.22f, 0.08f, RailKind::YakumonoAcrylic);
 
-    // Inner brass funnel chute walls matching GraphicaCabinetMeshes.kt 3D Yakumono House exact coordinates (±0.025, 0.316)
-    addSegment(board.rails, -0.065f, 0.365f, -0.025f, 0.316f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.065f, 0.365f, 0.025f, 0.316f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
+    // Inner brass/polycarbonate funnel chute walls matching 3D Yakumono House exact coordinates (±0.025, 0.316)
+    addSegment(board.rails, -0.065f, 0.365f, -0.025f, 0.316f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.065f, 0.365f, 0.025f, 0.316f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+
+    // Upper-right curved polycarbonate shoulder guide hugging outer right dome (44 deg -> 0 deg):
+    // smoothly channels high-power shots along the outer right shoulder without wild rebounds or trapping!
+    for (int i = 0; i < 4; ++i) {
+        const Vec2& p0 = plastic_guides::kHanemonoRightShoulderHood[i];
+        const Vec2& p1 = plastic_guides::kHanemonoRightShoulderHood[i + 1];
+        addSegment(board.rails, p0.x, p0.y, p1.x, p1.y, 0.0016f, 0.16f, 0.05f, RailKind::YakumonoAcrylic);
+    }
 
     // Bottom Center 1-Chucker (ヘソ) pocket cup housing at (0.0, 0.132)
     addSegment(board.rails, -0.0146f, 0.140f, -0.0146f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);

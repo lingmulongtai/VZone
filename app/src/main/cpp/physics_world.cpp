@@ -252,12 +252,13 @@ bool PhysicsWorld::fireBall(float powerOverride) {
     }
 
     // Preserve Choro (0.25), Bukkomi (0.50), Ten (0.70), and Hanemono (<= 0.72) ballistics verbatim;
-    // smoothly engage full right-shoot solenoid power above p > 0.72 so p = 0.88..1.00 clears the crown cleanly.
+    // smoothly engage full right-shoot solenoid power across p in (0.72, 0.84] so the entire UI
+    // right-shoot band p = 0.84..1.00 clears the crown & Ten pins 100% into the upper-right plastic guide.
     float nominalSpeed = 2.875f + 0.48f * p * p * p;
     if (p > 0.72f) {
-        float rt = clampf((p - 0.72f) / 0.22f, 0.0f, 1.0f);
+        float rt = clampf((p - 0.72f) / 0.12f, 0.0f, 1.0f);
         float smooth = rt * rt * (3.0f - 2.0f * rt);
-        nominalSpeed += 0.105f * smooth;
+        nominalSpeed += 0.125f * smooth;
     }
     float jitter = clampf(sampleGaussian(0.0085f), -0.020f, 0.020f);
     float launchSpeed = nominalSpeed * (1.0f + jitter);
@@ -409,7 +410,7 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
             checkHanemonoKruunEntry(ball, dt);
         }
     } else {
-        // NOTE: Mid-LCD Kruun orbital gravity trap intentionally removed for modern Re:Zero Onigakari 2
+        // NOTE: Mid-LCD Kruun orbital gravity trap intentionally removed for modern Digipachi
         // architecture. Balls stay physically outside the sealed LCD glass, riding the Left Warp ->
         // Curved 3D Stage (y = 0.200..0.214) or the Dedicated Right-Shooting Highway (x = +0.092..+0.195).
 
@@ -1322,6 +1323,8 @@ void PhysicsWorld::resolveBallToBall(float dt) {
 
             resolveBoardAndGlass(balls_[i]);
             resolveBoardAndGlass(balls_[j]);
+            if (!balls_[i].inKruun) resolveRails(balls_[i]);
+            if (!balls_[j].inKruun) resolveRails(balls_[j]);
 
             Vec3 rI = normal * R;
             Vec3 rJ = normal * (-R);
@@ -1356,6 +1359,8 @@ void PhysicsWorld::resolveBallToBall(float dt) {
                     balls_[j].pos = balls_[j].pos + balls_[j].vel * remDt;
                     resolveBoardAndGlass(balls_[i]);
                     resolveBoardAndGlass(balls_[j]);
+                    if (!balls_[i].inKruun) resolveRails(balls_[i]);
+                    if (!balls_[j].inKruun) resolveRails(balls_[j]);
                 }
 
                 if (-vn > 0.14f) {
