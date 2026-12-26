@@ -203,6 +203,22 @@ class PachinkoSceneRenderer(
     private var sengokuBladesInScene = false
     private var smoothWingSpreadDeg = 6f
     private var smoothKatanaSlashDeg = 16f
+    // 3 NEW Sculpted Articulated Cabinet Mechanical Gimmicks (Side Interlock Claws, Halo Gear, Crown Pato-Light)
+    @Entity private var sideClawLeftEntity: Int = 0
+    @Entity private var sideClawRightEntity: Int = 0
+    @Entity private var rotatingHaloGearEntity: Int = 0
+    @Entity private var topPatoReflectorEntity: Int = 0
+    private var smoothClawEngage = 0f
+    private var clawRecoilOffset = 0f
+    private var clawRecoilVel = 0f
+    private var clawSlamFired = false
+    private var bonusUpgradeClawPulse = 0f
+    private var haloGearAngleDeg = 0f
+    private var smoothHaloSurgeZ = 0f
+    private var smoothHaloScale = 1f
+    private var smoothHaloEnergy = 0f
+    private var patoReflectorAngleDeg = 0f
+    private var patoSpinSpeedDeg = 0f
     private val machineGimmickEntities = IntArray(MachineId.entries.size)
     private var activeGimmickIndex: Int = -1
     private val machinePushCapEntities = IntArray(MachineId.entries.size)
@@ -210,7 +226,7 @@ class PachinkoSceneRenderer(
     @Entity private var handleKnobEntity: Int = 0
     private var shuttersInScene = false
 
-    // Dynamic 3D Lights (Three-Point Cycles Studio + Parlor Architectural + Playfield Accents)
+    // Dynamic 3D Lights (Three-Point Cycles Studio + Parlor Architectural + Playfield Accents + Crown Pato Spot)
     @Entity private var keyLightEntity: Int = 0
     @Entity private var frontRightFillLightEntity: Int = 0
     @Entity private var architecturalRimLightEntity: Int = 0
@@ -218,6 +234,14 @@ class PachinkoSceneRenderer(
     @Entity private var rightHighwayLightEntity: Int = 0
     @Entity private var hesoLightEntity: Int = 0
     @Entity private var impactLightEntity: Int = 0
+    @Entity private var patoSpotLightEntity: Int = 0
+    @Entity private var stageUnderGlowLightEntity: Int = 0
+
+    // Dynamic Bloom Options Cache (idle 0.15f -> up to 0.54f blazing lens bloom; 0.06f on blackout!)
+    private lateinit var dynamicBloomOptions: View.BloomOptions
+    private var smoothBloomStrength = 0.15f
+    private var lastAppliedBloomStrength = 0.15f
+    private var smoothBlackoutDim = 0f
 
     private var leftWindmillPos = floatArrayOf(-0.132f, 0.218f)
     private var rightWindmillPos = floatArrayOf(0.168f, 0.275f)
@@ -246,6 +270,24 @@ class PachinkoSceneRenderer(
     private var smoothTargetY = 0.042f
     private var smoothTargetZ = 0.036f
     private var smoothDist = 1.72f
+
+    // Kinetic Spring-Damped Multi-Axis Cabinet Recoil & Impact Camera Shake Engine
+    private var camRecoilX = 0f
+    private var camRecoilVelX = 0f
+    private var camRecoilY = 0f
+    private var camRecoilVelY = 0f
+    private var camPunchZ = 0f
+    private var camPunchVelZ = 0f
+    private var camRollDeg = 0f
+    private var camRollVelDeg = 0f
+    private var camShudderEnergy = 0f
+    private var recoilToggleSign = 1f
+    private var prevSakiBareFlash = 0f
+    private var gimmickPeakSlamFired = false
+    private var prevPushMashGauge = 0f
+    private var prevBonusDisplayBalls = 0
+    private var prevSpinPhase = com.vzone.pachinko.game.SpinPhase.IDLE
+
     private var viewportWidth = 1080
     private var viewportHeight = 2400
     private val projMatrixD = DoubleArray(16)
@@ -381,17 +423,20 @@ class PachinkoSceneRenderer(
             penumbraRatioScale = 1.15f
         }
 
-        // 5. Refined physical optical lens Bloom (high-quality bicubic upsample, tighter non-muddy threshold)
-        view.bloomOptions = View.BloomOptions().apply {
+        // 5. Refined physical optical lens Bloom (idle 0.15f -> dynamically ramps up to 0.54f during climax/FEVER!)
+        dynamicBloomOptions = View.BloomOptions().apply {
             enabled = true
             quality = View.QualityLevel.HIGH
-            strength = 0.14f
+            strength = 0.15f
             resolution = 480
             levels = 6
             threshold = true
             highlight = 1200f
             blendMode = View.BloomOptions.BlendMode.ADD
         }
+        view.bloomOptions = dynamicBloomOptions
+        smoothBloomStrength = 0.15f
+        lastAppliedBloomStrength = 0.15f
 
         envHandle = ProceduralIblBuilder.buildParlorEnvironment(engine)
         scene.indirectLight = envHandle.indirectLight
@@ -860,6 +905,7 @@ class PachinkoSceneRenderer(
         nativeSim.setMachineTheme(machineId.themeIndex)
         nativeSim.setBgmTheme(bgmThemeOverride)
         trayFeedSlideTimer = 0f
+        resetKineticRecoilAndGimmicks()
         for (i in 0 until MAX_IMPACT_RINGS) {
             impactRings[i].active = false
             if (impactRingInScene[i] && ::scene.isInitialized) {
@@ -887,6 +933,7 @@ class PachinkoSceneRenderer(
         nailLabMacroOpen = false
         nailLabMacroGroup = NailLabGroup.INOCHI
         trayFeedSlideTimer = 0f
+        resetKineticRecoilAndGimmicks()
         for (i in 0 until MAX_IMPACT_RINGS) {
             impactRings[i].active = false
             if (impactRingInScene[i] && ::scene.isInitialized) {
@@ -927,6 +974,9 @@ class PachinkoSceneRenderer(
     fun pressPushButton() {
         nativeSim.triggerPushSlamAudio()
         spawnSparkBurst(pushCapBase[0], pushCapBase[1], pushCapBase[2] + 0.022f, count = 16, speed = 0.80f)
+        // Tactile physical button press thump on camera recoil engine
+        camPunchVelZ += 0.34f
+        camRecoilVelY -= 0.055f
         val trig = gameEngine.onPushButtonPressed()
         if (trig.pushMashProgress >= 0f) {
             nativeSim.triggerPushMashAudio(trig.pushMashProgress)
@@ -1188,9 +1238,12 @@ class PachinkoSceneRenderer(
             leftShutterEntity, rightShutterEntity,
             articulatedCrystalLeftEntity, articulatedCrystalRightEntity,
             sengokuBladeLeftEntity, sengokuBladeRightEntity,
+            sideClawLeftEntity, sideClawRightEntity,
+            rotatingHaloGearEntity, topPatoReflectorEntity,
             handleKnobEntity,
             keyLightEntity, frontRightFillLightEntity, architecturalRimLightEntity, pushTowerLightEntity,
-            rightHighwayLightEntity, hesoLightEntity, impactLightEntity
+            rightHighwayLightEntity, hesoLightEntity, impactLightEntity,
+            patoSpotLightEntity, stageUnderGlowLightEntity
         ).forEach { e ->
             if (e != 0) {
                 scene.remove(e)
@@ -1218,6 +1271,142 @@ class PachinkoSceneRenderer(
         engine.destroyScene(scene)
         engine.destroyRenderer(renderer)
         engine.destroy()
+    }
+
+    private fun resetKineticRecoilAndGimmicks() {
+        camRecoilX = 0f; camRecoilVelX = 0f
+        camRecoilY = 0f; camRecoilVelY = 0f
+        camPunchZ = 0f; camPunchVelZ = 0f
+        camRollDeg = 0f; camRollVelDeg = 0f
+        camShudderEnergy = 0f
+        prevSakiBareFlash = 0f
+        gimmickPeakSlamFired = false
+        prevPushMashGauge = 0f
+        prevBonusDisplayBalls = 0
+        prevSpinPhase = com.vzone.pachinko.game.SpinPhase.IDLE
+        smoothClawEngage = 0f
+        clawRecoilOffset = 0f
+        clawRecoilVel = 0f
+        clawSlamFired = false
+        bonusUpgradeClawPulse = 0f
+        smoothHaloSurgeZ = 0f
+        smoothHaloScale = 1f
+        smoothHaloEnergy = 0f
+        patoSpinSpeedDeg = 0f
+        smoothBlackoutDim = 0f
+    }
+
+    private fun updateKineticRecoilImpulses(dt: Float, loopState: GameLoopState) {
+        val phase = loopState.phase
+
+        // 0. Entering BLACKOUT_FREEZE (プチュン): instantly silence recoil shudder for stark darkness contrast!
+        if (phase == com.vzone.pachinko.game.SpinPhase.BLACKOUT_FREEZE &&
+            prevSpinPhase != com.vzone.pachinko.game.SpinPhase.BLACKOUT_FREEZE
+        ) {
+            camShudderEnergy = 0f
+            camRecoilVelX *= 0.15f
+            camRecoilVelY *= 0.15f
+            camPunchVelZ *= 0.15f
+            camRollVelDeg *= 0.15f
+        }
+
+        // 1. Saki-Bare flash rising edge -> sharp vertical recoil + quick Z-zoom punch + crisp micro-roll!
+        if (loopState.sakiBareFlash > prevSakiBareFlash + 0.16f) {
+            recoilToggleSign = -recoilToggleSign
+            camRecoilVelY -= 0.165f
+            camRecoilVelX += 0.045f * recoilToggleSign
+            camPunchVelZ += 0.92f
+            camRollVelDeg += 17.5f * recoilToggleSign
+            camShudderEnergy = maxOf(camShudderEnergy, 0.85f)
+        }
+
+        // 2. Gimmick drop peak -> heavy mechanical downward cabinet slam + massive Z-zoom punch + damped shudder!
+        if (loopState.gimmickDropProgress >= 0.80f && !gimmickPeakSlamFired) {
+            gimmickPeakSlamFired = true
+            recoilToggleSign = -recoilToggleSign
+            camRecoilVelY -= 0.275f
+            camRecoilVelX += 0.060f * recoilToggleSign
+            camPunchVelZ += 1.42f
+            camRollVelDeg += 23.0f * recoilToggleSign
+            camShudderEnergy = 1.0f
+            spawnSparkBurst(0f, 0.335f, 0.056f, count = 28, speed = 1.18f)
+        } else if (loopState.gimmickDropProgress < 0.25f) {
+            gimmickPeakSlamFired = false
+        }
+
+        // 3. PUSH mash gauge increments -> crisp tactile alternating screen jolt!
+        if (loopState.pushMashGauge > prevPushMashGauge + 0.02f) {
+            recoilToggleSign = -recoilToggleSign
+            val jolt = 0.55f + 0.65f * loopState.pushMashGauge.coerceIn(0f, 1f)
+            camRecoilVelY -= 0.095f * jolt
+            camRecoilVelX += 0.032f * jolt * recoilToggleSign
+            camPunchVelZ += 0.48f * jolt
+            camRollVelDeg += 11.5f * jolt * recoilToggleSign
+            camShudderEnergy = maxOf(camShudderEnergy, 0.42f * jolt)
+        }
+
+        // 4. BONUS_UPGRADE super-upgrade steps (1500 -> 3000 -> 6000 -> 12000) -> escalating Z-zoom punch + golden shock!
+        if (loopState.bonusDisplayBalls > prevBonusDisplayBalls && prevBonusDisplayBalls > 0) {
+            recoilToggleSign = -recoilToggleSign
+            val tierScale = when {
+                loopState.bonusDisplayBalls >= 12000 -> 1.32f
+                loopState.bonusDisplayBalls >= 6000 -> 1.10f
+                loopState.bonusDisplayBalls >= 3000 -> 0.88f
+                else -> 0.68f
+            }
+            camRecoilVelY -= 0.190f * tierScale
+            camRecoilVelX += 0.050f * tierScale * recoilToggleSign
+            camPunchVelZ += 1.12f * tierScale
+            camRollVelDeg += 16.5f * tierScale * recoilToggleSign
+            camShudderEnergy = maxOf(camShudderEnergy, (0.78f * tierScale).coerceAtMost(1.0f))
+            bonusUpgradeClawPulse = 1.0f
+            clawSlamFired = false
+        }
+        if (bonusUpgradeClawPulse > 0f) {
+            bonusUpgradeClawPulse *= kotlin.math.exp(-dt * 4.2f)
+            if (bonusUpgradeClawPulse < 0.01f) bonusUpgradeClawPulse = 0f
+        }
+
+        prevSakiBareFlash = loopState.sakiBareFlash
+        prevPushMashGauge = loopState.pushMashGauge
+        prevBonusDisplayBalls = loopState.bonusDisplayBalls
+        prevSpinPhase = phase
+
+        // Integrate 2nd-order critically/lightly damped springs (sub-stepped at <= 25 ms for rock-solid stability!)
+        val stepDt = dt.coerceIn(0.001f, 0.025f)
+        val kPos = 195f
+        val cPos = 20.5f
+        val kRoll = 215f
+        val cRoll = 22.0f
+
+        camRecoilVelX += (-kPos * camRecoilX - cPos * camRecoilVelX) * stepDt
+        camRecoilX = (camRecoilX + camRecoilVelX * stepDt).coerceIn(-0.018f, 0.018f)
+
+        camRecoilVelY += (-kPos * camRecoilY - cPos * camRecoilVelY) * stepDt
+        camRecoilY = (camRecoilY + camRecoilVelY * stepDt).coerceIn(-0.022f, 0.018f)
+
+        camPunchVelZ += (-kPos * camPunchZ - cPos * camPunchVelZ) * stepDt
+        camPunchZ = (camPunchZ + camPunchVelZ * stepDt).coerceIn(-0.035f, 0.155f)
+
+        camRollVelDeg += (-kRoll * camRollDeg - cRoll * camRollVelDeg) * stepDt
+        camRollDeg = (camRollDeg + camRollVelDeg * stepDt).coerceIn(-2.6f, 2.6f)
+
+        camShudderEnergy *= kotlin.math.exp(-stepDt * 9.5f)
+        if (camShudderEnergy < 0.002f) camShudderEnergy = 0f
+
+        // Snap microscopic residual noise to exact zero so normal idle camera is 100% motionless & nausea-free!
+        if (kotlin.math.abs(camRecoilX) < 1e-5f && kotlin.math.abs(camRecoilVelX) < 1e-4f) {
+            camRecoilX = 0f; camRecoilVelX = 0f
+        }
+        if (kotlin.math.abs(camRecoilY) < 1e-5f && kotlin.math.abs(camRecoilVelY) < 1e-4f) {
+            camRecoilY = 0f; camRecoilVelY = 0f
+        }
+        if (kotlin.math.abs(camPunchZ) < 1e-5f && kotlin.math.abs(camPunchVelZ) < 1e-4f) {
+            camPunchZ = 0f; camPunchVelZ = 0f
+        }
+        if (kotlin.math.abs(camRollDeg) < 1e-3f && kotlin.math.abs(camRollVelDeg) < 1e-2f) {
+            camRollDeg = 0f; camRollVelDeg = 0f
+        }
     }
 
     private fun applyCameraTransform(dt: Float, shakeAmp: Double, climaxPunch: Float = 0f) {
@@ -1333,17 +1522,26 @@ class PachinkoSceneRenderer(
         val yawRad = smoothYawDeg * PI / 180.0
         val pitchRad = smoothPitchDeg * PI / 180.0
 
-        val sx = if (shakeAmp > 0.0001) sin(elapsedSec * 92.0) * shakeAmp else 0.0
-        val sy = if (shakeAmp > 0.0001) cos(elapsedSec * 118.0) * shakeAmp * 0.85 else 0.0
+        // Combine spring-damped multi-axis cabinet recoil + decaying high-frequency impact shudder + loop shake
+        val macroDamp = if (nailLabMacroOpen) 0.15 else 1.0
+        val effectiveDist = (smoothDist - camPunchZ * macroDamp.toFloat()).coerceAtLeast(0.24f)
+        val shudderAmp = (camShudderEnergy * 0.0068) * macroDamp
+        val totalShake = shakeAmp * macroDamp + shudderAmp
+        val sx = (if (totalShake > 0.0001) sin(elapsedSec * 94.0) * totalShake else 0.0) + camRecoilX * macroDamp
+        val sy = (if (totalShake > 0.0001) cos(elapsedSec * 122.0) * totalShake * 0.85 else 0.0) + camRecoilY * macroDamp
 
-        val eyeX = smoothTargetX + smoothDist * cos(pitchRad) * sin(yawRad) + sx
-        val eyeY = smoothTargetY + smoothDist * sin(pitchRad) + sy
-        val eyeZ = smoothTargetZ + smoothDist * cos(pitchRad) * cos(yawRad)
+        val eyeX = smoothTargetX + effectiveDist * cos(pitchRad) * sin(yawRad) + sx
+        val eyeY = smoothTargetY + effectiveDist * sin(pitchRad) + sy
+        val eyeZ = smoothTargetZ + effectiveDist * cos(pitchRad) * cos(yawRad)
+
+        val rollRad = Math.toRadians((camRollDeg * macroDamp).coerceIn(-2.6, 2.6))
+        val upX = sin(rollRad)
+        val upY = cos(rollRad)
 
         camera.lookAt(
             eyeX, eyeY, eyeZ,
-            smoothTargetX + sx * 0.5, smoothTargetY + sy * 0.5, smoothTargetZ.toDouble(),
-            0.0, 1.0, 0.0
+            smoothTargetX + sx * 0.55, smoothTargetY + sy * 0.55, smoothTargetZ.toDouble(),
+            upX, upY, 0.0
         )
 
         camera.getProjectionMatrix(projMatrixD)
@@ -1468,6 +1666,28 @@ class PachinkoSceneRenderer(
             .falloff(0.085f)
             .build(engine, impactLightEntity)
         scene.addEntity(impactLightEntity)
+
+        // 8. Crown Pato-Light Sweeping Dynamic Spotlight Beam (orbits across the entire upper cabinet at 720 deg/s!)
+        patoSpotLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.FOCUSED_SPOT)
+            .color(1.0f, 0.12f, 0.08f)
+            .intensity(0f)
+            .position(0.0f, 0.568f, 0.105f)
+            .direction(0.0f, -0.78f, -0.62f)
+            .spotLightCone(0.28f, 0.78f)
+            .falloff(1.20f)
+            .build(engine, patoSpotLightEntity)
+        scene.addEntity(patoSpotLightEntity)
+
+        // 9. Under-Lit Stage Apron & Side-Pillar Parlor Backlight (cyan -> magenta -> gold/rainbow surge!)
+        stageUnderGlowLightEntity = em.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(0.20f, 0.86f, 1.0f)
+            .intensity(14f)
+            .position(0.0f, 0.205f, 0.028f)
+            .falloff(0.36f)
+            .build(engine, stageUnderGlowLightEntity)
+        scene.addEntity(stageUnderGlowLightEntity)
     }
 
     private fun buildStaticScene() {
@@ -1624,6 +1844,21 @@ class PachinkoSceneRenderer(
         // 6. 96-Segment Circular Tempered Front Glass Door Portal
         val glassMesh = registerMesh(GraphicaCabinetMeshes.buildCircularFrontGlassMesh(engine))
         addTransparentRenderable(glassMesh, materials.frontGlass, priority = 7)
+
+        // 7. Crown 3D Revolving Pato-Light Siren Dome Housing (machined chrome collar + fluted translucent ruby dome!)
+        //    Anchored at (0.0, 0.568, 0.090) so collar lug bolts cleanly into header plinth (z=0.058..0.064)
+        //    and fluted dome clears the plinth cleanly with zero clipping!
+        val patoCollarMesh = registerMesh(GraphicaCabinetMeshes.buildTopPatoCollarMesh(engine))
+        val patoCollarEntity = addStaticRenderable(patoCollarMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(patoCollarEntity), tempMat)
+
+        val patoBeaconMesh = registerMesh(GraphicaCabinetMeshes.buildTopPatoBeaconMesh(engine))
+        val patoBeaconEntity = addTransparentRenderable(patoBeaconMesh, materials.patoBeaconDome, priority = 6)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(patoBeaconEntity), tempMat)
     }
 
     private fun buildDynamicPool() {
@@ -1754,6 +1989,18 @@ class PachinkoSceneRenderer(
         sengokuBladeLeftEntity = createUnattachedRenderable(katanaLeftMesh, materials.graphicaChromeHardware)
         val katanaRightMesh = registerMesh(GraphicaCabinetMeshes.buildSengokuArticulatedBladeMesh(engine, isRight = true))
         sengokuBladeRightEntity = createUnattachedRenderable(katanaRightMesh, materials.graphicaChromeHardware)
+
+        // 5c. 3 NEW Articulated Mechanical Cabinet Gimmicks (Side Interlock Claws, Top Halo Gear, Crown Pato Reflector!)
+        val clawLeftMesh = registerMesh(GraphicaCabinetMeshes.buildSideInterlockClawMesh(engine, isRight = false))
+        sideClawLeftEntity = createDynamicRenderable(clawLeftMesh, materials.sideInterlockClaw)
+        val clawRightMesh = registerMesh(GraphicaCabinetMeshes.buildSideInterlockClawMesh(engine, isRight = true))
+        sideClawRightEntity = createDynamicRenderable(clawRightMesh, materials.sideInterlockClaw)
+
+        val haloGearMesh = registerMesh(GraphicaCabinetMeshes.buildRotatingHaloGearMesh(engine))
+        rotatingHaloGearEntity = createDynamicRenderable(haloGearMesh, materials.rotatingHaloGear)
+
+        val patoReflectorMesh = registerMesh(GraphicaCabinetMeshes.buildTopPatoReflectorMesh(engine))
+        topPatoReflectorEntity = createDynamicRenderable(patoReflectorMesh, materials.patoReflectorVane)
 
         // 6 & 7. Lazy On-Demand Active Machine Gimmick & PUSH Cap Emblem (cuts cold-boot mesh time ~5x!)
         val activeIdx = gameEngine.settings.machineId.themeIndex
@@ -2035,11 +2282,12 @@ class PachinkoSceneRenderer(
             kruunCameraHoldTimer = (kruunCameraHoldTimer - dt).coerceAtLeast(0f)
         }
 
-        // Update 3D perspective camera (with kinetic zoom-in punch on 先バレ / 巨大役物落下!)
+        // Update kinetic spring-damped multi-axis cabinet recoil & camera shake!
+        updateKineticRecoilImpulses(dt, loopState)
         val climaxPunch = when {
             loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> 1.0f
             loopState.sakiBareFlash > 0.25f -> loopState.sakiBareFlash
-            loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE -> 0.55f
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE -> 0.65f
             else -> 0f
         }
         applyCameraTransform(dt, shakeAmp = loopState.cameraShake * 0.0085, climaxPunch = climaxPunch)
@@ -2505,7 +2753,174 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(handleKnobEntity), tempMat)
         }
 
-        // 4. Animate ALL dynamic PBR emissives & 3D point lights!
+        // 3 NEW Sculpted Articulated Mechanical Cabinet Gimmicks:
+        val isBlackout = loopState.phase == com.vzone.pachinko.game.SpinPhase.BLACKOUT_FREEZE
+
+        // 3a. Articulated Side Interlock Blade-Claws (合体ギミック!!):
+        //     Parked tucked cleanly along outer portal ring at idle; swings inward to (±0.165, 0.355) &
+        //     SLAMS TOGETHER dead-center over the LCD during SP_REACH / PUSH_CLIMAX / GIMMICK_CRASH / BONUS_UPGRADE!
+        val targetClawEngage = when {
+            isBlackout -> 0.0f
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> {
+                // Full-width dramatic slam -> hold interlocked with rainbow/gold strobes -> crisp retraction!
+                (p / 0.72f).coerceIn(0f, 1f)
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE -> {
+                // Slam together on each 1500->3000->6000->12000 upgrade step, then frame the blazing LCD digits!
+                (0.46f + 0.54f * bonusUpgradeClawPulse + 0.06f * sin(elapsedSec * 14f).coerceAtLeast(0f)).coerceIn(0f, 1f)
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.PUSH_CLIMAX -> {
+                (0.56f + 0.36f * loopState.pushMashGauge + 0.05f * sin(elapsedSec * 22f)).coerceIn(0f, 1f)
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.SP_REACH_BATTLE -> {
+                if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) 0.0f
+                else 0.42f + 0.10f * sin(elapsedSec * 11f)
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3 -> {
+                if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) 0.0f
+                else 0.24f + 0.06f * sin(elapsedSec * 10f)
+            }
+            loopState.sakiBareFlash > 0.08f -> (0.48f * loopState.sakiBareFlash).coerceIn(0f, 0.55f)
+            else -> 0.0f
+        }
+        val clawLerpRate = if (targetClawEngage > smoothClawEngage) 18f else 12f
+        smoothClawEngage += (targetClawEngage - smoothClawEngage) * (dt * clawLerpRate).coerceAtMost(1f)
+        if (smoothClawEngage >= 0.88f && !clawSlamFired) {
+            clawSlamFired = true
+            clawRecoilVel = -58f // crisp mechanical recoil bounce on center interlock impact!
+            spawnSparkBurst(0.0f, 0.335f, 0.056f, count = 22, speed = 1.05f)
+        } else if (smoothClawEngage < 0.35f) {
+            clawSlamFired = false
+        }
+        val clawDt = dt.coerceAtMost(0.025f)
+        clawRecoilVel += (-320f * clawRecoilOffset - 22f * clawRecoilVel) * clawDt
+        clawRecoilOffset = (clawRecoilOffset + clawRecoilVel * clawDt).coerceIn(-6.5f, 6.5f)
+        if (kotlin.math.abs(clawRecoilOffset) < 0.02f && kotlin.math.abs(clawRecoilVel) < 0.2f) {
+            clawRecoilOffset = 0f; clawRecoilVel = 0f
+        }
+
+        val clawPivotX = 0.194f - (0.194f - 0.165f) * smoothClawEngage
+        val clawPivotY = 0.362f - (0.362f - 0.355f) * smoothClawEngage
+        val clawPivotZ = 0.004f * smoothClawEngage
+        val clawSwingDeg = 84f * (1f - smoothClawEngage) + clawRecoilOffset
+
+        if (sideClawLeftEntity != 0) {
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -clawPivotX, clawPivotY, clawPivotZ)
+            Matrix.rotateM(tempMat, 0, -clawSwingDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(sideClawLeftEntity), tempMat)
+        }
+        if (sideClawRightEntity != 0) {
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, clawPivotX, clawPivotY, clawPivotZ)
+            Matrix.rotateM(tempMat, 0, clawSwingDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(sideClawRightEntity), tempMat)
+        }
+
+        // 3b. Top-Center 12-Tooth Rotating Mechanical Halo Gear + Faceted V Crest at (0.0, 0.445, 0.048):
+        //     Rotates gently at idle; spins rapidly (540–720 deg/s) & surges forward (+Z) + pulses on alerts/jackpots!
+        val haloTargetRpmDeg: Float
+        val haloTargetSurgeZ: Float
+        val haloTargetScale: Float
+        val haloTargetEnergy: Float
+        when {
+            isBlackout -> {
+                haloTargetRpmDeg = 0f
+                haloTargetSurgeZ = 0f
+                haloTargetScale = 1.0f
+                haloTargetEnergy = 0f
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
+                loopState.rainbowStrobe ||
+                loopState.sakiBareFlash > 0.08f -> {
+                haloTargetRpmDeg = 720f
+                haloTargetSurgeZ = 0.026f + 0.004f * sin(elapsedSec * 24f)
+                haloTargetScale = 1.15f + 0.05f * sin(elapsedSec * 20f)
+                haloTargetEnergy = 1.0f
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.RUSH_ST -> {
+                haloTargetRpmDeg = 600f
+                haloTargetSurgeZ = 0.018f + 0.003f * sin(elapsedSec * 16f)
+                haloTargetScale = 1.10f + 0.04f * sin(elapsedSec * 14f)
+                haloTargetEnergy = 0.85f
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.SP_REACH_BATTLE ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.PUSH_CLIMAX -> {
+                haloTargetRpmDeg = 560f
+                haloTargetSurgeZ = 0.014f + 0.004f * sin(elapsedSec * 15f)
+                haloTargetScale = 1.08f + 0.03f * sin(elapsedSec * 16f)
+                haloTargetEnergy = 0.72f
+            }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3 -> {
+                haloTargetRpmDeg = 260f
+                haloTargetSurgeZ = 0.006f
+                haloTargetScale = 1.03f
+                haloTargetEnergy = 0.35f
+            }
+            else -> {
+                haloTargetRpmDeg = 24f
+                haloTargetSurgeZ = 0f
+                haloTargetScale = 1.0f
+                haloTargetEnergy = 0f
+            }
+        }
+        haloGearAngleDeg = (haloGearAngleDeg + haloTargetRpmDeg * dt) % 360f
+        val haloLerp = (dt * 12f).coerceAtMost(1f)
+        smoothHaloSurgeZ += (haloTargetSurgeZ - smoothHaloSurgeZ) * haloLerp
+        smoothHaloScale += (haloTargetScale - smoothHaloScale) * haloLerp
+        smoothHaloEnergy += (haloTargetEnergy - smoothHaloEnergy) * haloLerp
+        if (rotatingHaloGearEntity != 0) {
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, 0.0f, 0.445f, 0.048f + smoothHaloSurgeZ)
+            Matrix.rotateM(tempMat, 0, haloGearAngleDeg, 0f, 0f, 1f)
+            Matrix.scaleM(tempMat, 0, smoothHaloScale, smoothHaloScale, 1f)
+            tm.setTransform(tm.getInstance(rotatingHaloGearEntity), tempMat)
+        }
+
+        // 3c. Crown 3D Revolving Pato-Light Siren Inner Parabolic Reflector (720 deg/s on 先バレ/CRASH/BONUS/RUSH!):
+        val patoActive = !isBlackout && (
+            loopState.sakiBareFlash > 0.05f ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.RUSH_ST ||
+                loopState.rainbowStrobe
+            )
+        val patoTargetSpeed = if (patoActive) 720f else 0f
+        patoSpinSpeedDeg += (patoTargetSpeed - patoSpinSpeedDeg) * (dt * (if (patoActive) 18f else 7f)).coerceAtMost(1f)
+        if (isBlackout) patoSpinSpeedDeg = 0f
+        patoReflectorAngleDeg = (patoReflectorAngleDeg + patoSpinSpeedDeg * dt) % 360f
+        if (topPatoReflectorEntity != 0) {
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+            Matrix.rotateM(tempMat, 0, patoReflectorAngleDeg, 0f, 1f, 0f)
+            tm.setTransform(tm.getInstance(topPatoReflectorEntity), tempMat)
+        }
+
+        // 4. Dynamic Optical Lens Bloom Ramping + ALL Dynamic PBR Emissives & 3D Parlor Spot/Point Lights!
+        val pulseLight = 0.5f + 0.5f * sin(elapsedSec * 15.5f)
+        val targetBloom = when {
+            isBlackout -> 0.06f
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ->
+                (0.38f + 0.16f * p + 0.04f * pulseLight).coerceAtMost(0.54f)
+            loopState.sakiBareFlash > 0.05f ->
+                (0.24f + 0.30f * loopState.sakiBareFlash).coerceAtMost(0.54f)
+            loopState.rainbowStrobe || loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ->
+                (0.46f + 0.08f * pulseLight).coerceAtMost(0.54f)
+            loopState.isFeverActive -> 0.36f + 0.08f * pulseLight
+            loopState.isHotSpin || loopState.pushPromptActive -> 0.28f + 0.08f * pulseLight
+            else -> 0.15f + 0.08f * maxOf(telemetry.hesoGlow, telemetry.throughGlow)
+        }
+        smoothBloomStrength += (targetBloom - smoothBloomStrength) * (dt * 11f).coerceAtMost(1f)
+        if (kotlin.math.abs(smoothBloomStrength - lastAppliedBloomStrength) > 0.004f) {
+            dynamicBloomOptions.strength = smoothBloomStrength
+            view.bloomOptions = dynamicBloomOptions
+            lastAppliedBloomStrength = smoothBloomStrength
+        }
+
         materials.updateDynamicLights(
             timeSec = elapsedSec,
             hesoGlow = telemetry.hesoGlow,
@@ -2522,37 +2937,54 @@ class PachinkoSceneRenderer(
             vLampLit = loopState.vLampLit,
             rightShootGuided = loopState.rightShootGuided,
             rainbowStrobe = loopState.rainbowStrobe,
-            hotSpin = loopState.isHotSpin
+            hotSpin = loopState.isHotSpin,
+            blackoutActive = isBlackout,
+            clawEngage = smoothClawEngage,
+            haloSpinEnergy = smoothHaloEnergy,
+            patoActive = patoActive
         )
 
         val lm = engine.lightManager
+        val targetBlackoutDim = if (isBlackout) 1.0f else 0.0f
+        smoothBlackoutDim += (targetBlackoutDim - smoothBlackoutDim) * (dt * (if (isBlackout) 28f else 22f)).coerceAtMost(1f)
+        val studioBright = (1.0f - 0.94f * smoothBlackoutDim).coerceIn(0.05f, 1.0f)
+
+        val keyInst = lm.getInstance(keyLightEntity)
+        if (keyInst != 0) lm.setIntensity(keyInst, 102_000f * studioBright)
+        val fillInst = lm.getInstance(frontRightFillLightEntity)
+        if (fillInst != 0) lm.setIntensity(fillInst, 165f * studioBright)
+        val rimInst = lm.getInstance(architecturalRimLightEntity)
+        if (rimInst != 0) lm.setIntensity(rimInst, 95f * studioBright)
+
+        val hueR = 0.55f + 0.45f * sin(elapsedSec * 10.5f)
+        val hueG = 0.55f + 0.45f * sin(elapsedSec * 10.5f + 2.094f)
+        val hueB = 0.55f + 0.45f * sin(elapsedSec * 10.5f + 4.188f)
+
         val pushLightInst = lm.getInstance(pushTowerLightEntity)
         if (pushLightInst != 0) {
             when {
+                isBlackout -> {
+                    lm.setIntensity(pushLightInst, 0f)
+                }
                 loopState.sakiBareFlash > 0.05f -> {
                     lm.setColor(pushLightInst, 1.0f, 0.05f, 0.16f)
-                    lm.setIntensity(pushLightInst, 75f + loopState.sakiBareFlash * 210f)
+                    lm.setIntensity(pushLightInst, 90f + loopState.sakiBareFlash * 255f)
                 }
-                loopState.rainbowStrobe -> {
-                    lm.setColor(
-                        pushLightInst,
-                        0.55f + 0.45f * sin(elapsedSec * 9f),
-                        0.55f + 0.45f * sin(elapsedSec * 9f + 2.094f),
-                        0.55f + 0.45f * sin(elapsedSec * 9f + 4.188f)
-                    )
-                    lm.setIntensity(pushLightInst, 135f)
+                loopState.rainbowStrobe || p > 0.15f -> {
+                    lm.setColor(pushLightInst, hueR, hueG, hueB)
+                    lm.setIntensity(pushLightInst, 165f + 85f * pulseLight)
                 }
                 loopState.pushPromptActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.24f, 0.16f)
-                    lm.setIntensity(pushLightInst, 98f + 58f * sin(elapsedSec * 16f))
+                    lm.setIntensity(pushLightInst, 118f + 68f * pulseLight)
                 }
                 loopState.isHotSpin -> {
                     lm.setColor(pushLightInst, 1.0f, 0.34f, 0.14f)
-                    lm.setIntensity(pushLightInst, 82f + 44f * sin(elapsedSec * 15f))
+                    lm.setIntensity(pushLightInst, 98f + 54f * pulseLight)
                 }
                 loopState.isFeverActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.72f, 0.18f)
-                    lm.setIntensity(pushLightInst, 74f + 34f * sin(elapsedSec * 12f))
+                    lm.setIntensity(pushLightInst, 92f + 46f * pulseLight)
                 }
                 else -> {
                     val idle = gameEngine.settings.machine.theme.pushCoreIdle
@@ -2563,22 +2995,77 @@ class PachinkoSceneRenderer(
         }
         val rHwyInst = lm.getInstance(rightHighwayLightEntity)
         if (rHwyInst != 0) {
-            val pulse = 0.5f + 0.5f * sin(elapsedSec * 12f)
-            val base = if (loopState.rightShootGuided) 68f + 36f * pulse else 32f
-            lm.setIntensity(rHwyInst, base + telemetry.throughGlow * 75f + telemetry.attackerGlow * 95f)
+            if (isBlackout) {
+                lm.setIntensity(rHwyInst, 0f)
+            } else {
+                val base = if (loopState.rightShootGuided) 78f + 44f * pulseLight else 32f
+                lm.setIntensity(rHwyInst, base + telemetry.throughGlow * 85f + telemetry.attackerGlow * 105f)
+            }
         }
         val hLightInst = lm.getInstance(hesoLightEntity)
         if (hLightInst != 0) {
-            lm.setIntensity(hLightInst, 18f + telemetry.hesoGlow * 55f + loopState.sakiBareFlash * 75f)
+            lm.setIntensity(
+                hLightInst,
+                if (isBlackout) 0f else (18f + telemetry.hesoGlow * 62f + loopState.sakiBareFlash * 95f)
+            )
         }
         val impactInst = lm.getInstance(impactLightEntity)
         if (impactInst != 0) {
-            if (impactFlashTimer > 0f) {
+            if (impactFlashTimer > 0f && !isBlackout) {
                 val frac = (impactFlashTimer / 0.048f).coerceIn(0f, 1f)
                 lm.setPosition(impactInst, impactFlashX, impactFlashY, 0.015f)
                 lm.setIntensity(impactInst, impactFlashStrength * frac)
             } else {
                 lm.setIntensity(impactInst, 0f)
+            }
+        }
+
+        // Sweeping Crown Pato-Light Dynamic Spotlight Beam across the entire upper cabinet!
+        val patoSpotInst = lm.getInstance(patoSpotLightEntity)
+        if (patoSpotInst != 0) {
+            if (patoActive) {
+                val patoRad = Math.toRadians(patoReflectorAngleDeg.toDouble())
+                val dx = sin(patoRad).toFloat() * 0.80f
+                val dy = -0.58f - 0.16f * cos(patoRad).toFloat()
+                val dz = -0.22f - 0.24f * kotlin.math.abs(cos(patoRad).toFloat())
+                val invLen = 1f / kotlin.math.sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-4f)
+                lm.setDirection(patoSpotInst, dx * invLen, dy * invLen, dz * invLen)
+                if (loopState.rainbowStrobe) {
+                    lm.setColor(patoSpotInst, hueR, hueG, hueB)
+                } else {
+                    val goldMix = 0.5f + 0.5f * sin(elapsedSec * 18f)
+                    lm.setColor(patoSpotInst, 1.0f, 0.10f + 0.58f * goldMix, 0.06f)
+                }
+                val patoIntensity = 360f + 190f * pulseLight + loopState.sakiBareFlash * 220f + p * 180f
+                lm.setIntensity(patoSpotInst, patoIntensity)
+            } else {
+                lm.setIntensity(patoSpotInst, 0f)
+            }
+        }
+
+        // Under-Lit Stage Apron & Vertical Side-Pillar Parlor Backlight (cyan -> magenta -> gold/rainbow!)
+        val underGlowInst = lm.getInstance(stageUnderGlowLightEntity)
+        if (underGlowInst != 0) {
+            when {
+                isBlackout -> lm.setIntensity(underGlowInst, 0f)
+                loopState.sakiBareFlash > 0.05f -> {
+                    lm.setColor(underGlowInst, 1.0f, 0.08f, 0.16f)
+                    lm.setIntensity(underGlowInst, 110f + 160f * loopState.sakiBareFlash)
+                }
+                loopState.rainbowStrobe || p > 0.15f -> {
+                    lm.setColor(underGlowInst, hueB, hueR, hueG)
+                    lm.setIntensity(underGlowInst, 155f + 85f * pulseLight)
+                }
+                loopState.isFeverActive || loopState.isHotSpin || loopState.pushPromptActive -> {
+                    val uMix = 0.5f + 0.5f * sin(elapsedSec * 5.2f)
+                    lm.setColor(underGlowInst, 0.18f + 0.82f * uMix, 0.88f - 0.52f * uMix, 1.0f - 0.32f * (1f - uMix))
+                    lm.setIntensity(underGlowInst, 96f + 64f * pulseLight)
+                }
+                else -> {
+                    val idleA = gameEngine.settings.machine.theme.ledIdleA
+                    lm.setColor(underGlowInst, idleA[0], idleA[1], idleA[2])
+                    lm.setIntensity(underGlowInst, 14f + telemetry.hesoGlow * 48f)
+                }
             }
         }
 
