@@ -226,12 +226,14 @@ class GraphicaCabinetMeshesTest {
     @Test
     fun allMachineGimmicksPassWatertightAndBoundsAudit() {
         val gimmicks = listOf(
+            "TitleDropGimmick" to GraphicaCabinetMeshes.buildTitleDropGimmickRaw(),
             "EvaCoreGimmick" to GraphicaCabinetMeshes.buildEvaCoreGimmickRaw(),
             "GaroSwordGimmick" to GraphicaCabinetMeshes.buildGaroSwordGimmickRaw(),
             "OceanPearlGimmick" to GraphicaCabinetMeshes.buildOceanPearlGimmickRaw(),
             "CyberWingGimmick" to GraphicaCabinetMeshes.buildCyberWingGimmickRaw(),
             "HanemonoWingGimmick" to GraphicaCabinetMeshes.buildHanemonoWingGimmickRaw(),
-            "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw()
+            "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw(),
+            "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -246,31 +248,55 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun lupinTriggerEmblemGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw()
+        val stats = auditRawMesh("LupinTriggerEmblemGimmick", raw)
+        assertWatertightSolid("LupinTriggerEmblemGimmick", stats)
+
+        // Strict heist gimmick envelope (identical rail mounting to Haou/Garo, Y strictly inside ±0.044m)
+        assertTrue("xMin >= -0.088 (was ${stats.minX})", stats.minX >= -0.088f)
+        assertTrue("xMax <= +0.088 (was ${stats.maxX})", stats.maxX <= 0.088f)
+        assertTrue("yMin >= -0.044 (was ${stats.minY})", stats.minY >= -0.044f)
+        assertTrue("yMax <= +0.044 (was ${stats.maxY})", stats.maxY <= 0.044f)
+        assertTrue("zMin >= +0.014 (was ${stats.minZ})", stats.minZ >= 0.014f - 1e-6f)
+        assertTrue("zMax <= +0.026 (was ${stats.maxZ})", stats.maxZ <= 0.026f + 1e-6f)
+
+        // Ensure dramatic swept heist wingspan, vault crest height & proud emerald-cut diamond peak
+        assertTrue("Trigger wings should span at least ±0.084m", stats.minX <= -0.084f && stats.maxX >= 0.084f)
+        assertTrue("Vault crest should span at least ±0.041m", stats.minY <= -0.041f && stats.maxY >= 0.041f)
+        assertTrue("Central emerald diamond peak should reach >= +0.0258m", stats.maxZ >= 0.0258f)
+    }
+
+    @Test
     fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
         val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
         val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
         val haou = auditRawMesh("HaouPushCap", GraphicaCabinetMeshes.buildHaouPushCapRaw())
+        val lupin = auditRawMesh("LupinPushCap", GraphicaCabinetMeshes.buildLupinPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
         assertWatertightSolid("HaouPushCap", haou)
+        assertWatertightSolid("LupinPushCap", lupin)
 
-        // Exact outer diameter & height match vs Garo & Hanemono
-        assertEquals(garo.minX, haou.minX, 1e-5f)
-        assertEquals(garo.maxX, haou.maxX, 1e-5f)
-        assertEquals(garo.minY, haou.minY, 1e-5f)
-        assertEquals(garo.maxY, haou.maxY, 1e-5f)
-        assertEquals(garo.minZ, haou.minZ, 1e-5f)
-        assertEquals(garo.maxZ, haou.maxZ, 1e-5f)
+        // Exact outer diameter & height match vs Garo, Hanemono & Haou
+        for ((name, cap) in listOf("HaouPushCap" to haou, "LupinPushCap" to lupin)) {
+            assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
+            assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
+            assertEquals("$name minY vs Garo", garo.minY, cap.minY, 1e-5f)
+            assertEquals("$name maxY vs Garo", garo.maxY, cap.maxY, 1e-5f)
+            assertEquals("$name minZ vs Garo", garo.minZ, cap.minZ, 1e-5f)
+            assertEquals("$name maxZ vs Garo", garo.maxZ, cap.maxZ, 1e-5f)
 
-        assertEquals(hanemono.minX, haou.minX, 1e-5f)
-        assertEquals(hanemono.maxX, haou.maxX, 1e-5f)
-        assertEquals(hanemono.minY, haou.minY, 1e-5f)
-        assertEquals(hanemono.maxY, haou.maxY, 1e-5f)
-        assertEquals(hanemono.minZ, haou.minZ, 1e-5f)
-        assertEquals(hanemono.maxZ, haou.maxZ, 1e-5f)
+            assertEquals("$name minX vs Hanemono", hanemono.minX, cap.minX, 1e-5f)
+            assertEquals("$name maxX vs Hanemono", hanemono.maxX, cap.maxX, 1e-5f)
+            assertEquals("$name minY vs Hanemono", hanemono.minY, cap.minY, 1e-5f)
+            assertEquals("$name maxY vs Hanemono", hanemono.maxY, cap.maxY, 1e-5f)
+            assertEquals("$name minZ vs Hanemono", hanemono.minZ, cap.minZ, 1e-5f)
+            assertEquals("$name maxZ vs Hanemono", hanemono.maxZ, cap.maxZ, 1e-5f)
+        }
 
-        // Also audit the remaining PUSH caps so all 7 caps are verified
+        // Also audit the remaining PUSH caps so all 8 caps are verified
         val otherCaps = listOf(
             "CrystalPushCap" to GraphicaCabinetMeshes.buildCrystalPushCapRaw(),
             "EvaPushCap" to GraphicaCabinetMeshes.buildEvaPushCapRaw(),
@@ -281,6 +307,72 @@ class GraphicaCabinetMeshesTest {
             val stats = auditRawMesh(name, raw)
             assertWatertightSolid(name, stats)
         }
+    }
+
+    @Test
+    fun ledWingBarsAndSeparatorChannelsAreWatertightWithinCabinetEnvelope() {
+        val ledWings = GraphicaCabinetMeshes.buildGraphicaLedWingsRaw()
+        val ledStats = auditRawMesh("GraphicaLedWings", ledWings)
+        assertWatertightSolid("GraphicaLedWings", ledStats)
+
+        // Exact lower-wing & upper-diamond cabinet envelope preserved cleanly
+        assertTrue("LED wings xMin >= -0.258 (was ${ledStats.minX})", ledStats.minX >= -0.258f)
+        assertTrue("LED wings xMax <= +0.258 (was ${ledStats.maxX})", ledStats.maxX <= 0.258f)
+        assertTrue("LED wings yMin >= -0.175 (was ${ledStats.minY})", ledStats.minY >= -0.175f)
+        assertTrue("LED wings yMax <= +0.485 (was ${ledStats.maxY})", ledStats.maxY <= 0.485f)
+        assertTrue("LED wings zMin >= +0.024 (was ${ledStats.minZ})", ledStats.minZ >= 0.024f)
+        assertTrue("LED wings zMax <= +0.112 (was ${ledStats.maxZ})", ledStats.maxZ <= 0.112f)
+
+        // Confirm 20 discrete diagonal crystal prism blocks (10 per wing) sit cleanly separated
+        // by verifying 20 distinct peak apex vertices in the lower diagonal wing zone (|x| in [0.07, 0.25], y in [-0.075, +0.025])
+        val wingPeaks = HashSet<Pair<Int, Int>>()
+        val v = ledWings.vertices
+        for (i in 0 until ledWings.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val tv = v[b + 8]
+            if (abs(px) in 0.072f..0.248f && py in -0.072f..0.022f && abs(tv - 0.50f) < 1e-4f) {
+                wingPeaks.add(kotlin.math.round(px * 1000f).toInt() to kotlin.math.round(py * 1000f).toInt())
+            }
+        }
+        assertEquals("Expected 20 distinct crystal prism LED apexes (10 per wing)", 20, wingPeaks.size)
+
+        // Also verify the matching matte-black recessed separator channels in GraphicaBlackArmor are watertight!
+        val blackArmorStats = auditRawMesh("GraphicaBlackArmor", GraphicaCabinetMeshes.buildGraphicaBlackArmorRaw())
+        assertWatertightSolid("GraphicaBlackArmor", blackArmorStats)
+    }
+
+    @Test
+    fun windmillCrystalTurbineIsWatertightWithinPhysicsRadius() {
+        val defaultMill = ProceduralMeshes.buildWindmillRaw()
+        val statsDefault = auditRawMesh("Windmill_11.5mm", defaultMill)
+        assertWatertightSolid("Windmill_11.5mm", statsDefault)
+
+        // Check strict 11.5 mm C++ physics compatibility & axial Z bounds
+        var maxR = 0f
+        val tipSectors = HashSet<Int>()
+        val v = defaultMill.vertices
+        for (i in 0 until defaultMill.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]
+            val r = sqrt(px * px + py * py)
+            maxR = max(maxR, r)
+            if (r >= 0.0110f) {
+                val deg = ((kotlin.math.atan2(py.toDouble(), px.toDouble()) * 180.0 / kotlin.math.PI) + 360.0) % 360.0
+                tipSectors.add((deg / 60.0).toInt() % 6)
+            }
+        }
+        assertTrue("Windmill maxR <= 0.0115m (was $maxR)", maxR <= 0.0115f + 1e-5f)
+        assertTrue("Windmill maxR >= 0.0111m (was $maxR)", maxR >= 0.0111f)
+        assertEquals("Windmill zMin", 0.0015f, statsDefault.minZ, 1e-5f)
+        assertEquals("Windmill zMax", 0.0125f, statsDefault.maxZ, 1e-5f)
+        assertEquals("Expected 6 distinct turbine vanes spanning all 6x60-deg sectors", 6, tipSectors.size)
+
+        // Verify proportional scaling for larger 14.5 mm left/hanemono windmill radius
+        val largeMill = ProceduralMeshes.buildWindmillRaw(radius = 0.0145f)
+        val statsLarge = auditRawMesh("Windmill_14.5mm", largeMill)
+        assertWatertightSolid("Windmill_14.5mm", statsLarge)
+        assertTrue("Large windmill xMax <= 0.0145m", statsLarge.maxX <= 0.0145f + 1e-5f)
+        assertTrue("Large windmill yMax <= 0.0145m", statsLarge.maxY <= 0.0145f + 1e-5f)
     }
 
     @Test
@@ -344,9 +436,12 @@ class GraphicaCabinetMeshesTest {
             assertTrue("$name zMax <= 0.0135", stats.maxZ <= 0.0135f + 1e-6f)
             assertTrue("$name front lip reaches >= 98% depth", stats.maxZ >= 0.0132f)
 
-            // Confirm recessed 32-segment optical ball-sensor ring sits cleanly at pocket center
-            val rSensorGroove = min(w, h) * 0.84f * 0.58f
+            // Confirm deeply recessed 36-segment concave optical ball-sensor well steps inward to z = 0.0008 m
+            val rSensorOuter = min(w, h) * 0.84f
+            val rSensorGroove = rSensorOuter * 0.58f
             var grooveRingVerts = 0
+            var minInnerWellZ = Float.POSITIVE_INFINITY
+            var maxInnerWellZ = Float.NEGATIVE_INFINITY
             val v = raw.vertices
             for (i in 0 until raw.vertexCount) {
                 val b = i * 9
@@ -355,8 +450,14 @@ class GraphicaCabinetMeshesTest {
                 if (abs(r - rSensorGroove) < 1e-4f && abs(pz - 0.0135f * 0.06f) < 1e-4f) {
                     grooveRingVerts++
                 }
+                if (r <= rSensorOuter * 0.50f && pz > 0.0001f) {
+                    minInnerWellZ = min(minInnerWellZ, pz)
+                    maxInnerWellZ = max(maxInnerWellZ, pz)
+                }
             }
-            assertTrue("$name: expected 32-segment optical sensor groove ring (got $grooveRingVerts verts)", grooveRingVerts >= 32)
+            assertTrue("$name: expected >= 32-segment optical sensor groove ring (got $grooveRingVerts verts)", grooveRingVerts >= 32)
+            assertTrue("$name: central optical well must recess to <= 0.00085m (got $minInnerWellZ)", minInnerWellZ <= 0.00085f)
+            assertTrue("$name: central optical well must stay concave <= 0.0012m (got $maxInnerWellZ)", maxInnerWellZ <= 0.0012f)
         }
     }
 }

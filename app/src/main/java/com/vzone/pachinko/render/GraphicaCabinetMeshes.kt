@@ -427,6 +427,65 @@ object GraphicaCabinetMeshes {
             V2(-0.184f, -0.008f)
         )
         extrudeBeveledPoly(leftTrayPoly, zBack = 0.042f, zFront = 0.072f, bevelXY = 0.0025f, bevelZ = 0.003f)
+
+        // 4e. Twin recessed matte jet-black optical LED wing housings & 9 crisp dark separator channels per wing
+        //     Cradles the 10 individual beveled crystal prism LED lens blocks in buildGraphicaLedWingsRaw()
+        //     with zero overlap / zero z-fighting so each crystal prism reads sharply instead of flat tape!
+        for (sign in listOf(-1f, 1f)) {
+            fun wingPt(t: Float): V3 {
+                val tc = t.coerceIn(0f, 1f)
+                val x = sign * (0.072f + t * 0.176f)
+                val y = -0.068f + t * 0.084f - 0.006f * sin(tc * PI.toFloat())
+                val z = 0.095f - 0.044f * tc.pow(1.25f)
+                return V3(x, y, z)
+            }
+            fun wingHalfW(t: Float): Float = 0.0078f + 0.0032f * sin(t.coerceIn(0f, 1f) * PI.toFloat())
+            fun wingHalfD(t: Float): Float = 0.0055f + 0.0018f * (1f - t.coerceIn(0f, 1f))
+
+            // Recessed dark backing track hugging the compound 3D white armor behind all 10 crystal prisms
+            val trackSteps = 14
+            val trackPath = List(trackSteps + 1) { i ->
+                val t = -0.015f + 1.030f * (i.toFloat() / trackSteps)
+                val c = wingPt(t)
+                val hw = wingHalfW(t) * 1.12f
+                val hd = wingHalfD(t)
+                Cut3D(V3(c.x, c.y, c.z - hd * 0.94f), hw, hd * 0.44f)
+            }
+            sweep3D(trackPath, bevel = 0.30f)
+
+            // 9 physical dark separator divider ribs nestled strictly inside the gaps between the 10 prisms
+            // plus 2 crisp dark end-cap bumpers sealing both ends of each diagonal LED wing housing
+            val dividerTs = buildList {
+                add(-0.006f)
+                for (k in 1 until 10) add(k * 0.10f)
+                add(1.006f)
+            }
+            for ((idx, tDiv) in dividerTs.withIndex()) {
+                val isEndCap = idx == 0 || idx == dividerTs.lastIndex
+                val pPrev = wingPt(tDiv - 0.008f)
+                val pNext = wingPt(tDiv + 0.008f)
+                val fwd = (pNext - pPrev).unit()
+                val refUp = if (abs(fwd.z) < 0.92f) V3(0f, 0f, 1f) else V3(0f, 1f, 0f)
+                val left = refUp.cross(fwd).unit()
+                val up = fwd.cross(left).unit()
+                val center = wingPt(tDiv)
+                val hw = wingHalfW(tDiv) * (if (isEndCap) 1.10f else 1.04f)
+                val hd = wingHalfD(tDiv)
+                val ribHalfLen = if (isEndCap) 0.0015f else 0.00065f
+                val ribCenter = center + up * (-hd * 0.18f)
+                val ribHalfH = hd * 0.62f
+                orientedBeveledBlock(
+                    center = ribCenter,
+                    fwd = fwd,
+                    left = left,
+                    up = up,
+                    halfL = ribHalfLen,
+                    halfW = hw,
+                    halfH = ribHalfH,
+                    bevel = 0.00028f
+                )
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -642,28 +701,50 @@ object GraphicaCabinetMeshes {
         buildGraphicaLedWingsRaw().upload(engine)
 
     internal fun buildGraphicaLedWingsRaw(): RawMesh = rawMesh {
-        // 6a. Twin iconic diagonal LED light-guide strips embedded along the top edge of lower white armor
+        // 6a. Twin iconic diagonal lower-cabinet LED wing bars flanking the PUSH tower:
+        //     Sculpted as 10 individual beveled crystal prism LED lens blocks per wing (20 total)
+        //     separated by physical dark separator channels (matching buildGraphicaBlackArmorRaw 4e)
+        //     within the exact original 3D curve & outer envelope so light catches faceted 3D prisms!
+        val prismCount = 10
+        val slotSpan = 1f / prismCount
+        val gapMargin = 0.0085f
         for (sign in listOf(-1f, 1f)) {
-            val steps = 12
-            val path = List(steps + 1) { i ->
-                val t = i.toFloat() / steps // 0 near PUSH bay -> 1 at outer wing edge
+            fun wingPt(t: Float): V3 {
                 val x = sign * (0.072f + t * 0.176f)
                 val y = -0.068f + t * 0.084f - 0.006f * sin(t * PI.toFloat())
-                // Follow the compound 3D forward curvature of the white armor proud by +3 mm
+                // Follow the exact compound 3D forward curvature of the white armor
                 val z = 0.095f - 0.044f * t.pow(1.25f)
-                val width = 0.0078f + 0.0032f * sin(t * PI.toFloat())
-                val depth = 0.0055f + 0.0018f * (1f - t)
-                Cut3D(V3(x, y, z), width, depth)
+                return V3(x, y, z)
             }
-            sweep3D(path, bevel = 0.36f)
 
-            // 6 sculpted faceted prismatic light-pipe jewels embedded along each diagonal wing
-            for (k in 0 until 6) {
-                val t = (k + 0.5f) / 6f
-                val cx = sign * (0.084f + t * 0.152f)
-                val cy = -0.062f + t * 0.074f - 0.005f * sin(t * PI.toFloat())
-                val cz = 0.096f - 0.042f * t.pow(1.25f)
-                diamondGem(cx, cy, cz, rx = 0.0072f, ry = 0.0095f, depthFront = 0.0048f, depthBack = 0.0025f, uBase = t)
+            for (k in 0 until prismCount) {
+                val t0 = k * slotSpan + gapMargin
+                val t1 = (k + 1) * slotSpan - gapMargin
+                val tMid = (k + 0.5f) * slotSpan
+                val p0 = wingPt(t0)
+                val p1 = wingPt(t1)
+                val center = wingPt(tMid)
+                val spanVec = p1 - p0
+                val halfLen = spanVec.length() * 0.5f
+                val fwd = spanVec.unit()
+                val refUp = if (abs(fwd.z) < 0.92f) V3(0f, 0f, 1f) else V3(0f, 1f, 0f)
+                val left = refUp.cross(fwd).unit()
+                val up = fwd.cross(left).unit()
+
+                val halfWidth = 0.0078f + 0.0032f * sin(tMid * PI.toFloat())
+                val halfDepth = 0.0055f + 0.0018f * (1f - tMid)
+
+                crystalPrismBlock(
+                    center = center,
+                    fwd = fwd,
+                    left = left,
+                    up = up,
+                    halfL = halfLen,
+                    halfW = halfWidth,
+                    halfD = halfDepth,
+                    uStart = t0,
+                    uEnd = t1
+                )
             }
         }
 
@@ -1699,6 +1780,228 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9h. Machine #8 PUSH Cap: Lupin Luxury Heist Combination Safe-Dial &
+    //     Trigger-Crosshair CNC PUSH Cap (r <= 0.0500m, z in [0, +0.0248m])
+    // -------------------------------------------------------------------------
+
+    fun buildLupinPushCapMesh(engine: Engine): MeshData =
+        buildLupinPushCapRaw().upload(engine)
+
+    internal fun buildLupinPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled luxury vault bezel ring + recessed combination dial well
+        // matching buildHaouPushCapMesh & buildGaroPushCapMesh exact outer envelope identically.
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0140f, outerRimZ = 0.0154f)
+
+        // Outer stepped combination vault dial track bezel rail (r = 0.0338m)
+        arc(
+            V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0019f,
+            low = 0.0138f,
+            high = 0.0190f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // Recessed 12-tooth combination safe-dial ratchet ring nestled inside the dial track
+        spurGearRing(
+            cx = 0f,
+            cy = 0f,
+            zLow = 0.0138f,
+            zHigh = 0.0194f,
+            rInner = 0.0218f,
+            rRoot = 0.0248f,
+            rTip = 0.0276f,
+            teeth = 12,
+            bevel = 0.00055f
+        )
+
+        // Inner machined crosshair calibration bezel ring (r = 0.0184m)
+        arc(
+            V2(0f, 0f),
+            radius = 0.0184f,
+            width = 0.0016f,
+            low = 0.0140f,
+            high = 0.0194f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 raised combination index lugs around the recessed dial track + 12 outer vault collar lugs
+        for (i in 0 until 12) {
+            val ang = (90.0 - i * 30.0) * PI / 180.0
+            val c = cos(ang).toFloat()
+            val s = sin(ang).toFloat()
+            val isCardinal = i % 3 == 0
+
+            // Raised radial combination index lug seated in the recessed dial track (r = 0.0278..0.0346m)
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0278f, s * 0.0278f), if (isCardinal) 0.0024f else 0.0015f, 0.96f),
+                    CabCut(V2(c * 0.0314f, s * 0.0314f), if (isCardinal) 0.0028f else 0.0018f, 1.00f),
+                    CabCut(V2(c * 0.0346f, s * 0.0346f), if (isCardinal) 0.0022f else 0.0014f, 0.88f)
+                ),
+                low = 0.0140f,
+                high = if (isCardinal) 0.0212f else 0.0198f,
+                bevel = 0.42f
+            )
+
+            // Outer Swiss-vault collar index boss (octagonal bolts at 12/3/6/9, sleek pins at others)
+            boss(
+                V3(c * 0.0396f, s * 0.0396f, 0f),
+                r = if (isCardinal) 0.0033f else 0.0021f,
+                low = 0.0112f,
+                high = if (isCardinal) 0.0174f else 0.0162f,
+                sides = if (isCardinal) 8 else 12,
+                bevel = 0.30f
+            )
+        }
+
+        // Bold 4-arm sculpted diamond-section heist crosshair reticle blades at 0/90/180/270 deg
+        for (deg in floatArrayOf(0f, 90f, 180f, 270f)) {
+            val rad = deg * PI / 180.0
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            val px = -dy
+            val py = dx
+
+            fun pt(along: Float, across: Float, z: Float) =
+                V3(dx * along + px * across, dy * along + py * across, z)
+
+            val rStart = 0.0092f
+            val rShoulder = 0.0260f
+            val rTip = 0.0318f
+            val hwBase = 0.0030f
+            val hwMid = 0.0024f
+            val zBack = 0.0144f
+            val zEdge = 0.0186f
+            val zRidge = 0.0222f
+
+            val aL = pt(rStart, hwBase, zEdge)
+            val aR = pt(rStart, -hwBase, zEdge)
+            val aF = pt(rStart, 0f, zRidge)
+            val aB = pt(rStart, 0f, zBack)
+
+            val bL = pt(rShoulder, hwMid, zEdge)
+            val bR = pt(rShoulder, -hwMid, zEdge)
+            val bF = pt(rShoulder, 0f, zRidge - 0.0005f)
+            val bB = pt(rShoulder, 0f, zBack)
+
+            val tip = pt(rTip, 0f, zEdge)
+
+            // Main diamond-section reticle shaft (strictly outward CCW)
+            facetQuad(aR, bR, bF, aF)
+            facetQuad(aF, bF, bL, aL)
+            facetQuad(aL, bL, bB, aB)
+            facetQuad(aB, bB, bR, aR)
+            // Tapered crosshair spear tip
+            facetTri(bR, tip, bF)
+            facetTri(bF, tip, bL)
+            facetTri(bL, tip, bB)
+            facetTri(bB, tip, bR)
+            // Seal inner root face inside central diamond bezel (outward -along normal, matching shaft edges)
+            facetTri(aR, aF, aB)
+            facetTri(aF, aL, aB)
+
+            // Crisp rangefinder cross-tick notch seated at r = 0.0218m on each crosshair arm
+            sweep(
+                listOf(
+                    CabCut(V2(dx * 0.0218f - px * 0.0044f, dy * 0.0218f - py * 0.0044f), 0.0012f, 0.92f),
+                    CabCut(V2(dx * 0.0218f + px * 0.0044f, dy * 0.0218f + py * 0.0044f), 0.0012f, 0.92f)
+                ),
+                low = 0.0170f,
+                high = 0.0214f,
+                bevel = 0.42f
+            )
+        }
+
+        // Sculpted Curved Heist Trigger Lever & Lower Trigger-Guard Crest sweeping across the center dial
+        // Trigger lever curved blade sweeping from top-right hinge down into lower-right trigger hook
+        val triggerLeverPoly = listOf(
+            V2(0.0052f, 0.0135f),
+            V2(0.0012f, 0.0020f),
+            V2(0.0022f, -0.0095f),
+            V2(0.0092f, -0.0185f),
+            V2(0.0056f, -0.0208f),
+            V2(-0.0032f, -0.0128f),
+            V2(-0.0056f, -0.0015f),
+            V2(-0.0028f, 0.0115f)
+        )
+        extrudeBeveledPoly(triggerLeverPoly, zBack = 0.0148f, zFront = 0.0226f, bevelXY = 0.0010f, bevelZ = 0.0016f)
+
+        // Crisp dorsal trigger spine rib sweeping along the curved heist trigger lever
+        sweep(
+            listOf(
+                CabCut(V2(0.0014f, 0.0108f), 0.0016f, 0.94f),
+                CabCut(V2(-0.0020f, -0.0005f), 0.0019f, 1.00f),
+                CabCut(V2(-0.0002f, -0.0112f), 0.0018f, 0.96f),
+                CabCut(V2(0.0066f, -0.0188f), 0.0012f, 0.80f)
+            ),
+            low = 0.0200f,
+            high = 0.0238f,
+            bevel = 0.45f
+        )
+
+        // Lower sculpted pistol trigger-guard arch framing the curved trigger hook (y in [-0.024, -0.006])
+        sweep(
+            listOf(
+                CabCut(V2(-0.0155f, -0.0075f), 0.0020f, 0.90f),
+                CabCut(V2(-0.0125f, -0.0185f), 0.0022f, 0.98f),
+                CabCut(V2(0.0000f, -0.0235f), 0.0024f, 1.00f),
+                CabCut(V2(0.0125f, -0.0185f), 0.0022f, 0.98f),
+                CabCut(V2(0.0155f, -0.0075f), 0.0020f, 0.90f)
+            ),
+            low = 0.0146f,
+            high = 0.0216f,
+            bevel = 0.44f
+        )
+
+        // Central Emerald-Cut Diamond Vault Setting + 4 Corner Prongs peaking identically at z = +0.0248m
+        val socketPoly = listOf(
+            V2(-0.0070f, -0.0122f),
+            V2(0.0070f, -0.0122f),
+            V2(0.0106f, -0.0086f),
+            V2(0.0106f, 0.0086f),
+            V2(0.0070f, 0.0122f),
+            V2(-0.0070f, 0.0122f),
+            V2(-0.0106f, 0.0086f),
+            V2(-0.0106f, -0.0086f)
+        )
+        extrudeBeveledPoly(socketPoly, zBack = 0.0168f, zFront = 0.0222f, bevelXY = 0.0010f, bevelZ = 0.0014f)
+
+        // 4 diagonal emerald-cut claw prongs gripping the central diamond
+        for (sx in listOf(-1f, 1f)) {
+            for (sy in listOf(-1f, 1f)) {
+                boss(
+                    V3(sx * 0.0084f, sy * 0.0098f, 0f),
+                    r = 0.0019f,
+                    low = 0.0198f,
+                    high = 0.0236f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // True step-cut faceted Emerald-Cut Central Diamond peaking cleanly at z = +0.0248m!
+        emeraldCutDiamond(
+            cx = 0f,
+            cy = 0f,
+            rx = 0.0090f,
+            ry = 0.0108f,
+            cornerCut = 0.0030f,
+            zBase = 0.0202f,
+            zGirdle = 0.0214f,
+            zStep1 = 0.0226f,
+            zStep2 = 0.0238f,
+            zTable = 0.0245f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. GRAPHICA Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -2532,6 +2835,7 @@ object GraphicaCabinetMeshes {
             V3(cos(a).toFloat() * rTable, jewelCy + sin(a).toFloat() * rTable, zTable)
         }
         val jewelApex = V3(0f, jewelCy, zApex)
+        val jewelBot = V3(0f, jewelCy, zGirdleBot)
         for (i in 0 until 8) {
             val j = (i + 1) % 8
             val u0 = i / 8f
@@ -2540,6 +2844,8 @@ object GraphicaCabinetMeshes {
             facetQuad(girdleTop[i], girdleTop[j], crownRing[j], crownRing[i], u0, 0.25f, u1, 0.60f)
             facetQuad(crownRing[i], crownRing[j], tableRing[j], tableRing[i], u0, 0.60f, u1, 0.85f)
             facetTri(tableRing[i], tableRing[j], jewelApex, 0.5f, 1.0f)
+            // Seal bottom face of cut diamond core inside Tier 2 bezel for watertight 2-manifold geometry
+            facetTri(girdleBot[j], girdleBot[i], jewelBot, 0.5f, 0.0f)
         }
     }
 
@@ -4304,6 +4610,270 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21c. Machine Gimmick #8: Lupin Luxury Heist Emerald-Cut Diamond Vault Crest,
+    //      12-Tooth Combination Safe-Dial Ring & Swept Golden Heist Trigger-Wings
+    //      Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.044, +0.044], z in [+0.014, +0.026]
+    // -------------------------------------------------------------------------
+
+    fun buildLupinTriggerEmblemGimmickMesh(engine: Engine): MeshData =
+        buildLupinTriggerEmblemGimmickRaw().upload(engine)
+
+    internal fun buildLupinTriggerEmblemGimmickRaw(): RawMesh = rawMesh {
+        // 21c-a. Sculpted Chamfered Octagonal Bank-Vault Backing Chassis + Top/Bottom Crest Finials
+        val vaultBacking = listOf(
+            V2(-0.028f, 0.032f),
+            V2(0.028f, 0.032f),
+            V2(0.042f, 0.016f),
+            V2(0.042f, -0.016f),
+            V2(0.028f, -0.032f),
+            V2(-0.028f, -0.032f),
+            V2(-0.042f, -0.016f),
+            V2(-0.042f, 0.016f)
+        )
+        extrudeBeveledPoly(vaultBacking, zBack = 0.0140f, zFront = 0.0186f, bevelXY = 0.0022f, bevelZ = 0.0016f)
+
+        // Top 12-o'clock vault combination index crown finial (strictly y <= +0.0432m)
+        val topIndexFinial = listOf(
+            V2(-0.0165f, 0.028f),
+            V2(0.0165f, 0.028f),
+            V2(0.0105f, 0.038f),
+            V2(0.0000f, 0.0432f),
+            V2(-0.0105f, 0.038f)
+        )
+        extrudeBeveledPoly(topIndexFinial, zBack = 0.0146f, zFront = 0.0226f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+        // Sharp downward-pointing 12-o'clock combination marker arrow ridge
+        sweep(
+            listOf(
+                CabCut(V2(0f, 0.0410f), 0.0014f, 0.85f),
+                CabCut(V2(0f, 0.0335f), 0.0026f, 1.00f)
+            ),
+            low = 0.0204f,
+            high = 0.0246f,
+            bevel = 0.44f
+        )
+
+        // Bottom sculpted heist trigger-lock chin finial (strictly y >= -0.0432m)
+        val botLockFinial = listOf(
+            V2(-0.0165f, -0.028f),
+            V2(-0.0105f, -0.038f),
+            V2(0.0000f, -0.0432f),
+            V2(0.0105f, -0.038f),
+            V2(0.0165f, -0.028f)
+        )
+        extrudeBeveledPoly(botLockFinial, zBack = 0.0144f, zFront = 0.0222f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+        sweep(
+            listOf(
+                CabCut(V2(0f, -0.0330f), 0.0024f, 1.00f),
+                CabCut(V2(0f, -0.0410f), 0.0013f, 0.82f)
+            ),
+            low = 0.0200f,
+            high = 0.0242f,
+            bevel = 0.44f
+        )
+
+        // 4 horizontal bank-vault locking bolt cylinders anchoring the safe chassis to the trigger-wings
+        for (sy in listOf(-1f, 1f)) {
+            cylinderX(cy = sy * 0.0168f, cz = 0.0188f, xMin = -0.0465f, xMax = -0.0315f, r = 0.0032f, segments = 16)
+            cylinderX(cy = sy * 0.0168f, cz = 0.0188f, xMin = 0.0315f, xMax = 0.0465f, r = 0.0032f, segments = 16)
+        }
+
+        // 21c-b. Intricate 12-Tooth Combination Safe-Dial Ring surrounding the central Emerald Diamond
+        spurGearRing(
+            cx = 0f,
+            cy = 0f,
+            zLow = 0.0156f,
+            zHigh = 0.0226f,
+            rInner = 0.0222f,
+            rRoot = 0.0284f,
+            rTip = 0.0342f,
+            teeth = 12,
+            bevel = 0.00075f
+        )
+
+        // Raised inner stepped combination vernier bezel ring
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0234f,
+            width = 0.0020f,
+            low = 0.0188f,
+            high = 0.0234f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 precision combination safe-dial index lugs radially ringing the dial face
+        for (i in 0 until 12) {
+            val a = (90.0 - i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isMajor = i % 3 == 0
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0244f, s * 0.0244f), if (isMajor) 0.0021f else 0.0014f, 0.95f),
+                    CabCut(V2(c * 0.0308f, s * 0.0308f), if (isMajor) 0.0023f else 0.0015f, 1.00f)
+                ),
+                low = 0.0208f,
+                high = if (isMajor) 0.0242f else 0.0236f,
+                bevel = 0.42f
+            )
+        }
+
+        // 4 cardinal vault-spoke lock bridges locking the safe-dial ring to the emerald diamond bezel
+        for (i in 0 until 4) {
+            val a = (i * 90.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0155f, s * 0.0155f), 0.0030f, 1.00f),
+                    CabCut(V2(c * 0.0238f, s * 0.0238f), 0.0026f, 0.92f)
+                ),
+                low = 0.0176f,
+                high = 0.0228f,
+                bevel = 0.42f
+            )
+        }
+
+        // 21c-c. Sleek Swept Golden Heist Trigger-Wings flanking Left & Right (x in [-0.0870, +0.0870])
+        for (sign in listOf(-1f, 1f)) {
+            // Primary Upper Swept Heist Wing Blade sweeping cleanly to (±0.0870, +0.0285)
+            val upperTriggerWing = listOf(
+                V2(sign * 0.031f, 0.006f),
+                V2(sign * 0.048f, 0.022f),
+                V2(sign * 0.068f, 0.030f),
+                V2(sign * 0.0870f, 0.0285f),
+                V2(sign * 0.075f, 0.015f),
+                V2(sign * 0.056f, 0.008f),
+                V2(sign * 0.033f, -0.002f)
+            )
+            extrudeBeveledPoly(upperTriggerWing, zBack = 0.0144f, zFront = 0.0228f, bevelXY = 0.0018f, bevelZ = 0.0022f)
+
+            // Crisp beveled upper wing leading-edge specular ridge
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.036f, 0.009f), 0.0024f, 0.92f),
+                    CabCut(V2(sign * 0.058f, 0.020f), 0.0028f, 1.00f),
+                    CabCut(V2(sign * 0.083f, 0.026f), 0.0013f, 0.76f)
+                ),
+                low = 0.0202f,
+                high = 0.0246f,
+                bevel = 0.45f
+            )
+
+            // Mid Sleek Speed-Line Trigger Spear Blade tucked between upper & lower wings out to ±0.0825m
+            val midSpearWing = listOf(
+                V2(sign * 0.033f, 0.002f),
+                V2(sign * 0.064f, 0.006f),
+                V2(sign * 0.0825f, 0.000f),
+                V2(sign * 0.066f, -0.008f),
+                V2(sign * 0.034f, -0.007f)
+            )
+            extrudeBeveledPoly(midSpearWing, zBack = 0.0146f, zFront = 0.0222f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.036f, -0.002f), 0.0019f, 0.90f),
+                    CabCut(V2(sign * 0.062f, 0.000f), 0.0022f, 1.00f),
+                    CabCut(V2(sign * 0.079f, 0.000f), 0.0011f, 0.74f)
+                ),
+                low = 0.0196f,
+                high = 0.0238f,
+                bevel = 0.45f
+            )
+
+            // Lower Swept Heist Trigger-Guard Wing Fin hooking sleekly to (±0.0785, -0.0245)
+            val lowerTriggerWing = listOf(
+                V2(sign * 0.030f, -0.010f),
+                V2(sign * 0.056f, -0.011f),
+                V2(sign * 0.0785f, -0.0245f),
+                V2(sign * 0.064f, -0.0345f),
+                V2(sign * 0.046f, -0.0295f),
+                V2(sign * 0.029f, -0.021f)
+            )
+            extrudeBeveledPoly(lowerTriggerWing, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0016f, bevelZ = 0.0020f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.034f, -0.016f), 0.0022f, 0.90f),
+                    CabCut(V2(sign * 0.056f, -0.022f), 0.0025f, 1.00f),
+                    CabCut(V2(sign * 0.074f, -0.025f), 0.0012f, 0.76f)
+                ),
+                low = 0.0192f,
+                high = 0.0236f,
+                bevel = 0.44f
+            )
+
+            // Diamond-stud inlays seated in chamfered hexagonal bezels along each swept heist wing (4 per side)
+            val wingStuds = arrayOf(
+                Triple(0.047f, 0.0145f, 0.0036f),
+                Triple(0.060f, 0.0205f, 0.0032f),
+                Triple(0.073f, 0.0235f, 0.0026f),
+                Triple(0.053f, -0.0215f, 0.0032f)
+            )
+            for ((idx, stud) in wingStuds.withIndex()) {
+                val sx = sign * stud.first
+                val sy = stud.second
+                val sr = stud.third
+                boss(V3(sx, sy, 0f), r = sr * 1.15f, low = 0.0206f, high = 0.0234f, sides = 6, bevel = 0.30f)
+                diamondGem(
+                    cx = sx,
+                    cy = sy,
+                    cz = 0.0226f,
+                    rx = sr * 0.88f,
+                    ry = sr * 1.08f,
+                    depthFront = 0.0026f,
+                    depthBack = 0.0018f,
+                    uBase = (idx + 0.5f) / wingStuds.size
+                )
+            }
+        }
+
+        // 21c-d. Bold Central Faceted Emerald-Cut Diamond Vault Crest peaking cleanly at z = +0.0260m
+        val bezelRx = 0.0196f
+        val bezelRy = 0.0234f
+        val bezelCut = 0.0064f
+        val emeraldBezel = listOf(
+            V2(-bezelRx + bezelCut, -bezelRy),
+            V2(bezelRx - bezelCut, -bezelRy),
+            V2(bezelRx, -bezelRy + bezelCut),
+            V2(bezelRx, bezelRy - bezelCut),
+            V2(bezelRx - bezelCut, bezelRy),
+            V2(-bezelRx + bezelCut, bezelRy),
+            V2(-bezelRx, bezelRy - bezelCut),
+            V2(-bezelRx, -bezelRy + bezelCut)
+        )
+        extrudeBeveledPoly(emeraldBezel, zBack = 0.0170f, zFront = 0.0226f, bevelXY = 0.0016f, bevelZ = 0.0018f)
+
+        // 4 sculpted luxury corner claw prongs gripping the emerald-cut bevel corners
+        for (sx in listOf(-1f, 1f)) {
+            for (sy in listOf(-1f, 1f)) {
+                boss(
+                    V3(sx * 0.0156f, sy * 0.0188f, 0f),
+                    r = 0.0026f,
+                    low = 0.0202f,
+                    high = 0.0246f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Multi-tier step-cut faceted Emerald-Cut Diamond Crest (strictly closed & peaking at z = +0.0260m!)
+        emeraldCutDiamond(
+            cx = 0f,
+            cy = 0f,
+            rx = 0.0170f,
+            ry = 0.0206f,
+            cornerCut = 0.0056f,
+            zBase = 0.0206f,
+            zGirdle = 0.0220f,
+            zStep1 = 0.0235f,
+            zStep2 = 0.0249f,
+            zTable = 0.0257f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 22. Vintage Hanemono Articulated Brass Mechanical Wing Paddle (羽根モノ 機械羽根)
     //     Local pivot at (0, 0, 0) — mounted at (±0.068f, 0.372f, 0f), rotated around Z by ±wingOpenAngle
     //     Length ~0.038 m extending inward/upward from pivot, z in [+0.002, +0.017]
@@ -5153,6 +5723,207 @@ private class CabinetMeshBuilder {
                 vertex(a, nb, uBase, 0.15f),
                 vertex(apexB, nb, uBase, 0.50f)
             )
+        }
+    }
+
+    /**
+     * Watertight multi-tier step-cut Emerald-Cut Diamond jewel with 8-sided chamfered rectangular
+     * girdle, 3 crisp stepped crown bevel tiers, beveled table, subtle glint peak, and closed base.
+     */
+    fun emeraldCutDiamond(
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        cornerCut: Float,
+        zBase: Float,
+        zGirdle: Float,
+        zStep1: Float,
+        zStep2: Float,
+        zTable: Float,
+        zPeak: Float
+    ) {
+        fun octRing(scale: Float, z: Float): Array<V3> {
+            val a = rx * scale
+            val b = ry * scale
+            val c = minOf(cornerCut * scale, a * 0.42f, b * 0.42f)
+            return arrayOf(
+                V3(cx - a + c, cy - b, z),
+                V3(cx + a - c, cy - b, z),
+                V3(cx + a, cy - b + c, z),
+                V3(cx + a, cy + b - c, z),
+                V3(cx + a - c, cy + b, z),
+                V3(cx - a + c, cy + b, z),
+                V3(cx - a, cy + b - c, z),
+                V3(cx - a, cy - b + c, z)
+            )
+        }
+
+        val r0 = octRing(1.00f, zBase)
+        val r1 = octRing(1.00f, zGirdle)
+        val r2 = octRing(0.84f, zStep1)
+        val r3 = octRing(0.65f, zStep2)
+        val r4 = octRing(0.42f, zTable)
+        val pBot = V3(cx, cy, zBase)
+        val pTop = V3(cx, cy, zPeak)
+
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            val u0 = i / 8f
+            val u1 = (i + 1) / 8f
+            facetTri(r0[j], r0[i], pBot, 0.5f, 0.0f)
+            facetQuad(r0[i], r0[j], r1[j], r1[i], u0, 0.05f, u1, 0.25f)
+            facetQuad(r1[i], r1[j], r2[j], r2[i], u0, 0.25f, u1, 0.52f)
+            facetQuad(r2[i], r2[j], r3[j], r3[i], u0, 0.52f, u1, 0.78f)
+            facetQuad(r3[i], r3[j], r4[j], r4[i], u0, 0.78f, u1, 0.94f)
+            facetTri(r4[i], r4[j], pTop, 0.5f, 1.0f)
+        }
+    }
+
+    /**
+     * Watertight multi-faceted 3D beveled crystal prism LED lens block oriented in a right-handed
+     * `(fwd, left, up)` frame, with graduated LED shader UVs (`v = 0.02` framed rims -> `0.50` bright core).
+     */
+    fun crystalPrismBlock(
+        center: V3,
+        fwd: V3,
+        left: V3,
+        up: V3,
+        halfL: Float,
+        halfW: Float,
+        halfD: Float,
+        uStart: Float,
+        uEnd: Float
+    ) {
+        fun pt(a: Float, b: Float, h: Float): V3 = center + fwd * a + left * b + up * h
+        fun octRing(a: Float, b: Float, h: Float, cutFrac: Float): Array<Pair<V3, Float>> {
+            val c = minOf(a, b) * cutFrac
+            val coords = arrayOf(
+                -a + c to -b,
+                a - c to -b,
+                a to -b + c,
+                a to b - c,
+                a - c to b,
+                -a + c to b,
+                -a to b - c,
+                -a to -b + c
+            )
+            return Array(8) { idx ->
+                val (la, lb) = coords[idx]
+                val u = uStart + (uEnd - uStart) * (0.5f + 0.5f * (la / halfL.coerceAtLeast(1e-6f)))
+                pt(la, lb, h) to u
+            }
+        }
+
+        fun uvQuad(
+            a: V3, ua: Float, va: Float,
+            b: V3, ub: Float, vb: Float,
+            c: V3, uc: Float, vc: Float,
+            d: V3, ud: Float, vd: Float
+        ) {
+            val n = (c - a).cross(d - b)
+            if (n.length() < 1e-10f) return
+            val un = n.unit()
+            quad(
+                vertex(a, un, ua, va),
+                vertex(b, un, ub, vb),
+                vertex(c, un, uc, vc),
+                vertex(d, un, ud, vd)
+            )
+        }
+
+        fun uvTri(
+            a: V3, ua: Float, va: Float,
+            b: V3, ub: Float, vb: Float,
+            c: V3, uc: Float, vc: Float
+        ) {
+            val n = (b - a).cross(c - a)
+            if (n.length() < 1e-10f) return
+            val un = n.unit()
+            triangle(
+                vertex(a, un, ua, va),
+                vertex(b, un, ub, vb),
+                vertex(c, un, uc, vc)
+            )
+        }
+
+        val r0 = octRing(halfL * 0.94f, halfW * 0.94f, -halfD * 0.80f, 0.24f)
+        val r1 = octRing(halfL * 1.00f, halfW * 1.00f, halfD * 0.12f, 0.26f)
+        val r2 = octRing(halfL * 0.78f, halfW * 0.68f, halfD * 0.72f, 0.22f)
+        val r3 = octRing(halfL * 0.44f, halfW * 0.30f, halfD * 1.02f, 0.14f)
+        val pBot = pt(0f, 0f, -halfD * 0.80f)
+        val pApex = pt(0f, 0f, halfD * 1.18f)
+        val uMid = (uStart + uEnd) * 0.5f
+
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            // Closed bottom plinth cap (-up)
+            uvTri(r0[j].first, r0[j].second, 0.02f, r0[i].first, r0[i].second, 0.02f, pBot, uMid, 0.02f)
+            // Vertical crystal plinth side wall
+            uvQuad(
+                r0[i].first, r0[i].second, 0.02f,
+                r0[j].first, r0[j].second, 0.02f,
+                r1[j].first, r1[j].second, 0.08f,
+                r1[i].first, r1[i].second, 0.08f
+            )
+            // Steep faceted lower prism bevel
+            uvQuad(
+                r1[i].first, r1[i].second, 0.08f,
+                r1[j].first, r1[j].second, 0.08f,
+                r2[j].first, r2[j].second, 0.28f,
+                r2[i].first, r2[i].second, 0.28f
+            )
+            // Upper crown crystal chamfer
+            uvQuad(
+                r2[i].first, r2[i].second, 0.28f,
+                r2[j].first, r2[j].second, 0.28f,
+                r3[j].first, r3[j].second, 0.44f,
+                r3[i].first, r3[i].second, 0.44f
+            )
+            // Luminous central prism crown peak (+up)
+            uvTri(r3[i].first, r3[i].second, 0.44f, r3[j].first, r3[j].second, 0.44f, pApex, uMid, 0.50f)
+        }
+    }
+
+    /**
+     * Watertight chamfered solid block oriented in a right-handed `(fwd, left, up)` basis
+     * (used for matte-black LED prism separator channels).
+     */
+    fun orientedBeveledBlock(
+        center: V3,
+        fwd: V3,
+        left: V3,
+        up: V3,
+        halfL: Float,
+        halfW: Float,
+        halfH: Float,
+        bevel: Float
+    ) {
+        val c = minOf(bevel, halfL * 0.34f, halfW * 0.34f, halfH * 0.34f)
+        fun pt(a: Float, b: Float, h: Float): V3 = center + fwd * a + left * b + up * h
+        fun octRing(a: Float, b: Float, h: Float, cut: Float): Array<V3> = arrayOf(
+            pt(-a + cut, -b, h),
+            pt(a - cut, -b, h),
+            pt(a, -b + cut, h),
+            pt(a, b - cut, h),
+            pt(a - cut, b, h),
+            pt(-a + cut, b, h),
+            pt(-a, b - cut, h),
+            pt(-a, -b + cut, h)
+        )
+        val r0 = octRing(halfL - c, halfW - c, -halfH, c * 0.5f)
+        val r1 = octRing(halfL, halfW, -halfH + c, c)
+        val r2 = octRing(halfL, halfW, halfH - c, c)
+        val r3 = octRing(halfL - c, halfW - c, halfH, c * 0.5f)
+        val pBot = pt(0f, 0f, -halfH)
+        val pTop = pt(0f, 0f, halfH)
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            facetTri(r0[j], r0[i], pBot)
+            facetQuad(r0[i], r0[j], r1[j], r1[i])
+            facetQuad(r1[i], r1[j], r2[j], r2[i])
+            facetQuad(r2[i], r2[j], r3[j], r3[i])
+            facetTri(r3[i], r3[j], pTop)
         }
     }
 

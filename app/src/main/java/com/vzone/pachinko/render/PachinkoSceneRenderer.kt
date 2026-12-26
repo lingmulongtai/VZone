@@ -304,9 +304,8 @@ class PachinkoSceneRenderer(
         ensureBoardMode(initialBoardMode)
 
         materials.applyMachineTheme(PachinkoMachineCatalog.byId(gameEngine.settings.machineId).theme)
-        nativeSim.setMachineTheme(
-            if (bgmThemeOverride >= 0) bgmThemeOverride else gameEngine.settings.machineId.themeIndex
-        )
+        nativeSim.setMachineTheme(gameEngine.settings.machineId.themeIndex)
+        nativeSim.setBgmTheme(bgmThemeOverride)
 
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
@@ -407,7 +406,8 @@ class PachinkoSceneRenderer(
                 3 -> GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)
                 4 -> GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)
                 5 -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
+                6 -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -426,7 +426,8 @@ class PachinkoSceneRenderer(
                 3 -> GraphicaCabinetMeshes.buildOceanPushCapMesh(engine)
                 4 -> GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)
                 5 -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
+                6 -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -522,6 +523,8 @@ class PachinkoSceneRenderer(
             mesh.destroy(engine)
         }
         boardLayoutMeshes.clear()
+        leftWindmillEntity = 0
+        rightWindmillEntity = 0
     }
 
     private fun ensureBoardMode(mode: Int) {
@@ -584,10 +587,15 @@ class PachinkoSceneRenderer(
         }
 
         // Extruded 3D C++ Rails for active board mode
+        // Exclude Heso U-cup rails on Digipachi since hesoCupMesh already sculpts the full 3D chamfered Heso pocket!
         val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
         val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
         val yakumonoRails = geometry.rails.filter {
-            it.kind == 2 && (!isHanemono || maxOf(it.ay, it.by) < 0.16f)
+            it.kind == 2 && if (isHanemono) {
+                maxOf(it.ay, it.by) < 0.16f
+            } else {
+                !(maxOf(it.ay, it.by) < 0.148f && maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f)
+            }
         }
         if (outerRails.isNotEmpty()) {
             val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, outerRails).also { boardLayoutMeshes.add(it) }
@@ -639,6 +647,18 @@ class PachinkoSceneRenderer(
             engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
         }
 
+        // Codex P0-1: Exact-radius 6-vane crystal acrylic Windmills synced 1:1 with C++ geometry.windmills!
+        if (geometry.windmills.isNotEmpty()) {
+            val wm0 = geometry.windmills[0]
+            val m0 = ProceduralMeshes.buildWindmillMesh(engine, radius = wm0.radius).also { boardLayoutMeshes.add(it) }
+            leftWindmillEntity = addLayoutRenderable(m0, materials.windmillBlade)
+        }
+        if (geometry.windmills.size > 1) {
+            val wm1 = geometry.windmills[1]
+            val m1 = ProceduralMeshes.buildWindmillMesh(engine, radius = wm1.radius).also { boardLayoutMeshes.add(it) }
+            rightWindmillEntity = addLayoutRenderable(m1, materials.windmillBlade)
+        }
+
         if (lastAppliedNailLab.isOpen) {
             syncPinsAndHighlights(lastAppliedNailLab)
         }
@@ -654,8 +674,16 @@ class PachinkoSceneRenderer(
 
     fun setBgmThemeOverride(overrideIndex: Int) {
         bgmThemeOverride = overrideIndex.coerceIn(-1, MachineId.entries.lastIndex)
-        val effective = if (bgmThemeOverride >= 0) bgmThemeOverride else gameEngine.settings.machineId.themeIndex
-        nativeSim.setMachineTheme(effective)
+        // Codex P1: Decoupled BGM track override — preserves each cabinet's native signature SFX!
+        nativeSim.setBgmTheme(bgmThemeOverride)
+    }
+
+    fun setBgmVolume(volume: Float) {
+        nativeSim.setBgmVolume(volume.coerceIn(0f, 1.5f))
+    }
+
+    fun setSfxVolume(volume: Float) {
+        nativeSim.setSfxVolume(volume.coerceIn(0f, 1.5f))
     }
 
     fun selectMachine(machineId: MachineId) {
@@ -682,9 +710,8 @@ class PachinkoSceneRenderer(
             attachMachineGimmick(machineId.themeIndex)
             attachMachinePushCap(machineId.themeIndex)
         }
-        nativeSim.setMachineTheme(
-            if (bgmThemeOverride >= 0) bgmThemeOverride else machineId.themeIndex
-        )
+        nativeSim.setMachineTheme(machineId.themeIndex)
+        nativeSim.setBgmTheme(bgmThemeOverride)
         spawnSparkBurst(0f, 0.27f, 0.03f, count = 24, speed = 0.85f)
     }
 
@@ -917,7 +944,7 @@ class PachinkoSceneRenderer(
         activePushCapIndex = -1
 
         listOf(
-            leftWindmillEntity, rightWindmillEntity, denchuFlapEntity, attackerFlapEntity,
+            denchuFlapEntity, attackerFlapEntity,
             leftShutterEntity, rightShutterEntity,
             handleKnobEntity,
             keyLightEntity, frontRightFillLightEntity, pushTowerLightEntity,
@@ -1328,10 +1355,7 @@ class PachinkoSceneRenderer(
             sparkInScene[i] = false
         }
 
-        // 3. Rotating Left & Right Windmills (positions updated dynamically in ensureBoardMode!)
-        val windmillMesh = registerMesh(ProceduralMeshes.buildWindmillMesh(engine))
-        leftWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
-        rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
+        // 3. Windmills are instantiated per board mode in ensureBoardMode() with exact C++ radii!
 
         // 4. Motorized Right-Highway Denchu Flap & Giant 58 mm Right Attacker Flap (Digipachi-only!)
         val denchuMesh = registerMesh(GraphicaCabinetMeshes.buildMotorizedDenchuFlapMesh(engine))
@@ -1463,6 +1487,10 @@ class PachinkoSceneRenderer(
         }
         if (telemetry.frameDenchuEntries > 0) {
             val dTrig = gameEngine.onDenchuEntry(telemetry.frameDenchuEntries)
+            // Codex P0-5: Apply Denchu BONUS_PAYOUT credits so ZERO payout balls are ever lost!
+            if (dTrig.creditPayoutBalls > 0) {
+                nativeSim.addCredits(dTrig.creditPayoutBalls)
+            }
             spawnSparkBurst(denchuPivot[0], denchuPivot[1], 0.018f, count = 12, speed = 0.75f)
             if (dTrig.sakiBareTriggered) {
                 nativeSim.triggerSakiBareAudio()
@@ -1937,7 +1965,8 @@ class PachinkoSceneRenderer(
             pushPromptActive = loopState.pushPromptActive,
             vLampLit = loopState.vLampLit,
             rightShootGuided = loopState.rightShootGuided,
-            rainbowStrobe = loopState.rainbowStrobe
+            rainbowStrobe = loopState.rainbowStrobe,
+            hotSpin = loopState.isHotSpin
         )
 
         val lm = engine.lightManager
@@ -1960,6 +1989,10 @@ class PachinkoSceneRenderer(
                 loopState.pushPromptActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.24f, 0.16f)
                     lm.setIntensity(pushLightInst, 98f + 58f * sin(elapsedSec * 16f))
+                }
+                loopState.isHotSpin -> {
+                    lm.setColor(pushLightInst, 1.0f, 0.34f, 0.14f)
+                    lm.setIntensity(pushLightInst, 82f + 44f * sin(elapsedSec * 15f))
                 }
                 loopState.isFeverActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.72f, 0.18f)

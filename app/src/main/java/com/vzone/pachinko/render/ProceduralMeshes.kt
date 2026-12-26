@@ -209,43 +209,155 @@ object ProceduralMeshes {
         }
     }
 
+    /**
+     * Sculpted 6-vane beveled translucent crystal-acrylic turbine windmill (風車)
+     * with slightly cupped chamfered vanes & raised faceted octagonal center hub cap.
+     * Default outer radius = 11.5 mm (`0.0115 m`), fully compatible with C++ physics.
+     */
     fun buildWindmillMesh(
         engine: Engine,
-        radius: Float = 0.0145f,
+        radius: Float = 0.0115f,
         hubRadius: Float = 0.0032f,
         zMin: Float = 0.0015f,
         zMax: Float = 0.0125f
-    ): MeshData = mesh(engine) {
-        val depth = zMax - zMin
-        val w = radius * 0.097f
-        repeat(4) { blade ->
-            val angle = blade * PI / 2
-            val axis = Vec(cos(angle).toFloat(), sin(angle).toFloat())
-            fun bladeCut(distance: Float, sweep: Float, width: Float, height: Float) =
-                Cut(axis * distance + axis.left() * (w * sweep), w * width, height)
+    ): MeshData = buildWindmillRaw(radius, hubRadius, zMin, zMax).upload(engine)
 
-            sweep(
-                listOf(
-                    bladeCut(hubRadius * 0.62f, 0f, 0.78f, 0.88f),
-                    bladeCut(radius * 0.55f, -0.24f, 1.04f, 1f),
-                    bladeCut(radius * 0.89f, 0.18f, 0.94f, 0.94f),
-                    bladeCut(radius * 0.987f, 0.46f, 0.48f, 0.76f)
-                ),
-                zMin + depth * 0.05f, zMax - depth * 0.09f, bevel = 0.67f
-            )
+    internal fun buildWindmillRaw(
+        radius: Float = 0.0115f,
+        hubRadius: Float = 0.0032f,
+        zMin: Float = 0.0015f,
+        zMax: Float = 0.0125f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0f && hubRadius > 0f && hubRadius < radius && zMax > zMin)
+        val depth = zMax - zMin
+        val zCenter = zMin + depth * 0.46f
+
+        // 1. 6 Sculpted Cupped Chamfered Crystal-Acrylic Turbine Vanes (60 deg spacing)
+        val vaneCount = 6
+        val rRoot = hubRadius * 0.68f
+        val rTip = radius * 0.968f
+        val rSpearTip = radius * 0.996f
+        val tStations = floatArrayOf(0.00f, 0.18f, 0.42f, 0.68f, 0.88f, 1.00f)
+
+        for (vane in 0 until vaneCount) {
+            val baseAng = vane * (2.0 * PI / vaneCount)
+            val rad = Vec(cos(baseAng).toFloat(), sin(baseAng).toFloat(), 0f)
+            val tan = Vec(-rad.y, rad.x, 0f) // Strictly right-handed: rad x tan = +Z
+
+            fun clampXY(p: Vec): Vec {
+                val rSq = p.x * p.x + p.y * p.y
+                val maxR = radius - 1e-5f
+                return if (rSq > maxR * maxR) {
+                    val scale = maxR / sqrt(rSq)
+                    Vec(p.x * scale, p.y * scale, p.z)
+                } else {
+                    p
+                }
+            }
+
+            // Build 6 cupped 8-vertex chamfered acrylic airfoil rings along +rad
+            val rings = Array(tStations.size) { s ->
+                val t = tStations[s]
+                val r = rRoot + (rTip - rRoot) * t
+                // Gentle aerodynamic turbine sweep/cup curvature in tangential direction
+                val cupArc = radius * (-0.052f * sin(t * PI.toFloat()) + 0.105f * t * t)
+                // Sculpted vane half-width swells through mid-span & tapers into beveled crystal tip
+                val hw = radius * (0.070f + 0.044f * sin(t * PI.toFloat()) - 0.028f * t * t)
+                // Axial vane half-height stays cleanly clear of zMin & zMax
+                val hz = depth * (0.355f + 0.045f * sin(t * PI.toFloat()) - 0.105f * t * t)
+                // Subtle 3D blade pitch/cup camber across leading vs trailing chamfer facets
+                val pitch = depth * 0.068f * sin(t * PI.toFloat())
+                val bW = hw * 0.34f
+                val bZ = hz * 0.34f
+
+                fun vPt(localTan: Float, localZ: Float): Vec {
+                    val cupZ = (localTan / hw.coerceAtLeast(1e-6f)) * pitch
+                    val raw = rad * r + tan * (cupArc + localTan) + Vec(0f, 0f, zCenter + localZ + cupZ)
+                    return clampXY(raw)
+                }
+
+                // Strictly CCW in (tan, +Z) so side quads (ring[s][j], ring[s][k], ring[s+1][k], ring[s+1][j]) face outward!
+                arrayOf(
+                    vPt(-hw + bW, -hz),
+                    vPt(hw - bW, -hz),
+                    vPt(hw, -hz + bZ),
+                    vPt(hw, hz - bZ),
+                    vPt(hw - bW, hz),
+                    vPt(-hw + bW, hz),
+                    vPt(-hw, hz - bZ),
+                    vPt(-hw, -hz + bZ)
+                )
+            }
+
+            // Faceted crystal side walls along each radial segment
+            for (s in 0 until rings.lastIndex) {
+                val rA = rings[s]
+                val rB = rings[s + 1]
+                for (j in 0 until 8) {
+                    val k = (j + 1) % 8
+                    face(rA[j], rA[k], rB[k], rB[j])
+                }
+            }
+
+            // Closed root cap (-rad outward, anchored cleanly inside the octagonal hub)
+            val rootCenter = rad * rRoot + Vec(0f, 0f, zCenter)
+            for (j in 0 until 8) {
+                val k = (j + 1) % 8
+                val a = rings[0][k]
+                val b = rings[0][j]
+                val n = (b - a).cross(rootCenter - a).unit()
+                triangle(vertex(a, n, 0f, 0f), vertex(b, n, 0f, 1f), vertex(rootCenter, n, 0.5f, 0.5f))
+            }
+
+            // Closed faceted crystal spear-tip cap (+rad outward, clamped strictly <= radius)
+            val tipCenter = clampXY(rad * rSpearTip + tan * (radius * 0.108f) + Vec(0f, 0f, zCenter))
+            val lastRing = rings.last()
+            for (j in 0 until 8) {
+                val k = (j + 1) % 8
+                val a = lastRing[j]
+                val b = lastRing[k]
+                val n = (b - a).cross(tipCenter - a).unit()
+                triangle(vertex(a, n, 1f, 0f), vertex(b, n, 1f, 1f), vertex(tipCenter, n, 1f, 0.5f))
+            }
         }
-        boss(ORIGIN, hubRadius, zMin, zMin + depth * 0.93f, 16)
-        // Alternating crest and valley radii create real flutes around the screw.
-        val cap = hubRadius * 0.64f
-        val shoulder = zMax - depth * 0.085f
-        lathe(40, listOf(
-            Ring(0f, shoulder, 0f, -1f),
-            Ring(cap * 0.80f, shoulder, 0.3f, -1f),
-            Ring(cap, shoulder + depth * 0.02f),
-            Ring(cap, zMax - depth * 0.025f),
-            Ring(cap * 0.78f, zMax, 0.3f, 1f),
-            Ring(0f, zMax, 0f, 1f)
-        ), knurl = 0.13f)
+
+        // 2. Turned Rear Axle Seating Bushing Ring anchoring the turbine to the playfield shaft
+        boss(ORIGIN, hubRadius * 1.12f, zMin, zMin + depth * 0.22f, sides = 24, bevel = 0.24f)
+
+        // 3. Raised Faceted Octagonal Center Hub Cap (jewel-cut 8-sided acrylic collar & stepped crown peaking at zMax)
+        fun octHubRing(r: Float, z: Float): Array<Vec> = Array(8) { i ->
+            val ang = (i * 45.0 + 22.5) * PI / 180.0
+            Vec(cos(ang).toFloat() * r, sin(ang).toFloat() * r, z)
+        }
+        val hubRings = listOf(
+            octHubRing(hubRadius * 0.94f, zMin),
+            octHubRing(hubRadius * 1.02f, zMin + depth * 0.08f),
+            octHubRing(hubRadius * 1.02f, zMin + depth * 0.78f),
+            octHubRing(hubRadius * 0.84f, zMin + depth * 0.86f),
+            octHubRing(hubRadius * 0.84f, zMax - depth * 0.085f),
+            octHubRing(hubRadius * 0.52f, zMax - depth * 0.020f)
+        )
+        val hubBot = Vec(0f, 0f, zMin)
+        val hubTop = Vec(0f, 0f, zMax)
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            // Bottom octagonal seal (-Z)
+            val b0 = hubRings.first()[j]
+            val b1 = hubRings.first()[i]
+            val nb = Vec(0f, 0f, -1f)
+            triangle(vertex(b0, nb, 0f, 0f), vertex(b1, nb, 1f, 0f), vertex(hubBot, nb, 0.5f, 0.5f))
+
+            // Faceted octagonal side & crown bevel bands
+            for (band in 0 until hubRings.lastIndex) {
+                face(hubRings[band][i], hubRings[band][j], hubRings[band + 1][j], hubRings[band + 1][i])
+            }
+
+            // Faceted octagonal top jewel crown (+Z peaking cleanly at zMax)
+            val t0 = hubRings.last()[i]
+            val t1 = hubRings.last()[j]
+            val nt = (t1 - t0).cross(hubTop - t0).unit()
+            triangle(vertex(t0, nt, 0f, 1f), vertex(t1, nt, 1f, 1f), vertex(hubTop, nt, 0.5f, 1f))
+        }
     }
 
     fun buildVGateMesh(
@@ -398,36 +510,58 @@ object ProceduralMeshes {
             )
         }
 
-        // 6. Recessed back wall & deep circular optical ball-sensor ring (segments = 32)
-        // Outer chamfered housing -> steep inner funnel wall -> dark sensor groove -> raised iris -> domed eye
+        // 6. Deeply recessed concave optical ball-sensor well (36-segment machined bore)
+        //    Steps cleanly from a proud chamfered collar (z = 44% depth) down a steep concave throat
+        //    to a genuine recessed sensor cavity floor at z = 0.0008 m — true depth at 28-deg Nail Lab macro!
         val rSensorOuter = minSensorR
-        val rGrooveOuter = rSensorOuter * 0.74f
-        val rGrooveInner = rSensorOuter * 0.58f
-        val rIrisTop = rSensorOuter * 0.50f
-        val rEye = rSensorOuter * 0.28f
-        lathe(32, buildList {
-            // Solid flat seating base resting at z = 0.0000
-            add(Ring(0f, 0f, 0f, -1f))
-            add(Ring(rSensorOuter * 0.96f, 0f, 0.2f, -1f))
-            add(Ring(rSensorOuter, zDepth * 0.04f, 1f, 0f))
-            add(Ring(rSensorOuter, zDepth * 0.26f, 1f, 0f))
-            // Crisp beveled optical sensor bezel crown
-            add(Ring(rSensorOuter * 0.94f, zDepth * 0.32f, 0.45f, 0.89f))
-            add(Ring(rSensorOuter * 0.84f, zDepth * 0.32f, 0f, 1f))
-            // Deep angled recessed funnel plunging into dark circular sensor groove
-            add(Ring(rGrooveOuter, zDepth * 0.12f, -0.78f, 0.62f))
-            add(Ring(rGrooveOuter * 0.94f, zDepth * 0.06f, -0.45f, 0.89f))
-            add(Ring(rGrooveInner, zDepth * 0.06f, 0f, 1f))
-            // Stepped inner optical iris ring catching a delicate circular glint inside the deep cavity
-            add(Ring(rGrooveInner * 0.95f, zDepth * 0.17f, 0.78f, 0.62f))
-            add(Ring(rIrisTop, zDepth * 0.19f, 0.15f, 0.99f))
-            add(Ring(rEye * 1.18f, zDepth * 0.13f, -0.60f, 0.80f))
-            // Smooth central domed optical photodiode lens button
-            add(Ring(rEye, zDepth * 0.14f, 0.72f, 0.69f))
-            add(Ring(rEye * 0.65f, zDepth * 0.195f, 0.45f, 0.89f))
-            add(Ring(rEye * 0.32f, zDepth * 0.218f, 0.22f, 0.98f))
-            add(Ring(0f, zDepth * 0.225f, 0f, 1f))
-        }, ORIGIN)
+        val zRim = zDepth * 0.44f
+        val zWellOuter = 0.00081f.coerceAtMost(zDepth * 0.10f)
+        val zWellCenter = 0.00080f.coerceAtMost(zWellOuter)
+        val sensorProfile = listOf(
+            // Closed underside resting cleanly on playfield plate at z = 0.0000
+            0f to 0f,
+            rSensorOuter * 0.95f to 0f,
+            rSensorOuter to zDepth * 0.04f,
+            // Proud machined cylindrical outer optical housing wall
+            rSensorOuter to zRim * 0.84f,
+            // Crisp beveled optical bezel rim crown catching circular studio glints
+            rSensorOuter * 0.93f to zRim,
+            rSensorOuter * 0.82f to zRim,
+            // Steep stepped concave optical throat plunging inward into the dark ball-sensor well
+            rSensorOuter * 0.77f to zRim * 0.88f,
+            rSensorOuter * 0.72f to zRim * 0.60f,
+            // Recessed inner optical baffle step ring inside the deep throat
+            rSensorOuter * 0.68f to zRim * 0.56f,
+            rSensorOuter * 0.64f to zRim * 0.30f,
+            rSensorOuter * 0.60f to zWellOuter + 0.00028f,
+            // Deeply recessed sensor groove & true concave optical well floor at z = 0.0008 m
+            rSensorOuter * 0.58f to zWellOuter,
+            rSensorOuter * 0.44f to zWellOuter + 0.00008f,
+            rSensorOuter * 0.32f to zWellCenter + 0.00014f,
+            rSensorOuter * 0.22f to zWellCenter + 0.00005f,
+            rSensorOuter * 0.11f to zWellCenter + 0.00001f,
+            0f to zWellCenter
+        )
+        // Analytical outward lathe normals (+dz, -dr) averaged per profile ring -> zero inverted normals
+        val sensorRings = sensorProfile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == sensorProfile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = sensorProfile[i - 1]
+                    val (rn, zn) = sensorProfile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(36, sensorRings, ORIGIN)
     }
 
     fun buildBoardPlateMesh(
