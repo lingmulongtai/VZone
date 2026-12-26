@@ -1435,6 +1435,21 @@ object BoardArtworkGenerator {
                     c.drawArc(RectF(sx - 28f, sy - 16f, sx + 28f, sy + 16f), 0f, 180f, false, scalePaint)
                 }
             }
+
+            // Crimson Valkyrie 00: Precision Orbital Mecha Twin-Laser Reticle Gates
+            12 -> {
+                val laserPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.4f
+                }
+                for (i in 0 until 6) {
+                    val sy = wy(0.438f - i * 0.048f)
+                    val sx = wx(0.148f)
+                    laserPaint.color = if (i % 2 == 0) Color.argb(118, 255, 52, 96) else Color.argb(102, 224, 240, 255)
+                    c.drawLine(sx - 26f, sy - 8f, sx, sy + 10f, laserPaint)
+                    c.drawLine(sx + 26f, sy - 8f, sx, sy + 10f, laserPaint)
+                }
+            }
         }
         c.restore()
 

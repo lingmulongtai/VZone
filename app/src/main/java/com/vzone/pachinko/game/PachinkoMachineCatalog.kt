@@ -520,7 +520,7 @@ object PachinkoMachineCatalog {
                 armorAccent = floatArrayOf(0.92f, 0.08f, 0.22f),
                 upperFrame = floatArrayOf(0.84f, 0.87f, 0.93f),
                 gimmickMetal = floatArrayOf(0.95f, 0.14f, 0.28f),
-                handleKnob = floatArrayOf(0.92f, 0.12f, 0.24f),
+                handleKnob = floatArrayOf(0.64f, 0.04f, 0.12f),
                 ledIdleA = floatArrayOf(1.0f, 0.14f, 0.30f),
                 ledIdleB = floatArrayOf(0.84f, 0.92f, 1.0f),
                 pushCoreIdle = floatArrayOf(1.0f, 0.18f, 0.34f),

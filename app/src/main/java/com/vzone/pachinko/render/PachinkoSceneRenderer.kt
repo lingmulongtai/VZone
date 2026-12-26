@@ -1466,9 +1466,9 @@ class PachinkoSceneRenderer(
         engine.transformManager.setTransform(engine.transformManager.getInstance(hesoFlangeEntity), tempMat)
         digipachiOnlyEntities.add(hesoFlangeEntity)
 
-        // Cycle 11: Recessed Curved Optical IR Sensor Lens Dome seated inside the velvet-black Heso sensor bore!
+        // Cycle 11/13: Recessed Curved Optical IR Sensor Lens Dome with dedicated laser-pulse material inside Heso bore!
         val hesoLensMesh = registerMesh(ProceduralMeshes.buildHesoOpticalLensMesh(engine))
-        val hesoLensEntity = createUnattachedRenderable(hesoLensMesh, materials.crystalSideJewel, castShadows = false, receiveShadows = false)
+        val hesoLensEntity = createUnattachedRenderable(hesoLensMesh, materials.hesoOpticalLens, castShadows = false, receiveShadows = false)
         Matrix.setIdentityM(tempMat, 0)
         Matrix.translateM(tempMat, 0, 0.0f, 0.132f, 0.0f)
         engine.transformManager.setTransform(engine.transformManager.getInstance(hesoLensEntity), tempMat)

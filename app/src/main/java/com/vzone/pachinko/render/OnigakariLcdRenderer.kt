@@ -662,6 +662,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.LUPIN_TRIGGER -> Color.argb(200, 44, 248, 168)
                 state.machineId == MachineId.SENGOKU_ZAN -> Color.argb(210, 255, 134, 164)
                 state.machineId == MachineId.STELLAR_ANGEL -> Color.argb(215, 148, 212, 255)
+                state.machineId == MachineId.HAOU_FIST -> Color.argb(210, 255, 108, 42)
+                state.machineId == MachineId.HANEMONO_CLASSIC -> Color.argb(200, 56, 236, 152)
+                state.machineId == MachineId.RAIJIN_GOD -> Color.argb(215, 42, 238, 255)
+                state.machineId == MachineId.DRAGON_PHOENIX -> Color.argb(215, 48, 244, 174)
+                state.machineId == MachineId.CRIMSON_VALKYRIE -> Color.argb(218, 255, 48, 96)
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -684,7 +689,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         MachineId.GARO_GOLD -> Color.argb(180, 255, 206, 56)
                         MachineId.OCEAN_PARADISE -> Color.argb(175, 86, 242, 255)
                         MachineId.NEON_CYBER -> Color.argb(175, 28, 242, 255)
-                        else -> Color.argb(170, 224, 68, 255)
+                        MachineId.HANEMONO_CLASSIC -> Color.argb(175, 58, 234, 156)
+                        MachineId.HAOU_FIST -> Color.argb(180, 255, 84, 34)
+                        MachineId.LUPIN_TRIGGER -> Color.argb(178, 42, 244, 164)
+                        MachineId.SENGOKU_ZAN -> Color.argb(180, 255, 56, 84)
+                        MachineId.STELLAR_ANGEL -> Color.argb(178, 96, 188, 255)
+                        MachineId.RAIJIN_GOD -> Color.argb(182, 38, 238, 255)
+                        MachineId.DRAGON_PHOENIX -> Color.argb(180, 44, 244, 172)
+                        MachineId.CRIMSON_VALKYRIE -> Color.argb(185, 255, 42, 92)
+                        MachineId.ONIGAKARI_2 -> Color.argb(170, 224, 68, 255)
                     }
                     state.isFeverActive -> Color.argb(180, 255, 212, 54)
                     state.machineId == MachineId.EVA_IMPACT -> Color.argb(175, 52, 255, 132)
@@ -974,7 +987,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         MachineId.GARO_GOLD -> Color.rgb(255, 204, 48)
                         MachineId.OCEAN_PARADISE -> Color.rgb(255, 168, 32)
                         MachineId.NEON_CYBER -> Color.rgb(18, 242, 255)
-                        else -> Color.rgb(224, 32, 255)
+                        MachineId.HANEMONO_CLASSIC -> Color.rgb(52, 232, 152)
+                        MachineId.HAOU_FIST -> Color.rgb(255, 86, 36)
+                        MachineId.LUPIN_TRIGGER -> Color.rgb(38, 242, 162)
+                        MachineId.SENGOKU_ZAN -> Color.rgb(255, 58, 84)
+                        MachineId.STELLAR_ANGEL -> Color.rgb(86, 184, 255)
+                        MachineId.RAIJIN_GOD -> Color.rgb(36, 236, 255)
+                        MachineId.DRAGON_PHOENIX -> Color.rgb(44, 244, 172)
+                        MachineId.CRIMSON_VALKYRIE -> Color.rgb(255, 42, 92)
+                        MachineId.ONIGAKARI_2 -> Color.rgb(224, 32, 255)
                     },
                     outlineColor = Color.rgb(32, 4, 48),
                     maxWidth = 440f
@@ -1372,7 +1393,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.GARO_GOLD -> Color.argb(195, 255, 208, 86)
                 MachineId.OCEAN_PARADISE -> Color.argb(190, 102, 244, 255)
                 MachineId.NEON_CYBER -> Color.argb(190, 56, 244, 255)
-                else -> Color.argb(180, 232, 198, 132)
+                MachineId.HANEMONO_CLASSIC -> Color.argb(190, 58, 234, 156)
+                MachineId.HAOU_FIST -> Color.argb(195, 255, 92, 42)
+                MachineId.LUPIN_TRIGGER -> Color.argb(195, 44, 240, 164)
+                MachineId.SENGOKU_ZAN -> Color.argb(195, 255, 72, 94)
+                MachineId.STELLAR_ANGEL -> Color.argb(195, 96, 188, 255)
+                MachineId.RAIJIN_GOD -> Color.argb(195, 42, 238, 255)
+                MachineId.DRAGON_PHOENIX -> Color.argb(195, 48, 242, 174)
+                MachineId.CRIMSON_VALKYRIE -> Color.argb(200, 255, 58, 102)
+                MachineId.ONIGAKARI_2 -> Color.argb(180, 232, 198, 132)
             }
         }
         strokePaint.color = trayRimColor

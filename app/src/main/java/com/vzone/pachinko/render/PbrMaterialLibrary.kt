@@ -36,6 +36,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val giantGimmick: MaterialInstance
     val gimmickCrystalGem: MaterialInstance
     val crystalSideJewel: MaterialInstance
+    val hesoOpticalLens: MaterialInstance
     val attackerFlap: MaterialInstance
     val topCrown: MaterialInstance
     val windmillBlade: MaterialInstance
@@ -201,6 +202,18 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("clearCoat", 1.0f)
             setParameter("clearCoatRoughness", 0.02f)
             setParameter("emissiveColor", 0.16f, 0.62f, 1.0f, 0.18f)
+        }
+
+        // 7b4. Dedicated Curved Optical IR Sensor Lens Dome inside the Velvet-Black Heso Drop-Chute Bore
+        // (Optical glass clearcoat glint at idle; pulses vivid laser flash the instant a physical 11mm ball triggers Heso!)
+        hesoOpticalLens = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.12f, 0.48f, 0.88f)
+            setParameter("metallic", 0.28f)
+            setParameter("roughness", 0.03f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoatRoughness", 0.01f)
+            setParameter("emissiveColor", 0.18f, 0.72f, 1.0f, 0.28f)
         }
 
         // 7c. Motorized lower-right Attacker flap (machined brushed gold alloy)
@@ -622,6 +635,8 @@ class PbrMaterialLibrary(private val engine: Engine) {
         gimmickCrystalGem.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.24f)
         crystalSideJewel.setParameter("baseColor", theme.ledIdleA[0] * 0.68f, theme.ledIdleA[1] * 0.68f, theme.ledIdleA[2] * 0.68f)
         crystalSideJewel.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.18f)
+        hesoOpticalLens.setParameter("baseColor", theme.ledIdleA[0] * 0.62f, theme.ledIdleA[1] * 0.62f, theme.ledIdleA[2] * 0.62f)
+        hesoOpticalLens.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.28f)
         yakumonoGold.setParameter("baseColor", uf[0], uf[1], uf[2])
         graphicaHandleKnob.setParameter("baseColor", hk[0], hk[1], hk[2])
 
@@ -840,12 +855,20 @@ class PbrMaterialLibrary(private val engine: Engine) {
         // Dynamic Heso cup glow (restrained idle 0.12f so 5.14 mm deep concave optical bore stays shadowed & crisp!)
         val hBoost = 0.12f + hesoGlow * 3.6f + sakiBareFlash * 3.8f
         pocketHeso.setParameter("emissiveColor", idleLedA[0], idleLedA[1], idleLedA[2], hBoost)
+
+        // Dynamic Optical IR Sensor Lens Dome pulse (crisp optical glint at idle -> bright laser burst on physical Heso entry!)
+        val lensBurst = (0.28f + hesoGlow * 4.2f + sakiBareFlash * 2.4f).coerceAtMost(4.8f)
+        if (hesoGlow > 0.15f) {
+            hesoOpticalLens.setParameter("emissiveColor", 1.0f, 0.94f, 0.68f, lensBurst)
+        } else {
+            hesoOpticalLens.setParameter("emissiveColor", idleLedA[0], idleLedA[1], idleLedA[2], lensBurst)
+        }
     }
 
     fun destroy() {
         val instances = listOf(
             chromeBall, brassPin, brassInochiPin, steelRail, innerRail,
-            yakumonoAcrylic, yakumonoGold, giantGimmick, gimmickCrystalGem, crystalSideJewel, attackerFlap, topCrown,
+            yakumonoAcrylic, yakumonoGold, giantGimmick, gimmickCrystalGem, crystalSideJewel, hesoOpticalLens, attackerFlap, topCrown,
             windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
             cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
