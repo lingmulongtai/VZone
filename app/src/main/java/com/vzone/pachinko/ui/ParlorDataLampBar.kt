@@ -769,6 +769,7 @@ fun MachineSelectorSheet(
                             MachineId.LUPIN_TRIGGER -> "♦"
                             MachineId.SENGOKU_ZAN -> "斬"
                             MachineId.STELLAR_ANGEL -> "∞"
+                            MachineId.RAIJIN_GOD -> "⚡"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -948,10 +949,21 @@ fun ParlorCustomSheet(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             MachineSpecMode.entries.forEach { mode ->
                 val selected = settings.specMode == mode
-                val probLabel = if (mode == MachineSpecMode.PRACTICE) {
-                    "体験確率 1/${(1f / m.practiceNormalProb).toInt()}"
+                val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
+                    1f / m.practiceNormalProb
                 } else {
-                    "実機確率 1/${(1f / m.authenticNormalProb).toInt()}"
+                    1f / m.authenticNormalProb
+                }
+                val denomRounded = (rawDenom * 10f).roundToInt() / 10f
+                val denomStr = if (abs(denomRounded - denomRounded.roundToInt()) < 0.05f) {
+                    denomRounded.roundToInt().toString()
+                } else {
+                    String.format(java.util.Locale.US, "%.1f", denomRounded)
+                }
+                val probLabel = if (mode == MachineSpecMode.PRACTICE) {
+                    "体験確率 1/$denomStr"
+                } else {
+                    "実機確率 1/$denomStr"
                 }
                 Column(
                     modifier = Modifier
@@ -998,42 +1010,16 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 10-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
+        // Interactive 11-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "♪ BGM ジュークボックス（全10ジャンル独立切替）",
-                    color = Color(0xFF9EB6DE),
-                    fontSize = 8.9.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                val autoSelected = bgmOverrideIndex == -1
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (autoSelected) Color(0x3845D8FF) else Color(0xFF0E1528))
-                        .border(
-                            1.dp,
-                            if (autoSelected) Color(0xFF45D8FF) else Color(0x33657CA6),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .clickable { onSelectBgmOverride(-1) }
-                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (autoSelected) "● 機種標準" else "機種標準",
-                        color = if (autoSelected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
-                        fontSize = 8.2.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
+            Text(
+                text = "♪ BGM ジュークボックス（全11ジャンル Oboe 生シンセ独立切替）",
+                color = Color(0xFF9EB6DE),
+                fontSize = 8.9.sp,
+                fontWeight = FontWeight.Bold
+            )
             val jukeboxTracks = listOf(
+                -1 to "機種標準",
                 0 to "鬼トランス",
                 1 to "交響使徒",
                 2 to "牙狼メタル",
@@ -1043,10 +1029,11 @@ fun ParlorCustomSheet(
                 6 to "覇王ロック",
                 7 to "怪盗ジャズ",
                 8 to "戦国和楽",
-                9 to "聖堂交響"
+                9 to "聖堂交響",
+                10 to "雷神EDM"
             )
-            // Symmetric 2x5 compact grid for ALL 10 Oboe synth genres (highlights machine's native genre in 機種標準 mode!)
-            jukeboxTracks.chunked(5).forEach { rowTracks ->
+            // Spotless symmetric 3x4 grid (12 buttons: 機種標準 + ALL 11 genres with generous width!)
+            jukeboxTracks.chunked(4).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1061,7 +1048,7 @@ fun ParlorCustomSheet(
                                 .background(
                                     when {
                                         selected -> Color(0x3845D8FF)
-                                        isMachineNative -> accent.copy(alpha = 0.20f)
+                                        isMachineNative -> Color(0x28FFD046)
                                         else -> Color(0xFF0E1528)
                                     }
                                 )
@@ -1069,23 +1056,27 @@ fun ParlorCustomSheet(
                                     1.dp,
                                     when {
                                         selected -> Color(0xFF45D8FF)
-                                        isMachineNative -> accent.copy(alpha = 0.72f)
+                                        isMachineNative -> Color(0xCCFFD046)
                                         else -> Color(0x33657CA6)
                                     },
                                     RoundedCornerShape(7.dp)
                                 )
                                 .clickable { onSelectBgmOverride(trackIdx) }
-                                .padding(horizontal = 3.dp, vertical = 5.dp),
+                                .padding(horizontal = 4.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (isMachineNative) "♪$label" else label,
+                                text = when {
+                                    trackIdx == -1 && selected -> "● 機種標準"
+                                    isMachineNative -> "★ $label"
+                                    else -> label
+                                },
                                 color = when {
                                     selected -> Color(0xFF96EEFF)
-                                    isMachineNative -> Color.White
+                                    isMachineNative -> Color(0xFFFFE680)
                                     else -> Color(0xFFC0D0EA)
                                 },
-                                fontSize = 8.6.sp,
+                                fontSize = if (isMachineNative) 8.3.sp else 8.9.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1165,6 +1156,7 @@ fun ParlorCustomSheet(
 @Composable
 fun ParlorSettingsSheet(
     fps: Int,
+    frameTimeP95Ms: Float = 16.7f,
     versionName: String,
     hasUpdateAvailable: Boolean,
     gyroEnabled: Boolean,
@@ -1202,8 +1194,9 @@ fun ParlorSettingsSheet(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black
                 )
+                val p95Text = String.format(java.util.Locale.US, "%.1f", frameTimeP95Ms)
                 Text(
-                    text = "v$versionName · 実測 ${fps} FPS · 480Hz C++20 CCD 物理エンジン",
+                    text = "v$versionName · 実測 ${fps} FPS (P95 ${p95Text}ms) · 480Hz C++20",
                     color = if (fps >= 50) Color(0xFF47E6B1) else Color(0xFFFFAA44),
                     fontSize = 9.5.sp,
                     fontFamily = FontFamily.Monospace

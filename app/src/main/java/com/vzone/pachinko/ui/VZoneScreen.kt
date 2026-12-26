@@ -598,6 +598,7 @@ fun VZoneScreen() {
             AnimatedVisibility(visible = showSettingsSheet) {
                 ParlorSettingsSheet(
                     fps = uiSnapshot.fps,
+                    frameTimeP95Ms = uiSnapshot.frameTimeP95Ms,
                     versionName = BuildConfig.VERSION_NAME,
                     hasUpdateAvailable = hasUpdateAvailable,
                     gyroEnabled = gyroEnabled,
