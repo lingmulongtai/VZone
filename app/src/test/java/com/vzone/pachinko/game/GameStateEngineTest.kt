@@ -43,14 +43,19 @@ class GameStateEngineTest {
         repeat(160) { engine.update(0.02f) }
         assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
         assertTrue(engine.state.attackerOpen)
+        assertFalse("Denchu must stay CLOSED during BONUS_PAYOUT", engine.state.denchuOpen)
 
-        // Feeding Right Attacker completes BONUS and enters RUSH_ST
+        // Feeding Right Attacker advances 10C rounds accurately and completes BONUS -> RUSH_ST
         var guard = 0
-        while (engine.state.phase == SpinPhase.BONUS_PAYOUT && guard++ < 25) {
-            engine.onAttackerEntry(1)
+        var totalPaid = 0
+        while (engine.state.phase == SpinPhase.BONUS_PAYOUT && guard++ < 120) {
+            totalPaid += engine.onAttackerEntry(1).creditPayoutBalls
         }
+        assertEquals(3000, totalPaid)
         assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
         assertEquals(GameStateEngine.RUSH_ST_SPINS, engine.state.rushSpinsLeft)
+        assertTrue(engine.state.denchuOpen)
+        assertFalse(engine.state.attackerOpen)
         assertTrue(engine.state.isFeverActive)
 
         // Direct V entry during RUSH awards top tier (12000 on ONIGAKARI_2) + rainbow strobe!
@@ -65,6 +70,7 @@ class GameStateEngineTest {
     @Test
     fun practiceShowcaseReachesBlackoutFreezeAnd12000Upgrade() {
         val engine = GameStateEngine(Random(7))
+        engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.PRACTICE))
         val start = engine.triggerPracticeHotShowcase()
         assertTrue(start.sakiBareTriggered)
         assertEquals(SpinPhase.PSEUDO_3, engine.state.phase)
@@ -101,6 +107,8 @@ class GameStateEngineTest {
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
         assertEquals(163, engine.settings.machine.stSpins)
+        assertEquals("実機", engine.settings.specChipLabel)
+        engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.PRACTICE))
         assertEquals("1/14", engine.settings.specChipLabel)
 
         engine.selectMachine(MachineId.GARO_GOLD)
@@ -180,7 +188,7 @@ class GameStateEngineTest {
     @Test
     fun oceanParadiseTriggersFishSwarmAndBonusRoundsTrackHistory() {
         val engine = GameStateEngine(Random(11))
-        engine.selectMachine(MachineId.OCEAN_PARADISE)
+        engine.updateSettings(engine.settings.copy(machineId = MachineId.OCEAN_PARADISE, specMode = MachineSpecMode.PRACTICE))
         engine.triggerPracticeHotShowcase()
         assertTrue("Ocean showcase must trigger 魚群予告", engine.state.fishSwarmProgress > 0f)
         assertEquals("魚群到来!! 大チャンス!!", engine.state.sublineText)
@@ -213,17 +221,35 @@ class GameStateEngineTest {
         }
         assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
         val pay = engine.onAttackerEntry(1)
-        assertTrue("BONUS Attacker entry must award real creditPayoutBalls", pay.creditPayoutBalls >= 125)
+        assertEquals("BONUS Attacker entry awards real 15-ball payout per ball on 1500/10R", 15, pay.creditPayoutBalls)
+        assertEquals(1, engine.state.attackerBallCountInRound)
     }
 
     @Test
-    fun throughGateOpensDenchuAndDrivesRightShootingRush() {
+    fun throughGateDeniesDenchuInNormalPlayAndOpensInRush() {
         val engine = GameStateEngine(Random(99))
         assertFalse(engine.state.denchuOpen)
-        val res = engine.onThroughGatePass(1)
-        assertTrue(res.throughGatePassed)
+
+        // Normal play (IDLE): Through-Gate MUST NOT open Denchu and MUST trigger Left-Shoot warning!
+        val normalRes = engine.onThroughGatePass(1)
+        assertTrue(normalRes.throughGatePassed)
+        assertTrue(normalRes.leftShootWarningTriggered)
+        assertFalse(engine.state.denchuOpen)
+        assertTrue(engine.state.leftShootWarningActive)
+
+        // Enter RUSH_ST -> Through-Gate refreshes open Denchu without warning!
+        engine.onVZoneDirectEntry()
+        repeat(300) {
+            if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            engine.update(0.05f)
+        }
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        assertFalse(engine.state.leftShootWarningActive)
+        val rushRes = engine.onThroughGatePass(1)
+        assertTrue(rushRes.throughGatePassed)
+        assertFalse(rushRes.leftShootWarningTriggered)
         assertTrue(engine.state.denchuOpen)
-        assertTrue(engine.state.denchuOpenTimer > 1.0f)
+        assertTrue(engine.state.denchuOpenTimer >= 4.5f)
     }
 
     @Test
@@ -463,9 +489,10 @@ class GameStateEngineTest {
     fun specSwitchClearsPracticeReservesAndAllFourBonusTiersAreReachable() {
         val engine = GameStateEngine(Random(2026))
         engine.selectMachine(MachineId.DRAGON_PHOENIX)
-        assertEquals(MachineSpecMode.PRACTICE, engine.settings.specMode)
+        assertEquals(MachineSpecMode.ONIGAKARI_349, engine.settings.specMode)
 
-        // Queue 4 practice-rate reserves (1/9) plus active spin
+        // Switch to PRACTICE mode and queue 4 practice-rate reserves (1/9) plus active spin
+        engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.PRACTICE))
         repeat(5) { engine.onHesoEntry() }
         assertTrue(
             "Expected active spin or buffered practice reserves",
@@ -481,10 +508,12 @@ class GameStateEngineTest {
         // Verify all 4 bonus tiers (1500, 3000, 6000, 10500) are reachable on DRAGON_PHOENIX in RUSH!
         val seenTiers = mutableSetOf<Int>()
         val rushEngine = GameStateEngine(Random(10500))
-        rushEngine.selectMachine(MachineId.DRAGON_PHOENIX)
+        rushEngine.updateSettings(
+            rushEngine.settings.copy(machineId = MachineId.DRAGON_PHOENIX, specMode = MachineSpecMode.PRACTICE)
+        )
         repeat(400) {
             rushEngine.onVZoneDirectEntry()
-            repeat(220) {
+            repeat(260) {
                 if (rushEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
                 rushEngine.update(0.05f)
             }
@@ -507,6 +536,8 @@ class GameStateEngineTest {
 
             val engine = GameStateEngine(Random(202615 + id.themeIndex))
             engine.selectMachine(id)
+            assertEquals("物理V", engine.settings.specChipLabel)
+            engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.PRACTICE))
             assertEquals("羽根V", engine.settings.specChipLabel)
             engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349))
             assertEquals("物理V", engine.settings.specChipLabel)
@@ -540,5 +571,160 @@ class GameStateEngineTest {
             assertEquals(0, engine.state.feverCombo)
             assertEquals(spinsBefore + spec.stSpins, engine.state.totalSpins)
         }
+    }
+
+    @Test
+    fun defaultSpecIsAuthenticAndAllDigipachiContinuationRatesMatchRealMachines() {
+        val defaults = GameCustomSettings()
+        assertEquals(MachineSpecMode.ONIGAKARI_349, defaults.specMode)
+        assertEquals("実機", defaults.specChipLabel)
+
+        val engine = GameStateEngine(Random(202607))
+        assertEquals(MachineSpecMode.ONIGAKARI_349, engine.settings.specMode)
+        assertEquals(1f / 349.9f, engine.settings.normalWinProb, 1e-6f)
+
+        // All 12 Digipachi machines must have mathematically authentic ST continuation rates (74%..91%, never 98%+)
+        PachinkoMachineCatalog.machines.filterNot { it.id.isHanemono }.forEach { m ->
+            val rate = m.authenticContinuationRate
+            assertTrue(
+                "${m.id} authentic continuation rate must be 0.74..0.91 (got $rate)",
+                rate in 0.74f..0.91f
+            )
+        }
+    }
+
+    @Test
+    fun normalPlayRightShootWarnsWithThrottleDecaysAndClearsOnBonus() {
+        val engine = GameStateEngine(Random(5150))
+        assertFalse(engine.state.leftShootWarningActive)
+
+        // 1. First right-shoot detection in IDLE fires trigger + starts 2.6s warning timer
+        val first = engine.onRightShootDetectedInNormalPlay()
+        assertTrue(first.leftShootWarningTriggered)
+        assertTrue(engine.state.leftShootWarningActive)
+        assertEquals(GameStateEngine.LEFT_SHOOT_WARNING_DURATION_SEC, engine.state.leftShootWarningTimer, 0.001f)
+
+        // 2. Repeated detection while warning is active refreshes timer WITHOUT re-chiming!
+        engine.update(0.5f)
+        val second = engine.onRightShootDetectedInNormalPlay()
+        assertFalse("Warning trigger must be throttled while active", second.leftShootWarningTriggered)
+        assertTrue(engine.state.leftShootWarningActive)
+        assertEquals(GameStateEngine.LEFT_SHOOT_WARNING_DURATION_SEC, engine.state.leftShootWarningTimer, 0.001f)
+
+        // 3. Denchu entry during normal play also triggers warning and never opens Denchu or spins Heso
+        val denchuNormal = engine.onDenchuEntry(1)
+        assertFalse(denchuNormal.leftShootWarningTriggered)
+        assertFalse(engine.state.denchuOpen)
+        assertEquals(0, engine.state.totalSpins)
+
+        // 4. Timer decays cleanly back to 0 and clears active flag
+        repeat(30) { engine.update(0.1f) }
+        assertFalse(engine.state.leftShootWarningActive)
+        assertEquals(0f, engine.state.leftShootWarningTimer, 0.001f)
+
+        // 5. After clearing, another right-shoot fires trigger again, and entering BONUS clears it immediately
+        val third = engine.onRightShootDetectedInNormalPlay()
+        assertTrue(third.leftShootWarningTriggered)
+        assertTrue(engine.state.leftShootWarningActive)
+
+        engine.onVZoneDirectEntry()
+        assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
+        assertFalse("Entering GIMMICK_CRASH must immediately clear left-shoot warning", engine.state.leftShootWarningActive)
+        assertFalse(engine.onRightShootDetectedInNormalPlay().leftShootWarningTriggered)
+
+        // 6. Hanemono machines never trigger Digipachi left-shoot warnings
+        engine.selectMachine(MachineId.HANEMONO_CLASSIC)
+        val hanemonoWarn = engine.onRightShootDetectedInNormalPlay()
+        assertFalse(hanemonoWarn.leftShootWarningTriggered)
+        assertFalse(engine.state.leftShootWarningActive)
+    }
+
+    @Test
+    fun bonusPayoutKeepsDenchuClosedAttackerOpenAndAdvances10CountRounds() {
+        val engine = GameStateEngine(Random(777))
+        engine.onVZoneDirectEntry()
+        repeat(160) {
+            if (engine.state.phase == SpinPhase.BONUS_PAYOUT) return@repeat
+            engine.update(0.02f)
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+        assertEquals(3000, engine.state.bonusTargetBalls)
+        assertEquals(10, engine.state.bonusRoundMax)
+        assertFalse("Denchu must be closed during BONUS_PAYOUT", engine.state.denchuOpen)
+        assertTrue("Attacker must be open during BONUS_PAYOUT", engine.state.attackerOpen)
+
+        // Passing Through-Gate during BONUS_PAYOUT must NOT open Denchu or trigger left-shoot warning
+        val gate = engine.onThroughGatePass(2)
+        assertTrue(gate.throughGatePassed)
+        assertFalse(gate.leftShootWarningTriggered)
+        assertFalse("Through-Gate must NOT open Denchu during BONUS_PAYOUT", engine.state.denchuOpen)
+        assertTrue(engine.state.attackerOpen)
+
+        // Feed 9 balls into Attacker -> Round 1 at 9/10C, 30 balls per entry on 3000/10R
+        var paidSum = 0
+        repeat(9) { idx ->
+            val trig = engine.onAttackerEntry(1)
+            paidSum += trig.creditPayoutBalls
+            assertEquals(30, trig.creditPayoutBalls)
+            assertEquals(1, engine.state.bonusRoundNow)
+            assertEquals(idx + 1, engine.state.attackerBallCountInRound)
+        }
+        assertEquals(270, paidSum)
+
+        // 10th ball completes Round 1 -> advances cleanly to Round 2 (0/10C)
+        val tenth = engine.onAttackerEntry(1)
+        paidSum += tenth.creditPayoutBalls
+        assertEquals(30, tenth.creditPayoutBalls)
+        assertEquals(2, engine.state.bonusRoundNow)
+        assertEquals(0, engine.state.attackerBallCountInRound)
+        assertEquals(300, engine.state.bonusPaidBalls)
+
+        // Remaining 90 balls complete all 10 rounds with exact 3000 conservation -> enters RUSH_ST!
+        repeat(90) {
+            paidSum += engine.onAttackerEntry(1).creditPayoutBalls
+        }
+        assertEquals(3000, paidSum)
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        assertTrue("RUSH_ST opens Denchu", engine.state.denchuOpen)
+        assertFalse("RUSH_ST closes Attacker", engine.state.attackerOpen)
+    }
+
+    @Test
+    fun reserveSpeedupShortensNormalMissSpinsWhenThreeOrMoreReservesQueued() {
+        // Measure normal-miss spin duration with 0 reserves vs 4 reserves in Authentic mode
+        val slowEngine = GameStateEngine(Random(9001))
+        slowEngine.updateSettings(slowEngine.settings.copy(sakiBareEnabled = false))
+        // Pick a deterministic seed spin that is a plain normal miss
+        var slowElapsed = 0f
+        slowEngine.onHesoEntry()
+        assertEquals(SpinPhase.SPINNING, slowEngine.state.phase)
+        while (slowEngine.state.phase == SpinPhase.SPINNING && slowElapsed < 2.0f) {
+            slowEngine.update(0.02f)
+            slowElapsed += 0.02f
+        }
+        assertTrue("0-reserve normal spin must run full ~1.05s (got $slowElapsed)", slowElapsed >= 1.00f)
+
+        val fastEngine = GameStateEngine(Random(9001))
+        fastEngine.updateSettings(fastEngine.settings.copy(sakiBareEnabled = false))
+        // Queue 1 active spin + 4 full reserves (保4)
+        repeat(5) { fastEngine.onHesoEntry() }
+        assertEquals(GameStateEngine.MAX_RESERVES, fastEngine.state.reserveCount)
+
+        // Complete the first spin (which drains to IDLE then pops reserve #1 with reservesAtStart = 4)
+        var guard = 0
+        while (fastEngine.state.reserveCount == GameStateEngine.MAX_RESERVES && guard++ < 200) {
+            fastEngine.update(0.02f)
+            if (fastEngine.state.phase == SpinPhase.PUSH_CLIMAX) fastEngine.onPushButtonPressed()
+        }
+        assertEquals(3, fastEngine.state.reserveCount)
+        assertEquals(SpinPhase.SPINNING, fastEngine.state.phase)
+
+        var fastElapsed = 0f
+        while (fastEngine.state.phase == SpinPhase.SPINNING && fastElapsed < 2.0f) {
+            fastEngine.update(0.02f)
+            fastElapsed += 0.02f
+        }
+        assertTrue("保3/保4 normal miss must shorten dramatically (< 0.60s, got $fastElapsed)", fastElapsed < 0.60f)
+        assertTrue("Shortened spin must be strictly faster than 0-reserve spin", fastElapsed < slowElapsed - 0.40f)
     }
 }

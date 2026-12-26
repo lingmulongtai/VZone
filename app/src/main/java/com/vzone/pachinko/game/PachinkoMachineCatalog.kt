@@ -60,10 +60,17 @@ data class MachineDefinition(
     val prefersMashPush: Boolean,
     val hasFishSwarm: Boolean = false,
     val theme: CabinetThemeColors
-)
+) {
+    /** Exact ST continuation probability: 1 - (1 - authenticRushProb)^stSpins. */
+    val authenticContinuationRate: Float
+        get() {
+            val missProb = (1.0 - authenticRushProb.toDouble()).coerceIn(0.0, 1.0)
+            return (1.0 - Math.pow(missProb, stSpins.toDouble())).toFloat()
+        }
+}
 
 /**
- * 5-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
+ * 14-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
  * Each machine ships its own 3D drop-down gimmick geometry, bespoke playfield backplate artwork,
  * distinct 3D cabinet PBR colorway, unique LCD cinema & cut-ins, and authentic Japanese pachinko spec!
  */
@@ -78,7 +85,8 @@ object PachinkoMachineCatalog {
             specBadge = "1/349 · ST144 · 最大12000",
             authenticNormalProb = 1f / 349.9f,
             practiceNormalProb = 1f / 16f,
-            authenticRushProb = 1f / 32f,
+            // 1 - (1 - 1/98.0)^144 = 77.17% authentic e Re:Zero 2 ST144 continuation rate!
+            authenticRushProb = 1f / 98.0f,
             practiceRushProb = 1f / 4.2f,
             stSpins = 144,
             rushEntryRate = 0.55f,
@@ -113,7 +121,8 @@ object PachinkoMachineCatalog {
             specBadge = "1/319 · ST163 · ALL1500",
             authenticNormalProb = 1f / 319.7f,
             practiceNormalProb = 1f / 14f,
-            authenticRushProb = 1f / 28f,
+            // 1 - (1 - 1/98.5)^163 = 81.05% exact V-ST163 continuation rate!
+            authenticRushProb = 1f / 98.5f,
             practiceRushProb = 1f / 3.8f,
             stSpins = 163,
             rushEntryRate = 0.70f,
@@ -148,7 +157,8 @@ object PachinkoMachineCatalog {
             specBadge = "1/399 LT · ALL3000〜9000",
             authenticNormalProb = 1f / 399.0f,
             practiceNormalProb = 1f / 13f,
-            authenticRushProb = 1f / 34f,
+            // 1 - (1 - 1/72.5)^120 = 81.11% authentic LT ST120 continuation rate!
+            authenticRushProb = 1f / 72.5f,
             practiceRushProb = 1f / 4.0f,
             stSpins = 120,
             rushEntryRate = 0.62f,
@@ -183,7 +193,8 @@ object PachinkoMachineCatalog {
             specBadge = "1/99 · 確変75% · 魚群＆キュイン",
             authenticNormalProb = 1f / 99.9f,
             practiceNormalProb = 1f / 10f,
-            authenticRushProb = 1f / 18f,
+            // 1 - (1 - 1/51.0)^70 = 75.00% exact Ama-Deji ST70 continuation rate!
+            authenticRushProb = 1f / 51.0f,
             practiceRushProb = 1f / 3.2f,
             stSpins = 70,
             rushEntryRate = 0.75f,
@@ -219,7 +230,8 @@ object PachinkoMachineCatalog {
             specBadge = "1/199 · 継続85% · 絶唱連打",
             authenticNormalProb = 1f / 199.8f,
             practiceNormalProb = 1f / 12f,
-            authenticRushProb = 1f / 20f,
+            // 1 - (1 - 1/52.7)^99 = 85.00% exact ST99 continuation rate!
+            authenticRushProb = 1f / 52.7f,
             practiceRushProb = 1f / 3.4f,
             stSpins = 99,
             rushEntryRate = 0.65f,

@@ -4,8 +4,8 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 enum class MachineSpecMode(val label: String, val denomDesc: String) {
-    PRACTICE("練習・激アツ", "練習"),
-    ONIGAKARI_349("実機スペック", "実機")
+    ONIGAKARI_349("実機スペック", "実機"),
+    PRACTICE("練習・激アツ", "練習")
 }
 
 enum class ReserveGrade(val label: String) {
@@ -31,7 +31,7 @@ enum class SpinPhase {
 
 data class GameCustomSettings(
     val machineId: MachineId = MachineId.ONIGAKARI_2,
-    val specMode: MachineSpecMode = MachineSpecMode.PRACTICE,
+    val specMode: MachineSpecMode = MachineSpecMode.ONIGAKARI_349,
     val rushStyle: RushStyle = RushStyle.FAST_BLITZ,
     val sakiBareEnabled: Boolean = true,
     val ochiburuEnabled: Boolean = true,
@@ -66,6 +66,7 @@ data class GameLoopState(
     val bonusPaidBalls: Int = 0,
     val bonusRoundNow: Int = 0,
     val bonusRoundMax: Int = 10,
+    val attackerBallCountInRound: Int = 0,    // Real-machine 10C round count (0..10 balls per round)
     val rushSpinsLeft: Int = 0,
     val feverCombo: Int = 0,
     val totalJackpots: Int = 0,
@@ -93,6 +94,8 @@ data class GameLoopState(
     val vLampLit: Boolean = false,
     val rainbowStrobe: Boolean = false,       // 6000/9000/12000 mega-jackpot rainbow cabinet strobe!
     val rightShootGuided: Boolean = false,
+    val leftShootWarningActive: Boolean = false,
+    val leftShootWarningTimer: Float = 0f,
     val bgmMode: Int = 0,                     // 0=IDLE, 1=SP_BATTLE, 2=BONUS, 3=RUSH, 4=SILENCE_FREEZE
     val headlineText: String = "",
     val sublineText: String = "",
@@ -103,6 +106,10 @@ data class GameLoopState(
     val isFeverActive: Boolean
         get() = phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
             phase == SpinPhase.BONUS_PAYOUT || phase == SpinPhase.RUSH_ST
+    val isRightShootPhase: Boolean
+        get() = phase == SpinPhase.BONUS_PAYOUT || phase == SpinPhase.RUSH_ST ||
+            phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
+            phase == SpinPhase.BLACKOUT_FREEZE
     val isHotSpin: Boolean
         get() = phase == SpinPhase.PSEUDO_3 || phase == SpinPhase.SP_REACH_BATTLE || phase == SpinPhase.PUSH_CLIMAX
 }
@@ -120,6 +127,7 @@ data class GameLoopTriggers(
     val rainbowUpgradeStep: Boolean = false,
     val jackpotWon: Boolean = false,
     val throughGatePassed: Boolean = false,
+    val leftShootWarningTriggered: Boolean = false,
     val attackerComboStep: Int = -1,
     val attackerRoundBonus: Int = 0,
     val creditPayoutBalls: Int = 0            // Exact ball credits to add to real player 持ち玉!
@@ -137,11 +145,22 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     companion object {
         const val MAX_RESERVES = 4
         const val RUSH_ST_SPINS = 144
+        const val BALLS_PER_ATTACKER_ROUND = 10
+        const val LEFT_SHOOT_WARNING_DURATION_SEC = 2.6f
+        const val BONUS_SAFETY_IDLE_GRACE_SEC = 1.2f
         const val BGM_IDLE = 0
         const val BGM_SP_BATTLE = 1
         const val BGM_BONUS = 2
         const val BGM_RUSH = 3
         const val BGM_SILENCE_FREEZE = 4
+
+        private val RIGHT_SHOOT_ALLOWED_PHASES = setOf(
+            SpinPhase.BONUS_PAYOUT,
+            SpinPhase.RUSH_ST,
+            SpinPhase.GIMMICK_CRASH,
+            SpinPhase.BONUS_UPGRADE,
+            SpinPhase.BLACKOUT_FREEZE
+        )
     }
 
     var settings: GameCustomSettings = GameCustomSettings()
@@ -149,6 +168,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         private set
 
     private var currentWillWin = false
+    private var currentIsHot = false
+    private var currentStartedShortened = false
     private var currentWillBlackout = false
     private var currentMaxPseudo = 1
     private var currentHasSpReach = false
@@ -159,6 +180,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     private var targetDigit = 7
     private var reelTickAccum = 0f
     private var rushSpinAccum = 0f
+    private var bonusIdleAccum = 0f
     private var bonusAutoTickAccum = 0f
     // Codex P0-3: Store exact pre-rolled win outcome per reserve orb so authentic probabilities NEVER inflate!
     private val reserveOutcomes = ArrayDeque<Boolean>()
@@ -167,6 +189,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         state = GameLoopState(machineId = settings.machineId)
         reserveOutcomes.clear()
         currentWillWin = false
+        currentIsHot = false
+        currentStartedShortened = false
         currentWillBlackout = false
         currentMaxPseudo = 1
         currentHasSpReach = false
@@ -174,6 +198,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         upgradeStepTimer = 0f
         reelTickAccum = 0f
         rushSpinAccum = 0f
+        bonusIdleAccum = 0f
         bonusAutoTickAccum = 0f
     }
 
@@ -201,6 +226,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val m = settings.machine
         val topTier = m.bonusTiers.last()
         currentWillWin = true
+        currentIsHot = true
+        currentStartedShortened = false
         currentWillBlackout = true
         currentHasSpReach = true
         currentMaxPseudo = 3
@@ -267,7 +294,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
         if (state.phase == SpinPhase.IDLE) {
             state = state.copy(isPracticeShowcase = false)
-            beginSpin(grade, preRolledWin = willWin, isHot = isSakiBare)
+            beginSpin(grade, preRolledWin = willWin, isHot = isSakiBare, reservesAtStart = 0)
         } else if (state.reserveCount < MAX_RESERVES) {
             reserveOutcomes.addLast(willWin)
             val nextGrades = state.reserveGrades + grade
@@ -357,19 +384,59 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         return resolvePushClimax()
     }
 
+    /**
+     * Real-machine normal-play guard: warns the player ("左打ちに戻してください") whenever
+     * right-shooting is detected during normal Digipachi play, throttled so audio chimes once per window.
+     */
+    fun onRightShootDetectedInNormalPlay(): GameLoopTriggers {
+        if (settings.machineId.isHanemono || state.phase in RIGHT_SHOOT_ALLOWED_PHASES) {
+            return GameLoopTriggers()
+        }
+        val wasAlreadyActive = state.leftShootWarningActive
+        state = state.copy(
+            leftShootWarningActive = true,
+            leftShootWarningTimer = LEFT_SHOOT_WARNING_DURATION_SEC
+        )
+        return GameLoopTriggers(leftShootWarningTriggered = !wasAlreadyActive)
+    }
+
     /** Called when a right-shot steel ball passes the upper-right Through-Gate sensor! */
     fun onThroughGatePass(count: Int): GameLoopTriggers {
         if (count <= 0) return GameLoopTriggers()
-        val openDuration = when (state.phase) {
-            SpinPhase.RUSH_ST -> 4.5f
-            SpinPhase.BONUS_PAYOUT -> 2.5f
-            else -> if (settings.specMode == MachineSpecMode.PRACTICE) 2.2f else 1.1f
+        return when (state.phase) {
+            SpinPhase.RUSH_ST -> {
+                state = state.copy(
+                    denchuOpen = true,
+                    denchuOpenTimer = maxOf(state.denchuOpenTimer, 4.5f),
+                    attackerOpen = false,
+                    leftShootWarningActive = false,
+                    leftShootWarningTimer = 0f
+                )
+                GameLoopTriggers(throughGatePassed = true)
+            }
+            SpinPhase.BONUS_PAYOUT,
+            SpinPhase.GIMMICK_CRASH,
+            SpinPhase.BONUS_UPGRADE,
+            SpinPhase.BLACKOUT_FREEZE -> {
+                // Real-machine BONUS discipline: keep Denchu CLOSED so balls pour cleanly into the Giant Attacker!
+                state = state.copy(
+                    denchuOpen = false,
+                    denchuOpenTimer = 0f,
+                    leftShootWarningActive = false,
+                    leftShootWarningTimer = 0f
+                )
+                GameLoopTriggers(throughGatePassed = true)
+            }
+            else -> {
+                // Normal play: NEVER open Denchu for free right-shoot farming; warn player to return to left-shooting!
+                state = state.copy(
+                    denchuOpen = false,
+                    denchuOpenTimer = 0f
+                )
+                val warn = onRightShootDetectedInNormalPlay()
+                warn.copy(throughGatePassed = true)
+            }
         }
-        state = state.copy(
-            denchuOpen = true,
-            denchuOpenTimer = maxOf(state.denchuOpenTimer, openDuration)
-        )
-        return GameLoopTriggers(throughGatePassed = true)
     }
 
     /** Called when right-shot steel balls enter the open motorized Right Denchu (特図2始動口)! */
@@ -439,33 +506,59 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             return GameLoopTriggers()
         }
         if (state.phase == SpinPhase.BONUS_PAYOUT) {
-            return onAttackerEntry(count)
+            // Real-machine BONUS discipline: Denchu stays closed during BONUS_PAYOUT.
+            return GameLoopTriggers()
         }
-        if (settings.specMode == MachineSpecMode.PRACTICE && state.phase == SpinPhase.IDLE) {
-            return onHesoEntry()
-        }
-        return GameLoopTriggers()
+        return onRightShootDetectedInNormalPlay()
     }
 
     /** Called when right-shot steel balls pour into the Giant 58 mm Right Attacker! */
     fun onAttackerEntry(count: Int): GameLoopTriggers {
         if (count <= 0) return GameLoopTriggers()
         if (state.phase == SpinPhase.BONUS_PAYOUT) {
-            val step = (state.bonusTargetBalls / 12).coerceAtLeast(125)
+            bonusIdleAccum = 0f
+            bonusAutoTickAccum = 0f
+            val maxR = state.bonusRoundMax.coerceAtLeast(1)
+            val totalSlots = (maxR * BALLS_PER_ATTACKER_ROUND).coerceAtLeast(1)
+            val basePerBall = (state.bonusTargetBalls / totalSlots).coerceAtLeast(1)
             val prevPaid = state.bonusPaidBalls
-            val paid = (prevPaid + count * step).coerceAtMost(state.bonusTargetBalls)
+            var paid = prevPaid
+            var roundNow = state.bonusRoundNow.coerceIn(1, maxR)
+            var inRound = state.attackerBallCountInRound.coerceIn(0, BALLS_PER_ATTACKER_ROUND)
+
+            repeat(count) {
+                if (paid >= state.bonusTargetBalls) return@repeat
+                inRound++
+                if (inRound >= BALLS_PER_ATTACKER_ROUND) {
+                    if (roundNow >= maxR) {
+                        // Final count of final round: settle any rounding remainder exactly!
+                        paid = state.bonusTargetBalls
+                        inRound = BALLS_PER_ATTACKER_ROUND
+                    } else {
+                        roundNow++
+                        inRound = 0
+                        val roundTarget = (state.bonusTargetBalls.toLong() * (roundNow - 1) / maxR).toInt()
+                        paid = maxOf(paid + basePerBall, roundTarget).coerceAtMost(state.bonusTargetBalls)
+                    }
+                } else {
+                    paid = (paid + basePerBall).coerceAtMost(state.bonusTargetBalls)
+                }
+            }
+
             val creditGain = (paid - prevPaid).coerceAtLeast(0)
             val nextCombo = (state.attackerCombo + count).coerceAtMost(15)
-            val maxR = state.bonusRoundMax.coerceAtLeast(1)
-            val roundNow = ((paid.toFloat() / state.bonusTargetBalls.coerceAtLeast(1)) * maxR).roundToInt().coerceIn(1, maxR)
             state = state.copy(
                 bonusPaidBalls = paid,
                 bonusRoundNow = roundNow,
+                attackerBallCountInRound = inRound,
                 attackerCombo = nextCombo,
+                denchuOpen = false,
+                denchuOpenTimer = 0f,
+                attackerOpen = true,
                 payoutPopSeq = state.payoutPopSeq + 1,
-                lastPayoutPopAmount = creditGain.coerceAtLeast(15),
+                lastPayoutPopAmount = creditGain.coerceAtLeast(basePerBall),
                 headlineText = state.bonusTypeLabel,
-                sublineText = "ROUND $roundNow/$maxR · +${paid} / ${state.bonusTargetBalls} 発"
+                sublineText = "ROUND $roundNow/$maxR ($inRound/${BALLS_PER_ATTACKER_ROUND}C) · +${paid} / ${state.bonusTargetBalls} 発"
             )
             if (paid >= state.bonusTargetBalls) {
                 finishBonusToRushOrNormal()
@@ -504,8 +597,18 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val nextShake = (state.cameraShake - dt * 2.3f).coerceAtLeast(0f)
         var nextBannerTimer = (state.bannerTimer - dt).coerceAtLeast(0f)
         var nextBannerText = if (nextBannerTimer <= 0f) "" else state.bannerText
-        val nextDenchuTimer = (state.denchuOpenTimer - dt).coerceAtLeast(0f)
-        val nextDenchuOpen = (state.phase == SpinPhase.RUSH_ST) || nextDenchuTimer > 0f
+        val isRightBonusPhase = state.phase == SpinPhase.BONUS_PAYOUT ||
+            state.phase == SpinPhase.GIMMICK_CRASH ||
+            state.phase == SpinPhase.BONUS_UPGRADE ||
+            state.phase == SpinPhase.BLACKOUT_FREEZE
+        val nextDenchuTimer = if (isRightBonusPhase) 0f else (state.denchuOpenTimer - dt).coerceAtLeast(0f)
+        val nextDenchuOpen = (state.phase == SpinPhase.RUSH_ST) || (!isRightBonusPhase && nextDenchuTimer > 0f)
+        val nextLeftWarnTimer = if (state.phase in RIGHT_SHOOT_ALLOWED_PHASES) {
+            0f
+        } else {
+            (state.leftShootWarningTimer - dt).coerceAtLeast(0f)
+        }
+        val nextLeftWarnActive = nextLeftWarnTimer > 0f && state.phase !in RIGHT_SHOOT_ALLOWED_PHASES
 
         var nextPhase = state.phase
         var nextElapsed = state.phaseElapsed + dt
@@ -528,30 +631,47 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 nextBgm = BGM_IDLE
                 nextGimmick = (nextGimmick - dt * 3.5f).coerceAtLeast(0f)
                 if (state.reserveCount > 0) {
+                    val reservesAtStart = state.reserveCount
                     val nextGrade = state.reserveGrades.first()
                     val rem = state.reserveGrades.drop(1)
                     val preRolled = reserveOutcomes.removeFirstOrNull() ?: (rng.nextFloat() < settings.normalWinProb)
-                    state = state.copy(reserveCount = rem.size, reserveGrades = rem)
+                    state = state.copy(
+                        reserveCount = rem.size,
+                        reserveGrades = rem,
+                        leftShootWarningActive = nextLeftWarnActive,
+                        leftShootWarningTimer = nextLeftWarnTimer
+                    )
                     val isHot = nextGrade == ReserveGrade.RED || nextGrade == ReserveGrade.GOLD_ONI
-                    beginSpin(nextGrade, preRolledWin = preRolled, isHot = isHot)
+                    beginSpin(nextGrade, preRolledWin = preRolled, isHot = isHot, reservesAtStart = reservesAtStart)
                     return GameLoopTriggers()
                 }
             }
 
             SpinPhase.SPINNING -> {
                 nextGimmick = (nextGimmick - dt * 4.0f).coerceAtLeast(0f)
+                // Authentic 保3/保4 短縮変動: normal misses drain briskly when 3+ reserves are queued!
+                val isShortenedNormalMiss = !currentWillWin && !currentIsHot &&
+                    currentMaxPseudo < 2 && !currentHasSpReach &&
+                    (currentStartedShortened || state.reserveCount >= 3)
+                val spinDuration = when {
+                    !isShortenedNormalMiss -> 1.05f
+                    state.reserveCount >= MAX_RESERVES -> 0.36f
+                    else -> 0.46f
+                }
+                val d1LockTime = spinDuration * 0.46f
+                val d3LockTime = spinDuration * 0.80f
                 reelTickAccum += dt
                 if (reelTickAccum >= 0.055f) {
                     reelTickAccum = 0f
-                    val d1 = if (nextElapsed > 0.50f) targetDigit else (nextDigits.first % 9) + 1
-                    val d3 = if (nextElapsed > 0.85f) {
+                    val d1 = if (nextElapsed > d1LockTime) targetDigit else (nextDigits.first % 9) + 1
+                    val d3 = if (nextElapsed > d3LockTime) {
                         if (currentMaxPseudo >= 2 || currentHasSpReach) targetDigit else ((targetDigit + 2) % 9) + 1
                     } else (nextDigits.third % 9) + 1
                     val d2 = (nextDigits.second % 9) + 1
                     nextDigits = Triple(d1, d2, d3)
                 }
 
-                if (nextElapsed >= 1.05f) {
+                if (nextElapsed >= spinDuration) {
                     if (currentMaxPseudo >= 2) {
                         nextPhase = SpinPhase.PSEUDO_2
                         nextElapsed = 0f
@@ -720,8 +840,12 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                             gimmickDropProgress = 0.0f,
                             shutterCloseProgress = 0.0f,
                             bonusDisplayBalls = m.bonusTiers.first(),
+                            denchuOpen = false,
+                            denchuOpenTimer = 0f,
                             attackerOpen = true,
                             rightShootGuided = true,
+                            leftShootWarningActive = false,
+                            leftShootWarningTimer = 0f,
                             headlineText = "昇格チャンス!!",
                             sublineText = "まだまだ上乗せ!!"
                         )
@@ -789,23 +913,40 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 nextGimmick = (nextGimmick - dt * 4.5f).coerceAtLeast(0f)
                 nextShutter = 0f
                 nextBgm = BGM_BONUS
-                bonusAutoTickAccum += dt
-                if (bonusAutoTickAccum >= 0.42f) {
-                    bonusAutoTickAccum = 0f
-                    val prevPaid = state.bonusPaidBalls
-                    val paid = (prevPaid + (state.bonusTargetBalls / 16).coerceAtLeast(95))
-                        .coerceAtMost(state.bonusTargetBalls)
-                    creditPayoutBalls += (paid - prevPaid).coerceAtLeast(0)
-                    val maxR = state.bonusRoundMax.coerceAtLeast(1)
-                    val roundNow = ((paid.toFloat() / state.bonusTargetBalls.coerceAtLeast(1)) * maxR).roundToInt().coerceIn(1, maxR)
-                    state = state.copy(
-                        bonusPaidBalls = paid,
-                        bonusRoundNow = roundNow,
-                        sublineText = "ROUND $roundNow/$maxR · +${paid} / ${state.bonusTargetBalls} 発"
-                    )
-                    if (paid >= state.bonusTargetBalls) {
-                        finishBonusToRushOrNormal()
-                        return GameLoopTriggers(creditPayoutBalls = creditPayoutBalls)
+                // Slow safety progress drip ONLY after idle grace so real Attacker balls drive rounds
+                // during active right-shooting while automated tests / idle practice never deadlock!
+                bonusIdleAccum += dt
+                if (bonusIdleAccum >= BONUS_SAFETY_IDLE_GRACE_SEC) {
+                    bonusAutoTickAccum += dt
+                    if (bonusAutoTickAccum >= 0.42f) {
+                        bonusAutoTickAccum = 0f
+                        val prevPaid = state.bonusPaidBalls
+                        val paid = (prevPaid + (state.bonusTargetBalls / 16).coerceAtLeast(95))
+                            .coerceAtMost(state.bonusTargetBalls)
+                        creditPayoutBalls += (paid - prevPaid).coerceAtLeast(0)
+                        val maxR = state.bonusRoundMax.coerceAtLeast(1)
+                        val totalSlots = (maxR * BALLS_PER_ATTACKER_ROUND).coerceAtLeast(1)
+                        val approxSlots = ((paid.toFloat() / state.bonusTargetBalls.coerceAtLeast(1)) * totalSlots)
+                            .toInt().coerceIn(0, totalSlots)
+                        val roundNow = ((approxSlots / BALLS_PER_ATTACKER_ROUND) + 1).coerceIn(1, maxR)
+                        val inRound = if (paid >= state.bonusTargetBalls) {
+                            BALLS_PER_ATTACKER_ROUND
+                        } else {
+                            approxSlots % BALLS_PER_ATTACKER_ROUND
+                        }
+                        state = state.copy(
+                            bonusPaidBalls = paid,
+                            bonusRoundNow = roundNow,
+                            attackerBallCountInRound = inRound,
+                            denchuOpen = false,
+                            denchuOpenTimer = 0f,
+                            attackerOpen = true,
+                            sublineText = "ROUND $roundNow/$maxR ($inRound/${BALLS_PER_ATTACKER_ROUND}C) · +${paid} / ${state.bonusTargetBalls} 発"
+                        )
+                        if (paid >= state.bonusTargetBalls) {
+                            finishBonusToRushOrNormal()
+                            return GameLoopTriggers(creditPayoutBalls = creditPayoutBalls)
+                        }
                     }
                 }
             }
@@ -825,6 +966,9 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             }
         }
 
+        val finalLeftWarnActive = nextLeftWarnActive && nextPhase !in RIGHT_SHOOT_ALLOWED_PHASES
+        val finalLeftWarnTimer = if (finalLeftWarnActive) nextLeftWarnTimer else 0f
+
         state = state.copy(
             phase = nextPhase,
             phaseElapsed = nextElapsed,
@@ -837,6 +981,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             blackoutAlpha = nextBlackout,
             denchuOpen = nextDenchuOpen,
             denchuOpenTimer = nextDenchuTimer,
+            leftShootWarningActive = finalLeftWarnActive,
+            leftShootWarningTimer = finalLeftWarnTimer,
             pushPromptActive = nextPushActive,
             pushCountdown = nextPushCountdown,
             sakiBareFlash = nextSakiFlash,
@@ -865,11 +1011,24 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         )
     }
 
-    private fun beginSpin(grade: ReserveGrade, preRolledWin: Boolean, isHot: Boolean) {
+    private fun beginSpin(
+        grade: ReserveGrade,
+        preRolledWin: Boolean,
+        isHot: Boolean,
+        reservesAtStart: Int = state.reserveCount
+    ) {
         val m = settings.machine
         currentWillWin = preRolledWin
-        currentHasSpReach = currentWillWin || isHot || grade == ReserveGrade.GREEN || rng.nextFloat() < 0.16f
+        currentIsHot = isHot
+        val shortenNormalMiss = !currentWillWin && !isHot && reservesAtStart >= 3
+        currentStartedShortened = shortenNormalMiss
+        currentHasSpReach = if (shortenNormalMiss) {
+            false
+        } else {
+            currentWillWin || isHot || grade == ReserveGrade.GREEN || rng.nextFloat() < 0.16f
+        }
         currentMaxPseudo = when {
+            shortenNormalMiss -> 1
             currentWillWin && rng.nextFloat() < 0.74f -> 3
             currentWillWin || isHot -> 2
             currentHasSpReach && rng.nextFloat() < 0.45f -> 2
@@ -954,6 +1113,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             pushPromptActive = false,
             ochiburuDrop = 0f,
             blackoutAlpha = 1.0f,
+            denchuOpen = false,
+            denchuOpenTimer = 0f,
+            leftShootWarningActive = false,
+            leftShootWarningTimer = 0f,
             bgmMode = BGM_SILENCE_FREEZE,
             headlineText = "プチュン...",
             sublineText = ""
@@ -997,6 +1160,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             else -> 6
         }
         val nextHits = (state.hitHistoryIsRush + entersRush).takeLast(12)
+        bonusIdleAccum = 0f
         bonusAutoTickAccum = 0f
         state = state.copy(
             machineId = m.id,
@@ -1013,6 +1177,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             bonusPaidBalls = 0,
             bonusRoundNow = 1,
             bonusRoundMax = maxRounds,
+            attackerBallCountInRound = 0,
             pushPromptActive = false,
             blackoutAlpha = 0f,
             gimmickDropProgress = 0.08f,
@@ -1021,12 +1186,14 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             cameraShake = 1.0f,
             glassShatterFlash = 0.92f,
             cutInFlash = 0.95f,
-            denchuOpen = true,
-            denchuOpenTimer = 4.0f,
+            denchuOpen = false,
+            denchuOpenTimer = 0f,
             attackerOpen = true,
             vLampLit = balls >= 3000,
             rainbowStrobe = balls >= 6000,
             rightShootGuided = true,
+            leftShootWarningActive = false,
+            leftShootWarningTimer = 0f,
             bgmMode = BGM_BONUS,
             headlineText = label,
             sublineText = if (nextCombo > 1) "${nextCombo}連チャン!! 脳が震える!!" else "巨大役物落下!! 大当り!!",
@@ -1038,13 +1205,21 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     private fun enterBonusPayout() {
         val isHanemono = settings.machineId.isHanemono
+        bonusIdleAccum = 0f
+        bonusAutoTickAccum = 0f
         state = state.copy(
             phase = SpinPhase.BONUS_PAYOUT,
             phaseElapsed = 0f,
             gimmickDropProgress = 0.0f,
             bonusDisplayBalls = state.bonusTargetBalls,
+            bonusRoundNow = 1,
+            attackerBallCountInRound = 0,
+            denchuOpen = false,
+            denchuOpenTimer = 0f,
             attackerOpen = true,
             rightShootGuided = true,
+            leftShootWarningActive = false,
+            leftShootWarningTimer = 0f,
             bgmMode = BGM_BONUS,
             headlineText = state.bonusTypeLabel,
             sublineText = if (isHanemono) {
@@ -1057,17 +1232,22 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     private fun finishBonusToRushOrNormal() {
         val m = settings.machine
+        bonusIdleAccum = 0f
+        bonusAutoTickAccum = 0f
         if (currentEntersRush) {
             state = state.copy(
                 phase = SpinPhase.RUSH_ST,
                 phaseElapsed = 0f,
                 rushSpinsLeft = m.stSpins,
+                attackerBallCountInRound = 0,
                 denchuOpen = true,
                 denchuOpenTimer = 6.0f,
                 attackerOpen = false,
                 vLampLit = false,
                 rainbowStrobe = false,
                 rightShootGuided = true,
+                leftShootWarningActive = false,
+                leftShootWarningTimer = 0f,
                 bgmMode = BGM_RUSH,
                 headlineText = "${m.rushTitle} 突入!!",
                 sublineText = "右打ち継続 · ST ${m.stSpins}回 (${settings.rushStyle.label})",
@@ -1079,12 +1259,15 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 phase = SpinPhase.IDLE,
                 feverCombo = 0,
                 phaseElapsed = 0f,
+                attackerBallCountInRound = 0,
                 denchuOpen = false,
                 denchuOpenTimer = 0f,
                 attackerOpen = false,
                 vLampLit = false,
                 rainbowStrobe = false,
                 rightShootGuided = false,
+                leftShootWarningActive = false,
+                leftShootWarningTimer = 0f,
                 bgmMode = BGM_IDLE,
                 headlineText = "BONUS 終了",
                 sublineText = "左打ちに戻してください",
