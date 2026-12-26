@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.vzone.pachinko"
-    compileSdk = 35
+    compileSdk = 37
     ndkVersion = "27.1.12297006"
 
     defaultConfig {

@@ -1,7 +1,7 @@
 #include <jni.h>
 #include <algorithm>
+#include <array>
 #include <cstdint>
-#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -14,7 +14,8 @@ struct NativeEngineState {
     std::mutex mutex;
     vzone::PhysicsWorld world;
     vzone::AudioEngine audio;
-    std::vector<vzone::CollisionEvent> drainedEvents;
+    // Fixed pre-allocated scratch buffer for zero per-frame heap allocations
+    std::array<float, vzone::constants::kMaxActiveBalls * 7> ballScratch{};
 
     NativeEngineState() {
         world.setEventCallback([this](const vzone::CollisionEvent& ev) {
@@ -67,6 +68,26 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMuted(JNIEnv* /*env*/,
 }
 
 JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint fxKind) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    vzone::CollisionEvent ev;
+    ev.impactSpeed = 3.0f;
+    ev.x = 0.0f;
+    ev.y = 0.27f;
+    ev.z = 0.01f;
+    ev.pitchSeed = 0.5f;
+    if (fxKind == 1) {
+        ev.pair = vzone::MaterialPair::SakiBareAlert;
+    } else if (fxKind == 2) {
+        ev.pair = vzone::MaterialPair::FeverFanfare;
+    } else {
+        return;
+    }
+    state->audio.enqueueEvent(ev);
+}
+
+JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetHandle(
     JNIEnv* /*env*/,
     jclass /*cls*/,
@@ -101,8 +122,12 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeReset(JNIEnv* /*env*/, jc
     state->world.reset();
 }
 
-// Steps physics and populates ballTransforms [x,y,z,qx,qy,qz,qw]*N, telemetryOut (14 floats),
-// and hapticFlags bitmask in telemetryOut[13]. Returns active ball count.
+// Steps physics and populates:
+// - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
+// - telemetryOut (19 floats):
+//   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
+//            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
+//   [14..18]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount, frameMaxPinImpact
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -113,78 +138,53 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     jfloatArray telemetryOut
 ) {
     auto* state = fromHandle(handle);
-    if (!state) return 0;
+    if (!state || !ballTransformsOut || !telemetryOut) return 0;
+
+    jsize maxFloats = env->GetArrayLength(ballTransformsOut);
+    int maxBalls = std::min(vzone::constants::kMaxActiveBalls, static_cast<int>(maxFloats / 7));
+    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 19) return 0;
 
     int activeCount = 0;
     vzone::TelemetrySnapshot snap{};
-    int32_t eventFlags = 0;
-    float maxPinImpact = 0.0f;
+    vzone::FrameEventCounts counts{};
 
     {
         std::lock_guard<std::mutex> lock(state->mutex);
         state->world.step(deltaSeconds);
         snap = state->world.telemetry();
-
-        jsize maxFloats = env->GetArrayLength(ballTransformsOut);
-        int maxBalls = static_cast<int>(maxFloats / 7);
-        if (maxBalls > 0) {
-            std::vector<float> tmp(static_cast<size_t>(maxBalls) * 7);
-            activeCount = state->world.writeActiveBallTransforms(tmp.data(), maxBalls);
-            if (activeCount > 0) {
-                env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, tmp.data());
-            }
-        }
-
-        state->world.drainEvents(state->drainedEvents);
-        for (const auto& ev : state->drainedEvents) {
-            switch (ev.pair) {
-                case vzone::MaterialPair::SolenoidLaunch:
-                    eventFlags |= (1 << 0);
-                    break;
-                case vzone::MaterialPair::PocketHeso:
-                    eventFlags |= (1 << 1);
-                    break;
-                case vzone::MaterialPair::PocketVZone:
-                    eventFlags |= (1 << 2);
-                    break;
-                case vzone::MaterialPair::PocketSide:
-                    eventFlags |= (1 << 3);
-                    break;
-                case vzone::MaterialPair::SteelBrassPin:
-                case vzone::MaterialPair::SteelSteelBall:
-                    maxPinImpact = std::max(maxPinImpact, ev.impactSpeed);
-                    break;
-                default:
-                    break;
-            }
-        }
+        counts = state->world.drainFrameCounts();
+        activeCount = state->world.writeActiveBallTransforms(state->ballScratch.data(), maxBalls);
     }
 
-    if (telemetryOut && env->GetArrayLength(telemetryOut) >= 15) {
-        float t[15] = {
-            static_cast<float>(snap.credits),
-            static_cast<float>(snap.ballsFired),
-            static_cast<float>(snap.activeBalls),
-            static_cast<float>(snap.hesoHits),
-            static_cast<float>(snap.vZoneHits),
-            static_cast<float>(snap.sideHits),
-            static_cast<float>(snap.outCount),
-            snap.handlePower,
-            snap.lastLaunchSpeed,
-            snap.gateAngle,
-            snap.leftWindmillAngle,
-            snap.rightWindmillAngle,
-            snap.vZoneGlow,
-            snap.hesoGlow,
-            static_cast<float>(eventFlags)
-        };
-        env->SetFloatArrayRegion(telemetryOut, 0, 15, t);
+    if (activeCount > 0) {
+        env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
-    (void)maxPinImpact;
+
+    float t[19] = {
+        static_cast<float>(snap.credits),
+        static_cast<float>(snap.ballsFired),
+        static_cast<float>(snap.activeBalls),
+        static_cast<float>(snap.hesoHits),
+        static_cast<float>(snap.vZoneHits),
+        static_cast<float>(snap.sideHits),
+        static_cast<float>(snap.outCount),
+        snap.handlePower,
+        snap.lastLaunchSpeed,
+        snap.gateAngle,
+        snap.leftWindmillAngle,
+        snap.rightWindmillAngle,
+        snap.vZoneGlow,
+        snap.hesoGlow,
+        static_cast<float>(counts.launches),
+        static_cast<float>(counts.hesoEntries),
+        static_cast<float>(counts.vZoneEntries),
+        static_cast<float>(counts.sideEntries),
+        counts.maxPinImpact
+    };
+    env->SetFloatArrayRegion(telemetryOut, 0, 19, t);
     return activeCount;
 }
 
-// Returns packed pin coordinates [x, y, shaftRadius, headRadius, group]*N
 JNIEXPORT jfloatArray JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetPins(JNIEnv* env, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
@@ -207,7 +207,6 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetPins(JNIEnv* env, jcla
     return arr;
 }
 
-// Returns packed rail segments [ax, ay, bx, by, halfThickness, kind]*N
 JNIEXPORT jfloatArray JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetRails(JNIEnv* env, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
@@ -231,7 +230,6 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetRails(JNIEnv* env, jcl
     return arr;
 }
 
-// Returns packed windmill centers [x, y, radius, hubRadius]*N
 JNIEXPORT jfloatArray JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetWindmills(JNIEnv* env, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
@@ -253,7 +251,6 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetWindmills(JNIEnv* env,
     return arr;
 }
 
-// Returns packed pockets [x, y, captureRadius, kind]*N
 JNIEXPORT jfloatArray JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetPockets(JNIEnv* env, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);

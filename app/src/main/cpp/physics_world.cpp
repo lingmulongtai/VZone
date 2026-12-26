@@ -11,8 +11,7 @@ float clampf(float v, float lo, float hi) {
     return std::max(lo, std::min(hi, v));
 }
 
-// Closest point on 2D segment AB to point P
-Vec2 closestPointOnSegment2D(float px, float py, float ax, float ay, float bx, float by, float* outT = nullptr) {
+Vec2 closestPointOnSegment2D(float px, float py, float ax, float ay, float bx, float by) {
     float abx = bx - ax;
     float aby = by - ay;
     float abLenSq = abx * abx + aby * aby;
@@ -20,7 +19,6 @@ Vec2 closestPointOnSegment2D(float px, float py, float ax, float ay, float bx, f
     if (abLenSq > 1e-12f) {
         t = clampf(((px - ax) * abx + (py - ay) * aby) / abLenSq, 0.0f, 1.0f);
     }
-    if (outT) *outT = t;
     return {ax + abx * t, ay + aby * t};
 }
 
@@ -39,7 +37,10 @@ void PhysicsWorld::reset(uint64_t seed) {
         b = Ball{};
     }
     pendingEvents_.clear();
+    frameCounts_ = FrameEventCounts{};
     rng_.seed(seed);
+    speedJitterDist_.reset();
+    cadenceJitterDist_.reset();
     accumulator_ = 0.0f;
     launchCooldown_ = 0.0f;
     nextBallId_ = 1;
@@ -49,6 +50,7 @@ void PhysicsWorld::reset(uint64_t seed) {
     vZoneHits_ = 0;
     sideHits_ = 0;
     outCount_ = 0;
+    timeoutCount_ = 0;
     lastLaunchSpeed_ = 0.0f;
     vZoneGlow_ = 0.0f;
     hesoGlow_ = 0.0f;
@@ -58,7 +60,6 @@ void PhysicsWorld::setHandleState(float power, bool shooting) {
     handlePower_ = clampf(power, 0.0f, 1.0f);
     bool wasShooting = shooting_;
     shooting_ = shooting;
-    // Allow immediate first shot when pulling the handle
     if (shooting_ && !wasShooting && launchCooldown_ > 0.05f) {
         launchCooldown_ = 0.02f;
     }
@@ -71,7 +72,6 @@ void PhysicsWorld::addCredits(int32_t delta) {
 bool PhysicsWorld::adjustPinOffsetMm(size_t pinIndex, float dxMm, float dyMm) {
     if (pinIndex >= board_.pins.size()) return false;
     auto& pin = board_.pins[pinIndex];
-    // Clamp adjustment to realistic +/- 2.0 mm range
     float dx = clampf(dxMm * 0.001f, -0.0020f, 0.0020f);
     float dy = clampf(dyMm * 0.001f, -0.0020f, 0.0020f);
     pin.x = pin.baseX + dx;
@@ -87,9 +87,11 @@ int PhysicsWorld::spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher) {
             b.active = true;
             b.id = nextBallId_++;
             b.pos = pos;
+            b.prevPos = pos;
             b.vel = vel;
             b.orient = {0.0f, 0.0f, 0.0f, 1.0f};
             b.exitedLauncher = exitedLauncher;
+            b.firstPinGroup = -1;
             return i;
         }
     }
@@ -100,11 +102,9 @@ bool PhysicsWorld::fireBall(float powerOverride) {
     float p = (powerOverride >= 0.0f) ? clampf(powerOverride, 0.0f, 1.0f) : handlePower_;
     if (p < 0.06f) return false;
     if (credits_ <= 0) {
-        // Prototype convenience: auto-refill tray when empty so user isn't stuck
         credits_ = 250;
     }
 
-    // Ensure launcher lane is clear right around the origin
     for (const auto& b : balls_) {
         if (!b.active) continue;
         float dx = b.pos.x - board_.launchOrigin.x;
@@ -114,16 +114,17 @@ bool PhysicsWorld::fireBall(float powerOverride) {
         }
     }
 
-    // Real pachinko launch velocity range:
-    // p=0.10 -> ~2.45 m/s (weak choro), p=0.50 -> ~3.48 m/s (bukkomi),
-    // p=0.72 -> ~4.05 m/s (ten-uchi),   p=0.95 -> ~4.65 m/s (right-uchi)
-    float nominalSpeed = 2.20f + p * 2.55f;
-    float jitter = clampf(speedJitterDist_(rng_), -0.045f, 0.045f);
+    // Empirically calibrated launch velocity curve for 17.2 mm smooth steel channel:
+    // p=0.25 -> ~2.88 m/s (チョロ打ち: gently clears inner rail into left Bukkomi/left lane)
+    // p=0.50 -> ~2.96 m/s (ブッコミ狙い: strikes Bukkomi pin cluster & cascades down left 道釘)
+    // p=0.70 -> ~3.07 m/s (天打ち: hits top Ten-kugi crown and drops centrally toward Yakumono)
+    // p=0.92 -> ~3.22 m/s (右打ち: hugs dome to right side -> Right Warp -> V-Zone!)
+    float nominalSpeed = 2.85f + 0.44f * p * p;
+    float jitter = clampf(speedJitterDist_(rng_), -0.042f, 0.042f);
     float launchSpeed = nominalSpeed * (1.0f + jitter);
 
-    // Slight initial lateral/Z imperfection from real spring hammer strike
-    float vxJitter = (jitter * 0.25f) * 0.35f;
-    float vzJitter = std::abs(jitter) * 0.18f;
+    float vxJitter = (jitter * 0.22f) * 0.30f;
+    float vzJitter = std::abs(jitter) * 0.14f;
 
     Vec3 startPos{
         board_.launchOrigin.x,
@@ -138,6 +139,7 @@ bool PhysicsWorld::fireBall(float powerOverride) {
     credits_ -= 1;
     ballsFired_ += 1;
     lastLaunchSpeed_ = launchSpeed;
+    frameCounts_.launches += 1;
 
     CollisionEvent ev;
     ev.pair = MaterialPair::SolenoidLaunch;
@@ -151,7 +153,6 @@ bool PhysicsWorld::fireBall(float powerOverride) {
 }
 
 void PhysicsWorld::step(float frameDeltaSeconds) {
-    // Clamp frame delta to prevent spiral of death on pause/resume
     float clamped = clampf(frameDeltaSeconds, 0.0f, 0.05f);
     accumulator_ += clamped;
 
@@ -163,11 +164,9 @@ void PhysicsWorld::step(float frameDeltaSeconds) {
 }
 
 void PhysicsWorld::stepFixed(float dt) {
-    // 1. Decay LED glow feedback
     vZoneGlow_ = std::max(0.0f, vZoneGlow_ - dt * 0.85f);
     hesoGlow_ = std::max(0.0f, hesoGlow_ - dt * 1.45f);
 
-    // 2. Solenoid launcher cadence (~100 balls/min = 0.60s interval + slight mechanical jitter)
     if (launchCooldown_ > 0.0f) {
         launchCooldown_ -= dt;
     }
@@ -180,29 +179,36 @@ void PhysicsWorld::stepFixed(float dt) {
         }
     }
 
-    // 3. Advance oscillating V-Gate
+    // Advance oscillating V-Gate
     board_.vGate.phase += board_.vGate.angularFreq * dt;
     if (board_.vGate.phase > 2.0f * constants::kPi) {
         board_.vGate.phase -= 2.0f * constants::kPi;
     }
     board_.vGate.currentAngle = std::sin(board_.vGate.phase) * board_.vGate.maxAngle;
 
-    // 4. Advance windmills (rotational inertia + viscous friction)
+    // Advance windmills
     for (auto& wm : board_.windmills) {
         wm.angle += wm.angularVel * dt;
         wm.angularVel *= std::exp(-wm.damping * dt);
     }
 
-    // 5. Advance each active ball with CCD micro-substepping
+    // Snapshot previous positions for swept ball-ball CCD and directional pocket checks
+    for (auto& ball : balls_) {
+        if (ball.active) {
+            ball.prevPos = ball.pos;
+        }
+    }
+
+    // Advance each ball with CCD micro-substepping
     for (auto& ball : balls_) {
         if (!ball.active) continue;
         advanceBallWithCcd(ball, dt);
     }
 
-    // 6. Ball-to-ball 3D elastic steel collisions
-    resolveBallToBall();
+    // Swept ball-to-ball 3D collisions + post-resolution board/glass clamping
+    resolveBallToBall(dt);
 
-    // 7. Pocket detection & cleanup
+    // Directional pocket entry detection
     checkPockets();
 }
 
@@ -222,31 +228,28 @@ void PhysicsWorld::advanceBallWithCcd(Ball& ball, float dt) {
 void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
     ball.age += dt;
 
-    // Gravity projected onto 4.5-degree backward tilted board frame
     ball.vel.y += constants::kGravityY * dt;
     ball.vel.z += constants::kGravityZ * dt;
 
-    // Subtle aerodynamic drag (negligible at low speeds, realistic at 4-5 m/s)
-    float drag = 1.0f - 0.035f * dt;
+    float drag = 1.0f - 0.025f * dt;
     ball.vel = ball.vel * drag;
     ball.angVel = ball.angVel * (1.0f - 0.12f * dt);
 
-    // Semi-implicit Euler position update
     ball.pos = ball.pos + ball.vel * dt;
 
-    // Track when ball exits the left launch lane into the playfield
-    if (!ball.exitedLauncher && (ball.pos.x > -0.170f || ball.pos.y > 0.455f)) {
+    // Mark launcher exit once ball crosses past the inner rail tip (~x > -0.128 or right of flap)
+    if (!ball.exitedLauncher && (ball.pos.x > -0.128f && ball.pos.y > 0.440f)) {
         ball.exitedLauncher = true;
     }
 
-    // Resolve static and kinematic collisions
     resolveBoardAndGlass(ball);
     resolveRails(ball);
     resolvePins(ball);
-    resolveWindmills(ball, dt);
+    resolveWindmills(ball);
     resolveOscillatingGate(ball);
+    // Re-clamp Z after any 3D pin/rail impulse so board/glass bounds are never breached
+    resolveBoardAndGlass(ball);
 
-    // Integrate 3D orientation quaternion from angular velocity: dq/dt = 0.5 * w * q
     Quat q = ball.orient;
     float wx = ball.angVel.x;
     float wy = ball.angVel.y;
@@ -268,18 +271,15 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
 void PhysicsWorld::resolveBoardAndGlass(Ball& ball) {
     constexpr float R = constants::kBallRadius;
 
-    // Board face at z = 0
     if (ball.pos.z < constants::kBoardFaceZ + R) {
         ball.pos.z = constants::kBoardFaceZ + R;
         if (ball.vel.z < 0.0f) {
             float impact = -ball.vel.z;
             Vec3 normal{0.0f, 0.0f, 1.0f};
             Vec3 contact{ball.pos.x, ball.pos.y, constants::kBoardFaceZ};
-            // Low restitution on acrylic board face, realistic rolling friction
-            float restitution = (impact > 0.15f) ? 0.28f : 0.0f;
-            applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, restitution, 0.09f, MaterialPair::SteelAcrylic, 0.2f);
+            float restitution = (impact > 0.15f) ? 0.26f : 0.0f;
+            applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, restitution, 0.08f, MaterialPair::SteelAcrylic, 0.2f);
         } else {
-            // Rolling coupling while resting on board face
             float slipX = ball.vel.x - ball.angVel.y * R;
             float slipY = ball.vel.y + ball.angVel.x * R;
             ball.angVel.y += slipX * 0.25f;
@@ -287,26 +287,24 @@ void PhysicsWorld::resolveBoardAndGlass(Ball& ball) {
         }
     }
 
-    // Front glass at z = kFrontGlassZ (14.4 mm)
     if (ball.pos.z > constants::kFrontGlassZ - R) {
         ball.pos.z = constants::kFrontGlassZ - R;
         if (ball.vel.z > 0.0f) {
             Vec3 normal{0.0f, 0.0f, -1.0f};
             Vec3 contact{ball.pos.x, ball.pos.y, constants::kFrontGlassZ};
-            applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, 0.56f, 0.06f, MaterialPair::SteelGlass, 0.5f);
+            applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, 0.56f, 0.05f, MaterialPair::SteelGlass, 0.5f);
         }
     }
 
-    // Outer safety bounds
-    if (ball.pos.x < -0.205f) {
-        ball.pos.x = -0.205f;
+    if (ball.pos.x < -0.206f) {
+        ball.pos.x = -0.206f;
         if (ball.vel.x < 0.0f) ball.vel.x *= -0.4f;
-    } else if (ball.pos.x > 0.205f) {
-        ball.pos.x = 0.205f;
+    } else if (ball.pos.x > 0.206f) {
+        ball.pos.x = 0.206f;
         if (ball.vel.x > 0.0f) ball.vel.x *= -0.4f;
     }
-    if (ball.pos.y > 0.535f) {
-        ball.pos.y = 0.535f;
+    if (ball.pos.y > 0.538f) {
+        ball.pos.y = 0.538f;
         if (ball.vel.y > 0.0f) ball.vel.y *= -0.4f;
     }
 }
@@ -315,7 +313,6 @@ void PhysicsWorld::resolveRails(Ball& ball) {
     constexpr float R = constants::kBallRadius;
 
     for (const auto& seg : board_.rails) {
-        // Quick AABB rejection
         float minX = std::min(seg.ax, seg.bx) - (R + seg.halfThickness);
         float maxX = std::max(seg.ax, seg.bx) + (R + seg.halfThickness);
         if (ball.pos.x < minX || ball.pos.x > maxX) continue;
@@ -334,11 +331,14 @@ void PhysicsWorld::resolveRails(Ball& ball) {
             float nx = dx / dist;
             float ny = dy / dist;
 
-            // One-way return-prevention flap lets freshly launched balls pass upward/rightward
+            // Directional one-way flap: blocks only balls trying to re-enter launch lane from playfield side
             if (seg.kind == RailKind::OneWayFlap) {
-                if (!ball.exitedLauncher) continue;
-                float side = nx * seg.blockNormalX + ny * seg.blockNormalY;
-                if (side < 0.0f) continue;
+                float approach = ball.vel.x * seg.blockNormalX + ball.vel.y * seg.blockNormalY;
+                float prevSide = (ball.prevPos.x - seg.ax) * seg.blockNormalX +
+                                 (ball.prevPos.y - seg.ay) * seg.blockNormalY;
+                if (!ball.exitedLauncher || approach > 0.0f || prevSide < 0.0f) {
+                    continue;
+                }
             }
 
             float penetration = minDist - dist;
@@ -357,6 +357,7 @@ void PhysicsWorld::resolveRails(Ball& ball) {
 
 void PhysicsWorld::resolvePins(Ball& ball) {
     constexpr float R = constants::kBallRadius;
+    constexpr float kHeadZ = 0.0114f;  // Center of domed brass nail head
 
     for (size_t i = 0; i < board_.pins.size(); ++i) {
         const auto& pin = board_.pins[i];
@@ -365,35 +366,52 @@ void PhysicsWorld::resolvePins(Ball& ball) {
         float maxR = R + pin.headRadius;
         if (std::abs(dx) > maxR || std::abs(dy) > maxR) continue;
 
-        // Effective collision radius slightly wider near the domed brass pin head (z > 9mm)
-        float effPinRadius = (ball.pos.z > 0.0088f) ? pin.headRadius : pin.shaftRadius;
-        float minDist = R + effPinRadius;
-        float distSq = dx * dx + dy * dy;
+        // Unified 3D brass nail geometry:
+        // (1) cylindrical shaft from z = 0..kHeadZ with shaftRadius
+        // (2) spherical domed head centered at (pin.x, pin.y, kHeadZ) with headRadius
+        float xyDistSq = dx * dx + dy * dy;
+        float minShaft = R + pin.shaftRadius;
+        bool collided = false;
+        Vec3 normal{0.0f, 0.0f, 0.0f};
+        Vec3 contact{pin.x, pin.y, ball.pos.z};
+        float penetration = 0.0f;
 
-        if (distSq < minDist * minDist && distSq > 1e-12f) {
-            float dist = std::sqrt(distSq);
-            float nx = dx / dist;
-            float ny = dy / dist;
-
-            // Subtle 3D normal component from real pin head bevel & slight nail tilt
-            // Causes authentic lively Z-chatter against the front glass on crisp pin strikes!
-            float nz = pin.tiltZ + (ball.pos.z > 0.0085f ? 0.09f : 0.035f);
+        // Check domed brass head sphere first if ball is high in Z
+        float dzHead = ball.pos.z - kHeadZ;
+        float headDistSq = xyDistSq + dzHead * dzHead;
+        float minHead = R + pin.headRadius;
+        if (headDistSq < minHead * minHead && headDistSq > 1e-12f && ball.pos.z > kHeadZ - R * 0.4f) {
+            float d = std::sqrt(headDistSq);
+            normal = {dx / d, dy / d, dzHead / d};
+            penetration = minHead - d;
+            contact = {pin.x + normal.x * pin.headRadius, pin.y + normal.y * pin.headRadius, kHeadZ + normal.z * pin.headRadius};
+            collided = true;
+        } else if (xyDistSq < minShaft * minShaft && xyDistSq > 1e-12f) {
+            float d = std::sqrt(xyDistSq);
+            float nx = dx / d;
+            float ny = dy / d;
+            // Real nail slight tilt angle rotates cylinder axis slightly in Z
+            float nz = std::sin(pin.tiltZ);
             float invLen = 1.0f / std::sqrt(nx * nx + ny * ny + nz * nz);
-            Vec3 normal{nx * invLen, ny * invLen, nz * invLen};
+            normal = {nx * invLen, ny * invLen, nz * invLen};
+            penetration = minShaft - d;
+            contact = {pin.x + nx * pin.shaftRadius, pin.y + ny * pin.shaftRadius, ball.pos.z};
+            collided = true;
+        }
 
-            float penetration = minDist - dist;
-            ball.pos.x += nx * penetration;
-            ball.pos.y += ny * penetration;
-
-            Vec3 contact{pin.x + nx * effPinRadius, pin.y + ny * effPinRadius, ball.pos.z};
+        if (collided) {
+            // Positional pushout strictly along the SAME unified 3D contact normal
+            ball.pos = ball.pos + normal * penetration;
+            if (ball.firstPinGroup < 0) {
+                ball.firstPinGroup = static_cast<int8_t>(pin.group);
+            }
             float seed = static_cast<float>((i * 37) % 100) / 100.0f;
-            // Hardened steel on brass nail: lively ~0.64 restitution, crisp low friction
             applyImpulse(ball, normal, contact, {0.0f, 0.0f, 0.0f}, 0.64f, 0.09f, MaterialPair::SteelBrassPin, seed);
         }
     }
 }
 
-void PhysicsWorld::resolveWindmills(Ball& ball, float /*dt*/) {
+void PhysicsWorld::resolveWindmills(Ball& ball) {
     constexpr float R = constants::kBallRadius;
 
     for (size_t wi = 0; wi < board_.windmills.size(); ++wi) {
@@ -403,19 +421,18 @@ void PhysicsWorld::resolveWindmills(Ball& ball, float /*dt*/) {
         float bound = wm.radius + R + wm.bladeHalfWidth;
         if (dx * dx + dy * dy > bound * bound) continue;
 
-        // 1. Center hub collision
+        // 1. Center hub
         float hubMin = wm.hubRadius + R;
         float distSq = dx * dx + dy * dy;
         if (distSq < hubMin * hubMin && distSq > 1e-12f) {
             float dist = std::sqrt(distSq);
-            Vec3 normal{dx / dist, dy / dist, 0.02f};
-            normal = normal * (1.0f / length(normal));
-            ball.pos.x += (dx / dist) * (hubMin - dist);
-            ball.pos.y += (dy / dist) * (hubMin - dist);
-            applyImpulse(ball, normal, {wm.x, wm.y, ball.pos.z}, {0.0f, 0.0f, 0.0f}, 0.45f, 0.12f, MaterialPair::SteelWindmill, 0.4f);
+            Vec3 normal{dx / dist, dy / dist, 0.0f};
+            ball.pos = ball.pos + normal * (hubMin - dist);
+            applyImpulse(ball, normal, {wm.x + normal.x * wm.hubRadius, wm.y + normal.y * wm.hubRadius, ball.pos.z},
+                         {0.0f, 0.0f, 0.0f}, 0.45f, 0.12f, MaterialPair::SteelWindmill, 0.4f);
         }
 
-        // 2. Rotating blade segments
+        // 2. Rotating blades with coupled linear/rotational impulse (energy-consistent, no fake Z kick)
         for (int b = 0; b < wm.bladeCount; ++b) {
             float theta = wm.angle + (2.0f * constants::kPi * static_cast<float>(b)) / static_cast<float>(wm.bladeCount);
             float cosT = std::cos(theta);
@@ -439,15 +456,15 @@ void PhysicsWorld::resolveWindmills(Ball& ball, float /*dt*/) {
                 ball.pos.x += nx * (minDist - cDist);
                 ball.pos.y += ny * (minDist - cDist);
 
-                // Blade surface velocity at contact point: v = omega x r
                 float rx = closest.x - wm.x;
                 float ry = closest.y - wm.y;
                 Vec3 bladeVel{-wm.angularVel * ry, wm.angularVel * rx, 0.0f};
-                Vec3 relVel = ball.vel - bladeVel;
+                Vec3 contact{closest.x + nx * wm.bladeHalfWidth, closest.y + ny * wm.bladeHalfWidth, ball.pos.z};
+                Vec3 rBall = contact - ball.pos;
+                Vec3 relVel = (ball.vel + cross(ball.angVel, rBall)) - bladeVel;
                 float vn = relVel.x * nx + relVel.y * ny;
 
                 if (vn < 0.0f) {
-                    // Coupled rotational impulse between steel ball and windmill rotor
                     float rCrossN = rx * ny - ry * nx;
                     float invMassEff = (1.0f / constants::kBallMass) + (rCrossN * rCrossN) / wm.inertia;
                     float restitution = 0.34f;
@@ -455,11 +472,19 @@ void PhysicsWorld::resolveWindmills(Ball& ball, float /*dt*/) {
 
                     ball.vel.x += (j / constants::kBallMass) * nx;
                     ball.vel.y += (j / constants::kBallMass) * ny;
-                    ball.vel.z += std::min(0.18f, std::abs(vn) * 0.08f);
+                    wm.angularVel = clampf(wm.angularVel - (j * rCrossN) / wm.inertia, -32.0f, 32.0f);
 
-                    // Opposite impulse spins the windmill!
-                    wm.angularVel -= (j * rCrossN) / wm.inertia;
-                    wm.angularVel = clampf(wm.angularVel, -32.0f, 32.0f);
+                    // Tangential friction coupling
+                    Vec3 normal{nx, ny, 0.0f};
+                    Vec3 tangentVel = relVel - normal * vn;
+                    float vt = length(tangentVel);
+                    if (vt > 1e-5f) {
+                        Vec3 tDir = tangentVel * (1.0f / vt);
+                        float jt = clampf(-vt * constants::kBallMass * 0.25f, -0.14f * j, 0.14f * j);
+                        Vec3 tImp = tDir * jt;
+                        ball.vel = ball.vel + tImp * (1.0f / constants::kBallMass);
+                        ball.angVel = ball.angVel + cross(rBall, tImp) * (1.0f / constants::kBallInertia);
+                    }
 
                     if (-vn > 0.12f) {
                         CollisionEvent ev;
@@ -481,7 +506,6 @@ void PhysicsWorld::resolveOscillatingGate(Ball& ball) {
     constexpr float R = constants::kBallRadius;
     const auto& gate = board_.vGate;
 
-    // Gate arm hangs downward from pivot, swinging left/right by currentAngle
     float tipX = gate.pivotX + gate.armLength * std::sin(gate.currentAngle);
     float tipY = gate.pivotY - gate.armLength * std::cos(gate.currentAngle);
 
@@ -498,57 +522,103 @@ void PhysicsWorld::resolveOscillatingGate(Ball& ball) {
         ball.pos.x += nx * (minDist - dist);
         ball.pos.y += ny * (minDist - dist);
 
-        // Instantaneous angular velocity of oscillating arm
         float omega = std::cos(gate.phase) * gate.maxAngle * gate.angularFreq;
         float rx = closest.x - gate.pivotX;
         float ry = closest.y - gate.pivotY;
         Vec3 armVel{-omega * ry, omega * rx, 0.0f};
 
-        Vec3 normal{nx, ny, 0.03f};
-        normal = normal * (1.0f / length(normal));
-        applyImpulse(ball, normal, {closest.x, closest.y, ball.pos.z}, armVel, 0.42f, 0.10f, MaterialPair::SteelAcrylic, 0.7f);
+        Vec3 normal{nx, ny, 0.0f};
+        applyImpulse(ball, normal, {closest.x, closest.y, ball.pos.z}, armVel, 0.40f, 0.10f, MaterialPair::SteelAcrylic, 0.7f);
     }
 }
 
-void PhysicsWorld::resolveBallToBall() {
+void PhysicsWorld::resolveBallToBall(float dt) {
     constexpr float minDist = constants::kBallDiameter;
     constexpr float minDistSq = minDist * minDist;
-
+    constexpr float R = constants::kBallRadius;
     const size_t n = balls_.size();
+
     for (size_t i = 0; i < n; ++i) {
         if (!balls_[i].active) continue;
         for (size_t j = i + 1; j < n; ++j) {
             if (!balls_[j].active) continue;
 
-            Vec3 delta = balls_[j].pos - balls_[i].pos;
+            // Exact quadratic swept-sphere TOI over [0, 1]:
+            // |p0 + dp * t|^2 = minDist^2 -> earliest entry time t in [0, 1]
+            Vec3 p0 = balls_[j].prevPos - balls_[i].prevPos;
+            Vec3 dp = (balls_[j].pos - balls_[i].pos) - p0;
+            float a = lengthSq(dp);
+            float b = dot(p0, dp);
+            float c = lengthSq(p0) - minDistSq;
+
+            bool hit = false;
+            float toi = 1.0f;
+            if (c <= 0.0f) {
+                hit = true;
+                toi = 0.0f;
+            } else if (a > 1e-12f && b < 0.0f) {
+                float disc = b * b - a * c;
+                if (disc >= 0.0f) {
+                    float tEntry = (-b - std::sqrt(disc)) / a;
+                    if (tEntry >= 0.0f && tEntry <= 1.0f) {
+                        hit = true;
+                        toi = tEntry;
+                    }
+                }
+            }
+            if (!hit) continue;
+
+            Vec3 posI = balls_[i].prevPos + (balls_[i].pos - balls_[i].prevPos) * toi;
+            Vec3 posJ = balls_[j].prevPos + (balls_[j].pos - balls_[j].prevPos) * toi;
+            Vec3 delta = posJ - posI;
             float distSq = lengthSq(delta);
-            if (distSq >= minDistSq || distSq < 1e-12f) continue;
+            if (distSq < 1e-12f) continue;
 
             float dist = std::sqrt(distSq);
             Vec3 normal = delta * (1.0f / dist);
-            float overlap = 0.5f * (minDist - dist);
-            balls_[i].pos = balls_[i].pos - normal * overlap;
-            balls_[j].pos = balls_[j].pos + normal * overlap;
+            float overlap = std::max(0.0f, 0.5f * (minDist - dist));
+            balls_[i].pos = posI - normal * overlap;
+            balls_[j].pos = posJ + normal * overlap;
 
-            Vec3 relVel = balls_[j].vel - balls_[i].vel;
+            // Re-enforce board face & glass Z bounds immediately after separation
+            resolveBoardAndGlass(balls_[i]);
+            resolveBoardAndGlass(balls_[j]);
+
+            Vec3 rI = normal * R;
+            Vec3 rJ = normal * (-R);
+            Vec3 vContactI = balls_[i].vel + cross(balls_[i].angVel, rI);
+            Vec3 vContactJ = balls_[j].vel + cross(balls_[j].angVel, rJ);
+            Vec3 relVel = vContactJ - vContactI;
             float vn = dot(relVel, normal);
+
             if (vn < 0.0f) {
-                // Steel-on-steel chrome spheres: crisp ~0.88 elastic restitution!
                 constexpr float e = 0.88f;
                 float jNormal = -(1.0f + e) * vn * (0.5f * constants::kBallMass);
                 Vec3 impulse = normal * (jNormal / constants::kBallMass);
                 balls_[i].vel = balls_[i].vel - impulse;
                 balls_[j].vel = balls_[j].vel + impulse;
 
-                // Tangential friction spin transfer
+                // Tangential friction updates BOTH linear velocity AND 3D spin angular velocity
                 Vec3 tangentVel = relVel - normal * vn;
                 float vtLen = length(tangentVel);
                 if (vtLen > 1e-5f) {
                     Vec3 tDir = tangentVel * (1.0f / vtLen);
-                    float jt = std::min(0.08f * jNormal, 0.25f * vtLen * constants::kBallMass);
-                    Vec3 tImp = tDir * (jt / constants::kBallMass);
-                    balls_[i].vel = balls_[i].vel + tImp;
-                    balls_[j].vel = balls_[j].vel - tImp;
+                    float invMassT = (2.0f / constants::kBallMass) + (2.0f * R * R / constants::kBallInertia);
+                    float jt = clampf(-vtLen / invMassT, -0.09f * jNormal, 0.09f * jNormal);
+                    Vec3 tImp = tDir * jt;
+                    balls_[i].vel = balls_[i].vel - tImp * (1.0f / constants::kBallMass);
+                    balls_[j].vel = balls_[j].vel + tImp * (1.0f / constants::kBallMass);
+                    balls_[i].angVel = balls_[i].angVel - cross(rI, tImp) * (1.0f / constants::kBallInertia);
+                    balls_[j].angVel = balls_[j].angVel + cross(rJ, tImp) * (1.0f / constants::kBallInertia);
+                }
+
+                // Advance remainder of substep after TOI impact
+                if (toi < 0.999f) {
+                    float remDt = dt * (1.0f - toi);
+                    balls_[i].pos = balls_[i].pos + balls_[i].vel * remDt;
+                    balls_[j].pos = balls_[j].pos + balls_[j].vel * remDt;
+                    resolveBoardAndGlass(balls_[i]);
+                    resolveBoardAndGlass(balls_[j]);
                 }
 
                 if (-vn > 0.14f) {
@@ -571,37 +641,45 @@ void PhysicsWorld::checkPockets() {
     for (auto& ball : balls_) {
         if (!ball.active) continue;
 
-        // Check foul ball returning down the launch lane after a weak shot
-        if (ball.age > 0.45f && ball.pos.x < -0.180f && ball.pos.y < 0.072f && ball.vel.y <= 0.15f) {
+        // Foul ball returning down left launch channel
+        if (ball.age > 0.45f && ball.pos.x < -0.178f && ball.pos.y < 0.074f && ball.vel.y <= 0.15f) {
             ball.active = false;
-            credits_ += 1;  // Foul ball returned to tray!
+            credits_ += 1;
             continue;
         }
 
-        // Anti-stuck watchdog (if ball somehow balances motionless on a pin head > 2.2s, nudge slightly)
+        // Anti-stuck safeguard (only if somehow perfectly balanced)
         float speedSq = lengthSq(ball.vel);
-        if (ball.exitedLauncher && speedSq < 0.0004f) {
+        if (ball.exitedLauncher && speedSq < 0.0005f) {
             ball.restTimer += constants::kSubstepDt;
-            if (ball.restTimer > 0.35f) {
-                ball.vel.x += ((ball.id & 1u) ? 0.09f : -0.09f);
-                ball.vel.z += 0.04f;
+            if (ball.restTimer > 0.30f) {
+                ball.vel.x += ((ball.id & 1u) ? 0.11f : -0.11f);
+                ball.vel.y -= 0.04f;
                 ball.restTimer = 0.0f;
             }
         } else {
             ball.restTimer = 0.0f;
         }
 
-        // Expire runaway/out-of-bounds balls
-        if (ball.pos.y < 0.020f || ball.age > 24.0f) {
+        if (ball.pos.y < 0.018f || ball.age > 24.0f) {
             ball.active = false;
             outCount_ += 1;
+            if (ball.age > 24.0f) timeoutCount_ += 1;
             continue;
         }
 
         for (const auto& pocket : board_.pockets) {
-            float dx = ball.pos.x - pocket.x;
-            float dy = ball.pos.y - pocket.y;
-            if (dx * dx + dy * dy <= pocket.captureRadius * pocket.captureRadius) {
+            // Directional top-entry plane check: ball must be moving downward (not launched upward)
+            // and inside the pocket mouth width while crossing or seated inside the pocket cup.
+            float dx = std::abs(ball.pos.x - pocket.x);
+            bool withinWidth = (dx <= pocket.entryHalfWidth);
+            bool crossedTopPlane = (ball.prevPos.y >= pocket.entryPlaneY && ball.pos.y <= pocket.entryPlaneY && ball.vel.y <= 0.05f);
+            bool insideCupDescending = (ball.pos.y <= pocket.entryPlaneY && ball.pos.y >= pocket.y - pocket.captureRadius &&
+                                        ball.vel.y <= 0.15f &&
+                                        (ball.pos.x - pocket.x) * (ball.pos.x - pocket.x) +
+                                        (ball.pos.y - pocket.y) * (ball.pos.y - pocket.y) <= pocket.captureRadius * pocket.captureRadius);
+
+            if (withinWidth && (crossedTopPlane || insideCupDescending)) {
                 ball.active = false;
                 credits_ += pocket.payoutBalls;
 
@@ -616,16 +694,19 @@ void PhysicsWorld::checkPockets() {
                     case PocketKind::Heso:
                         hesoHits_ += 1;
                         hesoGlow_ = 1.0f;
+                        frameCounts_.hesoEntries += 1;
                         ev.pair = MaterialPair::PocketHeso;
                         break;
                     case PocketKind::VZone:
                         vZoneHits_ += 1;
                         vZoneGlow_ = 1.0f;
+                        frameCounts_.vZoneEntries += 1;
                         ev.pair = MaterialPair::PocketVZone;
                         break;
                     case PocketKind::SideLeft:
                     case PocketKind::SideRight:
                         sideHits_ += 1;
+                        frameCounts_.sideEntries += 1;
                         ev.pair = MaterialPair::PocketSide;
                         break;
                     case PocketKind::Out:
@@ -662,7 +743,6 @@ void PhysicsWorld::applyImpulse(
     float jNormal = -(1.0f + effectiveRestitution) * vn * constants::kBallMass;
     ball.vel = ball.vel + normal * (jNormal / constants::kBallMass);
 
-    // Coulomb friction + spin torque coupling
     Vec3 tangentVel = relVel - normal * vn;
     float vt = length(tangentVel);
     if (vt > 1e-5f) {
@@ -679,6 +759,10 @@ void PhysicsWorld::applyImpulse(
     }
 
     float impact = -vn;
+    if (pair == MaterialPair::SteelBrassPin || pair == MaterialPair::SteelSteelBall) {
+        frameCounts_.maxPinImpact = std::max(frameCounts_.maxPinImpact, impact);
+    }
+
     float minThreshold = (pair == MaterialPair::SteelBrassPin) ? 0.14f
         : (pair == MaterialPair::SteelGlass) ? 0.10f
         : 0.24f;
@@ -703,8 +787,14 @@ void PhysicsWorld::emitEvent(const CollisionEvent& ev) {
     }
 }
 
+FrameEventCounts PhysicsWorld::drainFrameCounts() {
+    FrameEventCounts copy = frameCounts_;
+    frameCounts_ = FrameEventCounts{};
+    return copy;
+}
+
 void PhysicsWorld::drainEvents(std::vector<CollisionEvent>& outEvents) {
-    outEvents.swap(pendingEvents_);
+    outEvents.assign(pendingEvents_.begin(), pendingEvents_.end());
     pendingEvents_.clear();
 }
 
@@ -721,6 +811,7 @@ TelemetrySnapshot PhysicsWorld::telemetry() const {
     snap.vZoneHits = vZoneHits_;
     snap.sideHits = sideHits_;
     snap.outCount = outCount_;
+    snap.timeoutCount = timeoutCount_;
     snap.handlePower = handlePower_;
     snap.lastLaunchSpeed = lastLaunchSpeed_;
     snap.gateAngle = board_.vGate.currentAngle;

@@ -17,37 +17,25 @@ public:
 
     void reset(uint64_t seed = 0x565A4F4E45ULL);
 
-    // Advances the simulation by real elapsed frame seconds using fixed 480 Hz substeps.
     void step(float frameDeltaSeconds);
-
-    // Runs a single deterministic 480 Hz substep (also useful for unit testing).
     void stepFixed(float dt);
 
-    // Handle control: power in [0.0, 1.0], shooting flag turns solenoid on/off.
     void setHandleState(float power, bool shooting);
-
-    // Immediate single-ball launch (respects handlePower or explicit power).
     bool fireBall(float powerOverride = -1.0f);
-
-    // Spawns a ball at an arbitrary position/velocity (for deterministic physics tests & sandbox).
     int spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher = true);
-
-    // Tunable nail adjustment at 0.1 mm precision.
     bool adjustPinOffsetMm(size_t pinIndex, float dxMm, float dyMm);
-
     void addCredits(int32_t delta);
 
     void setEventCallback(EventCallback cb) { eventCallback_ = std::move(cb); }
 
-    // Drain collision events recorded since last call (thread-safe snapshot for Kotlin/audio).
+    // Drains collision events & exact per-frame gameplay counts (never dropped by high pin rate)
+    FrameEventCounts drainFrameCounts();
     void drainEvents(std::vector<CollisionEvent>& outEvents);
 
     const BoardLayout& board() const { return board_; }
     const std::vector<Ball>& balls() const { return balls_; }
     TelemetrySnapshot telemetry() const;
 
-    // Writes active ball transforms [x, y, z, qx, qy, qz, qw] (7 floats per ball) into dst.
-    // Returns number of active balls written.
     int writeActiveBallTransforms(float* dst, int maxBalls) const;
 
 private:
@@ -56,9 +44,9 @@ private:
     void resolveBoardAndGlass(Ball& ball);
     void resolveRails(Ball& ball);
     void resolvePins(Ball& ball);
-    void resolveWindmills(Ball& ball, float dt);
+    void resolveWindmills(Ball& ball);
     void resolveOscillatingGate(Ball& ball);
-    void resolveBallToBall();
+    void resolveBallToBall(float dt);
     void checkPockets();
 
     void applyImpulse(
@@ -77,15 +65,16 @@ private:
     BoardLayout board_;
     std::vector<Ball> balls_;
     std::vector<CollisionEvent> pendingEvents_;
+    FrameEventCounts frameCounts_{};
     EventCallback eventCallback_;
 
     std::mt19937_64 rng_;
-    std::normal_distribution<float> speedJitterDist_{0.0f, 0.014f};   // ~1.4% spring variance
-    std::normal_distribution<float> cadenceJitterDist_{0.0f, 0.012f}; // ~12ms solenoid variance
+    std::normal_distribution<float> speedJitterDist_{0.0f, 0.014f};
+    std::normal_distribution<float> cadenceJitterDist_{0.0f, 0.012f};
 
     float accumulator_ = 0.0f;
     float launchCooldown_ = 0.0f;
-    float handlePower_ = 0.52f;
+    float handlePower_ = 0.50f;
     bool shooting_ = false;
     uint32_t nextBallId_ = 1;
 
@@ -95,6 +84,7 @@ private:
     int32_t vZoneHits_ = 0;
     int32_t sideHits_ = 0;
     int32_t outCount_ = 0;
+    int32_t timeoutCount_ = 0;
     float lastLaunchSpeed_ = 0.0f;
     float vZoneGlow_ = 0.0f;
     float hesoGlow_ = 0.0f;

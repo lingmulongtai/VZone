@@ -25,7 +25,8 @@ AudioEngine::~AudioEngine() {
 }
 
 bool AudioEngine::start() {
-    if (running_.load(std::memory_order_acquire)) return true;
+    std::lock_guard<std::mutex> lock(lifecycleMutex_);
+    if (running_.load(std::memory_order_acquire) && stream_) return true;
 
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output)
@@ -58,6 +59,7 @@ bool AudioEngine::start() {
 }
 
 void AudioEngine::stop() {
+    std::lock_guard<std::mutex> lock(lifecycleMutex_);
     running_.store(false, std::memory_order_release);
     if (stream_) {
         stream_->requestStop();
@@ -71,25 +73,49 @@ void AudioEngine::setMuted(bool muted) {
 }
 
 void AudioEngine::enqueueEvent(const CollisionEvent& ev) {
-    uint32_t w = writeIdx_.load(std::memory_order_relaxed);
-    uint32_t nextW = (w + 1u) % kQueueSize;
-    if (nextW == readIdx_.load(std::memory_order_acquire)) {
-        return;  // Queue full; drop oldest-tail gracefully without blocking physics
+    if (isPriorityAudioPair(ev.pair)) {
+        uint32_t w = priWrite_.load(std::memory_order_relaxed);
+        uint32_t nextW = (w + 1u) % kPriorityQueueSize;
+        if (nextW == priRead_.load(std::memory_order_acquire)) return;
+        priorityQueue_[w] = ev;
+        priWrite_.store(nextW, std::memory_order_release);
+    } else {
+        uint32_t w = colWrite_.load(std::memory_order_relaxed);
+        uint32_t nextW = (w + 1u) % kQueueSize;
+        if (nextW == colRead_.load(std::memory_order_acquire)) return;
+        collisionQueue_[w] = ev;
+        colWrite_.store(nextW, std::memory_order_release);
     }
-    queue_[w] = ev;
-    writeIdx_.store(nextW, std::memory_order_release);
 }
 
-void AudioEngine::spawnVoice(const CollisionEvent& ev) {
-    Voice& v = voices_[nextVoiceIdx_];
-    nextVoiceIdx_ = (nextVoiceIdx_ + 1) % kMaxVoices;
+void AudioEngine::spawnIntoPool(
+    Voice* pool,
+    int poolSize,
+    int& cursor,
+    const CollisionEvent& ev,
+    int32_t delayFrames
+) {
+    // Prefer an inactive voice first so active tails fade naturally without clicks
+    int chosen = -1;
+    for (int i = 0; i < poolSize; ++i) {
+        int idx = (cursor + i) % poolSize;
+        if (!pool[idx].active) {
+            chosen = idx;
+            break;
+        }
+    }
+    if (chosen < 0) {
+        chosen = cursor;
+    }
+    cursor = (chosen + 1) % poolSize;
 
+    Voice& v = pool[chosen];
     v = Voice{};
     v.active = true;
     v.pair = ev.pair;
+    v.startDelayFrames = delayFrames;
     v.noiseState = 2166136261u ^ static_cast<uint32_t>(ev.pitchSeed * 65535.0f + ev.impactSpeed * 1000.0f);
 
-    // Subtle stereo panning across board width (-0.20..+0.20 m)
     float pan = clampf(ev.x / 0.22f, -0.75f, 0.75f);
     float angle = (pan + 1.0f) * 0.25f * constants::kPi;
     v.panL = std::cos(angle);
@@ -109,12 +135,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
 
     switch (ev.pair) {
         case MaterialPair::SteelBrassPin:
-            // Signature crisp brass pin ping: bright upper partials + micro click
             setFreq(2450.0f * pitchVar, 5780.0f * pitchVar, 9150.0f * pitchVar);
-            v.amp = 0.26f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.72f;
-            v.env3 = 0.45f;
+            v.amp = 0.24f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.72f; v.env3 = 0.45f;
             v.decay1 = decayForMs(34.0f);
             v.decay2 = decayForMs(19.0f);
             v.decay3 = decayForMs(9.0f);
@@ -122,12 +145,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SteelSteelBall:
-            // Hardened chrome steel-on-steel clack: ultra-short high-Q metallic ring
             setFreq(4200.0f * pitchVar, 7950.0f * pitchVar, 12400.0f * pitchVar);
-            v.amp = 0.34f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.85f;
-            v.env3 = 0.60f;
+            v.amp = 0.30f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.85f; v.env3 = 0.60f;
             v.decay1 = decayForMs(24.0f);
             v.decay2 = decayForMs(14.0f);
             v.decay3 = decayForMs(7.0f);
@@ -135,12 +155,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SteelGlass:
-            // Sharp hollow tempered glass clink
             setFreq(1320.0f * pitchVar, 3180.0f * pitchVar, 6400.0f * pitchVar);
-            v.amp = 0.22f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.55f;
-            v.env3 = 0.25f;
+            v.amp = 0.20f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.55f; v.env3 = 0.25f;
             v.decay1 = decayForMs(28.0f);
             v.decay2 = decayForMs(15.0f);
             v.decay3 = decayForMs(8.0f);
@@ -148,12 +165,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SteelRail:
-            // Steel guide rail contact: warmer metallic ring + slight friction transient
             setFreq(1580.0f * pitchVar, 3650.0f * pitchVar, 6100.0f * pitchVar);
-            v.amp = 0.14f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.45f;
-            v.env3 = 0.20f;
+            v.amp = 0.13f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.45f; v.env3 = 0.20f;
             v.decay1 = decayForMs(26.0f);
             v.decay2 = decayForMs(14.0f);
             v.decay3 = decayForMs(8.0f);
@@ -161,12 +175,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SteelAcrylic:
-            // Damped polycarbonate/acrylic board & yakumono thud
             setFreq(460.0f * pitchVar, 1180.0f * pitchVar, 2340.0f * pitchVar);
-            v.amp = 0.15f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.40f;
-            v.env3 = 0.18f;
+            v.amp = 0.14f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.40f; v.env3 = 0.18f;
             v.decay1 = decayForMs(22.0f);
             v.decay2 = decayForMs(11.0f);
             v.decay3 = decayForMs(6.0f);
@@ -174,12 +185,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SteelWindmill:
-            // Crisp plastic/acrylic windmill blade tick
             setFreq(1050.0f * pitchVar, 2680.0f * pitchVar, 4900.0f * pitchVar);
-            v.amp = 0.20f * velGain;
-            v.env1 = 1.0f;
-            v.env2 = 0.65f;
-            v.env3 = 0.30f;
+            v.amp = 0.18f * velGain;
+            v.env1 = 1.0f; v.env2 = 0.65f; v.env3 = 0.30f;
             v.decay1 = decayForMs(20.0f);
             v.decay2 = decayForMs(12.0f);
             v.decay3 = decayForMs(6.0f);
@@ -187,12 +195,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::SolenoidLaunch:
-            // Real pachinko spring hammer snap + solenoid low thump
             setFreq(135.0f + ev.pitchSeed * 55.0f, 890.0f, 3400.0f);
-            v.amp = 0.30f;
-            v.env1 = 1.0f;
-            v.env2 = 0.45f;
-            v.env3 = 0.35f;
+            v.amp = 0.28f;
+            v.env1 = 1.0f; v.env2 = 0.45f; v.env3 = 0.35f;
             v.decay1 = decayForMs(42.0f);
             v.decay2 = decayForMs(16.0f);
             v.decay3 = decayForMs(7.0f);
@@ -200,12 +205,9 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::PocketHeso:
-            // Satisfying bright start-pocket chime (C6 + G6 + E7 shimmer)
             setFreq(1046.5f, 1567.98f, 2637.02f);
-            v.amp = 0.38f;
-            v.env1 = 1.0f;
-            v.env2 = 0.85f;
-            v.env3 = 0.55f;
+            v.amp = 0.36f;
+            v.env1 = 1.0f; v.env2 = 0.85f; v.env3 = 0.55f;
             v.decay1 = decayForMs(240.0f);
             v.decay2 = decayForMs(200.0f);
             v.decay3 = decayForMs(160.0f);
@@ -213,26 +215,45 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::PocketVZone:
-            // Iconic pachinko V-Zone "Kyuin!" upward frequency sweep + golden bell shimmer
+            // Signature "Kyuin!" rising harmonic shimmer + shimmering bell
             setFreq(980.0f, 1960.0f, 2940.0f);
             v.amp = 0.48f;
-            v.env1 = 1.0f;
-            v.env2 = 0.90f;
-            v.env3 = 0.70f;
-            v.decay1 = decayForMs(520.0f);
-            v.decay2 = decayForMs(460.0f);
-            v.decay3 = decayForMs(380.0f);
-            v.sweepRate = 2.6f;  // Rising harmonic shimmer
-            v.duration = 0.58f;
+            v.env1 = 1.0f; v.env2 = 0.90f; v.env3 = 0.70f;
+            v.decay1 = decayForMs(560.0f);
+            v.decay2 = decayForMs(490.0f);
+            v.decay3 = decayForMs(400.0f);
+            v.sweepRate = 2.5f;
+            v.duration = 0.62f;
+            break;
+
+        case MaterialPair::SakiBareAlert:
+            // Unmistakable 先バレ "PO-KYUIN!" sub-bass slam (86 Hz) + piercing high ping (1760 / 3520 Hz)
+            setFreq(86.0f, 1760.0f, 3520.0f);
+            v.amp = 0.58f;
+            v.env1 = 1.0f; v.env2 = 0.92f; v.env3 = 0.70f;
+            v.decay1 = decayForMs(240.0f);
+            v.decay2 = decayForMs(360.0f);
+            v.decay3 = decayForMs(280.0f);
+            v.sweepRate = 0.95f;
+            v.duration = 0.42f;
+            break;
+
+        case MaterialPair::FeverFanfare:
+            // Radiant triumphant Fever chord (C5 + E5 + G5 -> rising octave sparkle)
+            setFreq(523.25f, 659.25f, 1046.5f);
+            v.amp = 0.46f;
+            v.env1 = 1.0f; v.env2 = 0.95f; v.env3 = 0.85f;
+            v.decay1 = decayForMs(780.0f);
+            v.decay2 = decayForMs(700.0f);
+            v.decay3 = decayForMs(620.0f);
+            v.sweepRate = 0.45f;
+            v.duration = 0.85f;
             break;
 
         case MaterialPair::PocketSide:
-            // Crisp double bell for general pocket entry
             setFreq(880.0f, 1318.5f, 2093.0f);
-            v.amp = 0.28f;
-            v.env1 = 1.0f;
-            v.env2 = 0.70f;
-            v.env3 = 0.40f;
+            v.amp = 0.26f;
+            v.env1 = 1.0f; v.env2 = 0.70f; v.env3 = 0.40f;
             v.decay1 = decayForMs(145.0f);
             v.decay2 = decayForMs(110.0f);
             v.decay3 = decayForMs(80.0f);
@@ -240,18 +261,79 @@ void AudioEngine::spawnVoice(const CollisionEvent& ev) {
             break;
 
         case MaterialPair::PocketOut:
-            // Soft deep drop into out chute
             setFreq(220.0f, 510.0f, 920.0f);
             v.amp = 0.10f;
-            v.env1 = 1.0f;
-            v.env2 = 0.35f;
-            v.env3 = 0.10f;
+            v.env1 = 1.0f; v.env2 = 0.35f; v.env3 = 0.10f;
             v.decay1 = decayForMs(35.0f);
             v.decay2 = decayForMs(18.0f);
             v.decay3 = decayForMs(10.0f);
             v.duration = 0.045f;
             break;
     }
+}
+
+float AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR) {
+    if (!v.active) return 0.0f;
+    if (v.startDelayFrames > 0) {
+        --v.startDelayFrames;
+        return 0.0f;
+    }
+
+    float pitchMul = 1.0f;
+    if (v.sweepRate > 0.0f) {
+        if (v.pair == MaterialPair::SakiBareAlert) {
+            // Pitch rise only on upper siren partials while keeping sub-bass punch locked
+            pitchMul = 1.0f + std::min(0.65f, v.elapsed * v.sweepRate);
+            v.phase1 += v.inc1;
+            v.phase2 += v.inc2 * pitchMul;
+            v.phase3 += v.inc3 * pitchMul;
+        } else {
+            float rise = 1.0f + std::min(1.55f, v.elapsed * v.sweepRate);
+            float vib = 1.0f + 0.030f * std::sin(v.elapsed * 72.0f);
+            pitchMul = rise * vib;
+            v.phase1 += v.inc1 * pitchMul;
+            v.phase2 += v.inc2 * pitchMul;
+            v.phase3 += v.inc3 * pitchMul;
+        }
+    } else {
+        v.phase1 += v.inc1;
+        v.phase2 += v.inc2;
+        v.phase3 += v.inc3;
+    }
+
+    if (v.phase1 > kTwoPi) v.phase1 -= kTwoPi;
+    if (v.phase2 > kTwoPi) v.phase2 -= kTwoPi;
+    if (v.phase3 > kTwoPi) v.phase3 -= kTwoPi;
+
+    float sample = (
+        std::sin(v.phase1) * v.env1 +
+        std::sin(v.phase2) * v.env2 +
+        std::sin(v.phase3) * v.env3
+    ) * 0.45f;
+
+    // Micro attack ramp (0.6ms) + hard-contact click transient for mechanical impacts
+    float attackRamp = std::min(1.0f, v.elapsed / 0.0006f);
+    if (v.elapsed < 0.0022f && !isPriorityAudioPair(v.pair)) {
+        float clickEnv = 1.0f - (v.elapsed / 0.0022f);
+        sample += fastNoise(v.noiseState) * clickEnv * 0.28f;
+    }
+
+    // Smooth release fade over final 4 ms to eliminate zero-crossing pops
+    float rem = v.duration - v.elapsed;
+    float releaseRamp = (rem < 0.004f) ? clampf(rem / 0.004f, 0.0f, 1.0f) : 1.0f;
+
+    sample *= v.amp * attackRamp * releaseRamp;
+    outL += sample * v.panL;
+    outR += sample * v.panR;
+
+    v.env1 *= v.decay1;
+    v.env2 *= v.decay2;
+    v.env3 *= v.decay3;
+    v.elapsed += dt;
+    if (v.elapsed >= v.duration || (v.env1 < 0.0008f && v.env2 < 0.0008f)) {
+        v.active = false;
+    }
+    return sample;
 }
 
 oboe::DataCallbackResult AudioEngine::onAudioReady(
@@ -261,16 +343,35 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
 ) {
     auto* out = static_cast<float*>(audioData);
 
-    // Drain pending collision events into active synth voices
-    uint32_t r = readIdx_.load(std::memory_order_relaxed);
-    uint32_t w = writeIdx_.load(std::memory_order_acquire);
-    while (r != w) {
-        if (!muted_.load(std::memory_order_relaxed)) {
-            spawnVoice(queue_[r]);
+    // 1. Drain priority queue (scoring, launch, Saki-bare, Fever) with zero drops
+    {
+        uint32_t r = priRead_.load(std::memory_order_relaxed);
+        uint32_t w = priWrite_.load(std::memory_order_acquire);
+        int32_t stagger = 0;
+        while (r != w) {
+            if (!muted_.load(std::memory_order_relaxed)) {
+                spawnIntoPool(priorityVoices_.data(), kPriorityVoices, nextPriorityIdx_, priorityQueue_[r], stagger);
+                stagger = std::min(numFrames / 2, stagger + 24);
+            }
+            r = (r + 1u) % kPriorityQueueSize;
         }
-        r = (r + 1u) % kQueueSize;
+        priRead_.store(r, std::memory_order_release);
     }
-    readIdx_.store(r, std::memory_order_release);
+
+    // 2. Drain collision queue with micro-stagger across callback window for natural rapid pings
+    {
+        uint32_t r = colRead_.load(std::memory_order_relaxed);
+        uint32_t w = colWrite_.load(std::memory_order_acquire);
+        int32_t stagger = 0;
+        while (r != w) {
+            if (!muted_.load(std::memory_order_relaxed)) {
+                spawnIntoPool(collisionVoices_.data(), kCollisionVoices, nextCollisionIdx_, collisionQueue_[r], stagger);
+                stagger = std::min(std::max(0, numFrames - 1), stagger + 32);
+            }
+            r = (r + 1u) % kQueueSize;
+        }
+        colRead_.store(r, std::memory_order_release);
+    }
 
     if (muted_.load(std::memory_order_relaxed)) {
         std::fill(out, out + numFrames * 2, 0.0f);
@@ -282,52 +383,16 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         float sumL = 0.0f;
         float sumR = 0.0f;
 
-        for (auto& v : voices_) {
-            if (!v.active) continue;
-
-            float pitchMul = 1.0f;
-            if (v.sweepRate > 0.0f) {
-                // Rising pitch sweep + gentle vibrato for Kyuin! V-Zone celebration
-                float rise = 1.0f + std::min(1.65f, v.elapsed * v.sweepRate);
-                float vib = 1.0f + 0.035f * std::sin(v.elapsed * 75.0f);
-                pitchMul = rise * vib;
-            }
-
-            v.phase1 += v.inc1 * pitchMul;
-            v.phase2 += v.inc2 * pitchMul;
-            v.phase3 += v.inc3 * pitchMul;
-            if (v.phase1 > kTwoPi) v.phase1 -= kTwoPi;
-            if (v.phase2 > kTwoPi) v.phase2 -= kTwoPi;
-            if (v.phase3 > kTwoPi) v.phase3 -= kTwoPi;
-
-            float sample = (
-                std::sin(v.phase1) * v.env1 +
-                std::sin(v.phase2) * v.env2 +
-                std::sin(v.phase3) * v.env3
-            ) * 0.45f;
-
-            // Crisp micro-attack transient burst (< 2.5 ms) for realistic hard-contact click
-            if (v.elapsed < 0.0025f && v.pair != MaterialPair::PocketVZone && v.pair != MaterialPair::PocketHeso) {
-                float attackEnv = 1.0f - (v.elapsed / 0.0025f);
-                sample += fastNoise(v.noiseState) * attackEnv * 0.35f;
-            }
-
-            sample *= v.amp;
-            sumL += sample * v.panL;
-            sumR += sample * v.panR;
-
-            v.env1 *= v.decay1;
-            v.env2 *= v.decay2;
-            v.env3 *= v.decay3;
-            v.elapsed += dt;
-            if (v.elapsed >= v.duration || (v.env1 < 0.001f && v.env2 < 0.001f)) {
-                v.active = false;
-            }
+        for (auto& v : collisionVoices_) {
+            if (v.active) renderVoiceSample(v, dt, sumL, sumR);
+        }
+        for (auto& v : priorityVoices_) {
+            if (v.active) renderVoiceSample(v, dt, sumL, sumR);
         }
 
-        // Soft limiter prevents clipping during intense multi-ball pin cascades
-        out[frame * 2 + 0] = std::tanh(sumL);
-        out[frame * 2 + 1] = std::tanh(sumR);
+        // Gentle headroom scaling + soft saturation limiter
+        out[frame * 2 + 0] = std::tanh(sumL * 0.85f);
+        out[frame * 2 + 1] = std::tanh(sumR * 0.85f);
     }
 
     return oboe::DataCallbackResult::Continue;

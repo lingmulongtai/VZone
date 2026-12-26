@@ -4,13 +4,15 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <oboe/Oboe.h>
 #include "physics_types.hpp"
 
 namespace vzone {
 
 // Low-latency procedural modal synthesizer driven directly by physics CollisionEvents.
-// Runs lock-free on Oboe's high-priority audio callback thread.
+// Separates high-priority jackpot/Saki-bare/pocket voices from collision voices so
+// intense brass-pin cascades can NEVER steal or drop scoring/dopamine audio!
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     AudioEngine();
@@ -21,7 +23,7 @@ public:
     void setMuted(bool muted);
     bool isMuted() const { return muted_.load(std::memory_order_relaxed); }
 
-    // Lock-free enqueue from physics/simulation thread.
+    // Lock-free enqueue from physics or UI thread (routes automatically to priority vs collision queue)
     void enqueueEvent(const CollisionEvent& ev);
 
     oboe::DataCallbackResult onAudioReady(
@@ -33,8 +35,10 @@ public:
     void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) override;
 
 private:
-    static constexpr int kMaxVoices = 36;
+    static constexpr int kCollisionVoices = 28;
+    static constexpr int kPriorityVoices = 8;
     static constexpr int kQueueSize = 128;
+    static constexpr int kPriorityQueueSize = 32;
 
     struct Voice {
         bool active = false;
@@ -54,22 +58,32 @@ private:
         float env3 = 0.0f;
         float panL = 0.707f;
         float panR = 0.707f;
-        float sweepRate = 0.0f;  // For V-Zone Kyuin! shimmer
+        float sweepRate = 0.0f;
         float elapsed = 0.0f;
         float duration = 0.1f;
+        int32_t startDelayFrames = 0;  // Stagger simultaneous triggers to preserve crisp percussion
         uint32_t noiseState = 1u;
     };
 
-    void spawnVoice(const CollisionEvent& ev);
+    void spawnIntoPool(Voice* pool, int poolSize, int& cursor, const CollisionEvent& ev, int32_t delayFrames);
+    float renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
 
+    std::mutex lifecycleMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
-    std::array<Voice, kMaxVoices> voices_{};
-    int nextVoiceIdx_ = 0;
 
-    // Single-producer single-consumer lock-free ring buffer
-    std::array<CollisionEvent, kQueueSize> queue_{};
-    std::atomic<uint32_t> writeIdx_{0};
-    std::atomic<uint32_t> readIdx_{0};
+    std::array<Voice, kCollisionVoices> collisionVoices_{};
+    std::array<Voice, kPriorityVoices> priorityVoices_{};
+    int nextCollisionIdx_ = 0;
+    int nextPriorityIdx_ = 0;
+
+    // Independent lock-free SPSC ring buffers
+    std::array<CollisionEvent, kQueueSize> collisionQueue_{};
+    std::atomic<uint32_t> colWrite_{0};
+    std::atomic<uint32_t> colRead_{0};
+
+    std::array<CollisionEvent, kPriorityQueueSize> priorityQueue_{};
+    std::atomic<uint32_t> priWrite_{0};
+    std::atomic<uint32_t> priRead_{0};
 
     std::atomic<bool> muted_{false};
     std::atomic<bool> running_{false};

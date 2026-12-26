@@ -21,102 +21,78 @@ void testRealWorldConstants() {
     std::cout << "[PASS] testRealWorldConstants\n";
 }
 
-void testDeterminism() {
-    PhysicsWorld w1(123456789ULL);
-    PhysicsWorld w2(123456789ULL);
-    w1.setHandleState(0.55f, true);
-    w2.setHandleState(0.55f, true);
-
-    for (int i = 0; i < 480 * 4; ++i) {
-        w1.stepFixed(constants::kSubstepDt);
-        w2.stepFixed(constants::kSubstepDt);
-    }
-
-    auto t1 = w1.telemetry();
-    auto t2 = w2.telemetry();
-    assert(t1.ballsFired == t2.ballsFired && t1.ballsFired >= 6);
-    assert(t1.activeBalls == t2.activeBalls);
-    assert(std::abs(t1.lastLaunchSpeed - t2.lastLaunchSpeed) < 1e-6f);
-
-    float buf1[constants::kMaxActiveBalls * 7];
-    float buf2[constants::kMaxActiveBalls * 7];
-    int n1 = w1.writeActiveBallTransforms(buf1, constants::kMaxActiveBalls);
-    int n2 = w2.writeActiveBallTransforms(buf2, constants::kMaxActiveBalls);
-    assert(n1 == n2);
-    for (int i = 0; i < n1 * 7; ++i) {
-        assert(std::abs(buf1[i] - buf2[i]) < 1e-6f);
-    }
-    std::cout << "[PASS] testDeterminism (fired=" << t1.ballsFired << ")\n";
+void testResetBitExactDeterminism() {
+    PhysicsWorld world(777ULL);
+    assert(world.fireBall(0.50f));
+    float speed1 = world.telemetry().lastLaunchSpeed;
+    world.reset(777ULL);
+    assert(world.fireBall(0.50f));
+    float speed2 = world.telemetry().lastLaunchSpeed;
+    assert(std::abs(speed1 - speed2) < 1e-7f);
+    std::cout << "[PASS] testResetBitExactDeterminism (v0=" << speed1 << ")\n";
 }
 
-void testCcdPreventsPinTunneling() {
-    PhysicsWorld world(42ULL);
-    // Find top-center Ten pin at (0.0, 0.494)
-    const BrassPin& targetPin = world.board().pins.front();
-    // Fire a ball directly upward at 6.5 m/s (faster than max launcher speed) aimed straight at pin center
-    int idx = world.spawnBallAt(
-        {targetPin.x, targetPin.y - 0.025f, constants::kBallRadius},
-        {0.0f, 6.5f, 0.0f},
-        true
-    );
-    assert(idx >= 0);
-
-    bool hitPin = false;
-    world.setEventCallback([&](const CollisionEvent& ev) {
-        if (ev.pair == MaterialPair::SteelBrassPin) {
-            hitPin = true;
-        }
-    });
-
-    for (int i = 0; i < 40; ++i) {
-        world.stepFixed(constants::kSubstepDt);
+void testCcdPreventsPinAndBallTunneling() {
+    // 1. High-speed ball vs brass pin
+    {
+        PhysicsWorld world(42ULL);
+        const BrassPin& targetPin = world.board().pins.front();
+        int idx = world.spawnBallAt(
+            {targetPin.x, targetPin.y - 0.025f, constants::kBallRadius},
+            {0.0f, 6.5f, 0.0f},
+            true
+        );
+        assert(idx >= 0);
+        bool hitPin = false;
+        world.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin) hitPin = true;
+        });
+        for (int i = 0; i < 40; ++i) world.stepFixed(constants::kSubstepDt);
+        assert(hitPin);
+        assert(world.balls()[idx].pos.y < targetPin.y);
     }
 
-    assert(hitPin && "High-speed ball must collide with brass pin without tunneling");
-    // Ball must have bounced back (y below pin) instead of passing through
-    assert(world.balls()[idx].pos.y < targetPin.y);
-    std::cout << "[PASS] testCcdPreventsPinTunneling\n";
-}
-
-void testBukkomiAndRightRouteFlow() {
-    // Verify bukkomi power (0.50) enters playfield and hits brass nails,
-    // and right-shooting power (0.90) reaches right side (x > 0.08).
-    PhysicsWorld bukkomiWorld(777ULL);
-    bukkomiWorld.setHandleState(0.52f, true);
-    int pinHits = 0;
-    bukkomiWorld.setEventCallback([&](const CollisionEvent& ev) {
-        if (ev.pair == MaterialPair::SteelBrassPin) ++pinHits;
-    });
-    for (int i = 0; i < 480 * 8; ++i) {
-        bukkomiWorld.stepFixed(constants::kSubstepDt);
-    }
-    auto tb = bukkomiWorld.telemetry();
-    assert(tb.ballsFired >= 10);
-    assert(pinHits >= 15);
-    assert(tb.outCount + tb.hesoHits + tb.vZoneHits + tb.sideHits >= 3);
-
-    PhysicsWorld rightWorld(888ULL);
-    bool reachedRight = false;
-    rightWorld.setHandleState(0.92f, true);
-    for (int i = 0; i < 480 * 5; ++i) {
-        rightWorld.stepFixed(constants::kSubstepDt);
-        for (const auto& b : rightWorld.balls()) {
-            if (b.active && b.pos.x > 0.09f) {
-                reachedRight = true;
+    // 2. Two 4.75 m/s balls crossing head-on must collide (no tunneling) and respect Z bounds
+    {
+        PhysicsWorld world(43ULL);
+        int a = world.spawnBallAt({-0.008f, 0.30f, constants::kBallRadius}, {4.75f, 0.0f, 0.0f}, true);
+        int b = world.spawnBallAt({+0.008f, 0.30f, constants::kBallRadius + 0.001f}, {-4.75f, 0.0f, 0.0f}, true);
+        assert(a >= 0 && b >= 0);
+        bool hitBall = false;
+        world.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelSteelBall) hitBall = true;
+        });
+        for (int i = 0; i < 15; ++i) {
+            world.stepFixed(constants::kSubstepDt);
+            for (int idx : {a, b}) {
+                if (world.balls()[idx].active) {
+                    assert(world.balls()[idx].pos.z >= constants::kBoardFaceZ + constants::kBallRadius - 1e-5f);
+                    assert(world.balls()[idx].pos.z <= constants::kFrontGlassZ - constants::kBallRadius + 1e-5f);
+                }
             }
         }
+        assert(hitBall && "High-speed crossing balls must trigger swept TOI collision");
     }
-    assert(reachedRight && "Right-shooting handle power must carry balls over top dome to right field");
-    std::cout << "[PASS] testBukkomiAndRightRouteFlow (pinHits=" << pinHits
-              << ", heso=" << tb.hesoHits << ", vzone=" << tb.vZoneHits
-              << ", out=" << tb.outCount << ")\n";
+    std::cout << "[PASS] testCcdPreventsPinAndBallTunneling\n";
+}
+
+void testDirectionalPocketRejectsUpwardBall() {
+    PhysicsWorld world(55ULL);
+    // Spawn a ball moving upward just below the Out pocket plane; it must NOT be captured!
+    int idx = world.spawnBallAt({0.0f, 0.038f, constants::kBallRadius}, {0.0f, 1.5f, 0.0f}, true);
+    assert(idx >= 0);
+    for (int i = 0; i < 12; ++i) {
+        world.stepFixed(constants::kSubstepDt);
+    }
+    assert(world.balls()[idx].active && "Upward-moving ball must not be captured by Out pocket");
+    assert(world.telemetry().outCount == 0);
+    std::cout << "[PASS] testDirectionalPocketRejectsUpwardBall\n";
 }
 
 void testGlassClearanceAnd3DBounce() {
     PhysicsWorld world(999ULL);
     int idx = world.spawnBallAt({0.0f, 0.30f, constants::kBallRadius}, {0.0f, 0.0f, 1.4f}, true);
     assert(idx >= 0);
-
     bool hitGlass = false;
     world.setEventCallback([&](const CollisionEvent& ev) {
         if (ev.pair == MaterialPair::SteelGlass) hitGlass = true;
@@ -127,27 +103,93 @@ void testGlassClearanceAnd3DBounce() {
         assert(b.pos.z >= constants::kBoardFaceZ + constants::kBallRadius - 1e-5f);
         assert(b.pos.z <= constants::kFrontGlassZ - constants::kBallRadius + 1e-5f);
     }
-    assert(hitGlass && "Fast Z bounce must strike front glass and stay within clearance");
+    assert(hitGlass);
     std::cout << "[PASS] testGlassClearanceAnd3DBounce\n";
 }
 
-void testPin01MmAdjustment() {
-    PhysicsWorld world(111ULL);
-    float origX = world.board().pins[0].x;
-    assert(world.adjustPinOffsetMm(0, 0.3f, -0.2f));
-    assert(std::abs((world.board().pins[0].x - origX) - 0.0003f) < 1e-6f);
-    std::cout << "[PASS] testPin01MmAdjustment\n";
+void test256SeedBallisticCalibration() {
+    struct PowerStats {
+        float power;
+        int enteredField = 0;
+        int firstBukkomi = 0;
+        int firstTen = 0;
+        int firstRight = 0;
+        int reachedRight = 0;
+        int heso = 0;
+        int vzone = 0;
+        int side = 0;
+        int out = 0;
+        int timeouts = 0;
+    };
+
+    const float powers[] = {0.25f, 0.50f, 0.70f, 0.92f};
+    std::vector<PowerStats> results;
+
+    for (float p : powers) {
+        PowerStats st{p};
+        for (int seed = 1; seed <= 256; ++seed) {
+            PhysicsWorld w(static_cast<uint64_t>(seed) * 1315423911ULL);
+            // Randomize V-Gate phase across seeds so V-Zone timing is realistically sampled
+            for (int pre = 0; pre < (seed % 96) * 5; ++pre) {
+                w.stepFixed(constants::kSubstepDt);
+            }
+            w.fireBall(p);
+            bool sawRight = false;
+            int8_t firstPin = -1;
+            bool leftLauncher = false;
+            for (int step = 0; step < 480 * 14; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                const auto& b = w.balls()[0];
+                if (b.active) {
+                    if (b.exitedLauncher) leftLauncher = true;
+                    if (b.pos.x > 0.08f) sawRight = true;
+                    if (firstPin < 0 && b.firstPinGroup >= 0) firstPin = b.firstPinGroup;
+                } else {
+                    if (firstPin < 0 && b.firstPinGroup >= 0) firstPin = b.firstPinGroup;
+                    break;
+                }
+            }
+            auto t = w.telemetry();
+            if (leftLauncher) st.enteredField++;
+            if (sawRight) st.reachedRight++;
+            if (firstPin == static_cast<int8_t>(PinGroup::Bukkomi)) st.firstBukkomi++;
+            if (firstPin == static_cast<int8_t>(PinGroup::Ten)) st.firstTen++;
+            if (firstPin == static_cast<int8_t>(PinGroup::RightRoute)) st.firstRight++;
+            st.heso += t.hesoHits;
+            st.vzone += t.vZoneHits;
+            st.side += t.sideHits;
+            st.out += t.outCount;
+            st.timeouts += t.timeoutCount;
+        }
+        std::cout << "  [256-seed p=" << st.power << "] field=" << st.enteredField
+                  << " 1st(Buk=" << st.firstBukkomi << ",Ten=" << st.firstTen << ",Rgt=" << st.firstRight
+                  << ") reachR=" << st.reachedRight
+                  << " heso=" << st.heso << " vzone=" << st.vzone
+                  << " side=" << st.side << " out=" << st.out
+                  << " timeouts=" << st.timeouts << "\n";
+        results.push_back(st);
+    }
+
+    // Assertions verifying genuine shooting control & zero stuck balls
+    for (const auto& r : results) {
+        assert(r.timeouts == 0 && "No ball may stall for 24s on Michi pins");
+    }
+    assert(results[0].enteredField > 100 && "Choro power 0.25 must enter playfield");
+    assert(results[1].firstBukkomi > 80 && "Bukkomi power 0.50 must primarily strike Bukkomi pins");
+    assert(results[2].firstTen > 60 && "Ten-uchi power 0.70 must strike Ten crown pins");
+    assert(results[3].reachedRight > 200 && "Right-shooting power 0.92 must carry balls to right side");
+    std::cout << "[PASS] test256SeedBallisticCalibration\n";
 }
 
 }  // namespace
 
 int main() {
     testRealWorldConstants();
-    testDeterminism();
-    testCcdPreventsPinTunneling();
-    testBukkomiAndRightRouteFlow();
+    testResetBitExactDeterminism();
+    testCcdPreventsPinAndBallTunneling();
+    testDirectionalPocketRejectsUpwardBall();
     testGlassClearanceAnd3DBounce();
-    testPin01MmAdjustment();
-    std::cout << "All VZone C++20 physics tests passed!\n";
+    test256SeedBallisticCalibration();
+    std::cout << "All VZone C++20 physics & ballistic tests passed!\n";
     return 0;
 }

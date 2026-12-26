@@ -46,48 +46,58 @@ data class SimulationTelemetry(
     val vZoneHits: Int = 0,
     val sideHits: Int = 0,
     val outCount: Int = 0,
-    val handlePower: Float = 0.52f,
+    val handlePower: Float = 0.50f,
     val lastLaunchSpeed: Float = 0f,
     val gateAngle: Float = 0f,
     val leftWindmillAngle: Float = 0f,
     val rightWindmillAngle: Float = 0f,
     val vZoneGlow: Float = 0f,
     val hesoGlow: Float = 0f,
-    val eventFlags: Int = 0
-) {
-    val didLaunch: Boolean get() = (eventFlags and (1 shl 0)) != 0
-    val didHitHeso: Boolean get() = (eventFlags and (1 shl 1)) != 0
-    val didHitVZone: Boolean get() = (eventFlags and (1 shl 2)) != 0
-    val didHitSide: Boolean get() = (eventFlags and (1 shl 3)) != 0
-}
+    val frameLaunches: Int = 0,
+    val frameHesoEntries: Int = 0,
+    val frameVZoneEntries: Int = 0,
+    val frameSideEntries: Int = 0,
+    val frameMaxPinImpact: Float = 0f
+)
 
 class VZoneNative : AutoCloseable {
+    private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(15)
+    private val telemetryBuffer = FloatArray(19)
 
-    fun startAudio(): Boolean = if (handle != 0L) nativeStartAudio(handle) else false
+    fun startAudio(): Boolean = synchronized(lock) {
+        if (handle != 0L) nativeStartAudio(handle) else false
+    }
 
-    fun stopAudio() {
+    fun stopAudio() = synchronized(lock) {
         if (handle != 0L) nativeStopAudio(handle)
     }
 
-    fun setMuted(muted: Boolean) {
+    fun setMuted(muted: Boolean) = synchronized(lock) {
         if (handle != 0L) nativeSetMuted(handle, muted)
     }
 
-    fun setHandle(power: Float, shooting: Boolean) {
+    fun triggerSakiBareAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_SAKI_BARE)
+    }
+
+    fun triggerFeverFanfareAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_FEVER_FANFARE)
+    }
+
+    fun setHandle(power: Float, shooting: Boolean) = synchronized(lock) {
         if (handle != 0L) nativeSetHandle(handle, power.coerceIn(0f, 1f), shooting)
     }
 
-    fun fireOnce(powerOverride: Float = -1f): Boolean {
-        return if (handle != 0L) nativeFireOnce(handle, powerOverride) else false
+    fun fireOnce(powerOverride: Float = -1f): Boolean = synchronized(lock) {
+        if (handle != 0L) nativeFireOnce(handle, powerOverride) else false
     }
 
-    fun reset() {
+    fun reset() = synchronized(lock) {
         if (handle != 0L) nativeReset(handle)
     }
 
-    fun stepAndRead(deltaSeconds: Float, ballTransformsOut: FloatArray): Pair<Int, SimulationTelemetry> {
+    fun stepAndRead(deltaSeconds: Float, ballTransformsOut: FloatArray): Pair<Int, SimulationTelemetry> = synchronized(lock) {
         if (handle == 0L) return 0 to SimulationTelemetry()
         val active = nativeStepAndRead(handle, deltaSeconds, ballTransformsOut, telemetryBuffer)
         val telemetry = SimulationTelemetry(
@@ -105,12 +115,16 @@ class VZoneNative : AutoCloseable {
             rightWindmillAngle = telemetryBuffer[11],
             vZoneGlow = telemetryBuffer[12],
             hesoGlow = telemetryBuffer[13],
-            eventFlags = telemetryBuffer[14].toInt()
+            frameLaunches = telemetryBuffer[14].toInt(),
+            frameHesoEntries = telemetryBuffer[15].toInt(),
+            frameVZoneEntries = telemetryBuffer[16].toInt(),
+            frameSideEntries = telemetryBuffer[17].toInt(),
+            frameMaxPinImpact = telemetryBuffer[18]
         )
         return active to telemetry
     }
 
-    fun readBoardGeometry(): BoardGeometry {
+    fun readBoardGeometry(): BoardGeometry = synchronized(lock) {
         if (handle == 0L) return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList())
         val rawPins = nativeGetPins(handle)
         val pins = buildList(rawPins.size / 5) {
@@ -147,7 +161,7 @@ class VZoneNative : AutoCloseable {
         return BoardGeometry(pins, rails, windmills, pockets)
     }
 
-    override fun close() {
+    override fun close() = synchronized(lock) {
         if (handle != 0L) {
             nativeDestroy(handle)
             handle = 0L
@@ -157,6 +171,8 @@ class VZoneNative : AutoCloseable {
     companion object {
         const val MAX_ACTIVE_BALLS = 64
         const val FLOATS_PER_BALL = 7
+        private const val FX_SAKI_BARE = 1
+        private const val FX_FEVER_FANFARE = 2
 
         init {
             System.loadLibrary("vzone_native")
@@ -167,6 +183,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeStartAudio(handle: Long): Boolean
         @JvmStatic private external fun nativeStopAudio(handle: Long)
         @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
+        @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int)
         @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)
         @JvmStatic private external fun nativeFireOnce(handle: Long, powerOverride: Float): Boolean
         @JvmStatic private external fun nativeReset(handle: Long)

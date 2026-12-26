@@ -70,7 +70,7 @@ constexpr float kPinHeight = 0.0132f;             // 13.2 mm tall brass nail
 
 constexpr float kSubstepHz = 480.0f;
 constexpr float kSubstepDt = 1.0f / kSubstepHz;
-constexpr float kMaxCcdStepDist = 0.0019f;        // ~0.35 * R -> prevents pin tunneling at >5 m/s
+constexpr float kMaxCcdStepDist = 0.0018f;        // ~0.33 * R -> prevents pin/rail tunneling
 
 constexpr float kNominalLaunchInterval = 0.60f;   // ~100 balls/min
 constexpr int kMaxActiveBalls = 64;
@@ -95,7 +95,7 @@ struct BrassPin {
     float baseY = 0.0f;
     float shaftRadius = constants::kPinShaftRadius;
     float headRadius = constants::kPinHeadRadius;
-    float tiltZ = 0.0f;     // subtle forward/backward nail tilt (radians)
+    float tiltZ = 0.0f;
     PinGroup group = PinGroup::Scatter;
 };
 
@@ -112,11 +112,10 @@ struct RailSegment {
     float ay = 0.0f;
     float bx = 0.0f;
     float by = 0.0f;
-    float halfThickness = 0.0018f;
+    float halfThickness = 0.0016f;
     float restitution = 0.45f;
     float friction = 0.14f;
     RailKind kind = RailKind::OuterSteel;
-    // For OneWayFlap: blocks only when ball approaches along +blockNormal
     float blockNormalX = 0.0f;
     float blockNormalY = 0.0f;
 };
@@ -138,10 +137,10 @@ struct OscillatingGate {
     float pivotX = 0.0f;
     float pivotY = 0.0f;
     float armLength = 0.022f;
-    float halfThickness = 0.0022f;
+    float halfThickness = 0.0020f;
     float phase = 0.0f;
-    float angularFreq = 2.6f;     // rad/s (~2.4s full cycle)
-    float maxAngle = 0.62f;       // +/- ~35 deg sweep above V-Zone
+    float angularFreq = 2.2f;
+    float maxAngle = 0.72f;
     float currentAngle = 0.0f;
 };
 
@@ -158,6 +157,8 @@ struct Pocket {
     float x = 0.0f;
     float y = 0.0f;
     float captureRadius = 0.0085f;
+    float entryHalfWidth = 0.0095f;
+    float entryPlaneY = 0.0f;     // Directional top opening plane Y
     int payoutBalls = 0;
     PocketKind kind = PocketKind::Out;
 };
@@ -166,12 +167,14 @@ struct Ball {
     bool active = false;
     uint32_t id = 0;
     Vec3 pos{};
+    Vec3 prevPos{};
     Vec3 vel{};
     Vec3 angVel{};
     Quat orient{};
     float age = 0.0f;
     float restTimer = 0.0f;
     bool exitedLauncher = false;
+    int8_t firstPinGroup = -1;
 };
 
 enum class MaterialPair : uint8_t {
@@ -185,8 +188,19 @@ enum class MaterialPair : uint8_t {
     PocketHeso = 7,
     PocketVZone = 8,
     PocketSide = 9,
-    PocketOut = 10
+    PocketOut = 10,
+    SakiBareAlert = 11,
+    FeverFanfare = 12
 };
+
+inline bool isPriorityAudioPair(MaterialPair pair) {
+    return pair == MaterialPair::SolenoidLaunch ||
+           pair == MaterialPair::PocketHeso ||
+           pair == MaterialPair::PocketVZone ||
+           pair == MaterialPair::PocketSide ||
+           pair == MaterialPair::SakiBareAlert ||
+           pair == MaterialPair::FeverFanfare;
+}
 
 struct CollisionEvent {
     MaterialPair pair = MaterialPair::SteelBrassPin;
@@ -194,7 +208,15 @@ struct CollisionEvent {
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
-    float pitchSeed = 0.0f;  // 0..1 deterministic variation per pin/element
+    float pitchSeed = 0.0f;
+};
+
+struct FrameEventCounts {
+    int32_t launches = 0;
+    int32_t hesoEntries = 0;
+    int32_t vZoneEntries = 0;
+    int32_t sideEntries = 0;
+    float maxPinImpact = 0.0f;
 };
 
 struct TelemetrySnapshot {
@@ -205,6 +227,7 @@ struct TelemetrySnapshot {
     int32_t vZoneHits = 0;
     int32_t sideHits = 0;
     int32_t outCount = 0;
+    int32_t timeoutCount = 0;
     float handlePower = 0.0f;
     float lastLaunchSpeed = 0.0f;
     float gateAngle = 0.0f;
