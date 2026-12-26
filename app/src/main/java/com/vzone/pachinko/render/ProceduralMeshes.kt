@@ -327,6 +327,354 @@ object ProceduralMeshes {
             ), back, 0.0198f, bevel = 0.83f
         )
     }
+
+    fun buildKruunDishMesh(engine: Engine): MeshData = mesh(engine) {
+        val center = Vec(0f, 0.304f)
+        val rInnerBed = 0.0150f
+        val rBowlTop = 0.0410f
+        val span = rBowlTop - rInnerBed
+        val zBed = 0.0006f
+        val dzBowl = 0.0040f
+        val parabolaSteps = 14
+
+        lathe(72, buildList {
+            // Closed underside + beveled outer cylindrical wall + specular top rim lip.
+            add(Ring(0f, 0f, 0f, -1f))
+            add(Ring(0.0439f, 0f, 0f, -1f))
+            add(Ring(0.0445f, 0.00055f, 1f, 0f))
+            add(Ring(0.0445f, 0.00445f, 1f, 0f))
+            add(Ring(0.0440f, 0.00505f, 0.65f, 0.76f))
+            add(Ring(0.0436f, 0.00520f, 0f, 1f))
+            add(Ring(0.0419f, 0.00520f, 0f, 1f))
+            add(Ring(0.0415f, 0.00505f, -0.60f, 0.80f))
+            add(Ring(rBowlTop, zBed + dzBowl, -(2f * dzBowl / span), 1f))
+
+            // Smooth parabolic inner saucer bed sloping down to z = 0.0006 m at r = 0.015 m.
+            for (i in 1..parabolaSteps) {
+                val t = 1f - i.toFloat() / parabolaSteps
+                val r = rInnerBed + span * t
+                val z = zBed + dzBowl * t * t
+                val slope = 2f * dzBowl * t / span
+                add(Ring(r, z, -slope, 1f))
+            }
+
+            // Inner saucer floor approaching center deflector boss.
+            add(Ring(0.0105f, zBed, 0f, 1f))
+            add(Ring(0.0062f, zBed, 0f, 1f))
+
+            // Sleek beveled center deflector cone/boss (radius 5.5 mm, z = 0.0006..0.0042 m).
+            add(Ring(0.0055f, 0.00068f, 0.35f, 0.94f))
+            add(Ring(0.0053f, 0.00110f, 0.88f, 0.47f))
+            add(Ring(0.0038f, 0.00245f, 0.67f, 0.74f))
+            add(Ring(0.0023f, 0.00375f, 0.65f, 0.76f))
+            add(Ring(0.0017f, 0.00408f, 0.48f, 0.88f))
+            add(Ring(0.0010f, 0.00420f, 0.15f, 0.99f))
+            add(Ring(0f, 0.00420f, 0f, 1f))
+        }, center)
+    }
+
+    fun buildKruunHolesTrimMesh(engine: Engine): MeshData = mesh(engine) {
+        fun holeCollar(
+            center: Vec,
+            innerR: Float,
+            outerR: Float,
+            zBottom: Float,
+            zTop: Float,
+            segments: Int
+        ) {
+            val zMidStep = zBottom + (zTop - zBottom) * 0.56f
+            val zStepTop = zBottom + (zTop - zBottom) * 0.72f
+            val zUpperWall = zTop - 0.00045f
+            val zInnerLip = zTop - 0.00075f
+            val zPitTop = zInnerLip - 0.00025f
+            val stepIn = (outerR - innerR) * 0.14f
+            val outerCrest = outerR - (outerR - innerR) * 0.36f
+            val innerCrest = innerR + (outerR - innerR) * 0.27f
+
+            // Closed watertight annular lathe: stepped outer crown + chamfered top rim +
+            // deep recessed vertical drop-pit inner cylinder wall.
+            lathe(segments, listOf(
+                Ring(innerR + 0.00022f, zBottom, 0f, -1f),
+                Ring(outerR - 0.00032f, zBottom, 0f, -1f),
+                Ring(outerR, zBottom + 0.00032f, 1f, 0f),
+                Ring(outerR, zMidStep, 1f, 0f),
+                Ring(outerR - stepIn, zStepTop, 0.707f, 0.707f),
+                Ring(outerR - stepIn, zUpperWall, 1f, 0f),
+                Ring(outerCrest + 0.00032f, zTop - 0.00008f, 0.60f, 0.80f),
+                Ring(outerCrest, zTop, 0f, 1f),
+                Ring(innerCrest, zTop, 0f, 1f),
+                Ring(innerR + 0.00038f, zTop - 0.00030f, -0.55f, 0.84f),
+                Ring(innerR, zInnerLip, -0.82f, 0.57f),
+                Ring(innerR, zPitTop, -1f, 0f),
+                Ring(innerR, zBottom + 0.00022f, -1f, 0f),
+                Ring(innerR + 0.00022f, zBottom, 0f, -1f)
+            ), center)
+        }
+
+        // Center-Bottom V-ZONE Hole with prominent sculpted front crown lip.
+        val vZoneCenter = Vec(0f, 0.270f)
+        holeCollar(vZoneCenter, innerR = 0.0076f, outerR = 0.0114f, zBottom = 0.0004f, zTop = 0.00365f, segments = 48)
+        val crownSteps = 14
+        val crownRadius = 0.0094f
+        val crownPath = List(crownSteps + 1) { i ->
+            val t = i.toFloat() / crownSteps
+            val angle = (205.0 + 130.0 * t) * PI / 180.0
+            val arch = sin(PI * t).toFloat()
+            Cut(
+                center = vZoneCenter + Vec(cos(angle).toFloat(), sin(angle).toFloat()) * crownRadius,
+                width = 0.00045f + 0.00080f * arch,
+                height = 0.55f + 0.45f * arch
+            )
+        }
+        sweep(crownPath, low = 0.0028f, high = 0.0040f, bevel = 0.62f)
+
+        // Left & Right Stage Drain Holes.
+        holeCollar(Vec(-0.025f, 0.285f), innerR = 0.0066f, outerR = 0.0098f, zBottom = 0.0004f, zTop = 0.00340f, segments = 44)
+        holeCollar(Vec(0.025f, 0.285f), innerR = 0.0066f, outerR = 0.0098f, zBottom = 0.0004f, zTop = 0.00340f, segments = 44)
+    }
+
+    fun buildStageDeckMesh(engine: Engine): MeshData = mesh(engine) {
+        fun mirroredWing(stations: List<XSection>) {
+            // Left wing: x = -absX is already strictly ascending (-0.046 -> -0.014).
+            loftX(stations.map { it.copy(x = -it.x) })
+            // Right wing: x = +absX reversed to strictly ascending (+0.014 -> +0.046).
+            loftX(stations.asReversed())
+        }
+
+        // 1. Main V-shaped winged deck bed sloping cleanly toward the open center exit (x in [-0.014, +0.014]).
+        mirroredWing(
+            listOf(
+                XSection(0.0460f, 0.2175f, 0.2280f, 0.0005f, 0.0033f, 0.00065f),
+                XSection(0.0360f, 0.2130f, 0.2250f, 0.0005f, 0.0034f, 0.00065f),
+                XSection(0.0240f, 0.2082f, 0.2212f, 0.0005f, 0.0034f, 0.00065f),
+                XSection(0.0140f, 0.2050f, 0.2185f, 0.0005f, 0.0031f, 0.00060f)
+            )
+        )
+
+        // 2. Sculpted beveled front catch lip along the lower edge of each V-wing.
+        mirroredWing(
+            listOf(
+                XSection(0.0460f, 0.2175f, 0.2202f, 0.0026f, 0.0052f, 0.00055f),
+                XSection(0.0360f, 0.2130f, 0.2156f, 0.0026f, 0.0052f, 0.00055f),
+                XSection(0.0240f, 0.2082f, 0.2108f, 0.0026f, 0.0051f, 0.00055f),
+                XSection(0.0140f, 0.2050f, 0.2074f, 0.0024f, 0.0046f, 0.00050f)
+            )
+        )
+
+        // 3. Twin angled inner guide ribs funneling balls smoothly toward x = 0 above Heso.
+        mirroredWing(
+            listOf(
+                XSection(0.0425f, 0.2236f, 0.2256f, 0.0028f, 0.0050f, 0.00045f),
+                XSection(0.0320f, 0.2196f, 0.2216f, 0.0028f, 0.0052f, 0.00045f),
+                XSection(0.0215f, 0.2152f, 0.2172f, 0.0028f, 0.0051f, 0.00045f),
+                XSection(0.0142f, 0.2122f, 0.2140f, 0.0026f, 0.0045f, 0.00040f)
+            )
+        )
+
+        // 4. Outer wingtip retaining cheeks and inner center-exit throat bolsters.
+        mirroredWing(
+            listOf(
+                XSection(0.0460f, 0.2182f, 0.2278f, 0.0024f, 0.0050f, 0.00050f),
+                XSection(0.0434f, 0.2172f, 0.2268f, 0.0024f, 0.0048f, 0.00050f)
+            )
+        )
+        mirroredWing(
+            listOf(
+                XSection(0.0160f, 0.2058f, 0.2180f, 0.0026f, 0.0045f, 0.00042f),
+                XSection(0.0140f, 0.2052f, 0.2176f, 0.0026f, 0.0046f, 0.00042f)
+            )
+        )
+    }
+
+    fun buildPinHighlightRingMesh(
+        engine: Engine,
+        radius: Float = 0.0046f
+    ): MeshData = mesh(engine) {
+        require(radius > 0f)
+        val rIn = radius * 0.68f
+        val rOut = radius
+        val zMin = 0.0012f
+        val zMax = 0.0028f
+        val cut = minOf((rOut - rIn) * 0.24f, (zMax - zMin) * 0.24f)
+
+        lathe(40, listOf(
+            Ring(rIn + cut, zMin, 0f, -1f),
+            Ring(rOut - cut, zMin, 0f, -1f),
+            Ring(rOut, zMin + cut, 1f, 0f),
+            Ring(rOut, zMax - cut, 1f, 0f),
+            Ring(rOut - cut, zMax, 0f, 1f),
+            Ring(rIn + cut, zMax, 0f, 1f),
+            Ring(rIn, zMax - cut, -1f, 0f),
+            Ring(rIn, zMin + cut, -1f, 0f),
+            Ring(rIn + cut, zMin, 0f, -1f)
+        ), ORIGIN)
+    }
+
+    /**
+     * Massive center OLED/IPS LCD panel embedded directly inside the 3D playfield behind the chrome balls.
+     * Matches Filament SAMPLER_2D orientation (bottom -> v=0, top -> v=1) so Canvas Bitmaps render upright.
+     */
+    fun buildCenterLcdMesh(engine: Engine): MeshData = mesh(engine) {
+        val xHalf = 0.112f
+        val yMin = 0.236f
+        val yMax = 0.436f
+        val z = 0.00055f
+        face(
+            Vec(-xHalf, yMin, z),
+            Vec(xHalf, yMin, z),
+            Vec(xHalf, yMax, z),
+            Vec(-xHalf, yMax, z)
+        )
+    }
+
+    /**
+     * Sculpted chamfered 3D metallic OLED bezel framing the center LCD panel cleanly into the cabinet.
+     */
+    fun buildCenterLcdBezelMesh(engine: Engine): MeshData = mesh(engine) {
+        val xOut = 0.114f
+        val yBot = 0.234f
+        val yTop = 0.438f
+        val cut = 0.012f
+        val perimeter = listOf(
+            Cut(Vec(-xOut + cut, yBot), 0.0042f, 1.0f),
+            Cut(Vec(xOut - cut, yBot), 0.0042f, 1.0f),
+            Cut(Vec(xOut, yBot + cut), 0.0042f, 1.0f),
+            Cut(Vec(xOut, yTop - cut), 0.0042f, 1.0f),
+            Cut(Vec(xOut - cut, yTop), 0.0042f, 1.0f),
+            Cut(Vec(-xOut + cut, yTop), 0.0042f, 1.0f),
+            Cut(Vec(-xOut, yTop - cut), 0.0042f, 1.0f),
+            Cut(Vec(-xOut, yBot + cut), 0.0042f, 1.0f),
+            Cut(Vec(-xOut + cut, yBot), 0.0042f, 1.0f)
+        )
+        sweep(perimeter, low = 0.0002f, high = 0.0042f, bevel = 0.40f, closed = true)
+    }
+
+    /**
+     * Sculpted 3D Giant Drop-Down Oni-V Yakumono Gimmick centered at local origin (0, 0, 0).
+     * Parks at top of center LCD and physically slams down across center during GIMMICK_CRASH!
+     * Sits at z in [0.0117, 0.0141] (cleanly in front of 11 mm chrome balls and behind front glass).
+     */
+    fun buildGiantDropGimmickMesh(engine: Engine): MeshData = mesh(engine) {
+        val zBack = 0.0117f
+        val zFront = 0.0141f
+
+        // 1. Massive central sculpted V-Crest emblem
+        sweep(
+            listOf(
+                Cut(Vec(-0.068f, 0.032f), 0.0095f, 0.85f),
+                Cut(Vec(-0.034f, -0.008f), 0.0115f, 1.0f),
+                Cut(Vec(0.0f, -0.044f), 0.0135f, 1.0f),
+                Cut(Vec(0.034f, -0.008f), 0.0115f, 1.0f),
+                Cut(Vec(0.068f, 0.032f), 0.0095f, 0.85f)
+            ),
+            low = zBack,
+            high = zFront,
+            bevel = 0.42f
+        )
+
+        // 2. Twin swept Oni Horns curving aggressively upward & outward
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    Cut(Vec(sign * 0.020f, 0.006f), 0.0090f, 1.0f),
+                    Cut(Vec(sign * 0.042f, 0.028f), 0.0076f, 0.96f),
+                    Cut(Vec(sign * 0.062f, 0.052f), 0.0052f, 0.86f),
+                    Cut(Vec(sign * 0.074f, 0.068f), 0.0024f, 0.65f)
+                ),
+                low = zBack + 0.0002f,
+                high = zFront,
+                bevel = 0.45f
+            )
+
+            // 3. Sharp lightning-blade side wings spanning out across the LCD
+            sweep(
+                listOf(
+                    Cut(Vec(sign * 0.032f, 0.004f), 0.0072f, 0.92f),
+                    Cut(Vec(sign * 0.076f, 0.012f), 0.0060f, 0.85f),
+                    Cut(Vec(sign * 0.104f, -0.004f), 0.0032f, 0.68f)
+                ),
+                low = zBack,
+                high = zFront - 0.0002f,
+                bevel = 0.44f
+            )
+
+            // Secondary lower fang fins
+            sweep(
+                listOf(
+                    Cut(Vec(sign * 0.018f, -0.022f), 0.0058f, 0.85f),
+                    Cut(Vec(sign * 0.056f, -0.028f), 0.0042f, 0.75f),
+                    Cut(Vec(sign * 0.082f, -0.018f), 0.0022f, 0.55f)
+                ),
+                low = zBack,
+                high = zFront - 0.0003f,
+                bevel = 0.42f
+            )
+        }
+
+        // 4. Faceted central Oni jewel core boss
+        boss(Vec(0f, -0.008f), 0.018f, zBack, zFront + 0.0001f, sides = 8, bevel = 0.28f)
+        boss(Vec(0f, -0.008f), 0.0095f, zFront - 0.0008f, zFront + 0.0003f, sides = 12, bevel = 0.30f)
+    }
+
+    /**
+     * Motorized lower-right Attacker gate flap hinged at bottom local y = 0.
+     * Pivots outward around X-axis during BONUS_PAYOUT / RUSH_ST!
+     */
+    fun buildAttackerFlapMesh(engine: Engine): MeshData = mesh(engine) {
+        loftX(
+            listOf(
+                XSection(-0.021f, 0.000f, 0.014f, 0.0015f, 0.0095f, 0.0014f),
+                XSection(-0.016f, -0.001f, 0.017f, 0.0012f, 0.0112f, 0.0018f),
+                XSection(0.016f, -0.001f, 0.017f, 0.0012f, 0.0112f, 0.0018f),
+                XSection(0.021f, 0.000f, 0.014f, 0.0015f, 0.0095f, 0.0014f)
+            )
+        )
+        // Center metallic emblem rib on flap face
+        boss(Vec(0f, 0.0085f), 0.0052f, 0.0095f, 0.0124f, sides = 6, bevel = 0.25f)
+    }
+
+    /**
+     * Heavy 3D parlor top speaker crown hood + right-side vertical informer pillar (右サイド告知ユニット).
+     * Gives the simulator real Japanese pachinko cabinet silhouette & mechanical bulk!
+     */
+    fun buildTopCabinetCrownMesh(engine: Engine): MeshData = mesh(engine) {
+        // 1. Sculpted twin top speaker hood across y in [0.514, 0.562]
+        loftX(
+            listOf(
+                XSection(-0.236f, 0.514f, 0.546f, 0.014f, 0.028f, 0.004f),
+                XSection(-0.195f, 0.516f, 0.558f, 0.014f, 0.036f, 0.005f),
+                XSection(-0.088f, 0.520f, 0.556f, 0.014f, 0.034f, 0.005f),
+                XSection(0.000f, 0.518f, 0.548f, 0.014f, 0.030f, 0.004f),
+                XSection(0.088f, 0.520f, 0.556f, 0.014f, 0.034f, 0.005f),
+                XSection(0.195f, 0.516f, 0.558f, 0.014f, 0.036f, 0.005f),
+                XSection(0.236f, 0.514f, 0.546f, 0.014f, 0.028f, 0.004f)
+            )
+        )
+
+        // 2. Twin metallic acoustic speaker rings mounted on top hood
+        boss(Vec(-0.145f, 0.537f), 0.016f, 0.030f, 0.038f, sides = 20, bevel = 0.22f)
+        boss(Vec(0.145f, 0.537f), 0.016f, 0.030f, 0.038f, sides = 20, bevel = 0.22f)
+
+        // 3. Central crown jewel housing at top apex
+        boss(Vec(0.0f, 0.534f), 0.019f, 0.026f, 0.036f, sides = 8, bevel = 0.26f)
+
+        // 4. Right-side sculpted vertical informer pillar (inspired by Re:Zero right informer unit)
+        loftX(
+            listOf(
+                XSection(0.214f, 0.240f, 0.478f, 0.014f, 0.026f, 0.003f),
+                XSection(0.228f, 0.232f, 0.486f, 0.014f, 0.031f, 0.004f),
+                XSection(0.242f, 0.246f, 0.472f, 0.014f, 0.024f, 0.003f)
+            )
+        )
+        // Left-side matching lower cabinet cheek fin for symmetrical framing
+        loftX(
+            listOf(
+                XSection(-0.242f, 0.246f, 0.472f, 0.014f, 0.024f, 0.003f),
+                XSection(-0.228f, 0.232f, 0.486f, 0.014f, 0.031f, 0.004f),
+                XSection(-0.214f, 0.240f, 0.478f, 0.014f, 0.026f, 0.003f)
+            )
+        )
+    }
 }
 
 private val ORIGIN = Vec(0f, 0f)
@@ -346,6 +694,14 @@ private data class Vec(val x: Float, val y: Float, val z: Float = 0f) {
 
 private data class Ring(val r: Float, val z: Float, val nr: Float = 1f, val nz: Float = 0f)
 private data class Cut(val center: Vec, val width: Float, val height: Float = 1f)
+private data class XSection(
+    val x: Float,
+    val yMin: Float,
+    val yMax: Float,
+    val zMin: Float,
+    val zMax: Float,
+    val bevel: Float
+)
 private data class Quat(val x: Float, val y: Float, val z: Float, val w: Float)
 
 // Shortest rotation from +Z to N. Rotating +X and +Y by the same quaternion
@@ -385,7 +741,7 @@ private class MeshBuilder {
     private var maxY = Float.NEGATIVE_INFINITY
     private var maxZ = Float.NEGATIVE_INFINITY
 
-    private fun vertex(p: Vec, n: Vec, u: Float, v: Float): Int {
+    fun vertex(p: Vec, n: Vec, u: Float, v: Float): Int {
         minX = minOf(minX, p.x)
         minY = minOf(minY, p.y)
         minZ = minOf(minZ, p.z)
@@ -407,14 +763,14 @@ private class MeshBuilder {
         return vertexCount++
     }
 
-    private fun triangle(a: Int, b: Int, c: Int) {
+    fun triangle(a: Int, b: Int, c: Int) {
         if (indexCount == indices.size) indices = indices.copyOf(indexCount * 2)
         indices[indexCount++] = a
         indices[indexCount++] = b
         indices[indexCount++] = c
     }
 
-    private fun quad(a: Int, b: Int, c: Int, d: Int) {
+    fun quad(a: Int, b: Int, c: Int, d: Int) {
         triangle(a, b, c)
         triangle(a, c, d)
     }
@@ -572,6 +928,54 @@ private class MeshBuilder {
                     if (i == 0) triangle(start, start + j + 1, start + j)
                     else triangle(start, start + j, start + j + 1)
                 }
+            }
+        }
+    }
+
+    /**
+     * Loft a watertight chamfered octagonal section across strictly ascending X stations.
+     * Each cross-section is ordered CCW when viewed from +X.
+     */
+    fun loftX(sections: List<XSection>) {
+        require(sections.size >= 2)
+        val rings = sections.map { s ->
+            val b = minOf(s.bevel, (s.yMax - s.yMin) * 0.35f, (s.zMax - s.zMin) * 0.35f)
+            arrayOf(
+                Vec(s.x, s.yMin + b, s.zMin), Vec(s.x, s.yMax - b, s.zMin),
+                Vec(s.x, s.yMax, s.zMin + b), Vec(s.x, s.yMax, s.zMax - b),
+                Vec(s.x, s.yMax - b, s.zMax), Vec(s.x, s.yMin + b, s.zMax),
+                Vec(s.x, s.yMin, s.zMax - b), Vec(s.x, s.yMin, s.zMin + b)
+            )
+        }
+        val xSpan = (sections.last().x - sections.first().x).coerceAtLeast(1e-6f)
+        for (j in 0..7) {
+            val k = (j + 1) % 8
+            val v0 = j / 8f
+            val v1 = (j + 1) / 8f
+            for ((i, ring) in rings.withIndex()) {
+                val a = ring[j]
+                val b = ring[k]
+                val prev = rings[maxOf(0, i - 1)]
+                val next = rings[minOf(rings.lastIndex, i + 1)]
+                val n = (b - a).cross((next[j] - prev[j]) + (next[k] - prev[k]))
+                val u = (sections[i].x - sections.first().x) / xSpan
+                val start = vertex(a, n, u, v0)
+                vertex(b, n, u, v1)
+                if (i > 0) quad(start - 2, start - 1, start + 1, start)
+            }
+        }
+        for (i in listOf(0, rings.lastIndex)) {
+            val s = sections[i]
+            val n = if (i == 0) Vec(-1f, 0f, 0f) else Vec(1f, 0f, 0f)
+            val ySpan = (s.yMax - s.yMin).coerceAtLeast(1e-6f)
+            val zSpan = (s.zMax - s.zMin).coerceAtLeast(1e-6f)
+            val start = vertexCount
+            for (p in rings[i]) {
+                vertex(p, n, (p.y - s.yMin) / ySpan, (p.z - s.zMin) / zSpan)
+            }
+            for (j in 1..6) {
+                if (i == 0) triangle(start, start + j + 1, start + j)
+                else triangle(start, start + j, start + j + 1)
             }
         }
     }

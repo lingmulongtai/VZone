@@ -214,15 +214,15 @@ object BoardArtworkGenerator {
         drawAimArc(c, domeCx, domeCy, wr(0.174f), 205f, 228f, Color.argb(120, 96, 228, 255))
         drawAimArc(c, domeCx, domeCy, wr(0.174f), -32f, -8f, Color.argb(125, 255, 185, 65))
 
-        // 10. Crisp metallic typography accents etched on acrylic face (unobstructed below Yakumono)
+        // 10. Crisp metallic typography accents etched on acrylic face (unobstructed below Stage wings)
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(200, 248, 214, 134)
+            color = Color.argb(205, 248, 214, 134)
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             letterSpacing = 0.24f
-            textSize = 23f
+            textSize = 21f
         }
-        c.drawText("V-ZONE", wx(0f), wy(0.214f) + 6f, labelPaint)
+        c.drawText("V-ZONE", wx(0f), wy(0.188f) + 5f, labelPaint)
 
         labelPaint.textSize = 18f
         labelPaint.color = Color.argb(185, 255, 122, 148)

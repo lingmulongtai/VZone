@@ -20,6 +20,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
 
     private val pbrMaterial: Material
     private val boardTexturedMaterial: Material
+    private val lcdScreenMaterial: Material
     private val glassMaterial: Material
     private val ledEmissiveMaterial: Material
 
@@ -30,6 +31,9 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val innerRail: MaterialInstance
     val yakumonoAcrylic: MaterialInstance
     val yakumonoGold: MaterialInstance
+    val giantGimmick: MaterialInstance
+    val attackerFlap: MaterialInstance
+    val topCrown: MaterialInstance
     val windmillBlade: MaterialInstance
     val vGateBlade: MaterialInstance
     val pocketHeso: MaterialInstance
@@ -37,7 +41,12 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val pocketSide: MaterialInstance
     val pocketOut: MaterialInstance
     val cabinetBezel: MaterialInstance
+    val kruunDish: MaterialInstance
+    val kruunHolesTrim: MaterialInstance
+    val stageDeck: MaterialInstance
+    val pinHighlightRing: MaterialInstance
     val boardPlate: MaterialInstance
+    val lcdScreen: MaterialInstance
     val frontGlass: MaterialInstance
     val ledStrips: MaterialInstance
 
@@ -46,6 +55,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         try {
             pbrMaterial = buildStandardPbrMaterial()
             boardTexturedMaterial = buildTexturedBoardMaterial()
+            lcdScreenMaterial = buildCenterLcdMaterial()
             glassMaterial = buildFrontGlassMaterial()
             ledEmissiveMaterial = buildLedEmissiveMaterial()
         } finally {
@@ -129,6 +139,39 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.35f, 0.22f, 0.03f, 0.25f)
         }
 
+        // 7b. Giant sculpted 3D drop-down Oni-V gimmick (high-gloss champagne gold + subtle crimson gleam)
+        giantGimmick = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.98f, 0.78f, 0.28f)
+            setParameter("metallic", 0.98f)
+            setParameter("roughness", 0.12f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.92f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0.85f, 0.24f, 0.12f, 0.12f)
+        }
+
+        // 7c. Motorized lower-right Attacker flap (machined brushed gold alloy)
+        attackerFlap = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.94f, 0.72f, 0.24f)
+            setParameter("metallic", 0.95f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.72f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("emissiveColor", 0.85f, 0.52f, 0.12f, 0.08f)
+        }
+
+        // 7d. Heavy 3D parlor top speaker crown & side pillars (anodized gunmetal-obsidian chrome, NEVER washed out!)
+        topCrown = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.12f, 0.13f, 0.19f)
+            setParameter("metallic", 0.92f)
+            setParameter("roughness", 0.22f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.85f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
         // 8. Faceted sapphire-cyan acrylic windmill (風車)
         windmillBlade = pbrMaterial.createInstance().apply {
             setParameter("baseColor", 0.16f, 0.78f, 0.96f)
@@ -200,12 +243,61 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
+        // 11b. Smoked crystal-champagne 3-hole Kruun saucer dish
+        kruunDish = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.14f, 0.10f, 0.18f)
+            setParameter("metallic", 0.72f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.95f)
+            setParameter("clearCoatRoughness", 0.05f)
+            setParameter("emissiveColor", 0.35f, 0.18f, 0.06f, 0.18f)
+        }
+
+        // 11c. Brushed champagne-gold / platinum Kruun 3-hole collar trim
+        kruunHolesTrim = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.96f, 0.78f, 0.32f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughness", 0.14f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.45f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("emissiveColor", 0.85f, 0.56f, 0.12f, 0.45f)
+        }
+
+        // 11d. Sleek smoked-sapphire metallic Lower Stage deck
+        stageDeck = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.12f, 0.22f, 0.34f)
+            setParameter("metallic", 0.82f)
+            setParameter("roughness", 0.20f)
+            setParameter("reflectance", 0.90f)
+            setParameter("clearCoat", 0.75f)
+            setParameter("clearCoatRoughness", 0.08f)
+            setParameter("emissiveColor", 0.06f, 0.32f, 0.55f, 0.22f)
+        }
+
+        // 11e. Nail Lab 0.1mm glowing cyan/gold pin highlight ring
+        pinHighlightRing = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.22f, 0.90f, 1.0f)
+            setParameter("metallic", 0.2f)
+            setParameter("roughness", 0.15f)
+            setParameter("reflectance", 0.8f)
+            setParameter("clearCoat", 0.5f)
+            setParameter("clearCoatRoughness", 0.08f)
+            setParameter("emissiveColor", 0.22f, 0.92f, 1.0f, 2.8f)
+        }
+
         // 12. Textured dark acrylic playfield backplate (deep velvet-obsidian so chrome & brass pop)
         boardPlate = boardTexturedMaterial.createInstance().apply {
             setParameter("roughness", 0.48f)
             setParameter("metallic", 0.08f)
             setParameter("clearCoat", 0.28f)
             setParameter("clearCoatRoughness", 0.18f)
+        }
+
+        // 12b. Live 60 FPS Center OLED/IPS Pachinko LCD Panel embedded behind glass & steel balls!
+        lcdScreen = lcdScreenMaterial.createInstance().apply {
+            setParameter("brightness", 1.18f)
         }
 
         // 13. Front tempered glass pane (crisp subtle specular reflection streaks, zero milky haze)
@@ -232,12 +324,24 @@ class PbrMaterialLibrary(private val engine: Engine) {
         boardPlate.setParameter("albedoMap", texture, sampler)
     }
 
+    fun bindLcdTexture(texture: Texture) {
+        val sampler = TextureSampler(
+            TextureSampler.MinFilter.LINEAR,
+            TextureSampler.MagFilter.LINEAR,
+            TextureSampler.WrapMode.CLAMP_TO_EDGE
+        )
+        lcdScreen.setParameter("lcdMap", texture, sampler)
+    }
+
     fun updateDynamicLights(
         timeSec: Float,
         hesoGlow: Float,
         vZoneGlow: Float,
+        kruunGlow: Float,
         feverActive: Boolean,
-        sakiBareFlash: Float
+        sakiBareFlash: Float,
+        gimmickDropProgress: Float = 0f,
+        attackerOpen: Boolean = false
     ) {
         // Animate cabinet LED light bars smoothly (idle cyan/gold breathing -> crimson saki-bare -> rainbow/gold FEVER!)
         when {
@@ -270,21 +374,61 @@ class PbrMaterialLibrary(private val engine: Engine) {
         val crownBase = if (feverActive) 1.15f else 0.18f
         yakumonoGold.setParameter("emissiveColor", 0.98f, 0.68f, 0.12f, crownBase + vZoneGlow * 2.4f)
 
+        // Giant 3D Drop-Down Oni-V Gimmick: preserve razor-crisp metallic bevel shading (NEVER white-blob blow-out!)
+        val gPulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 16f)
+        val gimmickEmissive = 0.10f + gimmickDropProgress * (0.48f + 0.28f * gPulse) + sakiBareFlash * 0.42f
+        giantGimmick.setParameter(
+            "emissiveColor",
+            1.0f,
+            if (gimmickDropProgress > 0.35f) 0.58f + 0.22f * gPulse else 0.28f,
+            if (feverActive) 0.16f + 0.22f * (1f - gPulse) else 0.10f,
+            gimmickEmissive
+        )
+
+        // Motorized Right Attacker flap: warm metallic sheen while open (keeps hexagonal rib & bevels crisp!)
+        if (attackerOpen) {
+            val aPulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 12f)
+            attackerFlap.setParameter("emissiveColor", 1.0f, 0.68f, 0.14f, 0.38f + 0.26f * aPulse)
+        } else {
+            attackerFlap.setParameter("emissiveColor", 0.35f, 0.24f, 0.08f, 0.04f)
+        }
+
+        // Top cabinet speaker crown & side pillars: subtle metallic rim reflection ONLY (NEVER flat yellow wash!)
+        when {
+            sakiBareFlash > 0.05f -> topCrown.setParameter("emissiveColor", 0.95f, 0.08f, 0.20f, 0.12f + sakiBareFlash * 0.30f)
+            feverActive -> topCrown.setParameter("emissiveColor", 0.95f, 0.62f, 0.14f, 0.07f + 0.06f * gPulse)
+            else -> topCrown.setParameter("emissiveColor", 0.10f, 0.14f, 0.26f, 0.03f)
+        }
+
+        // LCD subtle HDR brightness lift during climax/FEVER so calligraphy & reels pop cleanly
+        lcdScreen.setParameter(
+            "brightness",
+            if (feverActive) 1.32f else if (sakiBareFlash > 0.1f) 1.26f else 1.14f
+        )
+
         // Dynamic Heso cup ruby glow
         val hBoost = 0.55f + hesoGlow * 4.2f + sakiBareFlash * 4.8f
         pocketHeso.setParameter("emissiveColor", 1.0f, 0.12f, 0.28f, hBoost)
+
+        // Dynamic 3-Hole Kruun saucer shimmer
+        val kPulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 12f)
+        kruunDish.setParameter("emissiveColor", 0.85f, 0.52f, 0.14f, 0.05f + kruunGlow * (0.20f + 0.08f * kPulse))
+        kruunHolesTrim.setParameter("emissiveColor", 1.0f, 0.78f, 0.24f, 0.45f + kruunGlow * 2.1f + vZoneGlow * 3.4f)
     }
 
     fun destroy() {
         val instances = listOf(
             chromeBall, brassPin, brassInochiPin, steelRail, innerRail,
-            yakumonoAcrylic, yakumonoGold, windmillBlade, vGateBlade,
+            yakumonoAcrylic, yakumonoGold, giantGimmick, attackerFlap, topCrown,
+            windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
-            cabinetBezel, boardPlate, frontGlass, ledStrips
+            cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
+            boardPlate, lcdScreen, frontGlass, ledStrips
         )
         instances.forEach { engine.destroyMaterialInstance(it) }
         engine.destroyMaterial(pbrMaterial)
         engine.destroyMaterial(boardTexturedMaterial)
+        engine.destroyMaterial(lcdScreenMaterial)
         engine.destroyMaterial(glassMaterial)
         engine.destroyMaterial(ledEmissiveMaterial)
     }
@@ -353,6 +497,39 @@ class PbrMaterialLibrary(private val engine: Engine) {
             )
             .build()
         return createFromPackage(pkg, "VZoneBoardPlate")
+    }
+
+    private fun buildCenterLcdMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .name("VZoneCenterLcd")
+            .shading(MaterialBuilder.Shading.UNLIT)
+            .require(VertexAttributeUv0())
+            .samplerParameter(
+                MaterialBuilder.SamplerType.SAMPLER_2D,
+                MaterialBuilder.SamplerFormat.FLOAT,
+                MaterialBuilder.ParameterPrecision.DEFAULT,
+                "lcdMap"
+            )
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "brightness")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float2 uv = getUV0();
+                    float4 tex = texture(materialParams_lcdMap, uv);
+                    // Subtle OLED bevel vignette around outer 4% edge of the embedded LCD screen
+                    float edgeX = smoothstep(0.0, 0.04, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x);
+                    float edgeY = smoothstep(0.0, 0.04, uv.y) * smoothstep(0.0, 0.04, 1.0 - uv.y);
+                    float bezelMask = 0.55 + 0.45 * (edgeX * edgeY);
+                    float3 col = tex.rgb * materialParams.brightness * bezelMask;
+                    material.baseColor = float4(col, 1.0);
+                    material.emissive = float4(col * 0.42, 0.0);
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneCenterLcd")
     }
 
     private fun buildFrontGlassMaterial(): Material {
