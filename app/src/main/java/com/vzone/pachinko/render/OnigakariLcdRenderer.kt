@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
 import com.google.android.filament.Engine
 import com.google.android.filament.Texture
 import com.vzone.pachinko.R
@@ -75,6 +76,16 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    private val displayTypeface: Typeface = runCatching {
+        ResourcesCompat.getFont(context, R.font.dela_gothic_one)
+    }.getOrNull() ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+
+    private val displayItalicTypeface: Typeface = Typeface.create(displayTypeface, Typeface.ITALIC)
+
+    private val impactTypeface: Typeface = runCatching {
+        ResourcesCompat.getFont(context, R.font.reggae_one)
+    }.getOrNull() ?: Typeface.create(Typeface.SERIF, Typeface.BOLD)
 
     private data class FishPalette(
         val bodyTop: Int,
@@ -828,10 +839,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         textPaint.strokeJoin = Paint.Join.ROUND
         textPaint.strokeCap = Paint.Cap.ROUND
         textPaint.typeface = when (machineId) {
-            MachineId.EVA_IMPACT, MachineId.NEON_CYBER -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
-            else -> Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+            MachineId.EVA_IMPACT, MachineId.NEON_CYBER -> displayItalicTypeface
+            else -> displayTypeface
         }
-        textPaint.textSize = 148f
+        textPaint.textSize = fitTextSize(digitStr, 142f, 134f, strokeFactor = 0.16f)
 
         // Layer 1: Extruded 3D drop shadow off LCD backdrop
         textPaint.style = Paint.Style.STROKE
@@ -981,7 +992,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         topColor = Color.rgb(255, 246, 152),
                         botColor = Color.rgb(255, 118, 28),
                         outlineColor = Color.rgb(34, 6, 0),
-                        maxWidth = 414f
+                        maxWidth = 414f,
+                        useImpactFont = false
                     )
                     canvas.restore()
                 }
@@ -1023,7 +1035,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     topColor = Color.rgb(255, 250, 170),
                     botColor = Color.rgb(255, 165, 20),
                     outlineColor = Color.rgb(48, 12, 0),
-                    maxWidth = 440f
+                    maxWidth = 440f,
+                    useImpactFont = false
                 )
                 drawRightShootArrowBar(timeSec, y = 404f)
             }
@@ -1128,7 +1141,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         topColor = Color.WHITE,
                         botColor = Color.rgb(175, 234, 255),
                         outlineColor = Color.rgb(8, 12, 28),
-                        maxWidth = 408f
+                        maxWidth = 408f,
+                        useImpactFont = false
                     )
                 }
 
@@ -1277,7 +1291,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         isMega: Boolean
     ) {
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        textPaint.typeface = displayTypeface
         val size = fitTextSize(text, baseSize, maxWidth, strokeFactor = 0.28f)
         textPaint.textSize = size
         textPaint.strokeJoin = Paint.Join.ROUND
@@ -1645,7 +1659,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 else -> "激"
             }
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textPaint.typeface = impactTypeface
             textPaint.textSize = 18.5f
             textPaint.shader = null
             val baseline = cy - (textPaint.descent() + textPaint.ascent()) * 0.5f + 0.5f
@@ -1678,10 +1692,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         topColor: Int,
         botColor: Int,
         outlineColor: Int,
-        maxWidth: Float = 440f
+        maxWidth: Float = 440f,
+        useImpactFont: Boolean = true
     ) {
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        textPaint.typeface = if (useImpactFont) impactTypeface else displayTypeface
         val fittedSize = fitTextSize(text, size, maxWidth, strokeFactor = 0.24f)
         textPaint.textSize = fittedSize
         textPaint.strokeJoin = Paint.Join.ROUND
