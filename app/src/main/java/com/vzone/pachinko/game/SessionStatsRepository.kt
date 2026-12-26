@@ -36,8 +36,8 @@ class SessionStatsRepository(context: Context) {
     fun loadSettings(): GameCustomSettings {
         val machineName = prefs.getString(KEY_MACHINE, MachineId.ONIGAKARI_2.name)
         val machineId = runCatching { MachineId.valueOf(machineName ?: "") }.getOrDefault(MachineId.ONIGAKARI_2)
-        val specName = prefs.getString(KEY_SPEC, MachineSpecMode.PRACTICE.name)
-        val specMode = runCatching { MachineSpecMode.valueOf(specName ?: "") }.getOrDefault(MachineSpecMode.PRACTICE)
+        val specName = prefs.getString(KEY_SPEC, MachineSpecMode.ONIGAKARI_349.name)
+        val specMode = runCatching { MachineSpecMode.valueOf(specName ?: "") }.getOrDefault(MachineSpecMode.ONIGAKARI_349)
         val rushName = prefs.getString(KEY_RUSH_STYLE, RushStyle.FAST_BLITZ.name)
         val rushStyle = runCatching { RushStyle.valueOf(rushName ?: "") }.getOrDefault(RushStyle.FAST_BLITZ)
         return GameCustomSettings(
