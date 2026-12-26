@@ -67,6 +67,12 @@ class SessionStatsRepository(context: Context) {
         prefs.edit().putBoolean(KEY_GYRO, enabled).apply()
     }
 
+    fun loadTurboHaptics(): Boolean = prefs.getBoolean(KEY_TURBO_HAPTICS, true)
+
+    fun saveTurboHaptics(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TURBO_HAPTICS, enabled).apply()
+    }
+
     fun loadBgmOverrideIndex(): Int = prefs.getInt(KEY_BGM_OVERRIDE, -1)
 
     fun saveBgmOverrideIndex(index: Int) {
@@ -171,6 +177,7 @@ class SessionStatsRepository(context: Context) {
         private const val KEY_OCHIBURU = "ochiburu"
         private const val KEY_BGM = "bgm"
         private const val KEY_GYRO = "gyro"
+        private const val KEY_TURBO_HAPTICS = "turbo_haptics"
         private const val KEY_BGM_OVERRIDE = "bgm_override_idx"
         private const val KEY_BGM_VOL = "bgm_volume"
         private const val KEY_SFX_VOL = "sfx_volume"

@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -85,7 +84,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.roundToInt
 
 @Composable
 fun VZoneScreen() {
@@ -94,8 +92,13 @@ fun VZoneScreen() {
     val coroutineScope = rememberCoroutineScope()
 
     val nativeSim = remember { VZoneNative() }
-    val haptics = remember { HapticsController(context) }
     val statsRepo = remember { SessionStatsRepository(context) }
+    var turboHaptics by remember { mutableStateOf(statsRepo.loadTurboHaptics()) }
+    val haptics = remember { HapticsController(context).apply { this.turboHaptics = turboHaptics } }
+
+    LaunchedEffect(turboHaptics) {
+        haptics.turboHaptics = turboHaptics
+    }
 
     var uiSnapshot by remember { mutableStateOf(RenderFrameUiSnapshot()) }
     var handlePower by remember { mutableFloatStateOf(0.50f) }
@@ -800,7 +803,7 @@ fun VZoneScreen() {
                     onTestRainbow = {
                         if (!isMuted) {
                             nativeSim.triggerRainbowUpgradeAudio()
-                            haptics.onVZoneFever()
+                            haptics.onBonusUpgradeTier()
                         }
                     },
                     onOpenUpdater = {
@@ -820,7 +823,16 @@ fun VZoneScreen() {
                         applyNailLab(NailLabState(), playHammer = false)
                         rendererRef?.resetGame()
                     },
-                    onClose = { showSettingsSheet = false }
+                    onClose = { showSettingsSheet = false },
+                    turboHaptics = turboHaptics,
+                    onToggleTurboHaptics = {
+                        turboHaptics = !turboHaptics
+                        statsRepo.saveTurboHaptics(turboHaptics)
+                        haptics.turboHaptics = turboHaptics
+                        if (!isMuted) {
+                            haptics.onNailHammerTap()
+                        }
+                    }
                 )
             }
 
@@ -1004,7 +1016,7 @@ fun VZoneScreen() {
             }
         }
 
-        // 4c. Foreground Bonus Payout Board, Peak Callout Stamp, Left-Shoot Hazard Banner & Giant One-Tap CTA
+        // 4c. Subtle cabinet-edge ambient light shimmer (all game banners & alerts live strictly inside 3D LCD!)
         DopamineForegroundCta(
             gameLoop = gameLoop,
             isRightShootingActive = isRightShootingActive,
@@ -1013,7 +1025,7 @@ fun VZoneScreen() {
             showLeftShootWarning = gameLoop.leftShootWarningActive
         )
 
-        // 5. Ergonomic Single-Thumb Parlor Torque Handle Deck (tucked flush at the bottom of the cabinet!)
+        // 5. Real-Hardware Tactile Parlor Rotary Handle Console Deck (tucked flush at the bottom of the cabinet!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1031,334 +1043,46 @@ fun VZoneScreen() {
                     onClose = { applyNailLab(nailLabState.copy(isOpen = false), playHammer = false) }
                 )
             } else {
-                val accent = Color(customSettings.machine.theme.accentHex)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xEB0B0F1E), Color(0xF5050812))
-                            )
-                        )
-                        .border(
-                            1.2.dp,
-                            if (gameLoop.rightShootGuided) Color(0xDDFFD24A) else accent.copy(alpha = 0.52f),
-                            RoundedCornerShape(15.dp)
-                        )
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Row 1: Tactile Parlor Torque Power Bar (with real detent notches: 50%左 / 56%ブッコミ / 70%天 / 92%右)
-                    val deckAccent = Color(customSettings.machine.theme.accentHex)
-                    val deckSecondary = Color(customSettings.machine.theme.secondaryHex)
-                    ParlorTorqueSliderBar(
-                        power = handlePower,
-                        isShooting = isShooting,
-                        rightShootGuided = gameLoop.rightShootGuided,
-                        isHanemono = isHanemonoActive,
-                        themeAccent = deckAccent,
-                        themeSecondary = deckSecondary,
-                        onPowerDrag = { p, firing ->
-                            setPowerAndHandle(p, firing || isHoldLocked)
-                        }
-                    )
-
-                    // Row 2: Instant Aim Chips (auto-fires on 右打ち or 羽根狙い during BONUS/RUSH!) + 固定 + 単発 + 玉貸し + 演習
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            AimChip("左打ち", 0.50f, handlePower, deckAccent) { p ->
-                                setPowerAndHandle(p, isShooting)
-                            }
-                            AimChip(
-                                label = if (isHanemonoActive && gameLoop.rightShootGuided) "▶羽根狙い!!" else "天打ち",
-                                targetPower = if (isHanemonoActive && gameLoop.rightShootGuided) 0.58f else 0.70f,
-                                currentPower = handlePower,
-                                accent = if (isHanemonoActive && gameLoop.rightShootGuided) Color(0xFF3BE8B0) else Color(0xFFFFC145)
-                            ) { p ->
-                                if (isHanemonoActive && gameLoop.rightShootGuided) {
-                                    isHoldLocked = true
-                                    setPowerAndHandle(p, true)
-                                } else {
-                                    setPowerAndHandle(p, isShooting)
-                                }
-                            }
-                            AimChip(
-                                label = if (!isHanemonoActive && gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
-                                targetPower = 0.92f,
-                                currentPower = handlePower,
-                                accent = Color(0xFFFF365E)
-                            ) { p ->
-                                if (!isHanemonoActive && gameLoop.rightShootGuided) {
-                                    isHoldLocked = true
-                                    setPowerAndHandle(p, true)
-                                } else {
-                                    setPowerAndHandle(p, isShooting)
-                                }
-                            }
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ActionPill(
-                                label = if (isHoldLocked && isShooting) "●発射中" else "打つ固定",
-                                active = isHoldLocked && isShooting,
-                                accent = if (isRightShootingActive) Color(0xFFFF365E) else Color(0xFF3BE8B0),
-                                onClick = {
-                                    if (isHoldLocked && isShooting) {
-                                        isHoldLocked = false
-                                        setPowerAndHandle(handlePower, false)
-                                    } else {
-                                        isHoldLocked = true
-                                        setPowerAndHandle(handlePower, true)
-                                    }
-                                }
-                            )
-                            ActionPill(
-                                label = "単発",
-                                active = false,
-                                accent = Color(0xFF45C9FF),
-                                onClick = {
-                                    rendererRef?.setHandleVisualPower(handlePower)
-                                    nativeSim.fireOnce(handlePower)
-                                    if (!isHanemonoActive && handlePower >= 0.84f && !gameLoop.isRightShootPhase) {
-                                        rendererRef?.notifyRightShootInputInNormalPlay()
-                                    }
-                                }
-                            )
-                            ActionPill(
-                                label = "玉貸し",
-                                active = showSandSheet,
-                                accent = Color(0xFFFFD046),
-                                onClick = {
-                                    if (sandState.cardInserted) {
-                                        performSandLend()
-                                    } else {
-                                        closeAllDrawers()
-                                        showSandSheet = true
-                                    }
-                                }
-                            )
-                            if (customSettings.specMode == MachineSpecMode.PRACTICE) {
-                                ActionPill(
-                                    label = "激アツ",
-                                    active = gameLoop.isHotSpin || gameLoop.isFeverActive,
-                                    accent = Color(0xFFFF3666),
-                                    onClick = { rendererRef?.triggerPracticeHotShowcase() }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ParlorTorqueSliderBar(
-    power: Float,
-    isShooting: Boolean,
-    rightShootGuided: Boolean,
-    isHanemono: Boolean = false,
-    themeAccent: Color = Color(0xFF3BE8B0),
-    themeSecondary: Color = Color(0xFFFFC145),
-    onPowerDrag: (Float, Boolean) -> Unit
-) {
-    val activeColor = when {
-        power >= 0.84f -> Color(0xFFFF365E)
-        power >= 0.64f -> Color(0xFFFFC145)
-        power >= 0.42f -> themeAccent
-        else -> Color(0xFF42C8F5)
-    }
-    val zoneLabel = when {
-        power >= 0.84f -> "右打ち"
-        isHanemono && power in 0.50f..0.66f -> "羽根狙い"
-        power >= 0.64f -> "天打ち"
-        power >= 0.53f -> "ブッコミ"
-        else -> "左打ち"
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "HANDLE",
-            color = Color(0xFF8CA2CC),
-            fontSize = 8.5.sp,
-            fontWeight = FontWeight.Black,
-            fontFamily = PachinkoDisplayFont
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            // Accurate fractional zone tick labels aligned directly over 50%, 70%, 92% detents!
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                val trackW = maxWidth
-                Text(
-                    text = if (isHanemono && rightShootGuided) "羽根 58%" else "左 50%",
-                    color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else themeAccent.copy(alpha = 0.85f),
-                    fontSize = 7.5.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = if (isHanemono && rightShootGuided) FontWeight.Black else FontWeight.Bold,
-                    fontFamily = PachinkoUiFont,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.offset(
-                        x = (trackW * (if (isHanemono && rightShootGuided) 0.58f else 0.50f) - 16.dp).coerceIn(0.dp, trackW - 42.dp)
-                    )
-                )
-                Text(
-                    text = "天 70%",
-                    color = Color(0xAAFFD066),
-                    fontSize = 7.5.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PachinkoUiFont,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.offset(x = (trackW * 0.70f - 14.dp).coerceIn(0.dp, trackW - 38.dp))
-                )
-                Text(
-                    text = "右 92%",
-                    color = if (!isHanemono && rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
-                    fontSize = 7.5.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoUiFont,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.offset(x = (trackW * 0.92f - 22.dp).coerceIn(0.dp, trackW - 36.dp))
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { off ->
-                                val p = (off.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
-                                onPowerDrag(p, true)
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val p = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
-                                onPowerDrag(p, true)
-                            },
-                            onDragEnd = { onPowerDrag(power, false) },
-                            onDragCancel = { onPowerDrag(power, false) }
-                        )
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = { off ->
-                                val p = (off.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
-                                onPowerDrag(p, true)
-                                tryAwaitRelease()
-                                onPowerDrag(p, false)
-                            }
-                        )
-                    }
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val barH = 8.dp.toPx()
-                    val topY = (h - barH) * 0.5f
-
-                    drawRoundRect(
-                        color = Color(0xFF131B2E),
-                        topLeft = Offset(0f, topY),
-                        size = Size(w, barH),
-                        cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
-                    )
-                    // Highlight target zone: 50..66% Wing Scoop on Hanemono, 84..98% Right-Shooting Highway on Digipachi!
-                    if (rightShootGuided) {
-                        if (isHanemono) {
-                            drawRoundRect(
-                                color = Color(0x993BE8B0),
-                                topLeft = Offset(w * 0.50f, topY - 2.dp.toPx()),
-                                size = Size(w * 0.16f, barH + 4.dp.toPx()),
-                                cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
-                            )
+                val deckAccent = Color(customSettings.machine.theme.accentHex)
+                val deckSecondary = Color(customSettings.machine.theme.secondaryHex)
+                RealParlorHandleDeck(
+                    power = handlePower,
+                    isShooting = isShooting,
+                    isHoldLocked = isHoldLocked,
+                    rightShootGuided = gameLoop.rightShootGuided,
+                    leftShootWarning = gameLoop.leftShootWarningActive,
+                    isHanemono = isHanemonoActive,
+                    isPracticeMode = customSettings.specMode == MachineSpecMode.PRACTICE,
+                    themeAccent = deckAccent,
+                    themeSecondary = deckSecondary,
+                    onPowerChange = { p, firing -> setPowerAndHandle(p, firing || isHoldLocked) },
+                    onToggleHoldLock = {
+                        if (isHoldLocked && isShooting) {
+                            isHoldLocked = false
+                            setPowerAndHandle(handlePower, false)
                         } else {
-                            drawRoundRect(
-                                color = Color(0x99FF365E),
-                                topLeft = Offset(w * 0.84f, topY - 2.dp.toPx()),
-                                size = Size(w * 0.14f, barH + 4.dp.toPx()),
-                                cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
-                            )
+                            isHoldLocked = true
+                            setPowerAndHandle(handlePower, true)
                         }
-                    }
-                    val fillW = (w * power).coerceAtLeast(barH)
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(themeAccent.copy(alpha = 0.65f), themeAccent, themeSecondary, Color(0xFFFF365E))
-                        ),
-                        topLeft = Offset(0f, topY),
-                        size = Size(fillW, barH),
-                        cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
-                    )
-                    val ticks = floatArrayOf(0.50f, 0.58f, 0.70f, 0.92f)
-                    ticks.forEach { t ->
-                        val tx = w * t
-                        val highlight = (isHanemono && rightShootGuided && t == 0.58f) ||
-                            (!isHanemono && rightShootGuided && t > 0.85f)
-                        drawLine(
-                            color = if (highlight) Color(0xFFFFE57F) else Color(0xBBFFFFFF),
-                            start = Offset(tx, topY - 2.5.dp.toPx()),
-                            end = Offset(tx, topY + barH + 2.5.dp.toPx()),
-                            strokeWidth = if (highlight) 2.2.dp.toPx() else 1.2.dp.toPx()
-                        )
-                    }
-                    val knobX = (w * power).coerceIn(8.dp.toPx(), w - 8.dp.toPx())
-                    val knobCy = h * 0.5f
-                    drawCircle(
-                        color = activeColor.copy(alpha = if (isShooting) 0.45f else 0.25f),
-                        radius = 10.dp.toPx(),
-                        center = Offset(knobX, knobCy)
-                    )
-                    drawCircle(
-                        color = Color(0xFFF2F6FF),
-                        radius = 6.5.dp.toPx(),
-                        center = Offset(knobX, knobCy)
-                    )
-                    drawCircle(
-                        color = activeColor,
-                        radius = 3.2.dp.toPx(),
-                        center = Offset(knobX, knobCy)
-                    )
-                }
+                    },
+                    onSingleShot = {
+                        rendererRef?.setHandleVisualPower(handlePower)
+                        nativeSim.fireOnce(handlePower)
+                        if (!isHanemonoActive && handlePower >= 0.84f && !gameLoop.isRightShootPhase) {
+                            rendererRef?.notifyRightShootInputInNormalPlay()
+                        }
+                    },
+                    onLendBalls = {
+                        if (sandState.cardInserted) {
+                            performSandLend()
+                        } else {
+                            closeAllDrawers()
+                            showSandSheet = true
+                        }
+                    },
+                    onTriggerShowcase = { rendererRef?.triggerPracticeHotShowcase() }
+                )
             }
-        }
-
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(activeColor.copy(alpha = 0.22f))
-                .border(1.dp, activeColor.copy(alpha = 0.80f), RoundedCornerShape(7.dp))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = "$zoneLabel ${(power * 100f).roundToInt()}%",
-                color = Color.White,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = PachinkoDisplayFont
-            )
         }
     }
 }
@@ -1374,65 +1098,5 @@ private fun offsetToPower(offset: Offset, width: Float, height: Float): Float {
         rel <= 270f -> (rel / 270f).coerceIn(0.05f, 1f)
         rel > 315f -> 0.05f
         else -> 1f
-    }
-}
-
-@Composable
-private fun AimChip(
-    label: String,
-    targetPower: Float,
-    currentPower: Float,
-    accent: Color,
-    onSelect: (Float) -> Unit
-) {
-    val selected = abs(currentPower - targetPower) < 0.06f
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) accent.copy(alpha = 0.30f) else Color(0xAA0A0F1E))
-            .border(
-                1.1.dp,
-                if (selected) accent else Color(0x38647CA8),
-                RoundedCornerShape(8.dp)
-            )
-            .clickable { onSelect(targetPower) }
-            .padding(horizontal = 7.dp, vertical = 5.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color.White else Color(0xFFD0DCF2),
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Black,
-            fontFamily = if (label.startsWith("▶")) PachinkoImpactFont else PachinkoUiFont
-        )
-    }
-}
-
-@Composable
-private fun ActionPill(
-    label: String,
-    active: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (active) accent.copy(alpha = 0.32f) else Color(0xAA0D1426))
-            .border(
-                1.1.dp,
-                if (active) accent else Color(0x447B96C7),
-                RoundedCornerShape(8.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 5.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (active) Color.White else Color(0xFFEAF1FF),
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Black,
-            fontFamily = if (label == "激アツ") PachinkoDisplayFont else PachinkoUiFont
-        )
     }
 }
