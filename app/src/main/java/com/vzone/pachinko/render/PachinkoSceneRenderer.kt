@@ -77,6 +77,14 @@ private class SparkParticle {
     var scale = 1f
 }
 
+private class ImpactFlashRing {
+    var active = false
+    var x = 0f; var y = 0f; var z = 0.0112f
+    var life = 0f
+    var maxLife = 0.082f
+    var baseScale = 1f
+}
+
 /**
  * Full-Body 3D Google Filament PBR Renderer for VZone Multi-Machine Parlor:
  * - 3 live-switchable 208 mm deep 3D cabinets mounted in a Tokyo parlor island
@@ -93,6 +101,7 @@ class PachinkoSceneRenderer(
 ) {
     companion object {
         private const val MAX_SPARKS = 48
+        private const val MAX_IMPACT_RINGS = 8
     }
 
     private val choreographer = Choreographer.getInstance()
@@ -154,12 +163,18 @@ class PachinkoSceneRenderer(
     private val prevBallY = FloatArray(VZoneNative.MAX_ACTIVE_BALLS)
     private var prevActiveBallCount = 0
 
-    // 48 Pooled Real-Time 3D GPU Spark Particles!
+    // 48 Pooled Real-Time 3D GPU Spark Particles + 8 Annular Brass-Pin Impact Flash Rings!
     private val sparkEntities = IntArray(MAX_SPARKS)
     private val sparkInScene = BooleanArray(MAX_SPARKS)
     private val sparks = Array(MAX_SPARKS) { SparkParticle() }
     private var sparkCursor = 0
     private val sparkRng = Random(0x7777)
+
+    private val impactRingEntities = IntArray(MAX_IMPACT_RINGS)
+    private val impactRingInScene = BooleanArray(MAX_IMPACT_RINGS)
+    private val impactRings = Array(MAX_IMPACT_RINGS) { ImpactFlashRing() }
+    private var impactRingCursor = 0
+    private var trayFeedSlideTimer = 0f
 
     // Dynamic 3D Hardware Entities
     @Entity private var leftWindmillEntity: Int = 0
@@ -772,6 +787,14 @@ class PachinkoSceneRenderer(
         }
         nativeSim.setMachineTheme(machineId.themeIndex)
         nativeSim.setBgmTheme(bgmThemeOverride)
+        trayFeedSlideTimer = 0f
+        for (i in 0 until MAX_IMPACT_RINGS) {
+            impactRings[i].active = false
+            if (impactRingInScene[i] && ::scene.isInitialized) {
+                scene.remove(impactRingEntities[i])
+                impactRingInScene[i] = false
+            }
+        }
         spawnSparkBurst(0f, 0.27f, 0.03f, count = 24, speed = 0.85f)
     }
 
@@ -791,6 +814,14 @@ class PachinkoSceneRenderer(
         lastAppliedNailLab = NailLabState()
         nailLabMacroOpen = false
         nailLabMacroGroup = NailLabGroup.INOCHI
+        trayFeedSlideTimer = 0f
+        for (i in 0 until MAX_IMPACT_RINGS) {
+            impactRings[i].active = false
+            if (impactRingInScene[i] && ::scene.isInitialized) {
+                scene.remove(impactRingEntities[i])
+                impactRingInScene[i] = false
+            }
+        }
         nativeSim.reset()
         nativeSim.setNailLabOffsets(0f, 0f, 0f, 0f)
         nativeSim.setAttackerOpen(false)
@@ -856,6 +887,18 @@ class PachinkoSceneRenderer(
             rightWarpDeltaMm = lab.rightWarpDeltaMm
         )
         syncPinsAndHighlights(lab)
+    }
+
+    private fun spawnImpactRing(x: Float, y: Float, z: Float = 0.0112f, baseScale: Float = 1.0f, durationSec: Float = 0.082f) {
+        val r = impactRings[impactRingCursor]
+        impactRingCursor = (impactRingCursor + 1) % MAX_IMPACT_RINGS
+        r.active = true
+        r.x = x
+        r.y = y
+        r.z = z
+        r.maxLife = durationSec
+        r.life = durationSec
+        r.baseScale = baseScale
     }
 
     private fun spawnSparkBurst(x: Float, y: Float, z: Float, count: Int, speed: Float) {
@@ -984,6 +1027,17 @@ class PachinkoSceneRenderer(
                 em.destroy(e)
                 sparkEntities[i] = 0
                 sparkInScene[i] = false
+            }
+        }
+
+        for (i in impactRingEntities.indices) {
+            val e = impactRingEntities[i]
+            if (e != 0) {
+                if (impactRingInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                impactRingEntities[i] = 0
+                impactRingInScene[i] = false
             }
         }
 
@@ -1350,6 +1404,10 @@ class PachinkoSceneRenderer(
         val lowerTrayFasciaMesh = registerMesh(GraphicaCabinetMeshes.buildLowerBallTrayAndFasciaMesh(engine))
         addStaticRenderable(lowerTrayFasciaMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
 
+        // Cycle 11: Mirror-Chrome Lower Ball Tray Lip Rail, Twin Chamfered Speaker Bezel Frames & 4 CNC Corner Rivets!
+        val lowerDeckChromeTrimMesh = registerMesh(GraphicaCabinetMeshes.buildLowerDeckChromeTrimMesh(engine))
+        addStaticRenderable(lowerDeckChromeTrimMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
+
         // 3. HERO 3D CRYSTAL PUSH / SAKI-BARE TOWER
         val pushCoreMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushCoreLedMesh(engine))
         addStaticRenderable(pushCoreMesh, materials.crystalPushCoreLed, castShadows = false, receiveShadows = false)
@@ -1397,6 +1455,14 @@ class PachinkoSceneRenderer(
         Matrix.translateM(tempMat, 0, 0.0f, 0.131f, 0.0f)
         engine.transformManager.setTransform(engine.transformManager.getInstance(hesoFlangeEntity), tempMat)
         digipachiOnlyEntities.add(hesoFlangeEntity)
+
+        // Cycle 11: Recessed Curved Optical IR Sensor Lens Dome seated inside the velvet-black Heso sensor bore!
+        val hesoLensMesh = registerMesh(ProceduralMeshes.buildHesoOpticalLensMesh(engine))
+        val hesoLensEntity = createUnattachedRenderable(hesoLensMesh, materials.crystalSideJewel, castShadows = false, receiveShadows = false)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0.0f, 0.132f, 0.0f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(hesoLensEntity), tempMat)
+        digipachiOnlyEntities.add(hesoLensEntity)
 
         // 4 Precision CNC Mirror-Steel Micro-Screws bolted flush inside the 4 counterbore bosses at 28-deg macro!
         val microScrewMesh = registerMesh(ProceduralMeshes.buildMicroScrewMesh(engine))
@@ -1481,7 +1547,7 @@ class PachinkoSceneRenderer(
             ballTrailInScene[i] = false
         }
 
-        // 2. Pooled 48 Real-Time 3D GPU Spark Shards!
+        // 2. Pooled 48 Real-Time 3D GPU Spark Shards + 8 Annular Brass-Pin Impact Flash Rings!
         val sparkMesh = registerMesh(GraphicaCabinetMeshes.buildSparkShardMesh(engine))
         for (i in 0 until MAX_SPARKS) {
             val e = em.create()
@@ -1495,6 +1561,21 @@ class PachinkoSceneRenderer(
                 .build(engine, e)
             sparkEntities[i] = e
             sparkInScene[i] = false
+        }
+
+        val impactRingMesh = registerMesh(ProceduralMeshes.buildImpactFlashRingMesh(engine))
+        for (i in 0 until MAX_IMPACT_RINGS) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(impactRingMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, impactRingMesh.vertexBuffer, impactRingMesh.indexBuffer, 0, impactRingMesh.indexCount)
+                .material(0, materials.sparkShard)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+                .build(engine, e)
+            impactRingEntities[i] = e
+            impactRingInScene[i] = false
         }
 
         // 3. Windmills are instantiated per board mode in ensureBoardMode() with exact C++ radii!
@@ -1617,19 +1698,24 @@ class PachinkoSceneRenderer(
         }
         val (activeBalls, telemetry) = nativeSim.stepAndRead(physDt, ballBuffer)
 
-        if (telemetry.frameMaxPinImpact > 1.45f) {
+        if (telemetry.frameMaxPinImpact > 1.32f) {
             impactFlashTimer = 0.048f
-            impactFlashStrength = ((telemetry.frameMaxPinImpact - 1.15f) * 24f).coerceIn(10f, 50f)
+            impactFlashStrength = ((telemetry.frameMaxPinImpact - 1.10f) * 24f).coerceIn(10f, 50f)
             impactFlashX = telemetry.frameMaxPinImpactX
             impactFlashY = telemetry.frameMaxPinImpactY
             spawnSparkBurst(impactFlashX, impactFlashY, 0.014f, count = 5, speed = 0.55f)
+            val ringScale = (0.72f + (telemetry.frameMaxPinImpact - 1.32f) * 0.42f).coerceIn(0.75f, 1.45f)
+            spawnImpactRing(impactFlashX, impactFlashY, 0.0112f, baseScale = ringScale, durationSec = 0.082f)
         } else {
             impactFlashTimer = (impactFlashTimer - dt).coerceAtLeast(0f)
         }
 
         // 2. Drive multi-machine dopamine loop, 3D spark bursts, Oboe SFX & haptics
         if (telemetry.frameLaunches > 0) {
+            trayFeedSlideTimer = 0.24f
             haptics.onSolenoidLaunch(telemetry.handlePower)
+        } else if (trayFeedSlideTimer > 0f) {
+            trayFeedSlideTimer = (trayFeedSlideTimer - dt).coerceAtLeast(0f)
         }
         if (telemetry.frameSideEntries > 0) {
             haptics.onSidePocketEntry()
@@ -1670,6 +1756,8 @@ class PachinkoSceneRenderer(
         repeat(telemetry.frameHesoEntries) {
             val trig = gameEngine.onHesoEntry()
             spawnSparkBurst(0f, 0.132f, 0.018f, count = 10, speed = 0.72f)
+            // Z=0.0138 clears the Heso cup front lip (z=0.0135) while staying well behind front glass (z=0.028)
+            spawnImpactRing(0f, 0.132f, 0.0138f, baseScale = 1.65f, durationSec = 0.14f)
             if (trig.sakiBareTriggered) {
                 nativeSim.triggerSakiBareAudio()
                 haptics.onSakiBareAlert()
@@ -1885,8 +1973,13 @@ class PachinkoSceneRenderer(
             else -> (66 + ((telemetry.credits - 3000) * 12 + 4999) / 5000).coerceIn(66, 78)
         }
         val trayJiggle = if (telemetry.frameLaunches > 0) 0.0007f else 0f
+        // Cycle 11: Smooth physical 11.5 mm conveyor ball-queue feed advance down the V-groove on every shot!
+        val slideProgress = (trayFeedSlideTimer / 0.24f).coerceIn(0f, 1f)
+        val slideSmooth = slideProgress * slideProgress * (3f - 2f * slideProgress)
         // Zero-penetration 4-tier HCP lattice: every pair across all 78 balls has center distance >= 11.15 mm (> 11.0 mm)!
         val pitch = 0.0115f
+        val feedSlideX = -pitch * slideSmooth
+        val feedRollDeg = (feedSlideX / 0.0055f) * (180f / PI.toFloat())
         val xStart = -0.1545f
         val zRow0 = 0.10860f
         val zRow1 = 0.09864f
@@ -1902,45 +1995,76 @@ class PachinkoSceneRenderer(
                 }
                 val jitterX = sin(i * 19.37f) * 0.00015f
                 val jitterZ = cos(i * 11.73f) * 0.00014f
-                val tx: Float
+                val txBase: Float
                 val tz: Float
                 val yLayer: Float
                 when {
                     i < 25 -> {
                         val col = 24 - i
-                        tx = xStart + col * pitch + jitterX
+                        txBase = xStart + col * pitch + jitterX
                         tz = zRow0 + jitterZ
                         yLayer = 0f
                     }
                     i < 49 -> {
                         val col = 23 - (i - 25)
-                        tx = xStart + (col + 0.5f) * pitch + jitterX
+                        txBase = xStart + (col + 0.5f) * pitch + jitterX
                         tz = zRow1 + jitterZ
                         yLayer = 0f
                     }
                     i < 66 -> {
                         val col = 16 - (i - 49)
-                        tx = xStart + (col + 4.5f) * pitch + jitterX
+                        txBase = xStart + (col + 4.5f) * pitch + jitterX
                         tz = zRow2 + jitterZ
                         yLayer = dyRow2
                     }
                     else -> {
                         val col = 11 - (i - 66)
-                        tx = xStart + (col + 7.0f) * pitch + jitterX
+                        txBase = xStart + (col + 7.0f) * pitch + jitterX
                         tz = zRow3 + jitterZ
                         yLayer = dyRow3
                     }
                 }
+                // Rigid zero-penetration conveyor slide + phase-coherent launch jiggle across all 4 HCP tiers
+                // (guarantees >= 11.26 mm inter-ball spacing on EVERY frame, including launch frames!)
+                val tx = txBase + feedSlideX
                 val tSlope = ((tx + 0.175f) / 0.330f).coerceIn(0f, 1f)
                 val ty = -0.2194f - 0.0024f * tSlope + yLayer +
-                    (if (trayJiggle > 0f) sin(elapsedSec * 55f + i) * trayJiggle else 0f)
+                    (if (trayJiggle > 0f) sin(elapsedSec * 55f) * trayJiggle else 0f)
                 Matrix.setIdentityM(tempMat, 0)
                 Matrix.translateM(tempMat, 0, tx, ty, tz)
+                Matrix.rotateM(tempMat, 0, -feedRollDeg, 0f, 0f, 1f)
                 Matrix.rotateM(tempMat, 0, (i * 47f) % 360f, 0.4f, 0.8f, 0.3f)
                 tm.setTransform(tm.getInstance(trayBallEntities[i]), tempMat)
             } else if (trayBallInScene[i]) {
                 scene.remove(trayBallEntities[i])
                 trayBallInScene[i] = false
+            }
+        }
+
+        // Integrate & render 8 pooled annular brass-pin impact flash halo rings!
+        for (i in 0 until MAX_IMPACT_RINGS) {
+            val r = impactRings[i]
+            if (r.active) {
+                r.life -= dt
+                if (r.life <= 0f) {
+                    r.active = false
+                    if (impactRingInScene[i]) {
+                        scene.remove(impactRingEntities[i])
+                        impactRingInScene[i] = false
+                    }
+                } else {
+                    val elapsedFrac = 1f - (r.life / r.maxLife).coerceIn(0f, 1f)
+                    val xyScale = r.baseScale * (0.58f + 1.48f * elapsedFrac)
+                    val zScale = (1f - elapsedFrac * 0.72f).coerceIn(0.25f, 1f)
+                    if (!impactRingInScene[i]) {
+                        scene.addEntity(impactRingEntities[i])
+                        impactRingInScene[i] = true
+                    }
+                    Matrix.setIdentityM(tempMat, 0)
+                    Matrix.translateM(tempMat, 0, r.x, r.y, r.z)
+                    Matrix.scaleM(tempMat, 0, xyScale, xyScale, zScale)
+                    tm.setTransform(tm.getInstance(impactRingEntities[i]), tempMat)
+                }
             }
         }
 
