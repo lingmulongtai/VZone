@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.GameLoopState
 import com.vzone.pachinko.game.SpinPhase
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -202,19 +203,38 @@ fun BoxWithConstraintsScope.DopamineBackgroundFx(
                     )
                 )
             }
-            // Crisp falling metallic gold & rainbow confetti strictly flanking outer left/right gutters
-            for (i in 0 until 24) {
-                val lane = if (i % 2 == 0) (0.025f + ((i * 37) % 12) * 0.01f) else (0.855f + ((i * 29) % 12) * 0.01f)
+            // 3D-foreshortened tumbling metallic foil ribbons + glowing bokeh lens flares flanking outer gutters!
+            for (i in 0 until 26) {
+                val lane = if (i % 2 == 0) (0.022f + ((i * 37) % 13) * 0.01f) else (0.848f + ((i * 29) % 13) * 0.01f)
                 val yNorm = ((confettiPhase + i * 0.137f) % 1.0f)
-                val px = size.width * lane + sin(yNorm * 6.0 + i).toFloat() * 10f
-                val py = size.height * (0.11f + yNorm * 0.72f)
+                val px = size.width * lane + sin(yNorm * 6.5 + i).toFloat() * 11f
+                val py = size.height * (0.11f + yNorm * 0.74f)
                 val col = confettiPalette[i % confettiPalette.size]
+                val spin3d = cos(confettiPhase * 12.566f + i * 1.3f)
+                val foreshorten = abs(spin3d).coerceIn(0.22f, 1.0f)
                 val rot = (confettiPhase * 360f + i * 53f) % 360f
+                val rw = 11.dp.toPx()
+                val rh = (4.6.dp.toPx() * foreshorten)
                 rotate(degrees = rot, pivot = Offset(px, py)) {
+                    // Metallic gradient foil face + specular glint when facing camera
                     drawRect(
-                        color = col.copy(alpha = 0.86f),
-                        topLeft = Offset(px - 4.5.dp.toPx(), py - 2.dp.toPx()),
-                        size = Size(9.dp.toPx(), 4.dp.toPx())
+                        brush = Brush.horizontalGradient(
+                            listOf(col.copy(alpha = 0.90f), Color.White.copy(alpha = 0.55f * foreshorten), col.copy(alpha = 0.85f))
+                        ),
+                        topLeft = Offset(px - rw * 0.5f, py - rh * 0.5f),
+                        size = Size(rw, rh)
+                    )
+                }
+                if (i % 4 == 0) {
+                    val bokehR = (5f + (i % 3) * 3f).dp.toPx()
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(col.copy(alpha = 0.55f), Color.Transparent),
+                            center = Offset(px, py),
+                            radius = bokehR
+                        ),
+                        radius = bokehR,
+                        center = Offset(px, py)
                     )
                 }
             }

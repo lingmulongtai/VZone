@@ -694,7 +694,7 @@ fun MachineSelectorSheet(
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    text = "横スワイプで全5機種の3D筐体・専用役物・盤面・BGMを即切替",
+                    text = "横スワイプで全${machines.size}機種の3D筐体・専用役物・PUSH・BGMを即切替",
                     color = Color(0xFF9AB0D6),
                     fontSize = 9.5.sp
                 )
@@ -805,7 +805,7 @@ fun MachineSelectorSheet(
                         val rec = lifetimeRecords[m.id]
                         val hasHistory = rec != null && (rec.totalJackpots > 0 || rec.totalSpins > 0)
                         Text(
-                            text = if (hasHistory) "通算 BB${rec!!.totalJackpots} · 最大${rec.maxCombo}連" else "初打ち待機中 · 履歴なし",
+                            text = if (hasHistory) "通算 BB${rec.totalJackpots} · 最大${rec.maxCombo}連" else "初打ち待機中 · 履歴なし",
                             color = if (hasHistory) Color(0xFFFFE078) else Color(0x668DA2CC),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,

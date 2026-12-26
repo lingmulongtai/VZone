@@ -348,6 +348,15 @@ fun VZoneScreen() {
             )
         }
 
+        // Status bar top shield so BONUS camera shake never peeks cabinet geometry behind clock/icons!
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xF504060D))
+                .statusBarsPadding()
+                .align(Alignment.TopCenter)
+        )
+
         // 3. Authentic BiGMO Overhead Parlor Data Lamp Unit & Drawers
         Column(
             modifier = Modifier
