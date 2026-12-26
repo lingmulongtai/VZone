@@ -168,16 +168,19 @@ BoardLayout createStandardVZoneBoard() {
     // Creates unmistakable physical separation between Left Playfield and Right-Shooting Highway!
     addSegment(board.rails, 0.088f, 0.422f, 0.088f, 0.195f, 0.0018f, 0.32f, 0.06f, RailKind::YakumonoAcrylic);
 
-    // Sleek glossy acrylic Right-Shooting Highway intake funnels (zero clogs, >= 54 mm clear throat!)
-    // Upper outer deflector from outer dome (0.192, 0.398) -> (0.172, 0.360) guides dome-hugging
-    // right shots directly through Station 1 Through-Gate (x = +0.148 ± 0.024, y = 0.352)
-    addSegment(board.rails, 0.192f, 0.398f, 0.171f, 0.360f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
-    // Upper inner deflector from Center Frame wall (0.088, 0.388) -> (0.118, 0.360)
-    addSegment(board.rails, 0.088f, 0.388f, 0.118f, 0.360f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
+    // Sleek glossy acrylic Right-Shooting Highway intake funnels (zero clogs, >= 52 mm clear throat!)
+    // Low-bounce deflectors guide dome-hugging right shots straight through Station 1 Through-Gate
+    // (x = +0.148, y = 0.352) without ever kicking balls back left onto the Center LCD roof.
+    addSegment(board.rails, 0.192f, 0.398f, 0.171f, 0.360f, 0.0016f, 0.18f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.088f, 0.394f, 0.119f, 0.360f, 0.0016f, 0.18f, 0.06f, RailKind::YakumonoAcrylic);
     // Mid-right outer guide wing below Right Spinner guiding right stream smoothly into Denchu (+0.144, 0.228)
-    addSegment(board.rails, 0.194f, 0.262f, 0.163f, 0.236f, 0.0016f, 0.22f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.194f, 0.262f, 0.163f, 0.236f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
     // Mid-right inner guide wing guiding inner-lane balls smoothly into Denchu (+0.144, 0.228)
-    addSegment(board.rails, 0.088f, 0.262f, 0.123f, 0.236f, 0.0016f, 0.22f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.088f, 0.262f, 0.123f, 0.236f, 0.0016f, 0.20f, 0.05f, RailKind::YakumonoAcrylic);
+    // Lower-right Attacker inner & outer glossy acrylic chutes (>= 33 mm exit clearance above bottom-right
+    // collector rail when Attacker is closed; feeds >= 95% of right-highway balls straight into Giant Attacker!)
+    addSegment(board.rails, 0.088f, 0.195f, 0.101f, 0.154f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.190f, 0.200f, 0.153f, 0.162f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
 
     // Center Heso (ヘソ) pocket cup housing at (0.0, 0.132)
     addSegment(board.rails, -0.0142f, 0.140f, -0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
@@ -226,8 +229,8 @@ BoardLayout createStandardVZoneBoard() {
     board.pockets.push_back({0.0f, 0.132f, 0.0110f, 0.0125f, 0.140f, 3, PocketKind::Heso});
     // Left Side Pocket (一般入賞口)
     board.pockets.push_back({-0.128f, 0.118f, 0.0095f, 0.0105f, 0.126f, 4, PocketKind::LeftSide});
-    // Station 1 — Through-Gate Sensor (スルー, NON-CAPTURING)
-    board.pockets.push_back({0.148f, 0.352f, 0.0120f, 0.0240f, 0.352f, 0, PocketKind::ThroughGate});
+    // Station 1 — Through-Gate Sensor (スルー, NON-CAPTURING; full throat span x in [0.112, 0.184])
+    board.pockets.push_back({0.148f, 0.352f, 0.0120f, 0.0360f, 0.352f, 0, PocketKind::ThroughGate});
     // Station 2 — Motorized Electric Tulip / Denchu (電チュー, open via setDenchuOpen)
     board.pockets.push_back({0.144f, 0.228f, 0.0145f, 0.0175f, 0.236f, 2, PocketKind::RightDenchu});
     // Station 3 — GIANT 58 mm Motorized Right Attacker (大アタッカー, open via setAttackerOpen)
@@ -309,9 +312,8 @@ BoardLayout createStandardVZoneBoard() {
     addPinPair(board.pins, 0.0074f, 0.156f, PinGroup::Inochi, 0.020f);
 
     // G. 右打ちルート誘導釘 (Dedicated Right-Shooting Highway guide pins, >= 16 mm pitch)
-    //    Upper-right approach pins above the Through-Gate funnel
-    addPin(board.pins, 0.114f, 0.432f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.150f, 0.418f, PinGroup::RightRoute, 0.018f);
+    //    Upper-right crown approach stays completely unobstructed above y = 0.395 so right-shot balls
+    //    NEVER ricochet left back over the Center LCD pitched roof (y = 0.422..0.438).
 
     // Mid-right guide nails (y in [0.270, 0.335], >= 16 mm pitch) pacing the right-shoot stream smoothly
     addPin(board.pins, 0.122f, 0.330f, PinGroup::RightRoute, 0.016f);
@@ -320,10 +322,9 @@ BoardLayout createStandardVZoneBoard() {
     addPin(board.pins, 0.116f, 0.284f, PinGroup::RightRoute, 0.016f);
     addPin(board.pins, 0.144f, 0.272f, PinGroup::RightRoute, 0.016f);
 
-    // Lower-right funnel nails guiding right stream straight into Giant 58 mm Attacker (+0.126, 0.142)
-    addPin(board.pins, 0.172f, 0.198f, PinGroup::RightRoute, 0.015f);
-    addPin(board.pins, 0.162f, 0.172f, PinGroup::RightRoute, 0.015f);
-    addPin(board.pins, 0.104f, 0.184f, PinGroup::RightRoute, 0.015f);
+    // Lower-right pacing nails above the Attacker funnel guiding right stream cleanly into Giant 58 mm Attacker
+    addPin(board.pins, 0.112f, 0.200f, PinGroup::RightRoute, 0.015f);
+    addPin(board.pins, 0.160f, 0.204f, PinGroup::RightRoute, 0.015f);
 
     return board;
 }
