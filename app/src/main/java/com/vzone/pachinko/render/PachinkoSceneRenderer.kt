@@ -57,6 +57,7 @@ data class RenderFrameUiSnapshot(
     val gameLoop: GameLoopState = GameLoopState(),
     val dataLamp: DataLampSnapshot = DataLampSnapshot(),
     val fps: Int = 60,
+    val frameTimeP95Ms: Float = 16.7f,
     val pushScreenX: Float = 0.50f,
     val pushScreenY: Float = 0.68f,
     val pushOnScreen: Boolean = true,
@@ -169,6 +170,14 @@ class PachinkoSceneRenderer(
     @Entity private var hanemonoRightWingEntity: Int = 0
     @Entity private var leftShutterEntity: Int = 0
     @Entity private var rightShutterEntity: Int = 0
+    @Entity private var articulatedCrystalLeftEntity: Int = 0
+    @Entity private var articulatedCrystalRightEntity: Int = 0
+    @Entity private var sengokuBladeLeftEntity: Int = 0
+    @Entity private var sengokuBladeRightEntity: Int = 0
+    private var articulatedCrystalInScene = false
+    private var sengokuBladesInScene = false
+    private var smoothWingSpreadDeg = 6f
+    private var smoothKatanaSlashDeg = 16f
     private val machineGimmickEntities = IntArray(MachineId.entries.size)
     private var activeGimmickIndex: Int = -1
     private val machinePushCapEntities = IntArray(MachineId.entries.size)
@@ -240,7 +249,13 @@ class PachinkoSceneRenderer(
     private var uiThrottleAccum = 0f
     private var renderedFrames = 0
     private var fpsWindowStartNanos = 0L
+    private var lastRenderedFrameNanos = 0L
     private var currentFps = 60
+    private val frameDurationsMs = FloatArray(60)
+    private val sortedDurationsMs = FloatArray(60)
+    private var frameDurCursor = 0
+    private var validFrameDurCount = 0
+    private var currentFrameTimeP95Ms = 16.7f
     private var impactFlashTimer = 0f
     private var impactFlashStrength = 0f
     private var impactFlashX = 0f
@@ -345,12 +360,19 @@ class PachinkoSceneRenderer(
         if (running) return
         running = true
         lastFrameNanos = 0L
+        lastRenderedFrameNanos = 0L
+        fpsWindowStartNanos = 0L
+        renderedFrames = 0
+        frameDurCursor = 0
+        validFrameDurCount = 0
         nativeSim.startAudio()
         choreographer.postFrameCallback(frameCallback)
     }
 
     fun pause() {
         running = false
+        lastFrameNanos = 0L
+        lastRenderedFrameNanos = 0L
         choreographer.removeFrameCallback(frameCallback)
         nativeSim.stopAudio()
     }
@@ -415,7 +437,8 @@ class PachinkoSceneRenderer(
                 6 -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
                 7 -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
                 8 -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
+                9 -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -437,7 +460,8 @@ class PachinkoSceneRenderer(
                 6 -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
                 7 -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
                 8 -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
+                9 -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -966,6 +990,16 @@ class PachinkoSceneRenderer(
             if (rightShutterEntity != 0) scene.remove(rightShutterEntity)
             shuttersInScene = false
         }
+        if (articulatedCrystalInScene) {
+            if (articulatedCrystalLeftEntity != 0) scene.remove(articulatedCrystalLeftEntity)
+            if (articulatedCrystalRightEntity != 0) scene.remove(articulatedCrystalRightEntity)
+            articulatedCrystalInScene = false
+        }
+        if (sengokuBladesInScene) {
+            if (sengokuBladeLeftEntity != 0) scene.remove(sengokuBladeLeftEntity)
+            if (sengokuBladeRightEntity != 0) scene.remove(sengokuBladeRightEntity)
+            sengokuBladesInScene = false
+        }
 
         for (i in machineGimmickEntities.indices) {
             val e = machineGimmickEntities[i]
@@ -992,6 +1026,8 @@ class PachinkoSceneRenderer(
         listOf(
             denchuFlapEntity, attackerFlapEntity,
             leftShutterEntity, rightShutterEntity,
+            articulatedCrystalLeftEntity, articulatedCrystalRightEntity,
+            sengokuBladeLeftEntity, sengokuBladeRightEntity,
             handleKnobEntity,
             keyLightEntity, frontRightFillLightEntity, pushTowerLightEntity,
             rightHighwayLightEntity, hesoLightEntity, impactLightEntity
@@ -1292,6 +1328,10 @@ class PachinkoSceneRenderer(
         val ledWingsMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaLedWingsMesh(engine))
         addStaticRenderable(ledWingsMesh, materials.ledStrips, castShadows = false, receiveShadows = false)
 
+        // 12 Sculpted 3D Multi-Faceted Diamond Crystal Side-Frame Jewels (dedicated Swarovski-cut material, zero SP white-clip!)
+        val sideFrameCrystalsMesh = registerMesh(GraphicaCabinetMeshes.buildSideFrameCrystalGemsMesh(engine))
+        addStaticRenderable(sideFrameCrystalsMesh, materials.crystalSideJewel, castShadows = false, receiveShadows = false)
+
         val handleBaseMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleBaseMesh(engine))
         addStaticRenderable(handleBaseMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
 
@@ -1334,6 +1374,32 @@ class PachinkoSceneRenderer(
         Matrix.scaleM(tempMat, 0, 1.10f, 1.04f, 1.0f)
         engine.transformManager.setTransform(engine.transformManager.getInstance(startBezelEntity), tempMat)
         digipachiOnlyEntities.add(startBezelEntity)
+
+        // Real 3D 16-Facet Brilliant-Cut Gemstone Jewels seated inside START left & right shoulders (x = ±31.58 mm!)
+        val startJewelMesh = registerMesh(ProceduralMeshes.buildFacetedJewelMesh(engine))
+        for (dir in floatArrayOf(-1f, 1f)) {
+            val jewelEntity = createUnattachedRenderable(startJewelMesh, materials.crystalSideJewel)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, dir * 0.03158f, 0.100f, 0.0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(jewelEntity), tempMat)
+            digipachiOnlyEntities.add(jewelEntity)
+        }
+
+        // 4 Precision CNC Mirror-Steel Micro-Screws symmetrically framing the Heso optical pocket flange at 28-deg macro!
+        val microScrewMesh = registerMesh(ProceduralMeshes.buildMicroScrewMesh(engine))
+        val hesoScrewCoords = arrayOf(
+            -0.0212f to 0.141f,
+            0.0212f to 0.141f,
+            -0.0212f to 0.121f,
+            0.0212f to 0.121f
+        )
+        for ((sx, sy) in hesoScrewCoords) {
+            val screwEntity = createUnattachedRenderable(microScrewMesh, materials.graphicaChromeHardware)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, sx, sy, 0.0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(screwEntity), tempMat)
+            digipachiOnlyEntities.add(screwEntity)
+        }
 
         // 5. Shared Pin & Pocket Cup Meshes (instantiated dynamically per board mode in ensureBoardMode!)
         pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
@@ -1434,6 +1500,17 @@ class PachinkoSceneRenderer(
         leftShutterEntity = createUnattachedRenderable(leftShutterMesh, materials.dualShutter)
         val rightShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = true))
         rightShutterEntity = createUnattachedRenderable(rightShutterMesh, materials.dualShutter)
+
+        // 5b. Multi-Material Articulated Crystal Wings (luminous gemstone PBR) + Sengoku Mirror-Steel Katana Blades!
+        val crystalLeftMesh = registerMesh(GraphicaCabinetMeshes.buildArticulatedGimmickCrystalMesh(engine, isRight = false))
+        articulatedCrystalLeftEntity = createUnattachedRenderable(crystalLeftMesh, materials.gimmickCrystalGem)
+        val crystalRightMesh = registerMesh(GraphicaCabinetMeshes.buildArticulatedGimmickCrystalMesh(engine, isRight = true))
+        articulatedCrystalRightEntity = createUnattachedRenderable(crystalRightMesh, materials.gimmickCrystalGem)
+
+        val katanaLeftMesh = registerMesh(GraphicaCabinetMeshes.buildSengokuArticulatedBladeMesh(engine, isRight = false))
+        sengokuBladeLeftEntity = createUnattachedRenderable(katanaLeftMesh, materials.graphicaChromeHardware)
+        val katanaRightMesh = registerMesh(GraphicaCabinetMeshes.buildSengokuArticulatedBladeMesh(engine, isRight = true))
+        sengokuBladeRightEntity = createUnattachedRenderable(katanaRightMesh, materials.graphicaChromeHardware)
 
         // 6 & 7. Lazy On-Demand Active Machine Gimmick & PUSH Cap Emblem (cuts cold-boot mesh time ~5x!)
         val activeIdx = gameEngine.settings.machineId.themeIndex
@@ -1964,28 +2041,96 @@ class PachinkoSceneRenderer(
             shuttersInScene = false
         }
 
-        // P0-1: Active Machine's Sculpted 3D Drop-Down Gimmick:
-        // Slams dramatically on GIMMICK_CRASH, vibrates, then RETRACTS CLEANLY to top crown so 12000/1500 digits are 100% CLEAR!
+        // P0-1: Active Machine's Sculpted 3D Drop-Down Gimmick + Multi-Material Articulated Crystal Wings & Sengoku Blades:
+        // Slams dramatically on GIMMICK_CRASH, spreads wings / slashes blades, then RETRACTS CLEANLY to top crown!
         val activeGimmickEntity = if (activeGimmickIndex in machineGimmickEntities.indices) {
             machineGimmickEntities[activeGimmickIndex]
         } else 0
+        val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
+        val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
+        val hideHanemonoGimmick = currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && p < 0.02f
+        val gy = 0.444f - slamEase * 0.118f
+        val gScale = 0.86f + p * 0.24f
+
         if (activeGimmickEntity != 0) {
-            val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
-            val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
-            if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && p < 0.02f) {
+            if (hideHanemonoGimmick) {
                 // Keep Art-Deco Yakumono top crown completely unobstructed during normal Hanemono play!
                 Matrix.setIdentityM(tempMat, 0)
                 Matrix.translateM(tempMat, 0, -0.002f, 0.52f, -0.05f)
                 Matrix.scaleM(tempMat, 0, 0.001f, 0.001f, 0.001f)
                 tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
             } else {
-                val gy = 0.448f - slamEase * 0.120f
-                val gScale = 0.86f + p * 0.24f
                 Matrix.setIdentityM(tempMat, 0)
                 Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
                 Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
                 tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
             }
+        }
+
+        // Articulated Multi-Material Gemstone Crystal Wings flanking the hero gimmick (unfold on SP / GIMMICK_CRASH!)
+        val showCrystalWings = !hideHanemonoGimmick && articulatedCrystalLeftEntity != 0 && articulatedCrystalRightEntity != 0
+        if (showCrystalWings) {
+            if (!articulatedCrystalInScene) {
+                scene.addEntity(articulatedCrystalLeftEntity)
+                scene.addEntity(articulatedCrystalRightEntity)
+                articulatedCrystalInScene = true
+            }
+            val targetSpread = when {
+                p > 0.05f -> 42f * slamEase
+                loopState.isHotSpin || loopState.sakiBareFlash > 0.1f -> 22f + 6f * sin(elapsedSec * 12f)
+                loopState.isFeverActive -> 26f + 4f * sin(elapsedSec * 8f)
+                else -> 6f + 2f * sin(elapsedSec * 2.4f)
+            }
+            smoothWingSpreadDeg += (targetSpread - smoothWingSpreadDeg) * (dt * 12f).coerceAtMost(1f)
+
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
+            Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
+            Matrix.rotateM(tempMat, 0, -smoothWingSpreadDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(articulatedCrystalLeftEntity), tempMat)
+
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
+            Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
+            Matrix.rotateM(tempMat, 0, smoothWingSpreadDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(articulatedCrystalRightEntity), tempMat)
+        } else if (articulatedCrystalInScene) {
+            scene.remove(articulatedCrystalLeftEntity)
+            scene.remove(articulatedCrystalRightEntity)
+            articulatedCrystalInScene = false
+        }
+
+        // Sengoku-Exclusive Mirror-Steel Twin Katana Blades (poised crossed -> scissor-slash across LCD on GIMMICK_CRASH!)
+        val showSengokuBlades = activeGimmickIndex == MachineId.SENGOKU_ZAN.themeIndex &&
+            sengokuBladeLeftEntity != 0 && sengokuBladeRightEntity != 0
+        if (showSengokuBlades) {
+            if (!sengokuBladesInScene) {
+                scene.addEntity(sengokuBladeLeftEntity)
+                scene.addEntity(sengokuBladeRightEntity)
+                sengokuBladesInScene = true
+            }
+            val targetSlash = when {
+                p > 0.05f -> -36f * slamEase
+                loopState.isHotSpin || loopState.sakiBareFlash > 0.1f -> 24f + 5f * sin(elapsedSec * 14f)
+                else -> 16f
+            }
+            smoothKatanaSlashDeg += (targetSlash - smoothKatanaSlashDeg) * (dt * 14f).coerceAtMost(1f)
+
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
+            Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
+            Matrix.rotateM(tempMat, 0, -smoothKatanaSlashDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(sengokuBladeLeftEntity), tempMat)
+
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
+            Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
+            Matrix.rotateM(tempMat, 0, smoothKatanaSlashDeg, 0f, 0f, 1f)
+            tm.setTransform(tm.getInstance(sengokuBladeRightEntity), tempMat)
+        } else if (sengokuBladesInScene) {
+            scene.remove(sengokuBladeLeftEntity)
+            scene.remove(sengokuBladeRightEntity)
+            sengokuBladesInScene = false
         }
 
         // Active Machine's Sculpted 3D Crystal PUSH Cap (physical -11 mm press & 落ちブル drop/vibration!)
@@ -2099,17 +2244,30 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // 5. Submit Filament frame & measure true wall-clock FPS
+        // 5. Submit Filament frame & measure true rendered-frame FPS + P95 frame interval (Codex P1!)
         val sc = swapChain
         if (sc != null && uiHelper.isReadyToRender) {
             if (renderer.beginFrame(sc, frameTimeNanos)) {
                 renderer.render(view)
                 renderer.endFrame()
+                if (lastRenderedFrameNanos != 0L) {
+                    val renderedDtMs = ((frameTimeNanos - lastRenderedFrameNanos) * 1e-6f).coerceIn(1.0f, 250.0f)
+                    frameDurationsMs[frameDurCursor] = renderedDtMs
+                    frameDurCursor = (frameDurCursor + 1) % frameDurationsMs.size
+                    if (validFrameDurCount < frameDurationsMs.size) validFrameDurCount++
+                }
+                lastRenderedFrameNanos = frameTimeNanos
                 if (fpsWindowStartNanos == 0L) fpsWindowStartNanos = frameTimeNanos
                 renderedFrames++
                 val windowSec = (frameTimeNanos - fpsWindowStartNanos) * 1e-9f
                 if (windowSec >= 0.5f) {
                     currentFps = (renderedFrames / windowSec).toInt().coerceIn(1, 240)
+                    if (validFrameDurCount > 0) {
+                        System.arraycopy(frameDurationsMs, 0, sortedDurationsMs, 0, validFrameDurCount)
+                        sortedDurationsMs.sort(0, validFrameDurCount)
+                        val p95Idx = (((validFrameDurCount - 1) * 95) / 100).coerceIn(0, validFrameDurCount - 1)
+                        currentFrameTimeP95Ms = sortedDurationsMs[p95Idx]
+                    }
                     renderedFrames = 0
                     fpsWindowStartNanos = frameTimeNanos
                 }
@@ -2132,6 +2290,7 @@ class PachinkoSceneRenderer(
                     gameLoop = loopState,
                     dataLamp = dataLamp.snapshot,
                     fps = currentFps,
+                    frameTimeP95Ms = currentFrameTimeP95Ms,
                     pushScreenX = projectedPushX,
                     pushScreenY = projectedPushY,
                     pushOnScreen = projectedPushVisible,

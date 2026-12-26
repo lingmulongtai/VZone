@@ -34,6 +34,8 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val yakumonoAcrylic: MaterialInstance
     val yakumonoGold: MaterialInstance
     val giantGimmick: MaterialInstance
+    val gimmickCrystalGem: MaterialInstance
+    val crystalSideJewel: MaterialInstance
     val attackerFlap: MaterialInstance
     val topCrown: MaterialInstance
     val windmillBlade: MaterialInstance
@@ -176,6 +178,29 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("clearCoat", 0.92f)
             setParameter("clearCoatRoughness", 0.04f)
             setParameter("emissiveColor", 0.85f, 0.24f, 0.12f, 0.12f)
+        }
+
+        // 7b2. Dedicated Chromatic Articulated Crystal Wing PBR Material (high facet contrast, zero ACES white-clip!)
+        gimmickCrystalGem = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.12f, 0.44f, 0.86f)
+            setParameter("metallic", 0.68f)
+            setParameter("roughness", 0.06f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoatRoughness", 0.02f)
+            setParameter("emissiveColor", 0.16f, 0.58f, 1.0f, 0.24f)
+        }
+
+        // 7b3. Separate Swarovski-Cut Side-Frame Diamond & START 16-Facet Gemstone Material
+        // (Higher metallic facet contrast + restrained emissive so crisp crystal cuts NEVER blow out during SP!)
+        crystalSideJewel = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.10f, 0.42f, 0.82f)
+            setParameter("metallic", 0.78f)
+            setParameter("roughness", 0.05f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoatRoughness", 0.02f)
+            setParameter("emissiveColor", 0.16f, 0.62f, 1.0f, 0.18f)
         }
 
         // 7c. Motorized lower-right Attacker flap (machined brushed gold alloy)
@@ -575,14 +600,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
         graphicaPearlWhite.setParameter("clearCoat", 1.0f)
         graphicaPearlWhite.setParameter("clearCoatRoughness", 0.04f)
 
-        // Deep candy-anodized metallic inlays with high-gloss clearcoat
-        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.80f, aa[1] * 0.80f, aa[2] * 0.80f)
-        graphicaMatteBlack.setParameter("metallic", 0.90f)
-        graphicaMatteBlack.setParameter("roughness", 0.15f)
+        // Deep candy-anodized clearcoat metallic inlays (eliminates flat chalky plastic on cyan/sapphire lower armor!)
+        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.64f, aa[1] * 0.64f, aa[2] * 0.64f)
+        graphicaMatteBlack.setParameter("metallic", 0.94f)
+        graphicaMatteBlack.setParameter("roughness", 0.11f)
         graphicaMatteBlack.setParameter("clearCoat", 1.0f)
-        graphicaMatteBlack.setParameter("clearCoatRoughness", 0.04f)
+        graphicaMatteBlack.setParameter("clearCoatRoughness", 0.02f)
         val accentBright = aa[1] > 0.6f || (aa[0] > 0.8f && aa[2] > 0.4f)
-        graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.14f else 0f)
+        graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.05f else 0f)
 
         // Clamp upper frame gold/metallic base slightly <= 0.88 so 24K gold never clips white under studio IBL!
         graphicaUpperGold.setParameter(
@@ -592,6 +617,11 @@ class PbrMaterialLibrary(private val engine: Engine) {
             (uf[2] * 0.88f).coerceAtMost(0.88f)
         )
         giantGimmick.setParameter("baseColor", gm[0], gm[1], gm[2])
+        // Deep chromatic jewel baseColors contrasting richly against the gold skeleton with crisp specular facets
+        gimmickCrystalGem.setParameter("baseColor", theme.ledIdleA[0] * 0.76f, theme.ledIdleA[1] * 0.76f, theme.ledIdleA[2] * 0.76f)
+        gimmickCrystalGem.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.24f)
+        crystalSideJewel.setParameter("baseColor", theme.ledIdleA[0] * 0.68f, theme.ledIdleA[1] * 0.68f, theme.ledIdleA[2] * 0.68f)
+        crystalSideJewel.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.18f)
         yakumonoGold.setParameter("baseColor", uf[0], uf[1], uf[2])
         graphicaHandleKnob.setParameter("baseColor", hk[0], hk[1], hk[2])
 
@@ -770,6 +800,21 @@ class PbrMaterialLibrary(private val engine: Engine) {
             if (feverActive) 0.16f + 0.22f * (1f - gPulse) else 0.10f,
             gimmickEmissive
         )
+        // Chromatic HDR-restrained crystal materials so faceted edges & vivid cyan/sapphire saturation NEVER white-clip!
+        if (rainbowStrobe) {
+            gimmickCrystalGem.setParameter("emissiveColor", hueR, hueG, hueB, 1.85f)
+            crystalSideJewel.setParameter("emissiveColor", hueR, hueG, hueB, 1.05f)
+        } else {
+            val wingGemBoost = (0.24f + gimmickDropProgress * 1.25f + sakiBareFlash * 0.72f +
+                (if (hotSpin) 0.68f + 0.32f * gPulse else 0f) +
+                (if (feverActive) 0.56f + 0.28f * gPulse else 0f)).coerceAtMost(1.75f)
+            gimmickCrystalGem.setParameter("emissiveColor", idleLedA[0], idleLedA[1], idleLedA[2], wingGemBoost)
+
+            val sideGemBoost = (0.18f + gimmickDropProgress * 0.65f + sakiBareFlash * 0.48f +
+                (if (hotSpin) 0.38f + 0.22f * gPulse else 0f) +
+                (if (feverActive) 0.42f + 0.20f * gPulse else 0f)).coerceAtMost(0.95f)
+            crystalSideJewel.setParameter("emissiveColor", idleLedA[0], idleLedA[1], idleLedA[2], sideGemBoost)
+        }
 
         // LCD subtle HDR brightness lift during climax/FEVER
         lcdScreen.setParameter(
@@ -785,7 +830,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     fun destroy() {
         val instances = listOf(
             chromeBall, brassPin, brassInochiPin, steelRail, innerRail,
-            yakumonoAcrylic, yakumonoGold, giantGimmick, attackerFlap, topCrown,
+            yakumonoAcrylic, yakumonoGold, giantGimmick, gimmickCrystalGem, crystalSideJewel, attackerFlap, topCrown,
             windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
             cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
@@ -927,17 +972,24 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float om = 1.0 - ndotv;
                     float om2 = om * om;
                     float schlick = 0.04 + 0.96 * (om2 * om2 * om);
-                    float viewFresnel = (schlick - 0.04) * 0.22;
-                    // Subtle view-shifted overhead parlor ceiling reflection streaks (valid GLSL edge0 < edge1!)
-                    float viewShift = viewDir.x * 0.18 - viewDir.y * 0.14;
-                    float d1 = abs((uv.x * 0.74 + uv.y * 0.62) - (0.94 + viewShift));
-                    float streak1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.044;
-                    float d2 = abs((uv.x * 0.74 + uv.y * 0.62) - (0.82 + viewShift));
-                    float streak2 = (1.0 - smoothstep(0.0, 0.016, d2)) * 0.032;
-                    // Circular tempered glass inner bevel rim matching 96-segment circular glass door
-                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.095;
-                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + streak1 + streak2 + circleRim, 0.0, 0.18);
-                    material.baseColor = float4(materialParams.glassTint * alpha, alpha);
+                    float viewFresnel = (schlick - 0.04) * 0.26;
+                    // Gyro/camera-coupled Tokyo parlor overhead fluorescent ceiling bar specular reflection
+                    float3 refl = reflect(-viewDir, float3(0.0, 0.0, 1.0));
+                    float viewShift = refl.x * 0.22 + refl.y * 0.18;
+                    float diag = uv.x * 0.72 + uv.y * 0.64;
+                    float d1 = abs(diag - (0.94 + viewShift));
+                    float bar1 = (1.0 - smoothstep(0.0, 0.048, d1)) * 0.068;
+                    float d2 = abs(diag - (0.81 + viewShift));
+                    float bar2 = (1.0 - smoothstep(0.0, 0.015, d2)) * 0.046;
+                    // Grazing upper-arch specular sheen from parlor island overhead LED canopy
+                    float canopySheen = smoothstep(0.28, 0.495, uv.y) * (1.0 - smoothstep(0.36, 0.50, rad)) * 0.028;
+                    // Authentic soda-lime tempered glass green-cyan bevel edge refraction along 96-seg circular rim
+                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.125;
+                    float edgeRefract = smoothstep(0.474, 0.498, rad) * 0.145;
+                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + bar1 + bar2 + canopySheen + circleRim + edgeRefract, 0.0, 0.26);
+                    float3 edgeColor = float3(0.58, 0.96, 0.92);
+                    float3 finalRgb = mix(materialParams.glassTint, edgeColor, clamp(edgeRefract * 4.5, 0.0, 0.85));
+                    material.baseColor = float4(finalRgb * alpha, alpha);
                 }
                 """.trimIndent()
             )

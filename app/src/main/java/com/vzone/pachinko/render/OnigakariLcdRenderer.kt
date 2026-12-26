@@ -65,6 +65,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgLupin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_lupin_heist)
     private val bgSengoku: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_sengoku_zan)
     private val bgStellar: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_stellar_angel)
+    private val bgRaijin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_raijin_god)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -168,7 +169,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -189,6 +190,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.LUPIN_TRIGGER -> bgLupin ?: bgGaro
             MachineId.SENGOKU_ZAN -> bgSengoku ?: bgGaro
             MachineId.STELLAR_ANGEL -> bgStellar ?: bgNormal
+            MachineId.RAIJIN_GOD -> bgRaijin ?: bgCyber
         }
 
         if (activeBmp != null) {
@@ -213,6 +215,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.LUPIN_TRIGGER -> Color.argb(68, 28, 232, 150)
                 MachineId.SENGOKU_ZAN -> Color.argb(76, 255, 42, 74)
                 MachineId.STELLAR_ANGEL -> Color.argb(68, 72, 168, 255)
+                MachineId.RAIJIN_GOD -> Color.argb(76, 36, 232, 255)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -586,6 +589,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.RAIJIN_GOD -> {
+                // Blazing High-Voltage Cyan-Violet Thunderbolt Surge!
+                fillPaint.shader = LinearGradient(
+                    0f, 70f, LCD_W.toFloat(), 390f,
+                    intArrayOf(Color.argb(alpha, 24, 232, 255), Color.argb(alpha, 255, 232, 92), Color.argb(alpha, 188, 52, 255)),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -840,8 +854,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     val topBanner = when {
                         state.phase == SpinPhase.BONUS_UPGRADE -> "⚡ 超昇格!! ⚡"
                         displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼がかり!!" else "超極限 12000!!"
-                        displayBalls >= 9000 -> "神域極限!!"
-                        displayBalls >= 6000 -> "超 6000!!"
+                        displayBalls >= 9000 -> if (state.machineId == MachineId.STELLAR_ANGEL) "蒼星∞ 極限!!" else "神域極限!!"
+                        displayBalls >= 7500 -> if (state.machineId == MachineId.RAIJIN_GOD) "雷神 7500!!" else "超 7500!!"
+                        displayBalls >= 6000 -> if (state.machineId == MachineId.SENGOKU_ZAN) "天下無双 6000!!" else "超 6000!!"
                         else -> "大当り!!"
                     }
                     drawCalligraphyText(
@@ -967,18 +982,18 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 // Dark translucent gothic backing ribbon behind SP title & subtitle so gold lettering
                 // stays 100% legible over bright stained-glass / battle LCD backdrops!
                 if (hasSpHeadline || hasSpSubline) {
-                    val bandTop = 44f
-                    val bandBot = if (hasSpSubline) 132f else 98f
+                    val bandTop = 52f
+                    val bandBot = if (hasSpSubline) 138f else 104f
                     fillPaint.shader = LinearGradient(
                         0f, bandTop, LCD_W.toFloat(), bandTop,
-                        intArrayOf(Color.argb(40, 4, 6, 16), Color.argb(205, 5, 8, 22), Color.argb(205, 5, 8, 22), Color.argb(40, 4, 6, 16)),
+                        intArrayOf(Color.argb(40, 4, 6, 16), Color.argb(208, 5, 8, 22), Color.argb(208, 5, 8, 22), Color.argb(40, 4, 6, 16)),
                         floatArrayOf(0f, 0.14f, 0.86f, 1f),
                         Shader.TileMode.CLAMP
                     )
                     canvas.drawRect(0f, bandTop, LCD_W.toFloat(), bandBot, fillPaint)
                     fillPaint.shader = null
                     strokePaint.strokeWidth = 2.0f
-                    strokePaint.color = Color.argb(170, 255, 220, 118)
+                    strokePaint.color = Color.argb(175, 255, 220, 118)
                     canvas.drawLine(36f, bandTop + 1f, LCD_W - 36f, bandTop + 1f, strokePaint)
                     canvas.drawLine(36f, bandBot - 1f, LCD_W - 36f, bandBot - 1f, strokePaint)
                 }
@@ -987,8 +1002,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.headlineText,
                         x = cx,
-                        y = 80f,
-                        size = 33f,
+                        y = 86f,
+                        size = 32f,
                         topColor = Color.rgb(255, 248, 195),
                         botColor = if (state.phase == SpinPhase.PSEUDO_3) {
                             Color.rgb(255, 34, 78)
@@ -1004,8 +1019,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.sublineText,
                         x = cx,
-                        y = 117f,
-                        size = 22f,
+                        y = 123f,
+                        size = 21f,
                         topColor = Color.WHITE,
                         botColor = Color.rgb(175, 234, 255),
                         outlineColor = Color.rgb(8, 12, 28),
@@ -1079,6 +1094,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(86, 176, 255),
                 Color.rgb(12, 22, 58),
                 Color.rgb(255, 162, 202)
+            )
+            MachineId.RAIJIN_GOD -> CalloutStyle(
+                Color.rgb(236, 254, 255),
+                Color.rgb(36, 236, 255),
+                Color.rgb(12, 10, 42),
+                Color.rgb(255, 224, 82)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

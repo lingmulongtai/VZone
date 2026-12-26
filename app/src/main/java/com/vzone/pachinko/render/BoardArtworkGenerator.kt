@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 9)
+        val clampedTheme = themeIndex.coerceIn(0, 10)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 10: P 雷神・サンダーボルト GOD — Storm Obsidian Shrine + Electric Plasma Cyan + Violet Lightning + Zeus Gold!
+        10 -> BoardPalette(
+            outerSurround = Color.rgb(5, 6, 14),
+            baseCenter = Color.rgb(16, 20, 44),
+            baseMid = Color.rgb(10, 12, 30),
+            baseRim = Color.rgb(6, 8, 20),
+            baseEdge = Color.rgb(4, 5, 12),
+            leftTintTop = Color.argb(34, 24, 224, 255),
+            leftTintMid = Color.argb(26, 186, 68, 255),
+            leftTintBot = Color.argb(22, 255, 208, 64),
+            aimArcColor = Color.argb(220, 42, 234, 255),
+            aimTickColor = Color.argb(232, 255, 218, 72),
+            warpAccent = Color.rgb(32, 236, 255),
+            windmillOuter = Color.rgb(42, 236, 255),
+            windmillInner = Color.rgb(198, 78, 255),
+            highwayFillTop = Color.argb(126, 14, 42, 78),
+            highwayFillMid = Color.argb(138, 64, 22, 92),
+            highwayFillBot = Color.argb(142, 16, 36, 72),
+            highwayRailOuter = Color.argb(244, 255, 218, 76),
+            highwayRailInner = Color.argb(228, 36, 236, 255),
+            highwayChevronPrimary = Color.rgb(48, 242, 255),
+            highwayChevronSecondary = Color.rgb(206, 86, 255),
+            throughInner = Color.rgb(42, 242, 255),
+            throughOuter = Color.rgb(18, 92, 188),
+            denchuInner = Color.rgb(208, 86, 255),
+            denchuOuter = Color.rgb(108, 24, 178),
+            attackerInner = Color.rgb(255, 222, 78),
+            attackerOuter = Color.rgb(46, 142, 242),
+            vLampInner = Color.rgb(196, 82, 255),
+            vLampOuter = Color.rgb(36, 118, 236),
+            hesoInner = Color.rgb(36, 232, 255),
+            hesoOuter = Color.rgb(22, 86, 198),
+            leftPocketInner = Color.rgb(255, 218, 76),
+            leftPocketOuter = Color.rgb(46, 98, 196),
+            stageGlowInner = Color.argb(114, 46, 232, 255),
+            stageGlowOuter = Color.argb(52, 192, 72, 255),
+            medalRimLight = Color.rgb(255, 226, 118),
+            medalRimDark = Color.rgb(36, 112, 188),
+            medalPlateTop = Color.rgb(14, 22, 52),
+            medalPlateBot = Color.rgb(7, 10, 26),
+            medalText = Color.rgb(236, 252, 255),
+            medalJewel = Color.rgb(32, 236, 255),
+            portalTrimOuter = Color.argb(244, 255, 218, 78),
+            portalTrimInner = Color.argb(190, 36, 236, 255)
+        )
         // 9: e 蒼星・アークエンジェル ∞ — Midnight Sapphire Cathedral + Rose-Gold Stained Glass + Platinum!
         9 -> BoardPalette(
             outerSurround = Color.rgb(4, 7, 18),
@@ -631,6 +676,7 @@ object BoardArtworkGenerator {
             7 -> drawLupinVaultBackdrop(c, portalCx, portalCy, portalR)
             8 -> drawSengokuMakieBackdrop(c, portalCx, portalCy, portalR)
             9 -> drawStellarCathedralBackdrop(c, portalCx, portalCy, portalR)
+            10 -> drawRaijinThunderBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1264,6 +1310,24 @@ object BoardArtworkGenerator {
                     }
                     c.drawPath(lancet, archPaint)
                 }
+            }
+
+            // Raijin God: High-voltage electric zigzag lightning rails inside the right highway!
+            10 -> {
+                val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.8f
+                    color = Color.argb(118, 48, 240, 255)
+                }
+                val bolt = Path().apply {
+                    moveTo(wx(0.148f), wy(0.448f))
+                    lineTo(wx(0.168f), wy(0.398f))
+                    lineTo(wx(0.126f), wy(0.352f))
+                    lineTo(wx(0.172f), wy(0.302f))
+                    lineTo(wx(0.132f), wy(0.246f))
+                    lineTo(wx(0.166f), wy(0.192f))
+                }
+                c.drawPath(bolt, boltPaint)
             }
         }
         c.restore()
@@ -1987,5 +2051,36 @@ object BoardArtworkGenerator {
         p.color = Color.argb(28, 255, 168, 204)
         p.strokeWidth = 2.0f
         c.drawCircle(cx, cy, r * 0.56f, p)
+    }
+
+    /**
+     * Theme 10: P 雷神・サンダーボルト GOD — Subtle Storm-Cloud Tomoe Drum Rings & Electric Plasma Lightning Arcs
+     * strictly at alpha <= 32 over deep obsidian indigo!
+     */
+    private fun drawRaijinThunderBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric Raijin thunder-drum halo rings
+        p.color = Color.argb(30, 48, 238, 255)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 204, 82, 255)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+
+        // 8 subtle radial lightning discharge arcs around outer storm halo
+        p.color = Color.argb(28, 255, 222, 84)
+        p.strokeWidth = 2.0f
+        for (i in 0 until 8) {
+            val a = i * (PI / 4.0)
+            val r1 = r * 0.56f
+            val r2 = r * 0.73f
+            val r3 = r * 0.88f
+            val zig = Path().apply {
+                moveTo(cx + (cos(a) * r1).toFloat(), cy + (sin(a) * r1).toFloat())
+                lineTo(cx + (cos(a + 0.08) * r2).toFloat(), cy + (sin(a + 0.08) * r2).toFloat())
+                lineTo(cx + (cos(a - 0.04) * r3).toFloat(), cy + (sin(a - 0.04) * r3).toFloat())
+            }
+            c.drawPath(zig, p)
+        }
     }
 }
