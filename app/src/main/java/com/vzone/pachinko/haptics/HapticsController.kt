@@ -83,6 +83,49 @@ class HapticsController(context: Context) {
         }
     }
 
+    fun onKruunEntry() {
+        if (!enabled) return
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.72f)
+                .compose()
+            v.vibrate(effect)
+        } else {
+            v.vibrate(VibrationEffect.createOneShot(22L, 165))
+        }
+    }
+
+    fun onReachHeartbeat(progress: Float) {
+        if (!enabled) return
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        val scale = (0.35f + progress.coerceIn(0f, 1f) * 0.55f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, scale)
+                .compose()
+            v.vibrate(effect)
+        } else {
+            v.vibrate(VibrationEffect.createOneShot(14L, (scale * 190).toInt().coerceIn(40, 210)))
+        }
+    }
+
+    fun onNailHammerTap() {
+        if (!enabled) return
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.75f)
+                .compose()
+            v.vibrate(effect)
+        } else {
+            v.vibrate(VibrationEffect.createOneShot(12L, 170))
+        }
+    }
+
     fun onVZoneFever() {
         if (!enabled) return
         val v = vibrator ?: return

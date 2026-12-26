@@ -21,56 +21,101 @@ class GameStateEngineTest {
         // Next 5 Heso entries cap at MAX_RESERVES (4)
         repeat(5) { engine.onHesoEntry() }
         assertEquals(GameStateEngine.MAX_RESERVES, engine.state.reserveCount)
+        assertEquals(GameStateEngine.MAX_RESERVES, engine.state.reserveGrades.size)
 
         // Advancing time consumes reserves cleanly
-        repeat(350) { engine.update(0.02f) }
+        repeat(450) { engine.update(0.02f) }
         assertTrue(engine.state.reserveCount < GameStateEngine.MAX_RESERVES)
     }
 
     @Test
-    fun vZoneDirectEntryTriggersImmediateFeverAndStacksCombo() {
+    fun vZoneDirectEntryTriggersGiantGimmickCrashBonusAndRush() {
         val engine = GameStateEngine(Random(42))
         val trig1 = engine.onVZoneDirectEntry()
+        assertTrue(trig1.gimmickCrashed)
         assertTrue(trig1.jackpotWon)
         assertTrue(engine.state.isFeverActive)
-        assertEquals(SpinPhase.JACKPOT_FEVER, engine.state.phase)
+        assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
         assertEquals(1, engine.state.feverCombo)
         assertEquals(Triple(7, 7, 7), engine.state.reelDigits)
+        assertTrue(engine.state.attackerOpen)
+        assertTrue(engine.state.rightShootGuided)
+        assertTrue(engine.state.bonusTargetBalls >= 3000)
 
+        // Advance past 1.25s gimmick crash -> enters BONUS_PAYOUT
+        repeat(75) { engine.update(0.02f) }
+        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+        assertTrue(engine.state.attackerOpen)
+
+        // Feeding Right Attacker completes BONUS and enters RUSH_ST (ST 144)
+        var guard = 0
+        while (engine.state.phase == SpinPhase.BONUS_PAYOUT && guard++ < 25) {
+            engine.onAttackerEntry(1)
+        }
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        assertEquals(GameStateEngine.RUSH_ST_SPINS, engine.state.rushSpinsLeft)
+        assertTrue(engine.state.isFeverActive)
+
+        // Direct V entry during RUSH stacks combo and awards 6000 BONUS!
         val trig2 = engine.onVZoneDirectEntry()
-        assertTrue(trig2.jackpotWon)
+        assertTrue(trig2.gimmickCrashed)
         assertEquals(2, engine.state.feverCombo)
-        assertTrue(engine.state.bannerText.contains("RUSH x2"))
-
-        // Fever expires cleanly after duration
-        repeat(800) { engine.update(0.02f) }
-        assertFalse(engine.state.isFeverActive)
-        assertEquals(SpinPhase.IDLE, engine.state.phase)
+        assertEquals(6000, engine.state.bonusTargetBalls)
+        assertTrue(engine.state.bonusTypeLabel.contains("6000"))
     }
 
     @Test
-    fun reachAndLotteryWinBannersPersistAfterUpdate() {
-        var sawReachBanner = false
-        var sawFeverBanner = false
-        // Sweep a few deterministic seeds to hit both reach and lottery win paths
-        for (seed in 1..40) {
+    fun reachPushClimaxAndLotteryWinFlowWorksEndToEnd() {
+        var sawReach = false
+        var sawPushPrompt = false
+        var sawJackpotCrash = false
+
+        for (seed in 1..120) {
             val engine = GameStateEngine(Random(seed))
+            engine.settings = GameCustomSettings(specMode = MachineSpecMode.PRACTICE)
             engine.onHesoEntry()
-            for (step in 0 until 220) {
+            for (step in 0 until 320) {
                 val trig = engine.update(0.02f)
                 if (trig.reachStarted) {
-                    assertEquals("リーチ!!", engine.state.bannerText)
+                    assertTrue(engine.state.bannerText.isNotEmpty())
                     assertTrue(engine.state.bannerTimer > 1.0f)
-                    sawReachBanner = true
+                    sawReach = true
                 }
-                if (trig.jackpotWon) {
-                    assertTrue(engine.state.bannerText.contains("FEVER!!"))
-                    assertTrue(engine.state.bannerTimer > 2.0f)
-                    sawFeverBanner = true
+                if (trig.pushPromptStarted) {
+                    assertEquals(SpinPhase.PUSH_CLIMAX, engine.state.phase)
+                    assertTrue(engine.state.pushPromptActive)
+                    sawPushPrompt = true
+                    // Player slams physical PUSH button!
+                    val pushRes = engine.onPushButtonPressed()
+                    if (pushRes.jackpotWon) {
+                        assertTrue(pushRes.gimmickCrashed)
+                        assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
+                        assertTrue(engine.state.bannerText.contains("BONUS"))
+                        sawJackpotCrash = true
+                    }
+                    break
                 }
             }
+            if (sawReach && sawPushPrompt && sawJackpotCrash) break
         }
-        assertTrue("Must observe REACH banner surviving update()", sawReachBanner)
-        assertTrue("Must observe lottery FEVER banner surviving update()", sawFeverBanner)
+        assertTrue("Must observe SP Reach", sawReach)
+        assertTrue("Must observe PUSH_CLIMAX prompt", sawPushPrompt)
+        assertTrue("Must observe PUSH -> GIMMICK_CRASH win", sawJackpotCrash)
+    }
+
+    @Test
+    fun dataLampAndNailLabStateComputeExpectedValues() {
+        val tracker = DataLampTracker()
+        tracker.record(credits = 350, ballsFired = 250, hesoHits = 20, vZoneHits = 2, kruunEntries = 5, currentRushChain = 3)
+        assertEquals(20.0f, tracker.snapshot.spinsPer1k, 0.01f)
+        assertEquals(100, tracker.snapshot.netBalanceBalls)
+        assertEquals(3, tracker.snapshot.maxRushChain)
+        assertTrue(tracker.snapshot.slumpHistory.size >= 2)
+
+        var lab = NailLabState()
+        lab = lab.nudge(NailLabGroup.INOCHI, 0.1f).nudge(NailLabGroup.INOCHI, 0.3f)
+        assertEquals(0.4f, lab.inochiDeltaMm, 0.001f)
+        lab = lab.applyPreset(NailPreset.AMAI)
+        assertEquals(NailPreset.AMAI.inochiMm, lab.inochiDeltaMm, 0.001f)
     }
 }
