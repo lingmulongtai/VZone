@@ -12,7 +12,8 @@ enum class MachineId(val themeIndex: Int) {
     SENGOKU_ZAN(8),
     STELLAR_ANGEL(9),
     RAIJIN_GOD(10),
-    DRAGON_PHOENIX(11)
+    DRAGON_PHOENIX(11),
+    CRIMSON_VALKYRIE(12)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -492,6 +493,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.98f, 0.22f, 0.18f),
                 accentHex = 0xFF28F0A8,
                 secondaryHex = 0xFFFF3E38
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.CRIMSON_VALKYRIE,
+            title = "e 紅蓮・ヴァルキリー 00",
+            shortTitle = "紅蓮00",
+            subtitle = "真紅ルビー×プラチナチタン枠 · LT 1/399.9",
+            typeTag = "紅蓮 86%",
+            specBadge = "1/399.9 · ST144 · 継続86.5% 6000発",
+            authenticNormalProb = 1f / 399.9f,
+            practiceNormalProb = 1f / 9f,
+            // 1 - (1 - 1/72.42)^144 = 86.50% exact ST144 Lucky Trigger continuation rate!
+            authenticRushProb = 1f / 72.42f,
+            practiceRushProb = 1f / 2.9f,
+            stSpins = 144,
+            rushEntryRate = 0.65f,
+            sakiBareCallout = "VALKYRIE IGNITION!! 紅蓮オーバードライブ!!",
+            cutInCallout = "蒼穹貫通!! 紅蓮ヴァルキリー 00 覚醒!!",
+            spReachTitle = "軌道要塞 · 紅蓮ヴァルキリー最終決戦 SP",
+            rushTitle = "CRIMSON VALKYRIE RUSH 86.5%",
+            bonusTiers = listOf(1500, 3000, 4500, 6000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.86f, 0.89f, 0.94f),
+                armorAccent = floatArrayOf(0.92f, 0.08f, 0.22f),
+                upperFrame = floatArrayOf(0.84f, 0.87f, 0.93f),
+                gimmickMetal = floatArrayOf(0.95f, 0.14f, 0.28f),
+                handleKnob = floatArrayOf(0.92f, 0.12f, 0.24f),
+                ledIdleA = floatArrayOf(1.0f, 0.14f, 0.30f),
+                ledIdleB = floatArrayOf(0.84f, 0.92f, 1.0f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.18f, 0.34f),
+                throughColor = floatArrayOf(1.0f, 0.20f, 0.36f),
+                denchuColor = floatArrayOf(0.86f, 0.94f, 1.0f),
+                hesoColor = floatArrayOf(0.98f, 0.16f, 0.30f),
+                accentHex = 0xFFFF244E,
+                secondaryHex = 0xFFD8E8FF
             )
         )
     )
