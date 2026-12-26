@@ -8,20 +8,27 @@ import com.google.android.filament.utils.IBLPrefilterContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.sin
 
 /**
- * Generates a neutral-luxury HDR pachinko-parlor studio lighting environment:
- * - Pure-white overhead parlor linear LED tube + front studio ceramic sheen fill
- * - Warm champagne-gold front-left rim bar
- * - Crisp neutral-silver / subtle warm-rose front-right rim bar (eliminates greenish tint on 24K gold!)
- * - Bold dark equatorial studio band so 11 mm mirror-chrome steel balls show unmistakable 3D curvature
- * - Neutral-warm lower studio bounce and pinpoint overhead diamond specular glint
+ * Generates a high-resolution (1024x512) Blender Cycles-grade Tokyo pachinko parlor studio HDRI:
+ * - Deep dark parlor interior reflection contrast bands across the equatorial/player zone so 11 mm
+ *   mirror-chrome steel balls exhibit unmistakable liquid-chrome dark-vs-white 3D curvature
+ * - Crisp physical rectangular overhead fluorescent softbox panels + parallel aisle LED tubes
+ *   (smooth beveled studio diffuser edges — zero blurry blob or boxy specular artifacts)
+ * - Sharp upper-right diamond studio catchlight for pinpoint jewelry glints on balls & brass pins
+ * - Tall grazing warm-champagne left & cool-silver right parlor aisle rim strips that naturally
+ *   outline chrome steel ball silhouettes without any fake emissive glow
+ * - Subtle warm walnut/brass lower parlor floor bounce grounding ball undersides
  */
 object ProceduralIblBuilder {
+
+    private const val EQUIRECT_WIDTH = 1024
+    private const val EQUIRECT_HEIGHT = 512
 
     data class EnvironmentHandle(
         val indirectLight: IndirectLight,
@@ -38,11 +45,9 @@ object ProceduralIblBuilder {
     }
 
     fun buildParlorEnvironment(engine: Engine): EnvironmentHandle {
-        val eqWidth = 256
-        val eqHeight = 128
-        val equirect = createHdrEquirectangularTexture(engine, eqWidth, eqHeight)
+        val equirect = createHdrEquirectangularTexture(engine, EQUIRECT_WIDTH, EQUIRECT_HEIGHT)
 
-        // Prefilter into specular cubemap via Filament GPU pipeline
+        // Prefilter into GGX specular cubemap via Filament GPU pipeline
         val prefilterContext = IBLPrefilterContext(engine)
         val eqToCube = IBLPrefilterContext.EquirectangularToCubemap(prefilterContext)
         val specularFilter = IBLPrefilterContext.SpecularFilter(prefilterContext)
@@ -56,31 +61,32 @@ object ProceduralIblBuilder {
         prefilterContext.destroy()
         engine.destroyTexture(equirect)
 
-        // 3-band irradiance spherical harmonics balanced for neutral-warm luxury studio light:
-        // keeps 24K gold pure warm molten gold, pearl white ceramic-bright, and Eva violet/green saturated.
+        // Calibrated 3-band Cycles studio irradiance spherical harmonics:
+        // Neutral-warm overhead softbox dominance + gentle cool/warm lateral sculpting
+        // (keeps 24K gold pure warm molten gold, pearl white clean ceramic, and laminated acrylic rich)
         val irradianceSh = floatArrayOf(
-            // Band 0 (clean neutral-warm studio ambient base; no blue/green excess!)
-            0.74f, 0.72f, 0.71f,
+            // Band 0 (clean neutral-warm studio ambient base; balanced Cycles contrast)
+            0.72f, 0.71f, 0.71f,
             // Band 1 (directional L1: y, z, x)
-            0.35f, 0.34f, 0.32f,
-            0.48f, 0.47f, 0.46f,
-            0.09f, 0.06f, 0.02f,
-            // Band 2 (quadrupole contrast for realistic metallic, pearl & crystal depth)
-            0.06f, 0.04f, 0.01f,
-            0.10f, 0.09f, 0.08f,
-            0.12f, 0.11f, 0.10f,
-            0.06f, 0.05f, 0.03f,
-            0.10f, 0.08f, 0.06f
+            0.40f, 0.39f, 0.37f,
+            0.45f, 0.45f, 0.46f,
+            0.07f, 0.04f, -0.02f,
+            // Band 2 (quadrupole contrast for realistic metallic, pearl & crystal bevel depth)
+            0.05f, 0.03f, 0.00f,
+            0.11f, 0.10f, 0.09f,
+            0.14f, 0.13f, 0.12f,
+            0.05f, 0.04f, 0.02f,
+            0.11f, 0.09f, 0.07f
         )
 
         val indirectLight = IndirectLight.Builder()
             .reflections(reflections)
             .irradiance(3, irradianceSh)
-            .intensity(32_000f)
+            .intensity(35_000f)
             .build(engine)
 
         val skybox = Skybox.Builder()
-            .color(0.016f, 0.016f, 0.024f, 1.0f)
+            .color(0.012f, 0.013f, 0.020f, 1.0f)
             .build(engine)
 
         return EnvironmentHandle(
@@ -92,87 +98,192 @@ object ProceduralIblBuilder {
     }
 
     private fun createHdrEquirectangularTexture(engine: Engine, width: Int, height: Int): Texture {
-        val data = ByteBuffer.allocateDirect(width * height * 4 * 2).order(ByteOrder.nativeOrder())
+        val halfPixels = ShortArray(width * height * 4)
+        val oneHalf = floatToHalfInline(1.0f)
 
+        // Precompute azimuth trig tables once so 1024x512 synthesis completes without main-thread stall
+        val sinPhiTable = FloatArray(width)
+        val cosPhiTable = FloatArray(width)
+        val piF = PI.toFloat()
+        val invW = 1f / width.toFloat()
+        val invH = 1f / height.toFloat()
+        for (x in 0 until width) {
+            val phi = (((x + 0.5f) * invW) * 2f - 1f) * piF
+            sinPhiTable[x] = sin(phi)
+            cosPhiTable[x] = cos(phi)
+        }
+
+        var outIdx = 0
         for (y in 0 until height) {
-            val v = (y + 0.5f) / height.toFloat()
-            val theta = v * PI.toFloat() // 0 = zenith (+Y), PI = nadir (-Y)
+            val theta = ((y + 0.5f) * invH) * piF // 0 = zenith (+Y), PI = nadir (-Y)
             val sinT = sin(theta)
-            val cosT = cos(theta)
+            val dy = cos(theta)
+
+            // Studio architectural sky-to-parlor horizon transition:
+            // Deep dark parlor interior below horizon -> clean soft dark-slate ceiling above
+            val upperSky = smoothstepInline(-0.08f, 0.24f, dy)
+            val dHoriz = dy + 0.06f
+            val darkHorizonBand = if (abs(dHoriz) < 0.45f) exp(-34f * dHoriz * dHoriz) else 0f
+            val ceilingBase = 0.032f + 0.175f * upperSky + 0.12f * max(0f, dy)
+            val floorBase = 0.020f + 0.036f * max(0f, -dy)
+            val envLum = (ceilingBase * upperSky + floorBase * (1f - upperSky)) * (1f - 0.56f * darkHorizonBand)
+            val baseR = envLum * 0.96f
+            val baseG = envLum * 0.98f
+            val baseB = envLum * 1.06f
+
+            // Row-invariant masks hoisted out of the 1024-pixel inner loop
+            val frontDarkY = if (dy > -0.62f && dy < 0.34f) {
+                (1f - smoothstepInline(0.14f, 0.34f, dy)) * smoothstepInline(-0.62f, -0.22f, dy)
+            } else 0f
+            val frontCardY = if (dy > -0.06f && dy < 0.54f) softRectInline(dy - 0.24f, 0.16f, 0.14f) else 0f
+            val zenithY = if (dy > 0.72f && dy < 0.92f) softRectInline(dy - 0.82f, 0.065f, 0.025f) else 0f
+            val rimY = if (dy > -0.54f && dy < 0.70f) softRectInline(dy - 0.08f, 0.44f, 0.18f) else 0f
+            val nadirY = if (dy < -0.52f) smoothstepInline(-0.52f, -0.88f, dy) else 0f
+            val rearY = if (dy > -0.50f && dy < 0.70f) softRectInline(dy - 0.10f, 0.38f, 0.22f) else 0f
+            val mayHitPrimary = dy > 0.28f && dy < 0.80f
+            val mayHitMidRib = dy > 0.00f && dy < 0.46f
+            val dSpotY = dy - 0.39f
+            val dSpotYSq = dSpotY * dSpotY
+            val mayHitSpot = dSpotYSq < 0.045f
 
             for (x in 0 until width) {
-                val u = (x + 0.5f) / width.toFloat()
-                val phi = (u * 2f - 1f) * PI.toFloat()
-                val dx = sinT * sin(phi)
-                val dy = cosT
-                val dz = sinT * cos(phi) // +Z is toward viewer in front of pachinko glass
+                val dx = sinT * sinPhiTable[x]
+                val dz = sinT * cosPhiTable[x] // +Z faces the player / viewer in front of the glass
 
-                // True photoreal chrome-ball & electroplated 24K gold studio environment (ZERO dark-box reflection!):
-                // Crisp horizon transition (dy in [-0.16, +0.08]) produces razor-sharp metallic studio reflection bands
-                // across gold bezels, candy-anodized lower decks, and 11mm mirror-chrome steel balls!
-                val horizonT = ((dy + 0.16f) / 0.24f).coerceIn(0f, 1f)
-                val skySmooth = horizonT * horizonT * (3f - 2f * horizonT)
-                val baseLum = 0.055f + 0.68f * skySmooth + 0.28f * max(0f, dy)
-                // Polished front-center specular gradient so +Z normals gleam like mirror chrome & electroplated gold
-                val frontSheen = exp(-2.8f * ((dx + 0.06f) * (dx + 0.06f) + (dy - 0.16f) * (dy - 0.16f) + (dz - 0.98f) * (dz - 0.98f)))
-                var r = baseLum * 0.99f + 0.72f * frontSheen
-                var g = baseLum * 0.99f + 0.73f * frontSheen
-                var b = baseLum * 1.04f + 0.77f * frontSheen
+                var r = baseR
+                var g = baseG
+                var b = baseB
 
-                // 1. Razor-sharp primary parlor overhead fluorescent light bar (crisp architectural band across gold & chrome!)
-                val stripCoord = (dy - 0.52f) + 0.20f * dx
-                val overheadStrip = exp(-96f * stripCoord * stripCoord) *
-                    exp(-2.4f * (dz - 0.76f) * (dz - 0.76f)) *
-                    exp(-1.5f * (dx + 0.10f) * (dx + 0.10f))
-                r += 10.5f * overheadStrip
-                g += 10.3f * overheadStrip
-                b += 10.2f * overheadStrip
+                // Dark player/aisle reflection contrast well straight in front (+Z, equatorial to lower-mid):
+                // Carves unmistakable liquid-mirror dark belly band inside every 11 mm chrome steel ball!
+                if (frontDarkY > 0f && dz > 0.28f) {
+                    val absDx = abs(dx)
+                    if (absDx < 0.68f) {
+                        val frontDarkMask = smoothstepInline(0.28f, 0.82f, dz) *
+                            frontDarkY *
+                            (1f - smoothstepInline(0.32f, 0.68f, absDx))
+                        val darkFactor = 1f - 0.64f * frontDarkMask
+                        r *= darkFactor
+                        g *= darkFactor
+                        b *= darkFactor
+                    }
+                }
 
-                // 1b. Secondary lower counter-angle architectural studio strip (eliminates flat waxy gold on curved bezels!)
-                val strip2Coord = (dy - 0.16f) - 0.26f * dx
-                val studioRib = exp(-125f * strip2Coord * strip2Coord) *
-                    exp(-3.2f * (dz - 0.88f) * (dz - 0.88f)) *
-                    exp(-1.4f * (dx - 0.18f) * (dx - 0.18f))
-                r += 5.4f * studioRib
-                g += 5.3f * studioRib
-                b += 5.6f * studioRib
+                // Subtle broad studio front-upper fill card (keeps flat metals & pearl armor luminous)
+                if (frontCardY > 0f && dz > 0.35f) {
+                    val fc = softRectInline(dx + 0.04f, 0.42f, 0.24f) * frontCardY * smoothstepInline(0.35f, 0.85f, dz)
+                    if (fc > 0f) {
+                        r += 0.50f * fc
+                        g += 0.51f * fc
+                        b += 0.54f * fc
+                    }
+                }
 
-                // 2. Crisp asymmetric pinpoint diamond catchlight (upper-right specular glint on every 11mm ball & pin head!)
-                val keySpot = exp(-175f * ((dx - 0.24f) * (dx - 0.24f) + (dy - 0.36f) * (dy - 0.36f) + (dz - 0.90f) * (dz - 0.90f)))
-                r += 15.5f * keySpot
-                g += 15.2f * keySpot
-                b += 14.8f * keySpot
+                // 1. Primary overhead parlor ceiling fluorescent softbox panel (razor-crisp Cycles specular band!)
+                if (mayHitPrimary && dz > 0.22f && dx > -0.66f && dx < 0.54f) {
+                    val tiltedDy = dy - 0.54f + 0.10f * dx
+                    val dzSoft = smoothstepInline(0.22f, 0.52f, dz)
+                    val primaryDiffuser = softRectInline(dx + 0.06f, 0.48f, 0.09f) *
+                        softRectInline(tiltedDy, 0.125f, 0.036f) *
+                        dzSoft
+                    val primaryHotCore = softRectInline(dx + 0.06f, 0.40f, 0.055f) *
+                        softRectInline(tiltedDy, 0.062f, 0.022f) *
+                        smoothstepInline(0.28f, 0.56f, dz)
+                    val primaryLum = 12.6f * primaryDiffuser + 8.6f * primaryHotCore
+                    if (primaryLum > 0f) {
+                        r += primaryLum
+                        g += primaryLum * 0.985f
+                        b += primaryLum * 0.965f
+                    }
+                }
 
-                // 3. Strictly grazing warm champagne-gold left rim (illuminates cabinet bevels without boxing spheres!)
-                val leftGold = exp(-24f * (dx + 0.90f) * (dx + 0.90f)) *
-                    exp(-6f * (dz - 0.16f) * (dz - 0.16f)) *
-                    exp(-2.2f * (dy - 0.04f) * (dy - 0.04f))
-                r += 3.6f * leftGold
-                g += 2.7f * leftGold
-                b += 1.3f * leftGold
+                // 2. Parallel upper-zenith parlor aisle LED canopy strip
+                if (zenithY > 0f && dz > -0.15f) {
+                    val zenithStrip = softRectInline(dx - 0.04f, 0.58f, 0.10f) *
+                        zenithY *
+                        smoothstepInline(-0.15f, 0.22f, dz)
+                    if (zenithStrip > 0f) {
+                        r += 8.8f * zenithStrip
+                        g += 8.7f * zenithStrip
+                        b += 9.0f * zenithStrip
+                    }
+                }
 
-                // 4. Strictly grazing cool-silver right rim (keeps 24K gold pure & edges sculptural!)
-                val rightSilver = exp(-24f * (dx - 0.90f) * (dx - 0.90f)) *
-                    exp(-6f * (dz - 0.16f) * (dz - 0.16f)) *
-                    exp(-2.2f * (dy - 0.04f) * (dy - 0.04f))
-                r += 3.2f * rightSilver
-                g += 3.1f * rightSilver
-                b += 3.3f * rightSilver
+                // 3. Lower-front counter-angle softbox accent rib (sculpts curved bezels & brass pin domes!)
+                if (mayHitMidRib && dz > 0.55f && dx > -0.10f && dx < 0.62f) {
+                    val midRib = softRectInline(dx - 0.26f, 0.26f, 0.08f) *
+                        softRectInline(dy - 0.22f - 0.16f * dx, 0.045f, 0.022f) *
+                        smoothstepInline(0.55f, 0.85f, dz)
+                    if (midRib > 0f) {
+                        r += 4.6f * midRib
+                        g += 4.55f * midRib
+                        b += 4.85f * midRib
+                    }
+                }
 
-                // 5. Subtle warm brass parlor floor bounce at nadir (grounds bottom edge of chrome balls)
-                val nadirBounce = exp(-18f * (dy + 0.84f) * (dy + 0.84f)) *
-                    exp(-3.5f * (dz - 0.30f) * (dz - 0.30f))
-                r += 0.58f * nadirBounce
-                g += 0.46f * nadirBounce
-                b += 0.32f * nadirBounce
+                // 4. Crisp pinpoint upper-right diamond studio catchlight (only evaluates exp inside tight cone!)
+                if (mayHitSpot && dz > 0.65f) {
+                    val dSpotX = dx - 0.25f
+                    val dSpotZ = dz - 0.885f
+                    val spotDistSq = dSpotX * dSpotX + dSpotYSq + dSpotZ * dSpotZ
+                    if (spotDistSq < 0.045f) {
+                        val keySpot = exp(-240f * spotDistSq)
+                        r += 21.0f * keySpot
+                        g += 20.6f * keySpot
+                        b += 20.0f * keySpot
+                    }
+                }
 
-                data.putShort(floatToHalf(r))
-                data.putShort(floatToHalf(g))
-                data.putShort(floatToHalf(b))
-                data.putShort(floatToHalf(1.0f))
+                // 5. Tall grazing warm-champagne LEFT parlor aisle softbox strip (natural chrome silhouette rim!)
+                if (rimY > 0f && dx < -0.72f && dz > -0.28f && dz < 0.74f) {
+                    val leftRim = softRectInline(dx + 0.91f, 0.11f, 0.065f) *
+                        rimY *
+                        softRectInline(dz - 0.22f, 0.34f, 0.16f)
+                    if (leftRim > 0f) {
+                        r += 5.8f * leftRim
+                        g += 4.6f * leftRim
+                        b += 3.0f * leftRim
+                    }
+                }
+
+                // 6. Tall grazing cool-silver RIGHT parlor aisle softbox strip (natural chrome silhouette rim!)
+                if (rimY > 0f && dx > 0.72f && dz > -0.28f && dz < 0.74f) {
+                    val rightRim = softRectInline(dx - 0.91f, 0.11f, 0.065f) *
+                        rimY *
+                        softRectInline(dz - 0.22f, 0.34f, 0.16f)
+                    if (rightRim > 0f) {
+                        r += 4.8f * rightRim
+                        g += 5.1f * rightRim
+                        b += 5.8f * rightRim
+                    }
+                }
+
+                // 7. Subtle warm brass/walnut parlor floor & ball-tray bounce at nadir
+                if (nadirY > 0f && dz > -0.10f) {
+                    val nadirBounce = nadirY * smoothstepInline(-0.10f, 0.45f, dz)
+                    r += 0.52f * nadirBounce
+                    g += 0.42f * nadirBounce
+                    b += 0.31f * nadirBounce
+                }
+
+                // 8. Subtle rear parlor island ambient glow behind cabinet (-Z)
+                if (rearY > 0f && dz < -0.30f) {
+                    val rearParlor = smoothstepInline(-0.30f, -0.85f, dz) * rearY
+                    r += 0.28f * rearParlor
+                    g += 0.30f * rearParlor
+                    b += 0.38f * rearParlor
+                }
+
+                halfPixels[outIdx++] = floatToHalfInline(r)
+                halfPixels[outIdx++] = floatToHalfInline(g)
+                halfPixels[outIdx++] = floatToHalfInline(b)
+                halfPixels[outIdx++] = oneHalf
             }
         }
-        data.flip()
+
+        val data = ByteBuffer.allocateDirect(halfPixels.size * 2).order(ByteOrder.nativeOrder())
+        data.asShortBuffer().put(halfPixels)
+        data.position(0)
 
         val tex = Texture.Builder()
             .width(width)
@@ -194,23 +305,41 @@ object ProceduralIblBuilder {
         return tex
     }
 
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun softRectInline(coord: Float, halfWidth: Float, feather: Float): Float {
+        val d = abs(coord)
+        if (d <= halfWidth) return 1f
+        val end = halfWidth + feather
+        if (d >= end) return 0f
+        val t = (d - halfWidth) / feather
+        return 1f - t * t * (3f - 2f * t)
+    }
+
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun smoothstepInline(edge0: Float, edge1: Float, x: Float): Float {
+        val raw = (x - edge0) / (edge1 - edge0)
+        if (raw <= 0f) return 0f
+        if (raw >= 1f) return 1f
+        return raw * raw * (3f - 2f * raw)
+    }
+
     /**
-     * IEEE 754 float32 -> float16 converter (avoids API-level quirks & handles HDR values cleanly).
+     * Inline IEEE 754 float32 -> float16 converter (zero boxing, handles HDR values cleanly).
      */
-    private fun floatToHalf(value: Float): Short {
-        val bits = java.lang.Float.floatToIntBits(value)
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun floatToHalfInline(value: Float): Short {
+        val bits = java.lang.Float.floatToRawIntBits(value)
         val sign = (bits ushr 16) and 0x8000
-        var exp = ((bits ushr 23) and 0xFF) - 112
+        val exp = ((bits ushr 23) and 0xFF) - 112
         var mant = bits and 0x007FFFFF
 
         if (exp <= 0) {
             if (exp < -10) return sign.toShort()
             mant = (mant or 0x00800000) ushr (1 - exp)
             return (sign or (mant ushr 13)).toShort()
-        } else if (exp == 143) {
-            return (sign or 0x7C00).toShort()
-        } else if (exp > 30) {
-            return (sign or 0x7BFF).toShort()
+        }
+        if (exp >= 31) {
+            return (sign or if (exp == 143) 0x7C00 else 0x7BFF).toShort()
         }
         return (sign or (exp shl 10) or (mant ushr 13)).toShort()
     }
