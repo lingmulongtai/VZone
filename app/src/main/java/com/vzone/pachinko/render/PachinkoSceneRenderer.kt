@@ -108,6 +108,12 @@ class PachinkoSceneRenderer(
         // Key light direction (-0.24, -0.52, -0.82) projected onto the acrylic playfield plane (z = 0)
         private const val SHADOW_PROJ_X_PER_Z = -0.24f / 0.82f
         private const val SHADOW_PROJ_Y_PER_Z = -0.52f / 0.82f
+        // Upper-right gold cabinet bezel shoulder mount for the 3D Revolving Pato-Light Beacon
+        // (sits cleanly below ParlorDataLampBar y<=0.480, clears r=0.2275 portal ring & top crystal!)
+        private const val PATO_ANCHOR_X = 0.206f
+        private const val PATO_ANCHOR_Y = 0.448f
+        private const val PATO_ANCHOR_Z = 0.066f
+        private const val PATO_SCALE = 0.88f
     }
 
     private val choreographer = Choreographer.getInstance()
@@ -1693,13 +1699,13 @@ class PachinkoSceneRenderer(
             .build(engine, impactLightEntity)
         scene.addEntity(impactLightEntity)
 
-        // 8. Crown Pato-Light Sweeping Dynamic Spotlight Beam (orbits across the entire upper cabinet at 720 deg/s!)
+        // 8. Upper-Right Shoulder Pato-Light Sweeping Dynamic Spotlight Beam (orbits across the upper cabinet at 720 deg/s!)
         patoSpotLightEntity = em.create()
         LightManager.Builder(LightManager.Type.FOCUSED_SPOT)
             .color(1.0f, 0.12f, 0.08f)
             .intensity(0f)
-            .position(0.0f, 0.568f, 0.105f)
-            .direction(0.0f, -0.78f, -0.62f)
+            .position(PATO_ANCHOR_X, PATO_ANCHOR_Y + 0.012f, PATO_ANCHOR_Z + 0.028f)
+            .direction(-0.32f, -0.52f, -0.44f)
             .spotLightCone(0.28f, 0.78f)
             .falloff(1.20f)
             .build(engine, patoSpotLightEntity)
@@ -1871,19 +1877,21 @@ class PachinkoSceneRenderer(
         val glassMesh = registerMesh(GraphicaCabinetMeshes.buildCircularFrontGlassMesh(engine))
         addTransparentRenderable(glassMesh, materials.frontGlass, priority = 7)
 
-        // 7. Crown 3D Revolving Pato-Light Siren Dome Housing (machined chrome collar + fluted translucent ruby dome!)
-        //    Anchored at (0.0, 0.568, 0.090) so collar lug bolts cleanly into header plinth (z=0.058..0.064)
-        //    and fluted dome clears the plinth cleanly with zero clipping!
+        // 7. Upper-Right Shoulder 3D Revolving Pato-Light Siren Dome Housing (chrome collar + 24-flute ruby dome!)
+        //    Anchored solidly on the visible upper-right gold cabinet shoulder right below DataLampBar
+        //    so collar rear lug bolts cleanly into the gold cheek (zFront~0.042) with zero clipping!
         val patoCollarMesh = registerMesh(GraphicaCabinetMeshes.buildTopPatoCollarMesh(engine))
         val patoCollarEntity = addStaticRenderable(patoCollarMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
         Matrix.setIdentityM(tempMat, 0)
-        Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+        Matrix.translateM(tempMat, 0, PATO_ANCHOR_X, PATO_ANCHOR_Y, PATO_ANCHOR_Z)
+        Matrix.scaleM(tempMat, 0, PATO_SCALE, PATO_SCALE, PATO_SCALE)
         engine.transformManager.setTransform(engine.transformManager.getInstance(patoCollarEntity), tempMat)
 
         val patoBeaconMesh = registerMesh(GraphicaCabinetMeshes.buildTopPatoBeaconMesh(engine))
         val patoBeaconEntity = addTransparentRenderable(patoBeaconMesh, materials.patoBeaconDome, priority = 6)
         Matrix.setIdentityM(tempMat, 0)
-        Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+        Matrix.translateM(tempMat, 0, PATO_ANCHOR_X, PATO_ANCHOR_Y, PATO_ANCHOR_Z)
+        Matrix.scaleM(tempMat, 0, PATO_SCALE, PATO_SCALE, PATO_SCALE)
         engine.transformManager.setTransform(engine.transformManager.getInstance(patoBeaconEntity), tempMat)
     }
 
@@ -2669,7 +2677,7 @@ class PachinkoSceneRenderer(
         val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
         val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
         val hideHanemonoGimmick = currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && p < 0.02f
-        val gy = 0.444f - slamEase * 0.118f
+        val gy = 0.450f - slamEase * 0.124f
         val gScale = 0.86f + p * 0.24f
 
         if (activeGimmickEntity != 0) {
@@ -2849,8 +2857,8 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(sideClawRightEntity), tempMat)
         }
 
-        // 3b. Top-Center 12-Tooth Rotating Mechanical Halo Gear + Faceted V Crest at (0.0, 0.445, 0.048):
-        //     Rotates gently at idle; spins rapidly (540–720 deg/s) & surges forward (+Z) + pulses on alerts/jackpots!
+        // 3b. Top-Center 12-Tooth Rotating Mechanical Halo Gear + Faceted V Crest at (0.0, 0.456, 0.048):
+        //     Raised cleanly above top LCD typography (capped max scale 1.05f & surgeZ 0.010f) while spinning up to 720 deg/s!
         val haloTargetRpmDeg: Float
         val haloTargetSurgeZ: Float
         val haloTargetScale: Float
@@ -2859,60 +2867,60 @@ class PachinkoSceneRenderer(
             isBlackout -> {
                 haloTargetRpmDeg = 0f
                 haloTargetSurgeZ = 0f
-                haloTargetScale = 1.0f
+                haloTargetScale = 0.94f
                 haloTargetEnergy = 0f
             }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
                 loopState.rainbowStrobe ||
                 loopState.sakiBareFlash > 0.08f -> {
                 haloTargetRpmDeg = 720f
-                haloTargetSurgeZ = 0.026f + 0.004f * sin(elapsedSec * 24f)
-                haloTargetScale = 1.15f + 0.05f * sin(elapsedSec * 20f)
+                haloTargetSurgeZ = (0.008f + 0.002f * sin(elapsedSec * 24f)).coerceAtMost(0.010f)
+                haloTargetScale = (1.03f + 0.02f * sin(elapsedSec * 20f)).coerceAtMost(1.05f)
                 haloTargetEnergy = 1.0f
             }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.RUSH_ST -> {
                 haloTargetRpmDeg = 600f
-                haloTargetSurgeZ = 0.018f + 0.003f * sin(elapsedSec * 16f)
-                haloTargetScale = 1.10f + 0.04f * sin(elapsedSec * 14f)
+                haloTargetSurgeZ = (0.007f + 0.002f * sin(elapsedSec * 16f)).coerceAtMost(0.010f)
+                haloTargetScale = (1.02f + 0.02f * sin(elapsedSec * 14f)).coerceAtMost(1.05f)
                 haloTargetEnergy = 0.85f
             }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.SP_REACH_BATTLE ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.PUSH_CLIMAX -> {
                 haloTargetRpmDeg = 560f
-                haloTargetSurgeZ = 0.014f + 0.004f * sin(elapsedSec * 15f)
-                haloTargetScale = 1.08f + 0.03f * sin(elapsedSec * 16f)
+                haloTargetSurgeZ = (0.006f + 0.002f * sin(elapsedSec * 15f)).coerceAtMost(0.010f)
+                haloTargetScale = (1.01f + 0.02f * sin(elapsedSec * 16f)).coerceAtMost(1.05f)
                 haloTargetEnergy = 0.72f
             }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3 -> {
                 haloTargetRpmDeg = 260f
-                haloTargetSurgeZ = 0.006f
-                haloTargetScale = 1.03f
+                haloTargetSurgeZ = 0.004f
+                haloTargetScale = 0.99f
                 haloTargetEnergy = 0.35f
             }
             else -> {
                 haloTargetRpmDeg = 24f
                 haloTargetSurgeZ = 0f
-                haloTargetScale = 1.0f
+                haloTargetScale = 0.94f
                 haloTargetEnergy = 0f
             }
         }
         haloGearAngleDeg = (haloGearAngleDeg + haloTargetRpmDeg * dt) % 360f
         val haloLerp = (dt * 12f).coerceAtMost(1f)
-        smoothHaloSurgeZ += (haloTargetSurgeZ - smoothHaloSurgeZ) * haloLerp
-        smoothHaloScale += (haloTargetScale - smoothHaloScale) * haloLerp
+        smoothHaloSurgeZ = (smoothHaloSurgeZ + (haloTargetSurgeZ - smoothHaloSurgeZ) * haloLerp).coerceIn(0f, 0.010f)
+        smoothHaloScale = (smoothHaloScale + (haloTargetScale - smoothHaloScale) * haloLerp).coerceIn(0.90f, 1.05f)
         smoothHaloEnergy += (haloTargetEnergy - smoothHaloEnergy) * haloLerp
         if (rotatingHaloGearEntity != 0) {
             Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, 0.0f, 0.445f, 0.048f + smoothHaloSurgeZ)
+            Matrix.translateM(tempMat, 0, 0.0f, 0.456f, 0.048f + smoothHaloSurgeZ)
             Matrix.rotateM(tempMat, 0, haloGearAngleDeg, 0f, 0f, 1f)
             Matrix.scaleM(tempMat, 0, smoothHaloScale, smoothHaloScale, 1f)
             tm.setTransform(tm.getInstance(rotatingHaloGearEntity), tempMat)
         }
 
-        // 3c. Crown 3D Revolving Pato-Light Siren Inner Parabolic Reflector (720 deg/s on 先バレ/CRASH/BONUS/RUSH!):
+        // 3c. Upper-Right Shoulder 3D Revolving Pato-Light Inner Parabolic Reflector (720 deg/s on 先バレ/CRASH/BONUS/RUSH!):
         val patoActive = !isBlackout && (
             loopState.sakiBareFlash > 0.05f ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
@@ -2927,8 +2935,9 @@ class PachinkoSceneRenderer(
         patoReflectorAngleDeg = (patoReflectorAngleDeg + patoSpinSpeedDeg * dt) % 360f
         if (topPatoReflectorEntity != 0) {
             Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, 0.0f, 0.568f, 0.090f)
+            Matrix.translateM(tempMat, 0, PATO_ANCHOR_X, PATO_ANCHOR_Y, PATO_ANCHOR_Z)
             Matrix.rotateM(tempMat, 0, patoReflectorAngleDeg, 0f, 1f, 0f)
+            Matrix.scaleM(tempMat, 0, PATO_SCALE, PATO_SCALE, PATO_SCALE)
             tm.setTransform(tm.getInstance(topPatoReflectorEntity), tempMat)
         }
 
@@ -3052,14 +3061,14 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Sweeping Crown Pato-Light Dynamic Spotlight Beam across the entire upper cabinet!
+        // Sweeping Upper-Right Shoulder Pato-Light Dynamic Spotlight Beam across the upper cabinet & playfield!
         val patoSpotInst = lm.getInstance(patoSpotLightEntity)
         if (patoSpotInst != 0) {
             if (patoActive) {
                 val patoRad = Math.toRadians(patoReflectorAngleDeg.toDouble())
-                val dx = sin(patoRad).toFloat() * 0.80f
-                val dy = -0.58f - 0.16f * cos(patoRad).toFloat()
-                val dz = -0.22f - 0.24f * kotlin.math.abs(cos(patoRad).toFloat())
+                val dx = -0.32f + sin(patoRad).toFloat() * 0.68f
+                val dy = -0.52f - 0.16f * cos(patoRad).toFloat()
+                val dz = -0.24f - 0.22f * kotlin.math.abs(cos(patoRad).toFloat())
                 val invLen = 1f / kotlin.math.sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-4f)
                 lm.setDirection(patoSpotInst, dx * invLen, dy * invLen, dz * invLen)
                 if (loopState.rainbowStrobe) {
