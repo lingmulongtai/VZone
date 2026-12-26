@@ -745,6 +745,29 @@ object ProceduralMeshes {
         triangle(midIdx[last], headIdx, topIdx[last])
     }
 
+    /**
+     * Soft radial contact-shadow receiver quad placed directly on the acrylic playfield plane
+     * (`z = 0.00045 m`) behind every active 11 mm steel ball.
+     * Local coordinates: x, y in [-radius, +radius], z = 0.0, front-facing +Z normal, UV in [0, 1].
+     * Analytical radial falloff in `VZoneBallContactShadow` fades cleanly to 0 before the quad edge.
+     */
+    fun buildBallContactShadowMesh(
+        engine: Engine,
+        radius: Float = 0.0098f
+    ): MeshData = buildBallContactShadowRaw(radius).upload(engine)
+
+    internal fun buildBallContactShadowRaw(
+        radius: Float = 0.0098f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0f)
+        val n = Vec(0f, 0f, 1f)
+        val bl = vertex(Vec(-radius, -radius, 0f), n, 0f, 0f)
+        val br = vertex(Vec(radius, -radius, 0f), n, 1f, 0f)
+        val tr = vertex(Vec(radius, radius, 0f), n, 1f, 1f)
+        val tl = vertex(Vec(-radius, radius, 0f), n, 0f, 1f)
+        quad(bl, br, tr, tl)
+    }
+
     fun buildExtrudedRailsMesh(
         engine: Engine,
         rails: List<RailSpec>,

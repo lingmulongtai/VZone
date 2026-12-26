@@ -25,6 +25,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     private val clearAcrylicMaterial: Material
     private val ledEmissiveMaterial: Material
     private val ballTrailMaterial: Material
+    private val ballContactShadowMaterial: Material
 
     val chromeBall: MaterialInstance
     val brassPin: MaterialInstance
@@ -56,6 +57,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val upperBallTrayMetal: MaterialInstance
     val upperTrayClearGuard: MaterialInstance
     val ballTrail: MaterialInstance
+    val ballContactShadow: MaterialInstance
     val graphicaPearlWhite: MaterialInstance
     val graphicaMatteBlack: MaterialInstance
     val graphicaChromeHardware: MaterialInstance
@@ -89,41 +91,43 @@ class PbrMaterialLibrary(private val engine: Engine) {
             clearAcrylicMaterial = buildClearAcrylicMaterial()
             ledEmissiveMaterial = buildLedEmissiveMaterial()
             ballTrailMaterial = buildBallTrailMaterial()
+            ballContactShadowMaterial = buildBallContactShadowMaterial()
         } finally {
             MaterialBuilder.shutdown()
         }
 
-        // 1. High-contrast liquid-mercury mirror chrome steel ball (zero emissive washout -> pure studio metal!)
+        // 1. Photoreal machined liquid-mirror chrome steel ball (SUJ2 bearing steel, ZERO fake emissive!)
         chromeBall = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.95f, 0.97f, 1.0f)
+            setParameter("baseColor", 0.96f, 0.975f, 1.0f)
             setParameter("metallic", 1.0f)
-            setParameter("roughness", 0.068f)
+            setParameter("roughness", 0.045f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.45f)
-            setParameter("clearCoatRoughness", 0.035f)
+            setParameter("clearCoat", 0.60f)
+            setParameter("clearCoatRoughness", 0.02f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 2. Machined brass nail (warm champagne-gold specular sheen readable at full-cabinet distance!)
+        // 2. Machined lathe-turned C3604 brass nail (pure metallic Cycles optics, zero flat self-glow!)
+        //    Roughness 0.145 catches broad overhead studio softbox lobes cleanly across every 3.6 mm turned cap!
         brassPin = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.98f, 0.78f, 0.32f)
-            setParameter("metallic", 0.97f)
-            setParameter("roughness", 0.12f)
-            setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.48f)
-            setParameter("clearCoatRoughness", 0.08f)
-            setParameter("emissiveColor", 0.16f, 0.10f, 0.02f, 0.16f)
-        }
-
-        // 3. Special bright gold-brass for 命釘 (Inochi-kugi) so the start-gate nails pop visually
-        brassInochiPin = pbrMaterial.createInstance().apply {
             setParameter("baseColor", 1.0f, 0.84f, 0.38f)
             setParameter("metallic", 0.99f)
-            setParameter("roughness", 0.10f)
+            setParameter("roughness", 0.145f)
             setParameter("reflectance", 1.0f)
             setParameter("clearCoat", 0.55f)
-            setParameter("clearCoatRoughness", 0.06f)
-            setParameter("emissiveColor", 0.26f, 0.16f, 0.03f, 0.30f)
+            setParameter("clearCoatRoughness", 0.055f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 3. Mirror-polished warm 24K brass for 命釘 (Inochi-kugi) start-gate pair
+        brassInochiPin = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 1.0f, 0.88f, 0.44f)
+            setParameter("metallic", 1.0f)
+            setParameter("roughness", 0.115f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.65f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 4. Outer chrome-steel guide rail
@@ -392,11 +396,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("opacity", 0.24f)
         }
 
-        // 11e5. True Feathered Translucent Motion-Blur Streak (ZERO opaque white mouse-cursor cone!)
+        // 11e5. True Feathered Translucent Motion-Blur Streak (delicate optical blur, zero opaque cone!)
         ballTrail = ballTrailMaterial.createInstance().apply {
-            setParameter("trailColor", 0.86f, 0.95f, 1.0f)
-            setParameter("trailAlpha", 0.42f)
+            setParameter("trailColor", 0.88f, 0.95f, 1.0f)
+            setParameter("trailAlpha", 0.30f)
         }
+
+        // 11e6. Photoreal Per-Ball Contact Shadow (grounds every 11 mm steel ball onto the acrylic playfield!)
+        ballContactShadow = createBallContactShadowInstance()
 
         // 11f. GRAPHICA Iconic Glossy Pearl-White / Metallic Automotive Clearcoat Lower Armor
         graphicaPearlWhite = pbrMaterial.createInstance().apply {
@@ -547,23 +554,23 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 1.0f, 0.84f, 0.32f, 5.2f)
         }
 
-        // 12. Textured dark acrylic playfield backplate (deep velvet-obsidian so chrome & brass pop)
+        // 12. Laminated clearcoat acrylic & brushed-foil playfield backplate (セル盤面)
         boardPlate = boardTexturedMaterial.createInstance().apply {
-            setParameter("roughness", 0.48f)
-            setParameter("metallic", 0.08f)
-            setParameter("clearCoat", 0.28f)
-            setParameter("clearCoatRoughness", 0.18f)
+            setParameter("roughness", 0.34f)
+            setParameter("metallic", 0.06f)
+            setParameter("clearCoat", 0.86f)
+            setParameter("clearCoatRoughness", 0.055f)
         }
 
         // 12b. Live 60 FPS Center OLED/IPS Pachinko LCD Panel embedded behind glass & steel balls!
         lcdScreen = lcdScreenMaterial.createInstance().apply {
-            setParameter("brightness", 1.18f)
+            setParameter("brightness", 1.16f)
         }
 
         // 13. Front tempered glass pane (crisp subtle specular reflection streaks, zero milky haze)
         frontGlass = glassMaterial.createInstance().apply {
-            setParameter("glassTint", 0.82f, 0.92f, 1.0f)
-            setParameter("baseOpacity", 0.014f)
+            setParameter("glassTint", 0.84f, 0.93f, 1.0f)
+            setParameter("baseOpacity", 0.012f)
         }
 
         // 14. Dynamic HDR emissive LED light bars (5-mode synchronized choreography!)
@@ -575,6 +582,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("ledPattern", 0.0f)
         }
     }
+
+    fun createBallContactShadowInstance(): MaterialInstance =
+        ballContactShadowMaterial.createInstance().apply {
+            setParameter("shadowColor", 0.012f, 0.014f, 0.022f)
+            setParameter("shadowOpacity", 0.78f)
+            setParameter("shadowSoftness", 1.0f)
+            setParameter("shadowOffset", -0.09f, -0.19f)
+        }
 
     fun bindBoardTexture(texture: Texture) {
         val sampler = TextureSampler(
@@ -872,7 +887,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
             cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
-            cabinetChassisObsidian, opticalBoreBlack, upperBallTrayMetal, upperTrayClearGuard, ballTrail,
+            cabinetChassisObsidian, opticalBoreBlack, upperBallTrayMetal, upperTrayClearGuard, ballTrail, ballContactShadow,
             graphicaPearlWhite, graphicaMatteBlack, graphicaChromeHardware, graphicaUpperGold,
             crystalPushHousing, crystalPushCoreLed, crystalPushCap, graphicaHandleKnob,
             throughGateNeon, denchuWing, starVLamp, dualShutter,
@@ -887,11 +902,18 @@ class PbrMaterialLibrary(private val engine: Engine) {
         engine.destroyMaterial(clearAcrylicMaterial)
         engine.destroyMaterial(ledEmissiveMaterial)
         engine.destroyMaterial(ballTrailMaterial)
+        engine.destroyMaterial(ballContactShadowMaterial)
     }
 
     private fun buildStandardPbrMaterial(): Material {
         val pkg = MaterialBuilder()
             .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .specularAntiAliasingVariance(0.15f)
+            .specularAntiAliasingThreshold(0.20f)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.BENT_NORMALS)
             .name("VZoneStandardPBR")
             .shading(MaterialBuilder.Shading.LIT)
             .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "baseColor")
@@ -925,6 +947,12 @@ class PbrMaterialLibrary(private val engine: Engine) {
     private fun buildTexturedBoardMaterial(): Material {
         val pkg = MaterialBuilder()
             .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .specularAntiAliasingVariance(0.12f)
+            .specularAntiAliasingThreshold(0.18f)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.BENT_NORMALS)
             .name("VZoneBoardPlate")
             .shading(MaterialBuilder.Shading.LIT)
             .require(VertexAttributeUv0())
@@ -942,12 +970,46 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 """
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
-                    float4 tex = texture(materialParams_albedoMap, getUV0());
-                    material.baseColor.rgb = tex.rgb;
-                    material.metallic = materialParams.metallic;
-                    material.roughness = materialParams.roughness;
-                    material.clearCoat = materialParams.clearCoat;
-                    material.clearCoatRoughness = materialParams.clearCoatRoughness;
+                    float2 uv = getUV0();
+                    float4 tex = texture(materialParams_albedoMap, uv);
+                    float3 col = pow(max(tex.rgb, float3(0.0)), float3(0.86)) * 1.16;
+                    float lum = dot(col, float3(0.2126, 0.7152, 0.0722));
+                    float maxC = max(col.r, max(col.g, col.b));
+                    float minC = min(col.r, min(col.g, col.b));
+                    float sat = (maxC > 0.001) ? ((maxC - minC) / maxC) : 0.0;
+
+                    // Procedural silkscreen metallic foil & brushed gauge plate mask:
+                    // Deep dark laminated acrylic nail beds stay low-metallic with glossy polycarbonate clearcoat,
+                    // while brighter gold/platinum trim rings, gauge hairlines & brushed plates catch crisp metal sheen!
+                    float foilMask = smoothstep(0.16, 0.54, lum);
+                    float chromeSheen = smoothstep(0.44, 0.82, lum) * (1.0 - sat * 0.45);
+
+                    // Fine horizontal brushed-metal micro-grain on foil plates + ultra-fine polycarbonate laminate texture
+                    float brushFine = sin(uv.y * 1680.0 + sin(uv.x * 165.0) * 1.3) * 0.5 + 0.5;
+                    float brushCoarse = sin(uv.y * 410.0 + uv.x * 22.0) * 0.5 + 0.5;
+                    float brushGrain = (brushFine * 0.65 + brushCoarse * 0.35) - 0.5;
+                    float acrylicMicro = sin(uv.x * 620.0) * sin(uv.y * 760.0) * 0.5;
+
+                    // Subtle recessed perimeter ambient occlusion where the acrylic board seats inside the portal bezel
+                    float2 centered = (uv - float2(0.5, 0.5)) * float2(1.0, 1.28037);
+                    float portalRad = length(centered);
+                    float rimAo = 1.0 - smoothstep(0.415, 0.486, portalRad) * 0.44;
+
+                    material.baseColor.rgb = min(col * (1.0 + brushGrain * (0.048 * foilMask + 0.014)), float3(1.0));
+                    material.metallic = clamp(materialParams.metallic + foilMask * 0.60 + chromeSheen * 0.18, 0.04, 0.86);
+                    material.roughness = clamp(
+                        mix(materialParams.roughness, 0.18, foilMask) + brushGrain * (0.055 * foilMask) + acrylicMicro * 0.016,
+                        0.11,
+                        0.50
+                    );
+                    material.reflectance = mix(0.64, 0.94, foilMask);
+                    material.clearCoat = clamp(materialParams.clearCoat - foilMask * 0.14, 0.58, 0.96);
+                    material.clearCoatRoughness = clamp(
+                        materialParams.clearCoatRoughness + abs(acrylicMicro) * 0.014,
+                        0.035,
+                        0.14
+                    );
+                    material.ambientOcclusion = rimAo;
                 }
                 """.trimIndent()
             )
@@ -1038,6 +1100,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
     private fun buildClearAcrylicMaterial(): Material {
         val pkg = MaterialBuilder()
             .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.SIMPLE)
             .name("VZoneClearAcrylic")
             .shading(MaterialBuilder.Shading.LIT)
             .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
@@ -1150,6 +1216,51 @@ class PbrMaterialLibrary(private val engine: Engine) {
             )
             .build()
         return createFromPackage(pkg, "VZoneBallMotionBlur")
+    }
+
+    /**
+     * Soft dual-lobe radial contact shadow rendered on the acrylic playfield directly beneath each
+     * 11 mm steel ball: tight contact-AO umbra directly under the touch point + softer penumbra
+     * shifted along the key-light direction, fading smoothly as ball Z lifts off the board!
+     */
+    private fun buildBallContactShadowMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .name("VZoneBallContactShadow")
+            .shading(MaterialBuilder.Shading.UNLIT)
+            .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
+            .depthWrite(false)
+            .require(VertexAttributeUv0())
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "shadowColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "shadowOpacity")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "shadowSoftness")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT2, "shadowOffset")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float2 p = (getUV0() - float2(0.5, 0.5)) * 2.0;
+                    float soft = clamp(materialParams.shadowSoftness, 0.65, 2.2);
+
+                    // 1. Tight physical contact-AO umbra right underneath the sphere's board contact point
+                    float r2Core = dot(p, p);
+                    float coreUmbra = exp(-6.8 * r2Core / soft);
+
+                    // 2. Soft area-light penumbra shifted along key-light shadow projection
+                    float2 pShift = p - materialParams.shadowOffset;
+                    float r2Cast = dot(pShift, pShift);
+                    float castPenumbra = exp(-3.4 * r2Cast / soft);
+
+                    // Smooth radial edge taper guarantees alpha hits 0.0 cleanly before the quad boundary
+                    float edgeFade = 1.0 - smoothstep(0.68, 0.98, length(p));
+                    float shape = clamp(coreUmbra * 0.72 + castPenumbra * 0.56, 0.0, 1.0) * edgeFade;
+                    float alpha = clamp(shape * materialParams.shadowOpacity, 0.0, 0.90);
+                    material.baseColor = float4(materialParams.shadowColor * alpha, alpha);
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneBallContactShadow")
     }
 
     private fun VertexAttributeUv0() = MaterialBuilder.VertexAttribute.UV0
