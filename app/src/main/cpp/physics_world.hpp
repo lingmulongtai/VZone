@@ -79,6 +79,7 @@ private:
     );
 
     void emitEvent(const CollisionEvent& ev);
+    float sampleGaussian(float stddev);
 
     BoardLayout board_;
     std::vector<Ball> balls_;
@@ -87,8 +88,6 @@ private:
     EventCallback eventCallback_;
 
     std::mt19937_64 rng_;
-    std::normal_distribution<float> speedJitterDist_{0.0f, 0.0085f};
-    std::normal_distribution<float> cadenceJitterDist_{0.0f, 0.012f};
 
     float accumulator_ = 0.0f;
     float launchCooldown_ = 0.0f;

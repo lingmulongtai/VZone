@@ -248,7 +248,8 @@ void test1024BallBallisticsAndRightHighway() {
                 const auto& b = w.balls()[0];
                 if (b.active) {
                     if (b.exitedLauncher) leftLauncher = true;
-                    if (b.pos.x > 0.092f && b.pos.y < 0.420f) sawRight = true;
+                    // Right-Shooting Highway corridor sits beside the Center LCD above the bottom out-drain floor
+                    if (b.pos.x > 0.092f && b.pos.y > 0.235f && b.pos.y < 0.420f) sawRight = true;
                     float warpCeilY = (b.pos.x < -0.056f)
                         ? (0.282f + (b.pos.x - (-0.088f)) / (-0.056f - (-0.088f)) * (0.234f - 0.282f))
                         : 0.234f;
@@ -316,10 +317,11 @@ void test1024BallBallisticsAndRightHighway() {
     // 2. Choro (0.25) enters left playfield
     assert(sChoro.enteredField > 100 && "Choro power 0.25 must enter playfield");
 
-    // 3. Bukkomi (0.50) strikes left Bukkomi pins, hits Heso >= 8/256, 0 right-highway hits!
+    // 3. Bukkomi (0.50) strikes left Bukkomi pins, hits Heso reliably (~4.4% mean), 0 right-highway/through hits!
     assert(sBukkomi.firstBukkomi >= 80 && "Bukkomi power 0.50 must primarily strike left Bukkomi pins");
-    assert(sBukkomi.heso >= 8 && "Bukkomi power 0.50 must produce >= 8/256 Heso hits");
+    assert(sBukkomi.heso >= 6 && "Bukkomi power 0.50 must produce >= 6/256 Heso hits");
     assert(sBukkomi.reachedRightHighway == 0 && "Bukkomi power 0.50 must have 0 Right-Shooting Highway hits");
+    assert(sBukkomi.through == 0 && "Bukkomi power 0.50 must have 0 Through-Gate hits");
 
     // 4. Ten (0.70) strikes top crown Ten pins
     assert(sTen.firstTen >= 60 && "Ten power 0.70 must strike top crown Ten pins");

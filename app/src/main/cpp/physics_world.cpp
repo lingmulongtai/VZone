@@ -41,8 +41,6 @@ void PhysicsWorld::reset(uint64_t seed) {
     pendingEvents_.clear();
     frameCounts_ = FrameEventCounts{};
     rng_.seed(seed);
-    speedJitterDist_.reset();
-    cadenceJitterDist_.reset();
     accumulator_ = 0.0f;
     launchCooldown_ = 0.0f;
     nextBallId_ = 1;
@@ -198,6 +196,17 @@ int PhysicsWorld::spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher) {
     return -1;
 }
 
+float PhysicsWorld::sampleGaussian(float stddev) {
+    // Explicit cross-platform Box-Muller from std::mt19937_64 so libc++ (macOS/Android)
+    // and libstdc++ (Linux CI) generate identical trajectories from the same seed.
+    constexpr double kInv53 = 1.0 / 9007199254740992.0;  // 2^-53
+    double u1 = (static_cast<double>(rng_() >> 11) + 0.5) * kInv53;
+    double u2 = static_cast<double>(rng_() >> 11) * kInv53;
+    double r = std::sqrt(-2.0 * std::log(u1));
+    double z0 = r * std::cos(6.28318530717958647692 * u2);
+    return static_cast<float>(z0 * static_cast<double>(stddev));
+}
+
 bool PhysicsWorld::fireBall(float powerOverride) {
     float p = (powerOverride >= 0.0f) ? clampf(powerOverride, 0.0f, 1.0f) : handlePower_;
     if (p < 0.06f) return false;
@@ -215,7 +224,7 @@ bool PhysicsWorld::fireBall(float powerOverride) {
     }
 
     float nominalSpeed = 2.875f + 0.48f * p * p * p;
-    float jitter = clampf(speedJitterDist_(rng_), -0.024f, 0.024f);
+    float jitter = clampf(sampleGaussian(0.0085f), -0.020f, 0.020f);
     float launchSpeed = nominalSpeed * (1.0f + jitter);
 
     float vxJitter = (jitter * 0.22f) * 0.30f;
@@ -271,7 +280,7 @@ void PhysicsWorld::stepFixed(float dt) {
     }
     if (shooting_ && handlePower_ >= 0.08f && launchCooldown_ <= 0.0f) {
         if (fireBall()) {
-            float jitter = clampf(cadenceJitterDist_(rng_), -0.03f, 0.03f);
+            float jitter = clampf(sampleGaussian(0.012f), -0.03f, 0.03f);
             launchCooldown_ = constants::kNominalLaunchInterval + jitter;
         } else {
             launchCooldown_ = 0.08f;
