@@ -2,10 +2,6 @@ package com.vzone.pachinko.ui
 
 import android.view.SurfaceView
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,17 +13,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,17 +40,21 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.vzone.pachinko.game.GameStateEngine
-import com.vzone.pachinko.game.SpinPhase
+import com.vzone.pachinko.BuildConfig
+import com.vzone.pachinko.game.GameCustomSettings
+import com.vzone.pachinko.game.NailLabState
 import com.vzone.pachinko.haptics.HapticsController
 import com.vzone.pachinko.nativebridge.VZoneNative
 import com.vzone.pachinko.render.PachinkoSceneRenderer
 import com.vzone.pachinko.render.RenderFrameUiSnapshot
+import com.vzone.pachinko.update.GitHubApkUpdater
+import kotlinx.coroutines.launch
 
 @Composable
 fun VZoneScreen() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
 
     val nativeSim = remember { VZoneNative() }
     val haptics = remember { HapticsController(context) }
@@ -64,6 +65,26 @@ fun VZoneScreen() {
     var isHoldLocked by remember { mutableStateOf(false) }
     var isMuted by remember { mutableStateOf(false) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
+
+    // Interactive Drawers: Data Lamp, 0.1 mm Nail Lab, Real-Machine Custom/Guide, GitHub OTA Updater
+    var showDataLamp by remember { mutableStateOf(false) }
+    var showCustomSheet by remember { mutableStateOf(false) }
+    var customSettings by remember { mutableStateOf(GameCustomSettings()) }
+    var nailLabState by remember { mutableStateOf(NailLabState()) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
+
+    val latestUpdateState by rememberUpdatedState(updateState)
+
+    // Silent background GitHub Release check on launch (GlassCode-style OTA)
+    LaunchedEffect(Unit) {
+        updateState = UpdateUiState.Checking
+        updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME)) {
+            is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
+            is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
+            is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Idle
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -76,7 +97,20 @@ fun VZoneScreen() {
     DisposableEffect(lifecycleOwner, rendererRef) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> rendererRef?.resume()
+                Lifecycle.Event.ON_RESUME -> {
+                    rendererRef?.resume()
+                    // Automatically resume pending APK install right after returning from Unknown App Sources settings
+                    val pending = latestUpdateState as? UpdateUiState.NeedsPermission
+                    if (pending != null && pending.apkFile.isFile &&
+                        context.packageManager.canRequestPackageInstalls()
+                    ) {
+                        updateState = when (val outcome = GitHubApkUpdater.launchApkInstaller(context, pending.apkFile)) {
+                            is GitHubApkUpdater.InstallOutcome.Launched -> UpdateUiState.Available(pending.update)
+                            is GitHubApkUpdater.InstallOutcome.NeedsPermission -> pending
+                            is GitHubApkUpdater.InstallOutcome.Error -> UpdateUiState.Error(outcome.message)
+                        }
+                    }
+                }
                 Lifecycle.Event.ON_PAUSE -> rendererRef?.pause()
                 else -> Unit
             }
@@ -87,13 +121,30 @@ fun VZoneScreen() {
 
     val telemetry = uiSnapshot.telemetry
     val gameLoop = uiSnapshot.gameLoop
+    val dataLamp = uiSnapshot.dataLamp
+    val hasUpdateAvailable = updateState is UpdateUiState.Available
+
+    fun applyNailLab(next: NailLabState, playHammer: Boolean) {
+        nailLabState = next
+        rendererRef?.applyNailLabState(next)
+        if (playHammer) {
+            nativeSim.triggerNailHammerAudio(0.45f)
+            haptics.onNailHammerTap()
+        }
+    }
+
+    fun applyCustomSettings(next: GameCustomSettings) {
+        customSettings = next
+        rendererRef?.updateCustomSettings(next)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF05070E))
+            .background(Color(0xFF04060D))
     ) {
-        // 1. Full-bleed Google Filament 3D Pachinko Scene
+        // 1. Full-bleed Google Filament 3D Pachinko Machine
+        //    (3D Top Speaker Crown + Embedded 60 FPS Anime LCD + Giant Drop-Down Oni-V Gimmick + Motorized Attacker + 480 Hz Physics)
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -105,66 +156,75 @@ fun VZoneScreen() {
                         onUiSnapshot = { snap -> uiSnapshot = snap }
                     )
                     r.initialize()
+                    r.updateCustomSettings(customSettings)
                     r.resume()
                     rendererRef = r
                 }
             }
         )
 
-        // 2. Razor-clean perimeter-only crimson Saki-bare / electric gold Fever edge aura (keeps obsidian backdrop jet-black!)
-        if (gameLoop.sakiBareFlash > 0.02f || gameLoop.isFeverActive) {
-            val isSaki = gameLoop.sakiBareFlash > 0.02f
-            val auraColor = if (isSaki) Color(0xFFFF143C) else Color(0xFFFFC13B)
-            val auraAlpha = if (isSaki) (gameLoop.sakiBareFlash * 0.55f).coerceIn(0f, 0.55f) else 0.28f
+        // 2. Razor-clean perimeter-only crimson Saki-bare / electric gold Fever edge aura
+        if (gameLoop.sakiBareFlash > 0.02f || gameLoop.isFeverActive || gameLoop.pushPromptActive) {
+            val auraColor = when {
+                gameLoop.sakiBareFlash > 0.02f || gameLoop.pushPromptActive -> Color(0xFFFF143C)
+                else -> Color(0xFFFFC13B)
+            }
+            val auraAlpha = when {
+                gameLoop.sakiBareFlash > 0.02f -> (gameLoop.sakiBareFlash * 0.58f).coerceIn(0f, 0.58f)
+                gameLoop.pushPromptActive -> 0.42f
+                else -> 0.28f
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             0.0f to auraColor.copy(alpha = auraAlpha),
-                            0.06f to Color.Transparent,
-                            0.94f to Color.Transparent,
+                            0.055f to Color.Transparent,
+                            0.945f to Color.Transparent,
                             1.0f to auraColor.copy(alpha = auraAlpha)
                         )
                     )
                     .background(
                         Brush.horizontalGradient(
                             0.0f to auraColor.copy(alpha = auraAlpha * 0.85f),
-                            0.08f to Color.Transparent,
-                            0.92f to Color.Transparent,
+                            0.07f to Color.Transparent,
+                            0.93f to Color.Transparent,
                             1.0f to auraColor.copy(alpha = auraAlpha * 0.85f)
                         )
                     )
             )
         }
 
-        // 3. Minimal Dark-Glass Top Data Lamp & Holographic Reel Strip
+        // 3. Ultra-slim Dark-Glass Top Data Lamp Strip (zero center clutter — the 3D embedded LCD is the star!)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 5.dp)
                 .align(Alignment.TopCenter),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Top bar: Credits, V-Zone/Heso stats, FPS, Mute/Reset
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xB8090D1A))
-                    .border(1.dp, Color(0x337EA8FF), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xC8070B16))
+                    .border(1.dp, Color(0x387EA8FF), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MetricBadge("持ち玉", "${telemetry.credits}", Color(0xFFF3F7FF))
-                    MetricBadge("V入賞", "${telemetry.vZoneHits}", Color(0xFFFFC847))
-                    MetricBadge("ヘソ", "${telemetry.hesoHits}", Color(0xFFFF5A7E))
+                    MetricBadge(
+                        if (gameLoop.feverCombo > 0) "連チャン" else "回転/1k",
+                        if (gameLoop.feverCombo > 0) "${gameLoop.feverCombo}連" else "%.1f".format(dataLamp.spinsPer1k),
+                        if (gameLoop.feverCombo > 0) Color(0xFFFFD84D) else Color(0xFF6FE4FF)
+                    )
                     MetricBadge(
                         "FPS",
                         "${uiSnapshot.fps}",
@@ -172,9 +232,54 @@ fun VZoneScreen() {
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     MiniPillButton(
-                        label = if (isMuted) "MUTE" else "SFX",
+                        label = customSettings.specMode.denomDesc,
+                        active = showCustomSheet,
+                        accent = Color(0xFFFF5A7E),
+                        onClick = {
+                            showCustomSheet = !showCustomSheet
+                            if (showCustomSheet) {
+                                showDataLamp = false
+                                showUpdateSheet = false
+                            }
+                        }
+                    )
+                    MiniPillButton(
+                        label = "データ",
+                        active = showDataLamp,
+                        accent = Color(0xFFFFD466),
+                        onClick = {
+                            showDataLamp = !showDataLamp
+                            if (showDataLamp) {
+                                showCustomSheet = false
+                                showUpdateSheet = false
+                            }
+                        }
+                    )
+                    MiniPillButton(
+                        label = "釘",
+                        active = nailLabState.isOpen,
+                        accent = Color(0xFF45D8FF),
+                        onClick = {
+                            val nextOpen = !nailLabState.isOpen
+                            applyNailLab(nailLabState.copy(isOpen = nextOpen), playHammer = false)
+                        }
+                    )
+                    MiniPillButton(
+                        label = if (hasUpdateAvailable) "UPD●" else "v${BuildConfig.VERSION_NAME}",
+                        active = showUpdateSheet || hasUpdateAvailable,
+                        accent = if (hasUpdateAvailable) Color(0xFFFFC847) else Color(0xFF9FB4D9),
+                        onClick = {
+                            showUpdateSheet = !showUpdateSheet
+                            if (showUpdateSheet) {
+                                showDataLamp = false
+                                showCustomSheet = false
+                            }
+                        }
+                    )
+                    MiniPillButton(
+                        label = if (isMuted) "🔇" else "🔊",
                         active = !isMuted,
                         accent = Color(0xFF45C9FF),
                         onClick = {
@@ -183,227 +288,219 @@ fun VZoneScreen() {
                             haptics.enabled = !isMuted
                         }
                     )
-                    MiniPillButton(
-                        label = "RST",
-                        active = false,
-                        accent = Color(0xFF9AA8C7),
-                        onClick = {
-                            isShooting = false
-                            isHoldLocked = false
-                            nativeSim.setHandle(handlePower, false)
-                            rendererRef?.resetGame()
+                }
+            }
+
+            // Expandable Real-Machine Custom & Practice Guide Drawer
+            AnimatedVisibility(visible = showCustomSheet) {
+                MachineCustomSheet(
+                    settings = customSettings,
+                    onUpdate = { applyCustomSettings(it) },
+                    onClose = { showCustomSheet = false }
+                )
+            }
+
+            // Expandable Data Lamp Drawer
+            AnimatedVisibility(visible = showDataLamp) {
+                DataLampOverlay(
+                    stats = dataLamp,
+                    onClose = { showDataLamp = false }
+                )
+            }
+
+            // Expandable GitHub Releases OTA Update Sheet
+            AnimatedVisibility(visible = showUpdateSheet) {
+                GitHubUpdateSheet(
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    state = updateState,
+                    onCheckNow = {
+                        coroutineScope.launch {
+                            updateState = UpdateUiState.Checking
+                            updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME)) {
+                                is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
+                                is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
+                                is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Error(res.message)
+                            }
                         }
-                    )
-                }
-            }
-
-            // Compact holographic 3-digit lottery reel + 4 reserve pips (保留)
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (gameLoop.isFeverActive) Color(0xD9381804)
-                        else Color(0xB3090E1D)
-                    )
-                    .border(
-                        1.dp,
-                        when {
-                            gameLoop.isFeverActive -> Color(0xFFFFC83D)
-                            gameLoop.phase == SpinPhase.REACH -> Color(0xFFFF466E)
-                            else -> Color(0x335B88D6)
-                        },
-                        RoundedCornerShape(12.dp)
-                    )
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // 3-digit reel readout
-                val d = gameLoop.reelDigits
-                val digitColor = when {
-                    gameLoop.isFeverActive -> Color(0xFFFFD84D)
-                    gameLoop.phase == SpinPhase.REACH -> Color(0xFFFF527A)
-                    gameLoop.phase == SpinPhase.SPINNING -> Color(0xFF6FE4FF)
-                    else -> Color(0xFFC2D0E8)
-                }
-                Text(
-                    text = "${d.first} · ${d.second} · ${d.third}",
-                    color = digitColor,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 2.sp
-                )
-
-                // 4 Reserve Pips (保留)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    for (slot in 0 until GameStateEngine.MAX_RESERVES) {
-                        val filled = slot < gameLoop.reserveCount
-                        val isHot = filled && ((gameLoop.hotReserveFlags and (1 shl slot)) != 0)
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isHot -> Color(0xFFFF2448)
-                                        filled -> Color(0xFF45D2FF)
-                                        else -> Color(0x33697B9C)
-                                    }
-                                )
-                        )
-                    }
-                }
-
-                if (gameLoop.isFeverActive) {
-                    Text(
-                        text = "FEVER ${gameLoop.feverTimeRemaining.toInt()}s",
-                        color = Color(0xFFFFD84D),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                } else {
-                    Text(
-                        text = "盤面 ${telemetry.activeBalls}",
-                        color = Color(0xFF8C9EC2),
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-        }
-
-        // 4. Upper Theatre Kinetic Banner Flash (positioned cleanly between Reel strip and Cabinet dome — never covers V-Gate!)
-        AnimatedVisibility(
-            visible = gameLoop.bannerText.isNotEmpty() && gameLoop.bannerTimer > 0f,
-            enter = fadeIn() + scaleIn(initialScale = 0.88f),
-            exit = fadeOut() + scaleOut(targetScale = 1.04f),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 104.dp)
-        ) {
-            val isFever = gameLoop.bannerText.contains("FEVER") || gameLoop.bannerText.contains("RUSH")
-            val isHot = gameLoop.bannerText.contains("先バレ") || gameLoop.bannerText.contains("リーチ")
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            if (isFever) listOf(Color(0xE8CC7000), Color(0xE8FF2A70))
-                            else if (isHot) listOf(Color(0xE8990822), Color(0xE8E82542))
-                            else listOf(Color(0xD90D2345), Color(0xD91B4680))
-                        )
-                    )
-                    .border(
-                        1.5.dp,
-                        if (isFever) Color(0xFFFFE57F) else Color(0xFFFF758F),
-                        RoundedCornerShape(14.dp)
-                    )
-                    .padding(horizontal = 20.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = gameLoop.bannerText,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.4.sp
+                    },
+                    onDownloadAndInstall = { avail ->
+                        coroutineScope.launch {
+                            updateState = UpdateUiState.Downloading(avail, 0f, 0f, 1f)
+                            val outcome = GitHubApkUpdater.downloadAndInstall(context, avail) { frac, dl, total ->
+                                updateState = UpdateUiState.Downloading(avail, frac, dl, total)
+                            }
+                            updateState = when (outcome) {
+                                is GitHubApkUpdater.InstallOutcome.Launched -> UpdateUiState.Available(avail)
+                                is GitHubApkUpdater.InstallOutcome.NeedsPermission ->
+                                    UpdateUiState.NeedsPermission(avail, outcome.apkFile)
+                                is GitHubApkUpdater.InstallOutcome.Error -> UpdateUiState.Error(outcome.message)
+                            }
+                        }
+                    },
+                    onRetryInstallAfterPermission = {
+                        val pending = updateState as? UpdateUiState.NeedsPermission
+                        if (pending != null) {
+                            updateState = when (val res = GitHubApkUpdater.launchApkInstaller(context, pending.apkFile)) {
+                                is GitHubApkUpdater.InstallOutcome.Launched -> UpdateUiState.Available(pending.update)
+                                is GitHubApkUpdater.InstallOutcome.NeedsPermission -> pending
+                                is GitHubApkUpdater.InstallOutcome.Error -> UpdateUiState.Error(res.message)
+                            }
+                        }
+                    },
+                    onClose = { showUpdateSheet = false }
                 )
             }
         }
 
-        // 5. Bottom Control Dock: Quick-Aim Zone Chips + HOLD + Single Shot + Stepless Rotary Handle
-        Row(
+        // 4. Physical Real-Machine Lower Cabinet Deck:
+        //    [Left: Crimson 先バレ宝珠ランプ + Aiming/Hold Chips]  [Center: Sculpted 3D PUSH Button]  [Right: Stepless Rotary Handle]
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
+                .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            // Left cluster: Aiming presets + Hold lock + Single fire
-            Column(
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AimChip("ブッコミ", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
-                        handlePower = p
-                        if (isShooting) nativeSim.setHandle(p, true)
-                    }
-                    AimChip("天打ち", 0.70f, handlePower, Color(0xFFFFC145)) { p ->
-                        handlePower = p
-                        if (isShooting) nativeSim.setHandle(p, true)
-                    }
-                    AimChip("右打ち", 0.92f, handlePower, Color(0xFFFF466E)) { p ->
-                        handlePower = p
-                        if (isShooting) nativeSim.setHandle(p, true)
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (nailLabState.isOpen) {
+                NailLabSheet(
+                    state = nailLabState,
+                    spinsPer1k = dataLamp.spinsPer1k,
+                    onSelectGroup = { g -> applyNailLab(nailLabState.copy(selectedGroup = g), playHammer = false) },
+                    onNudge = { g, step -> applyNailLab(nailLabState.nudge(g, step), playHammer = true) },
+                    onApplyPreset = { p -> applyNailLab(nailLabState.applyPreset(p), playHammer = true) },
+                    onClose = { applyNailLab(nailLabState.copy(isOpen = false), playHammer = false) }
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ActionPill(
-                        label = if (isHoldLocked && isShooting) "● 固定打ち ON" else "固定打ち",
-                        active = isHoldLocked && isShooting,
-                        accent = Color(0xFF3BE8B0),
-                        onClick = {
-                            if (isHoldLocked && isShooting) {
-                                isHoldLocked = false
-                                isShooting = false
-                                nativeSim.setHandle(handlePower, false)
-                            } else {
-                                isHoldLocked = true
-                                isShooting = true
-                                nativeSim.setHandle(handlePower, true)
+                    // Compact aiming & shooting bar directly above physical lower console
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            AimChip("左ブッコミ", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
+                                handlePower = p
+                                if (isShooting) nativeSim.setHandle(p, true)
+                            }
+                            AimChip("天打ち", 0.70f, handlePower, Color(0xFFFFC145)) { p ->
+                                handlePower = p
+                                if (isShooting) nativeSim.setHandle(p, true)
+                            }
+                            AimChip(
+                                label = if (gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
+                                targetPower = 0.92f,
+                                currentPower = handlePower,
+                                accent = Color(0xFFFF365E)
+                            ) { p ->
+                                handlePower = p
+                                if (isShooting) nativeSim.setHandle(p, true)
                             }
                         }
-                    )
-                    ActionPill(
-                        label = "単発打",
-                        active = false,
-                        accent = Color(0xFF45C9FF),
-                        onClick = {
-                            nativeSim.fireOnce(handlePower)
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            ActionPill(
+                                label = if (isHoldLocked && isShooting) "●固定" else "固定",
+                                active = isHoldLocked && isShooting,
+                                accent = Color(0xFF3BE8B0),
+                                onClick = {
+                                    if (isHoldLocked && isShooting) {
+                                        isHoldLocked = false
+                                        isShooting = false
+                                        nativeSim.setHandle(handlePower, false)
+                                    } else {
+                                        isHoldLocked = true
+                                        isShooting = true
+                                        nativeSim.setHandle(handlePower, true)
+                                    }
+                                }
+                            )
+                            ActionPill(
+                                label = "単発",
+                                active = false,
+                                accent = Color(0xFF45C9FF),
+                                onClick = { nativeSim.fireOnce(handlePower) }
+                            )
+                            ActionPill(
+                                label = "RST",
+                                active = false,
+                                accent = Color(0xFF9AA8C7),
+                                onClick = {
+                                    isShooting = false
+                                    isHoldLocked = false
+                                    nativeSim.setHandle(handlePower, false)
+                                    nailLabState = NailLabState()
+                                    rendererRef?.resetGame()
+                                }
+                            )
                         }
-                    )
-                }
+                    }
 
-                Text(
-                    text = if (telemetry.lastLaunchSpeed > 0f) {
-                        "初速 %.2f m/s · 480Hz CCD".format(telemetry.lastLaunchSpeed)
-                    } else {
-                        "ハンドルを回して発射 · 480Hz CCD"
-                    },
-                    color = Color(0x99A5B8DB),
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
-                )
+                    // Physical Lower Cabinet Deck Tray (dark metallic housing with 3 hardware widgets!)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xE0141A2D), Color(0xF5070A14))
+                                )
+                            )
+                            .border(
+                                1.2.dp,
+                                if (gameLoop.isFeverActive) Color(0xAAFFC847)
+                                else if (gameLoop.sakiBareFlash > 0.05f) Color(0xCCFF2448)
+                                else Color(0x446885BA),
+                                RoundedCornerShape(22.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Left: Physical Crimson 先バレ宝珠ランプ (Po-kyuin Orb)
+                        SakiBareOrbLamp(
+                            flashIntensity = gameLoop.sakiBareFlash,
+                            enabled = customSettings.sakiBareEnabled,
+                            onClick = {
+                                applyCustomSettings(
+                                    customSettings.copy(sakiBareEnabled = !customSettings.sakiBareEnabled)
+                                )
+                            },
+                            size = 66.dp
+                        )
+
+                        // Center: Sculpted 3D Giant Cabinet PUSH Button ("V-CONTROLLER")
+                        GiantCabinetPushButton(
+                            active = gameLoop.pushPromptActive,
+                            countdown = gameLoop.pushCountdown,
+                            isFever = gameLoop.isFeverActive,
+                            onPress = { rendererRef?.pressPushButton() },
+                            diameter = 86.dp
+                        )
+
+                        // Right: Tactile Stepless Rotary Pachinko Handle
+                        SteplessPachinkoHandle(
+                            power = handlePower,
+                            isShooting = isShooting,
+                            isHoldLocked = isHoldLocked,
+                            highlightRightShoot = gameLoop.rightShootGuided,
+                            onPowerChange = { p, shooting ->
+                                handlePower = p
+                                isShooting = shooting
+                                nativeSim.setHandle(p, shooting)
+                            },
+                            onRelease = {
+                                isShooting = false
+                                nativeSim.setHandle(handlePower, false)
+                            },
+                            diameter = 104.dp
+                        )
+                    }
+                }
             }
-
-            // Right: Tactile Stepless Rotary Pachinko Handle
-            SteplessPachinkoHandle(
-                power = handlePower,
-                isShooting = isShooting,
-                isHoldLocked = isHoldLocked,
-                onPowerChange = { p, shooting ->
-                    handlePower = p
-                    isShooting = shooting
-                    nativeSim.setHandle(p, shooting)
-                },
-                onRelease = {
-                    isShooting = false
-                    nativeSim.setHandle(handlePower, false)
-                }
-            )
         }
     }
 }
@@ -414,7 +511,7 @@ private fun MetricBadge(label: String, value: String, color: Color) {
         Text(
             text = label,
             color = Color(0x9995A8CC),
-            fontSize = 9.sp,
+            fontSize = 8.sp,
             fontWeight = FontWeight.Medium
         )
         Text(
@@ -438,9 +535,9 @@ private fun MiniPillButton(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(if (active) accent.copy(alpha = 0.22f) else Color(0x3324314A))
-            .border(1.dp, if (active) accent.copy(alpha = 0.7f) else Color(0x336C82AB), RoundedCornerShape(8.dp))
+            .border(1.dp, if (active) accent.copy(alpha = 0.72f) else Color(0x336C82AB), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Text(
             text = label,
@@ -463,21 +560,21 @@ private fun AimChip(
     val selected = kotlin.math.abs(currentPower - targetPower) < 0.06f
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) accent.copy(alpha = 0.24f) else Color(0xB80A0F1E))
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) accent.copy(alpha = 0.26f) else Color(0xCC0A0F1E))
             .border(
                 1.dp,
-                if (selected) accent else Color(0x33647CA8),
-                RoundedCornerShape(10.dp)
+                if (selected) accent else Color(0x38647CA8),
+                RoundedCornerShape(9.dp)
             )
             .clickable { onSelect(targetPower) }
-            .padding(horizontal = 9.dp, vertical = 5.dp)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
             color = if (selected) accent else Color(0xFFD0DCF2),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }
@@ -491,20 +588,20 @@ private fun ActionPill(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(9.dp))
             .background(if (active) accent.copy(alpha = 0.28f) else Color(0xCC0D1426))
             .border(
-                1.2.dp,
+                1.dp,
                 if (active) accent else Color(0x447B96C7),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
             color = if (active) accent else Color(0xFFEAF1FF),
-            fontSize = 12.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold
         )
     }

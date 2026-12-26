@@ -44,7 +44,8 @@ fun SteplessPachinkoHandle(
     onPowerChange: (power: Float, shooting: Boolean) -> Unit,
     onRelease: () -> Unit,
     modifier: Modifier = Modifier,
-    diameter: Dp = 118.dp
+    diameter: Dp = 114.dp,
+    highlightRightShoot: Boolean = false
 ) {
     val animatedPower by animateFloatAsState(
         targetValue = power.coerceIn(0f, 1f),
@@ -108,6 +109,19 @@ fun SteplessPachinkoHandle(
             val knobR = size.minDimension * 0.34f
             val startAngle = 135f
             val sweepTotal = 270f
+
+            // Right-shoot pulsing perimeter cue during BONUS/RUSH so beginners know when to turn right!
+            if (highlightRightShoot) {
+                drawArc(
+                    color = Color(0xCCFFD24A),
+                    startAngle = 315f,
+                    sweepAngle = 95f,
+                    useCenter = false,
+                    topLeft = Offset(cx - outerR - 4f, cy - outerR - 4f),
+                    size = Size((outerR + 4f) * 2f, (outerR + 4f) * 2f),
+                    style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
             // Outer recessed metallic housing
             drawCircle(
