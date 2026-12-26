@@ -340,6 +340,213 @@ void test1024BallBallisticsAndRightHighway() {
     std::cout << "[PASS] test1024BallBallisticsAndRightHighway\n";
 }
 
+void testHanemonoWingsAnd3HoleKruunPhysics() {
+    PhysicsWorld world(2026ULL);
+
+    // 1. Switching to Mode 1 builds symmetric Hanemono layout + Kruun + Wing geometry
+    world.setBoardMode(1);
+    assert(world.boardMode() == 1);
+    const auto& b = world.board();
+    assert(std::abs(b.kruun.centerX - 0.0f) < 1e-6f);
+    assert(std::abs(b.kruun.centerY - 0.258f) < 1e-6f);
+    assert(std::abs(b.kruun.dishRadius - 0.044f) < 1e-6f);
+    assert(std::abs(b.kruun.vHole.x - 0.0f) < 1e-6f && std::abs(b.kruun.vHole.y - 0.234f) < 1e-6f);
+    assert(std::abs(b.kruun.leftDrainHole.x - (-0.021f)) < 1e-6f && std::abs(b.kruun.leftDrainHole.y - 0.270f) < 1e-6f);
+    assert(std::abs(b.kruun.rightDrainHole.x - 0.021f) < 1e-6f && std::abs(b.kruun.rightDrainHole.y - 0.270f) < 1e-6f);
+    assert(std::abs(b.leftWingPivot.x - (-0.068f)) < 1e-6f && std::abs(b.leftWingPivot.y - 0.372f) < 1e-6f);
+    assert(std::abs(b.rightWingPivot.x - 0.068f) < 1e-6f && std::abs(b.rightWingPivot.y - 0.372f) < 1e-6f);
+    assert(std::abs(b.wingBladeLength - 0.036f) < 1e-6f);
+
+    // Verify symmetric brass nail array & absence of Digipachi Right-Highway pockets
+    int leftPins = 0;
+    int rightPins = 0;
+    for (const auto& p : b.pins) {
+        if (p.x < -1e-4f) ++leftPins;
+        else if (p.x > 1e-4f) ++rightPins;
+    }
+    assert(leftPins > 20 && leftPins == rightPins && "Hanemono brass nails must be strictly left/right symmetric");
+
+    bool hasHeso = false, hasLeft2Chucker = false, hasRight2Chucker = false, hasOut = false;
+    for (const auto& pk : b.pockets) {
+        assert(pk.kind != PocketKind::ThroughGate && "Hanemono layout must NOT have Digipachi ThroughGate");
+        assert(pk.kind != PocketKind::RightDenchu && "Hanemono layout must NOT have Digipachi Denchu");
+        assert(pk.kind != PocketKind::RightAttacker && "Hanemono layout must NOT have Digipachi RightAttacker");
+        if (pk.kind == PocketKind::Heso) hasHeso = true;
+        if (pk.kind == PocketKind::LeftSide) hasLeft2Chucker = true;
+        if (pk.kind == PocketKind::RightSide) hasRight2Chucker = true;
+        if (pk.kind == PocketKind::Out) hasOut = true;
+    }
+    assert(hasHeso && hasLeft2Chucker && hasRight2Chucker && hasOut);
+
+    // 2. Closed wings deflect balls cleanly outward (0 Kruun entries)
+    {
+        PhysicsWorld closedW(3001ULL);
+        closedW.setBoardMode(1);
+        assert(closedW.telemetry().wingOpenAngle < 0.01f);
+        closedW.spawnBallAt({-0.078f, 0.418f, constants::kBallRadius}, {0.10f, -0.35f, 0.0f}, true);
+        for (int step = 0; step < 480 * 5; ++step) closedW.stepFixed(constants::kSubstepDt);
+        assert(closedW.telemetry().kruunCount == 0 && "Closed wings must block Kruun entry");
+        assert(closedW.telemetry().timeoutCount == 0);
+    }
+
+    // 3. Hitting 1-chucker (Heso) opens wingOpenAngle > 0.6f, then closes after 0.65 s cycle;
+    //    hitting 2-chucker (LeftSide) queues 2 open cycles!
+    {
+        PhysicsWorld w1(3002ULL);
+        w1.setBoardMode(1);
+        w1.spawnBallAt({0.0f, 0.148f, constants::kBallRadius}, {0.0f, -0.55f, 0.0f}, true);
+        float maxAngle = 0.0f;
+        for (int step = 0; step < 480 * 2; ++step) {
+            w1.stepFixed(constants::kSubstepDt);
+            maxAngle = std::max(maxAngle, w1.telemetry().wingOpenAngle);
+        }
+        assert(w1.telemetry().hesoHits == 1 && "1-chucker ball must score Heso");
+        assert(maxAngle > 0.85f && "1-chucker hit must open mechanical wings wide (> 0.6 rad)");
+        assert(w1.telemetry().wingOpenAngle < 0.05f && "Wings must close cleanly after 1-chucker cycle ends");
+
+        // 2-chucker left side pocket queues 2 cycles (> 1.2s total active wing duration)
+        w1.spawnBallAt({-0.126f, 0.150f, constants::kBallRadius}, {0.0f, -0.55f, 0.0f}, true);
+        int openSteps = 0;
+        for (int step = 0; step < 480 * 3; ++step) {
+            w1.stepFixed(constants::kSubstepDt);
+            if (w1.telemetry().wingOpenAngle > 0.60f) ++openSteps;
+        }
+        assert(w1.telemetry().sideHits == 1 && "2-chucker left pocket must register side hit");
+        assert(openSteps > 480 && "2-chucker must keep wings open across 2 cycles (> 1.0 s total)");
+    }
+
+    // 4. Open mechanical wings scoop balls cleanly into 3-Hole Kruun Saucer:
+    //    Verify real tangential orbital swirl (maxKruunOrbitalSpeed > 0.35), physical V-Zone captures
+    //    (+15 payout & PocketVZone sound) AND upper-left/right out-hole drops underneath with ZERO timeouts!
+    {
+        PhysicsWorld kWorld(4001ULL);
+        kWorld.setBoardMode(1);
+        kWorld.setAttackerOpen(true);  // 16R mode: wings pulsing smoothly wide open
+
+        // Let wings swing wide open first
+        for (int step = 0; step < 60; ++step) kWorld.stepFixed(constants::kSubstepDt);
+        assert(kWorld.telemetry().wingOpenAngle > 0.60f);
+
+        int vZoneSoundEvents = 0;
+        int kruunEnterEvents = 0;
+        int kruunOutDropEvents = 0;
+        kWorld.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::PocketVZone) ++vZoneSoundEvents;
+            if (ev.pair == MaterialPair::KruunEnter) ++kruunEnterEvents;
+            if (ev.pair == MaterialPair::KruunStageDrop) ++kruunOutDropEvents;
+        });
+
+        float peakOrbitalSpeed = 0.0f;
+        int totalVZoneFrameEntries = 0;
+        int creditsBefore = kWorld.telemetry().credits;
+
+        // Drop 36 balls alternating left & right open wing scoop trajectories
+        for (int i = 0; i < 36; ++i) {
+            float sideSign = (i % 2 == 0) ? -1.0f : 1.0f;
+            float xOffset = 0.078f + static_cast<float>(i % 5) * 0.0032f;
+            float vxIn = -sideSign * (0.04f + static_cast<float>(i % 3) * 0.04f);
+            float vyDown = -0.32f - static_cast<float>(i % 4) * 0.08f;
+            int idx = kWorld.spawnBallAt({sideSign * xOffset, 0.408f, constants::kBallRadius}, {vxIn, vyDown, 0.0f}, true);
+            assert(idx >= 0);
+
+            for (int step = 0; step < 480 * 7; ++step) {
+                kWorld.stepFixed(constants::kSubstepDt);
+                auto fc = kWorld.drainFrameCounts();
+                peakOrbitalSpeed = std::max(peakOrbitalSpeed, fc.maxKruunOrbitalSpeed);
+                totalVZoneFrameEntries += fc.vZoneEntries;
+                if (kWorld.telemetry().activeBalls == 0) break;
+            }
+        }
+
+        auto t = kWorld.telemetry();
+        std::cout << "  [Hanemono 3-Hole Kruun 36-drop] kruun=" << t.kruunCount
+                  << " vZone=" << t.vZoneHits << " out=" << t.outCount
+                  << " stageDrop=" << kruunOutDropEvents
+                  << " peakOrbital=" << peakOrbitalSpeed
+                  << " timeouts=" << t.timeoutCount << "\n";
+
+        assert(t.kruunCount >= 30 && "Open mechanical wings must scoop >= 30/36 balls into 3-hole Kruun");
+        assert(kruunEnterEvents == t.kruunCount);
+        assert(peakOrbitalSpeed > 0.45f && "Balls must swirl tangentially with real orbital speed in Kruun");
+        assert(t.vZoneHits > 0 && totalVZoneFrameEntries == t.vZoneHits && "Physical 6 o'clock V-Hole must capture balls");
+        assert(vZoneSoundEvents == t.vZoneHits && "V-Hole must emit PocketVZone sound");
+        assert(kruunOutDropEvents > 0 && t.outCount > 0 && "Upper-left/right Out Holes must drop balls underneath to Out");
+        assert(t.vZoneHits + kruunOutDropEvents == t.kruunCount && "Every Kruun ball must exit via V-Hole or Out Holes");
+        assert(t.credits == creditsBefore + t.vZoneHits * 15 && "Hanemono V-Zone must pay +15 credits per hit");
+        assert(t.timeoutCount == 0 && "Zero timeouts allowed in Hanemono Kruun physics");
+    }
+
+    // 5. Full Hanemono live-fired ballistic check across powers (0.45, 0.65, 0.85) over 28s (>24s timeout!)
+    //    Must finish with ZERO active balls remaining and ZERO timeouts!
+    {
+        int totalFired = 0;
+        int totalTimeouts = 0;
+        int totalActiveRemaining = 0;
+        int totalKruun = 0;
+        int totalChucker = 0;
+        for (float p : {0.45f, 0.65f, 0.85f}) {
+            for (int s = 1; s <= 16; ++s) {
+                PhysicsWorld fw(static_cast<uint64_t>(s) * 97531ULL);
+                fw.setBoardMode(1);
+                fw.setAttackerOpen(true);  // open wings to exercise live-fired wing scoop + Kruun
+                assert(fw.fireBall(p));
+                ++totalFired;
+                for (int step = 0; step < 480 * 28; ++step) {
+                    fw.stepFixed(constants::kSubstepDt);
+                    if (fw.telemetry().activeBalls == 0) break;
+                }
+                auto t = fw.telemetry();
+                totalTimeouts += t.timeoutCount;
+                totalActiveRemaining += t.activeBalls;
+                totalKruun += t.kruunCount;
+                totalChucker += t.hesoHits + t.sideHits;
+            }
+        }
+        std::cout << "  [Hanemono Live-Fire 48-ball 28s] fired=" << totalFired
+                  << " kruun=" << totalKruun << " chucker=" << totalChucker
+                  << " activeLeft=" << totalActiveRemaining
+                  << " timeouts=" << totalTimeouts << "\n";
+        assert(totalActiveRemaining == 0 && "Every live-fired Hanemono ball must terminate cleanly within 28s");
+        assert(totalTimeouts == 0 && "Zero timeouts across live-fired Hanemono balls");
+    }
+
+    // 5b. Normal-mode (closed-default wings, opened strictly by chuckers!) continuous stream test
+    {
+        PhysicsWorld nw(88123ULL);
+        nw.setBoardMode(1);
+        nw.setHandleState(0.58f, true);
+        for (int step = 0; step < 480 * 18; ++step) {
+            nw.stepFixed(constants::kSubstepDt);
+        }
+        nw.setHandleState(0.58f, false);
+        for (int step = 0; step < 480 * 26; ++step) {
+            nw.stepFixed(constants::kSubstepDt);
+            if (nw.telemetry().activeBalls == 0) break;
+        }
+        auto t = nw.telemetry();
+        std::cout << "  [Hanemono Normal-Play Stream] fired=" << t.ballsFired
+                  << " chucker=" << (t.hesoHits + t.sideHits)
+                  << " kruun=" << t.kruunCount << " out=" << t.outCount
+                  << " activeLeft=" << t.activeBalls << " timeouts=" << t.timeoutCount << "\n";
+        assert(t.ballsFired >= 20);
+        assert(t.activeBalls == 0 && "All balls in normal Hanemono stream must clear cleanly");
+        assert(t.timeoutCount == 0 && "Zero timeouts in normal Hanemono play stream");
+    }
+
+    // 6. Switching back to Mode 0 restores exact Flagship Digipachi layout!
+    world.setBoardMode(0);
+    assert(world.boardMode() == 0);
+    bool restoredThrough = false, restoredDenchu = false, restoredAttacker = false;
+    for (const auto& pk : world.board().pockets) {
+        if (pk.kind == PocketKind::ThroughGate) restoredThrough = true;
+        if (pk.kind == PocketKind::RightDenchu) restoredDenchu = true;
+        if (pk.kind == PocketKind::RightAttacker) restoredAttacker = true;
+    }
+    assert(restoredThrough && restoredDenchu && restoredAttacker && "setBoardMode(0) must restore Digipachi layout");
+
+    std::cout << "[PASS] testHanemonoWingsAnd3HoleKruunPhysics\n";
+}
+
 }  // namespace
 
 int main() {
@@ -352,6 +559,7 @@ int main() {
     testRightHighwayStationsUnit();
     testNailLab01MmGroupAdjustment();
     test1024BallBallisticsAndRightHighway();
-    std::cout << "All VZone C++20 physics & Right-Shooting Highway tests passed!\n";
+    testHanemonoWingsAnd3HoleKruunPhysics();
+    std::cout << "All 10 VZone C++20 physics tests (Digipachi + Hanemono) passed!\n";
     return 0;
 }

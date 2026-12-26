@@ -80,13 +80,14 @@ data class SimulationTelemetry(
     val frameDenchuEntries: Int = 0,
     val denchuHits: Int = 0,
     val attackerHits: Int = 0,
-    val throughHits: Int = 0
+    val throughHits: Int = 0,
+    val wingOpenAngle: Float = 0f
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(34)
+    private val telemetryBuffer = FloatArray(35)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -168,6 +169,10 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeTriggerFx(handle, FX_ATTACKER_COMBO, comboStep.coerceIn(0, 15).toFloat())
     }
 
+    fun setBoardMode(mode: Int) = synchronized(lock) {
+        if (handle != 0L) nativeSetBoardMode(handle, mode)
+    }
+
     fun setDenchuOpen(open: Boolean) = synchronized(lock) {
         if (handle != 0L) nativeSetDenchuOpen(handle, open)
     }
@@ -240,7 +245,8 @@ class VZoneNative : AutoCloseable {
             frameDenchuEntries = telemetryBuffer[30].toInt(),
             denchuHits = telemetryBuffer[31].toInt(),
             attackerHits = telemetryBuffer[32].toInt(),
-            throughHits = telemetryBuffer[33].toInt()
+            throughHits = telemetryBuffer[33].toInt(),
+            wingOpenAngle = telemetryBuffer[34]
         )
         return active to telemetry
     }
@@ -333,6 +339,9 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_NEON_CYBER = 4
         const val MACHINE_THEME_HANEMONO_CLASSIC = 5
 
+        const val BOARD_MODE_DIGIPACHI = 0
+        const val BOARD_MODE_HANEMONO = 1
+
         init {
             System.loadLibrary("vzone_native")
         }
@@ -346,6 +355,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeSetBgmMuted(handle: Long, muted: Boolean)
         @JvmStatic private external fun nativeSetMachineTheme(handle: Long, themeIndex: Int)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
+        @JvmStatic private external fun nativeSetBoardMode(handle: Long, mode: Int)
         @JvmStatic private external fun nativeSetDenchuOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetAttackerOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)

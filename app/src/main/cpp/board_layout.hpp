@@ -18,6 +18,15 @@ struct BoardLayout {
     Vec2 domeCenter{0.0f, 0.335f};
     float outerDomeRadius = 0.2020f;
     float innerDomeRadius = 0.1848f;
+
+    // Hanemono mechanical wing geometry (Mode 1)
+    Vec2 leftWingPivot{-0.068f, 0.372f};
+    Vec2 rightWingPivot{0.068f, 0.372f};
+    float wingBladeLength = 0.036f;
+    float wingHalfThickness = 0.0020f;
+
+    static BoardLayout createFlagshipLayout();
+    static BoardLayout createHanemonoLayout();
 };
 
 BoardLayout createStandardVZoneBoard();

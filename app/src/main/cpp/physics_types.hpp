@@ -308,6 +308,7 @@ struct TelemetrySnapshot {
     float throughGlow = 0.0f;
     float denchuGlow = 0.0f;
     float attackerGlow = 0.0f;
+    float wingOpenAngle = 0.0f;
 };
 
 }  // namespace vzone

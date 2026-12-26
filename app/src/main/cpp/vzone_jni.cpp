@@ -144,6 +144,20 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
 }
 
 JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBoardMode(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jint mode
+) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->world.setBoardMode(static_cast<int32_t>(mode));
+    state->audio.setKruunOrbitalSpeed(0.0f);
+}
+
+JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetDenchuOpen(
     JNIEnv* /*env*/,
     jclass /*cls*/,
@@ -237,7 +251,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 
 // Steps physics and populates:
 // - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
-// - telemetryOut (34 floats):
+// - telemetryOut (35 floats):
 //   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
 //            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
 //   [14..20]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount,
@@ -245,6 +259,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 //   [21..25]: kruunCount, kruunActiveBalls, kruunGlow, frameKruunEntries, frameAttackerEntries
 //   [26..33]: throughGlow, denchuGlow, attackerGlow, frameThroughEntries, frameDenchuEntries,
 //             denchuHits, attackerHits, throughHits
+//   [34]: wingOpenAngle
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -259,7 +274,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
 
     jsize maxFloats = env->GetArrayLength(ballTransformsOut);
     int maxBalls = std::min(vzone::constants::kMaxActiveBalls, static_cast<int>(maxFloats / 7));
-    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 34) return 0;
+    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 35) return 0;
 
     int activeCount = 0;
     vzone::TelemetrySnapshot snap{};
@@ -278,7 +293,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[34] = {
+    float t[35] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -312,9 +327,10 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(counts.denchuEntries),
         static_cast<float>(snap.denchuHits),
         static_cast<float>(snap.attackerHits),
-        static_cast<float>(snap.throughHits)
+        static_cast<float>(snap.throughHits),
+        snap.wingOpenAngle
     };
-    env->SetFloatArrayRegion(telemetryOut, 0, 34, t);
+    env->SetFloatArrayRegion(telemetryOut, 0, 35, t);
     return activeCount;
 }
 

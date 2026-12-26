@@ -21,10 +21,14 @@ public:
     void stepFixed(float dt);
 
     void setHandleState(float power, bool shooting);
+    void setBoardMode(int32_t mode);
+    int32_t boardMode() const { return boardMode_; }
     void setDenchuOpen(bool open);
     bool isDenchuOpen() const { return denchuOpen_; }
     void setAttackerOpen(bool open);
     bool isAttackerOpen() const { return attackerOpen_; }
+    float wingOpenAngle() const { return wingOpenAngle_; }
+    int32_t wingCyclesRemaining() const { return wingCyclesRemaining_; }
     bool fireBall(float powerOverride = -1.0f);
     int spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher = true);
 
@@ -50,7 +54,11 @@ public:
 private:
     void advanceBallWithCcd(Ball& ball, float dt);
     void integrateBallSubstep(Ball& ball, float dt);
+    void updateHanemonoWings(float dt);
+    void resolveHanemonoWings(Ball& ball);
+    void checkHanemonoKruunEntry(Ball& ball, float dt);
     void applyKruunPhysics(Ball& ball, float dt);
+    void applyHanemonoKruunPhysics(Ball& ball, float dt);
     void resolveBoardAndGlass(Ball& ball);
     void resolveRails(Ball& ball);
     void resolvePins(Ball& ball);
@@ -86,8 +94,15 @@ private:
     float launchCooldown_ = 0.0f;
     float handlePower_ = 0.50f;
     bool shooting_ = false;
+    int32_t boardMode_ = 0;  // 0 = Digipachi, 1 = Hanemono
     bool denchuOpen_ = false;
     bool attackerOpen_ = false;
+    float wingOpenAngle_ = 0.0f;
+    float wingOpenTimer_ = 0.0f;
+    float wingPauseTimer_ = 0.0f;
+    float wingAngularVel_ = 0.0f;
+    float wingPulsePhase_ = 0.0f;
+    int32_t wingCyclesRemaining_ = 0;
     uint32_t nextBallId_ = 1;
 
     int32_t credits_ = 250;
