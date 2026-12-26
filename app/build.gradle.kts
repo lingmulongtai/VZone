@@ -12,8 +12,8 @@ android {
         applicationId = "com.vzone.pachinko"
         minSdk = 29
         targetSdk = 35
-        versionCode = (project.findProperty("vzoneVersionCode") as String?)?.toIntOrNull() ?: 17
-        versionName = (project.findProperty("vzoneVersionName") as String?) ?: "1.6.1"
+        versionCode = (project.findProperty("vzoneVersionCode") as String?)?.toIntOrNull() ?: 20
+        versionName = (project.findProperty("vzoneVersionName") as String?) ?: "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
