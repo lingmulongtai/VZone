@@ -767,6 +767,7 @@ fun MachineSelectorSheet(
                             MachineId.HANEMONO_CLASSIC -> "V"
                             MachineId.HAOU_FIST -> "★"
                             MachineId.LUPIN_TRIGGER -> "♦"
+                            MachineId.SENGOKU_ZAN -> "斬"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -996,10 +997,10 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 8-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
+        // Interactive 9-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "♪ BGM ジュークボックス（全8ジャンル Oboe 生シンセ独立切替）",
+                text = "♪ BGM ジュークボックス（全9ジャンル Oboe 生シンセ独立切替）",
                 color = Color(0xFF9EB6DE),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold
@@ -1013,34 +1014,35 @@ fun ParlorCustomSheet(
                 4 to "絶唱シンセ",
                 5 to "羽根ジャズ",
                 6 to "覇王ロック",
-                7 to "ルパンファンク"
+                7 to "ルパン",
+                8 to "戦国和楽"
             )
-            // 3x3 clean grid so ALL 9 options (機種標準 + all 8 genres) are 100% visible with zero scrolling!
-            jukeboxTracks.chunked(3).forEach { rowTracks ->
+            // 2x5 compact grid so ALL 10 options (機種標準 + all 9 genres) fit cleanly with generous breathing room!
+            jukeboxTracks.chunked(5).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     rowTracks.forEach { (trackIdx, label) ->
                         val selected = bgmOverrideIndex == trackIdx
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(7.dp))
                                 .background(if (selected) Color(0x3845D8FF) else Color(0xFF0E1528))
                                 .border(
                                     1.dp,
                                     if (selected) Color(0xFF45D8FF) else Color(0x33657CA6),
-                                    RoundedCornerShape(8.dp)
+                                    RoundedCornerShape(7.dp)
                                 )
                                 .clickable { onSelectBgmOverride(trackIdx) }
-                                .padding(horizontal = 4.dp, vertical = 4.5.dp),
+                                .padding(horizontal = 3.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (selected) "♪ $label" else label,
+                                text = label,
                                 color = if (selected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
-                                fontSize = 8.6.sp,
+                                fontSize = 8.4.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1072,25 +1074,44 @@ fun ParlorCustomSheet(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(11.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
-                .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
-                .clickable {
-                    onTriggerPracticeShowcase()
-                    onClose()
-                }
-                .padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "激アツ実戦演習（先バレ → 3Dシャッター → PUSH → 超昇格 → 右打ち）",
-                color = Color.White,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Black
-            )
+        if (settings.specMode == MachineSpecMode.PRACTICE) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
+                    .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
+                    .clickable {
+                        onTriggerPracticeShowcase()
+                        onClose()
+                    }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "激アツ実戦演習（練習専用 · 戦績・実績には非加算）",
+                    color = Color.White,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0D1426))
+                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .padding(vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "実機スペック稼働中 · 強制演習ロック（正統ホール記録モード）",
+                    color = accent.copy(alpha = 0.90f),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -1230,8 +1251,8 @@ private fun TogglePill(
 }
 
 /**
- * Clean 5-bar left-to-right hardware LED volume meter (25%, 50%, 75%, 100%, 125% Boost)
- * paired with an explicit MUTE chip (0%) — zero dark-left-edge confusion, generous 16dp tap height!
+ * Clean 5-bar left-to-right hardware LED volume meter (20%, 40%, 60%, 80%, 100%)
+ * paired with an explicit MUTE chip (0%) — at 100% ALL 5/5 bars light solidly!
  */
 @Composable
 private fun ParlorLedVolumeMeter(
@@ -1241,8 +1262,9 @@ private fun ParlorLedVolumeMeter(
     onChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barLevels = floatArrayOf(0.25f, 0.50f, 0.75f, 1.0f, 1.25f)
-    val pct = (value * 100f).roundToInt()
+    val barLevels = floatArrayOf(0.20f, 0.40f, 0.60f, 0.80f, 1.00f)
+    val clampedVal = value.coerceIn(0f, 1.0f)
+    val pct = (clampedVal * 100f).roundToInt()
     val isMuted = pct <= 1
     Column(
         modifier = modifier
@@ -1295,19 +1317,14 @@ private fun ParlorLedVolumeMeter(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(3.5.dp)
         ) {
-            barLevels.forEachIndexed { idx, level ->
-                val lit = !isMuted && value >= level - 0.04f
-                val segColor = when {
-                    idx == barLevels.lastIndex && lit -> Color(0xFFFF9633)
-                    lit -> accent
-                    else -> Color(0xFF1D273D)
-                }
+            barLevels.forEach { level ->
+                val lit = !isMuted && clampedVal >= level - 0.04f
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(15.dp)
+                        .height(16.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(segColor)
+                        .background(if (lit) accent else Color(0xFF1D273D))
                         .clickable { onChange(level) }
                 )
             }

@@ -253,30 +253,36 @@ fun VZoneScreen() {
         telemetry.vZoneHits
     ) {
         if (gameLoop.totalJackpots > lastRecordedJackpots) {
-            val updated = statsRepo.recordJackpot(
-                machineId = gameLoop.machineId,
-                combo = gameLoop.feverCombo,
-                bonusBalls = gameLoop.bonusTargetBalls
-            )
-            lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
             lastRecordedJackpots = gameLoop.totalJackpots
-            tryUnlockTrophy(ParlorTrophy.FIRST_HIT)
-            if (gameLoop.bonusTargetBalls >= 12000) tryUnlockTrophy(ParlorTrophy.MEGA_12000)
-            if (gameLoop.feverCombo >= 5) tryUnlockTrophy(ParlorTrophy.FIVE_CHAIN)
+            // Codex P1: Practice showcase demos NEVER pollute authentic lifetime records or unlock Hall Trophies!
+            if (!gameLoop.isPracticeShowcase) {
+                val updated = statsRepo.recordJackpot(
+                    machineId = gameLoop.machineId,
+                    combo = gameLoop.feverCombo,
+                    bonusBalls = gameLoop.bonusTargetBalls
+                )
+                lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
+                tryUnlockTrophy(ParlorTrophy.FIRST_HIT)
+                if (gameLoop.bonusTargetBalls >= 12000) tryUnlockTrophy(ParlorTrophy.MEGA_12000)
+                if (gameLoop.feverCombo >= 5) tryUnlockTrophy(ParlorTrophy.FIVE_CHAIN)
+            }
         } else if (gameLoop.totalJackpots < lastRecordedJackpots) {
             lastRecordedJackpots = gameLoop.totalJackpots
         }
-        if (telemetry.credits >= 10000) {
+        if (telemetry.credits >= 10000 && !gameLoop.isPracticeShowcase) {
             tryUnlockTrophy(ParlorTrophy.TEN_THOUSAND_BALLS)
         }
-        if (gameLoop.machineId == MachineId.HANEMONO_CLASSIC && telemetry.vZoneHits > 0) {
+        if (gameLoop.machineId == MachineId.HANEMONO_CLASSIC && telemetry.vZoneHits > 0 && !gameLoop.isPracticeShowcase) {
             tryUnlockTrophy(ParlorTrophy.HANEMONO_V_ZONE)
         }
         if (gameLoop.totalSpins > lastRecordedSpins) {
             val delta = gameLoop.totalSpins - lastRecordedSpins
-            val updated = statsRepo.addSpins(gameLoop.machineId, delta)
-            lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
             lastRecordedSpins = gameLoop.totalSpins
+            // Codex P0-2: Do NOT persist Practice Showcase spins into authentic lifetime stats!
+            if (!gameLoop.isPracticeShowcase) {
+                val updated = statsRepo.addSpins(gameLoop.machineId, delta)
+                lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
+            }
         } else if (gameLoop.totalSpins < lastRecordedSpins) {
             lastRecordedSpins = gameLoop.totalSpins
         }
@@ -810,11 +816,15 @@ fun VZoneScreen() {
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     // Row 1: Tactile Parlor Torque Power Bar (with real detent notches: 50%左 / 56%ブッコミ / 70%天 / 92%右)
+                    val deckAccent = Color(customSettings.machine.theme.accentHex)
+                    val deckSecondary = Color(customSettings.machine.theme.secondaryHex)
                     ParlorTorqueSliderBar(
                         power = handlePower,
                         isShooting = isShooting,
                         rightShootGuided = gameLoop.rightShootGuided,
                         isHanemono = isHanemonoActive,
+                        themeAccent = deckAccent,
+                        themeSecondary = deckSecondary,
                         onPowerDrag = { p, firing ->
                             setPowerAndHandle(p, firing || isHoldLocked)
                         }
@@ -827,7 +837,7 @@ fun VZoneScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            AimChip("左打ち", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
+                            AimChip("左打ち", 0.50f, handlePower, deckAccent) { p ->
                                 setPowerAndHandle(p, isShooting)
                             }
                             AimChip(
@@ -914,12 +924,14 @@ private fun ParlorTorqueSliderBar(
     isShooting: Boolean,
     rightShootGuided: Boolean,
     isHanemono: Boolean = false,
+    themeAccent: Color = Color(0xFF3BE8B0),
+    themeSecondary: Color = Color(0xFFFFC145),
     onPowerDrag: (Float, Boolean) -> Unit
 ) {
     val activeColor = when {
         power >= 0.84f -> Color(0xFFFF365E)
         power >= 0.64f -> Color(0xFFFFC145)
-        power >= 0.42f -> Color(0xFF3BE8B0)
+        power >= 0.42f -> themeAccent
         else -> Color(0xFF42C8F5)
     }
     val zoneLabel = when {
@@ -956,7 +968,7 @@ private fun ParlorTorqueSliderBar(
                 val trackW = maxWidth
                 Text(
                     text = if (isHanemono && rightShootGuided) "羽根 58%" else "左 50%",
-                    color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else Color(0xAA58E8C0),
+                    color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else themeAccent.copy(alpha = 0.85f),
                     fontSize = 7.sp,
                     fontWeight = if (isHanemono && rightShootGuided) FontWeight.Black else FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
@@ -1044,7 +1056,7 @@ private fun ParlorTorqueSliderBar(
                     val fillW = (w * power).coerceAtLeast(barH)
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
-                            listOf(Color(0xFF42C8F5), Color(0xFF3BE8B0), Color(0xFFFFC145), Color(0xFFFF365E))
+                            listOf(themeAccent.copy(alpha = 0.65f), themeAccent, themeSecondary, Color(0xFFFF365E))
                         ),
                         topLeft = Offset(0f, topY),
                         size = Size(fillW, barH),
