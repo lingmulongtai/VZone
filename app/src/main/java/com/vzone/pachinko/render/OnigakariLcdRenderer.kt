@@ -62,6 +62,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgCyber: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_cyber_stage)
     private val bgHanemono: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_hanemono_classic)
     private val bgHaou: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_haou_battle)
+    private val bgLupin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_lupin_heist)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -165,7 +166,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -183,6 +184,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.NEON_CYBER -> if (state.phase == SpinPhase.RUSH_ST) bgRush ?: bgCyber else bgCyber
             MachineId.HANEMONO_CLASSIC -> bgHanemono ?: bgNormal
             MachineId.HAOU_FIST -> bgHaou ?: bgOni
+            MachineId.LUPIN_TRIGGER -> bgLupin ?: bgGaro
         }
 
         if (activeBmp != null) {
@@ -204,6 +206,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.NEON_CYBER -> Color.argb(70, 255, 24, 150)
                 MachineId.HANEMONO_CLASSIC -> Color.argb(66, 255, 198, 52)
                 MachineId.HAOU_FIST -> Color.argb(76, 255, 58, 22)
+                MachineId.LUPIN_TRIGGER -> Color.argb(68, 28, 232, 150)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -544,6 +547,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.LUPIN_TRIGGER -> {
+                // Monte-Carlo Emerald Diamond Spotlight & 24K Gold Vault Sweep!
+                fillPaint.shader = LinearGradient(
+                    0f, 90f, LCD_W.toFloat(), 360f,
+                    intArrayOf(Color.argb(alpha, 12, 178, 118), Color.argb(alpha, 255, 218, 72), Color.argb(alpha, 14, 108, 82)),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -575,6 +589,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.GARO_GOLD -> Color.argb(195, 255, 206, 56)
                 state.machineId == MachineId.OCEAN_PARADISE -> Color.argb(185, 170, 248, 255)
                 state.machineId == MachineId.NEON_CYBER -> Color.argb(195, 255, 68, 198)
+                state.machineId == MachineId.LUPIN_TRIGGER -> Color.argb(200, 44, 248, 168)
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -917,8 +932,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.headlineText,
                         x = cx,
-                        y = 112f,
-                        size = 40f,
+                        y = 78f,
+                        size = 34f,
                         topColor = Color.rgb(255, 248, 185),
                         botColor = if (state.phase == SpinPhase.PSEUDO_3) {
                             Color.rgb(255, 34, 78)
@@ -926,7 +941,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                             Color.rgb(255, 168, 28)
                         },
                         outlineColor = Color.rgb(34, 6, 16),
-                        maxWidth = 440f
+                        maxWidth = 408f
                     )
                 }
 
@@ -938,12 +953,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.sublineText,
                         x = cx,
-                        y = 158f,
-                        size = 26f,
+                        y = 118f,
+                        size = 23f,
                         topColor = Color.WHITE,
                         botColor = Color.rgb(165, 228, 255),
                         outlineColor = Color.rgb(12, 18, 42),
-                        maxWidth = 440f
+                        maxWidth = 408f
                     )
                 }
 
@@ -995,6 +1010,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(255, 64, 24),
                 Color.rgb(42, 4, 4),
                 Color.rgb(255, 186, 42)
+            )
+            MachineId.LUPIN_TRIGGER -> CalloutStyle(
+                Color.rgb(244, 255, 226),
+                Color.rgb(40, 244, 162),
+                Color.rgb(8, 36, 26),
+                Color.rgb(255, 216, 78)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

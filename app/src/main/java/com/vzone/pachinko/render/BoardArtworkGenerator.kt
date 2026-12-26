@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 6)
+        val clampedTheme = themeIndex.coerceIn(0, 7)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 7: P 怪盗ルパン・トリガー GOLD — Midnight Emerald Velvet + 24K Casino Gold + Diamond Laser Grid!
+        7 -> BoardPalette(
+            outerSurround = Color.rgb(4, 12, 10),
+            baseCenter = Color.rgb(10, 42, 32),
+            baseMid = Color.rgb(7, 26, 22),
+            baseRim = Color.rgb(5, 16, 14),
+            baseEdge = Color.rgb(3, 10, 9),
+            leftTintTop = Color.argb(32, 32, 228, 148),
+            leftTintMid = Color.argb(24, 248, 204, 72),
+            leftTintBot = Color.argb(22, 24, 168, 112),
+            aimArcColor = Color.argb(215, 255, 214, 78),
+            aimTickColor = Color.argb(228, 44, 248, 164),
+            warpAccent = Color.rgb(42, 248, 164),
+            windmillOuter = Color.rgb(255, 216, 84),
+            windmillInner = Color.rgb(38, 246, 162),
+            highwayFillTop = Color.argb(124, 14, 52, 38),
+            highwayFillMid = Color.argb(138, 92, 68, 16),
+            highwayFillBot = Color.argb(140, 18, 44, 34),
+            highwayRailOuter = Color.argb(242, 255, 220, 92),
+            highwayRailInner = Color.argb(220, 40, 248, 162),
+            highwayChevronPrimary = Color.rgb(255, 226, 98),
+            highwayChevronSecondary = Color.rgb(44, 248, 164),
+            throughInner = Color.rgb(44, 252, 168),
+            throughOuter = Color.rgb(12, 134, 86),
+            denchuInner = Color.rgb(255, 206, 64),
+            denchuOuter = Color.rgb(164, 102, 14),
+            attackerInner = Color.rgb(255, 224, 86),
+            attackerOuter = Color.rgb(198, 46, 52),
+            vLampInner = Color.rgb(255, 58, 76),
+            vLampOuter = Color.rgb(162, 14, 28),
+            hesoInner = Color.rgb(255, 206, 68),
+            hesoOuter = Color.rgb(176, 36, 48),
+            leftPocketInner = Color.rgb(48, 248, 168),
+            leftPocketOuter = Color.rgb(18, 118, 78),
+            stageGlowInner = Color.argb(110, 48, 244, 168),
+            stageGlowOuter = Color.argb(48, 255, 208, 68),
+            medalRimLight = Color.rgb(255, 234, 132),
+            medalRimDark = Color.rgb(28, 124, 86),
+            medalPlateTop = Color.rgb(10, 38, 28),
+            medalPlateBot = Color.rgb(5, 18, 14),
+            medalText = Color.rgb(244, 255, 232),
+            medalJewel = Color.rgb(255, 42, 68),
+            portalTrimOuter = Color.argb(238, 255, 218, 92),
+            portalTrimInner = Color.argb(182, 38, 242, 158)
+        )
         // 6: e 覇王・北斗拳王 BATTLE — Volcanic Obsidian + Blazing Crimson Steel + Seven-Star Molten Gold!
         6 -> BoardPalette(
             outerSurround = Color.rgb(10, 4, 4),
@@ -493,6 +538,7 @@ object BoardArtworkGenerator {
             4 -> drawNeonCyberBackdrop(c, portalCx, portalCy, portalR)
             5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
             6 -> drawHaouSevenStarBackdrop(c, portalCx, portalCy, portalR)
+            7 -> drawLupinVaultBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1707,5 +1753,52 @@ object BoardArtworkGenerator {
             val py = wy(sy)
             c.drawCircle(px, py, 6.5f, starFill)
         }
+    }
+
+    /**
+     * Theme 7: P 怪盗ルパン・トリガー GOLD — Subtle Monte-Carlo Safe-Dial Rings & Emerald Laser Crosshair
+     * strictly at alpha <= 32 over deep midnight casino emerald velvet!
+     */
+    private fun drawLupinVaultBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric gold combination safe-dial calibration rings
+        p.color = Color.argb(30, 255, 218, 92)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 44, 248, 164)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.74f, p)
+
+        // 24 safe-dial combination graduation ticks
+        p.color = Color.argb(30, 255, 218, 92)
+        p.strokeWidth = 2.0f
+        for (i in 0 until 24) {
+            val a = i * (2.0 * PI / 24.0)
+            val rIn = if (i % 3 == 0) r * 0.80f else r * 0.84f
+            c.drawLine(
+                cx + (cos(a) * rIn).toFloat(),
+                cy + (sin(a) * rIn).toFloat(),
+                cx + (cos(a) * r * 0.90f).toFloat(),
+                cy + (sin(a) * r * 0.90f).toFloat(),
+                p
+            )
+        }
+
+        // Subtle diagonal emerald security laser beams (alpha = 22)
+        p.color = Color.argb(22, 42, 248, 168)
+        p.strokeWidth = 1.8f
+        c.drawLine(cx - r * 0.86f, cy - r * 0.42f, cx + r * 0.86f, cy + r * 0.34f, p)
+        c.drawLine(cx - r * 0.82f, cy + r * 0.48f, cx + r * 0.82f, cy - r * 0.38f, p)
+        // Subtle gold diamond-cut frame outline
+        p.color = Color.argb(26, 255, 216, 86)
+        p.strokeWidth = 2.0f
+        val dPath = Path().apply {
+            moveTo(cx, cy - r * 0.66f)
+            lineTo(cx + r * 0.66f, cy)
+            lineTo(cx, cy + r * 0.66f)
+            lineTo(cx - r * 0.66f, cy)
+            close()
+        }
+        c.drawPath(dPath, p)
     }
 }

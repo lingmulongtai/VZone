@@ -199,15 +199,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 8. Faceted sapphire-cyan acrylic windmill (風車)
+        // 8. Faceted jewel-like crystal acrylic windmill turbine (風車 — ultra-glossy optical sheen!)
         windmillBlade = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.16f, 0.78f, 0.96f)
-            setParameter("metallic", 0.35f)
-            setParameter("roughness", 0.10f)
-            setParameter("reflectance", 0.95f)
+            setParameter("baseColor", 0.22f, 0.84f, 0.98f)
+            setParameter("metallic", 0.22f)
+            setParameter("roughness", 0.06f)
+            setParameter("reflectance", 1.0f)
             setParameter("clearCoat", 1.0f)
-            setParameter("clearCoatRoughness", 0.04f)
-            setParameter("emissiveColor", 0.04f, 0.32f, 0.55f, 0.35f)
+            setParameter("clearCoatRoughness", 0.025f)
+            setParameter("emissiveColor", 0.06f, 0.36f, 0.58f, 0.30f)
         }
 
         // 9. Oscillating V-Gate jewel crimson/gold blade
@@ -325,14 +325,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11e3. Brushed Stainless Chrome-Titanium for Real 3D Upper Ball Tray (上皿)
+        // 11e3. Smoked Dark Gunmetal Steel for Real 3D Upper Ball Tray (makes chrome balls POP with contrast!)
         upperBallTrayMetal = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.22f, 0.25f, 0.32f)
-            setParameter("metallic", 0.94f)
-            setParameter("roughness", 0.20f)
+            setParameter("baseColor", 0.07f, 0.09f, 0.13f)
+            setParameter("metallic", 0.92f)
+            setParameter("roughness", 0.22f)
             setParameter("reflectance", 0.95f)
-            setParameter("clearCoat", 0.65f)
-            setParameter("clearCoatRoughness", 0.07f)
+            setParameter("clearCoat", 0.55f)
+            setParameter("clearCoatRoughness", 0.08f)
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
@@ -381,15 +381,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11i. Ornate Champagne-Gold & Pearl-Rose Upper Frame Wings (satin brushed sheen — zero highlight blowout!)
+        // 11i. Electroplated Metallic Upper Frame Wings (crisp specular facets, zero clay/mustard look!)
         graphicaUpperGold = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.86f, 0.70f, 0.34f)
-            setParameter("metallic", 0.88f)
-            setParameter("roughness", 0.34f)
-            setParameter("reflectance", 0.88f)
-            setParameter("clearCoat", 0.65f)
-            setParameter("clearCoatRoughness", 0.14f)
-            setParameter("emissiveColor", 0.32f, 0.14f, 0.18f, 0.04f)
+            setParameter("baseColor", 0.86f, 0.70f, 0.32f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.92f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 11j. Optical Clear Acrylic PUSH Tower Housing (crystal transparent — ZERO milky gray haze!)
@@ -409,15 +409,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.78f, 0.86f, 1.0f, 1.9f)
         }
 
-        // 11l. Domed Metallic/Pearl 3D PUSH Cap (physically depresses & vibrates on 落ちブル!)
+        // 11l. Precision CNC-Machined Chrome/Titanium 3D PUSH Cap (high metallic + low emissive -> crisp engraving shadows!)
         crystalPushCap = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.86f, 0.90f, 0.96f)
-            setParameter("metallic", 0.72f)
-            setParameter("roughness", 0.14f)
+            setParameter("baseColor", 0.76f, 0.80f, 0.86f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughness", 0.16f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoat", 0.90f)
             setParameter("clearCoatRoughness", 0.04f)
-            setParameter("emissiveColor", 0.65f, 0.78f, 1.0f, 0.35f)
+            setParameter("emissiveColor", 0.65f, 0.78f, 1.0f, 0.04f)
         }
 
         // 11m. Iconic Bottom-Right Pearl-White & Chrome Rotary Handle Knob
@@ -579,14 +579,18 @@ class PbrMaterialLibrary(private val engine: Engine) {
         yakumonoGold.setParameter("baseColor", uf[0], uf[1], uf[2])
         graphicaHandleKnob.setParameter("baseColor", hk[0], hk[1], hk[2])
 
-        // P1-3: Theme ALL playfield hardware (Through, Denchu, Heso, Windmill, Side Pocket, Shutters!) per machine!
+        // P1-3: Theme ALL playfield hardware (Through, Denchu, Heso, Windmill, Side Pocket, Yakumono, Shutters!) per machine!
         throughGateNeon.setParameter("baseColor", tc[0], tc[1], tc[2])
         denchuWing.setParameter("baseColor", dc[0], dc[1], dc[2])
-        pocketHeso.setParameter("baseColor", hc[0], hc[1], hc[2])
+        pocketHeso.setParameter("baseColor", hc[0] * 0.78f, hc[1] * 0.78f, hc[2] * 0.78f)
+        pocketHeso.setParameter("metallic", 0.86f)
+        pocketHeso.setParameter("roughness", 0.14f)
+        yakumonoAcrylic.setParameter("baseColor", uf[0] * 0.24f + 0.04f, uf[1] * 0.24f + 0.04f, uf[2] * 0.24f + 0.05f)
+        yakumonoAcrylic.setParameter("emissiveColor", tc[0], tc[1], tc[2], 0.08f)
         windmillBlade.setParameter("baseColor", tc[0], tc[1], tc[2])
-        windmillBlade.setParameter("emissiveColor", tc[0], tc[1], tc[2], 0.28f)
+        windmillBlade.setParameter("emissiveColor", tc[0], tc[1], tc[2], 0.22f)
         pocketSide.setParameter("baseColor", tc[0] * 0.85f, tc[1] * 0.85f, tc[2] * 0.85f)
-        pocketSide.setParameter("emissiveColor", tc[0], tc[1], tc[2], 0.35f)
+        pocketSide.setParameter("emissiveColor", tc[0], tc[1], tc[2], 0.24f)
         dualShutter.setParameter("baseColor", uf[0] * 0.28f + 0.08f, uf[1] * 0.28f + 0.08f, uf[2] * 0.28f + 0.10f)
         dualShutter.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.22f)
 
@@ -610,9 +614,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
         pushPromptActive: Boolean = false,
         vLampLit: Boolean = false,
         rightShootGuided: Boolean = false,
-        rainbowStrobe: Boolean = false
+        rainbowStrobe: Boolean = false,
+        hotSpin: Boolean = false
     ) {
-        // Animate GRAPHICA diagonal LED wings & diamond crystal lenses smoothly!
+        // Animate GRAPHICA 20-prism LED wings & diamond crystal lenses smoothly (LIVE reaction on SP_REACH / hotSpin!)
         val pulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 14f)
         val hueR = 0.55f + 0.45f * kotlin.math.sin(timeSec * 8.5f)
         val hueG = 0.55f + 0.45f * kotlin.math.sin(timeSec * 8.5f + 2.094f)
@@ -636,6 +641,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 ledStrips.setParameter("ledIntensity", 4.6f + 3.0f * pulse)
                 ledStrips.setParameter("ledPhase", timeSec * 7.8f)
             }
+            hotSpin -> {
+                // Gemini P1-4: Blazing fiery-crimson & molten-gold rapid chase across all 20 prism LEDs during 激アツSP!!
+                ledStrips.setParameter("ledColorA", 1.0f, 0.14f, 0.18f)
+                ledStrips.setParameter("ledColorB", 1.0f, 0.82f, 0.16f)
+                ledStrips.setParameter("ledIntensity", 3.6f + 2.2f * pulse)
+                ledStrips.setParameter("ledPhase", timeSec * 7.2f)
+            }
             feverActive -> {
                 ledStrips.setParameter("ledColorA", 1.0f, 0.72f + 0.24f * pulse, 0.14f)
                 ledStrips.setParameter("ledColorB", 1.0f, 0.16f, 0.68f)
@@ -646,35 +658,38 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 1.9f)
                 ledStrips.setParameter("ledColorA", idleLedA[0], idleLedA[1], idleLedA[2])
                 ledStrips.setParameter("ledColorB", idleLedB[0], idleLedB[1], idleLedB[2])
-                ledStrips.setParameter("ledIntensity", 1.55f + 0.55f * breathe + hesoGlow * 2.4f)
+                ledStrips.setParameter("ledIntensity", 1.65f + 0.55f * breathe + hesoGlow * 2.4f)
                 ledStrips.setParameter("ledPhase", timeSec * 0.9f)
             }
         }
 
         // HERO 3D CRYSTAL PUSH TOWER CORE LED:
-        // Core blazes vividly underneath, while Crystal PUSH Cap keeps low sculpted rim-underlight (<=0.32)
-        // so Wolf-Fang / 18-Tooth Gear / Scallop Pearl / Double-Hex reliefs NEVER blow out white during BONUS!
+        // Core blazes vividly underneath, while CNC PUSH Cap stays sculptural chrome (low emissive <= 0.24)
         when {
             sakiBareFlash > 0.04f -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.04f, 0.14f, 3.4f + 7.2f * sakiBareFlash)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.08f, 0.18f, 0.24f + 0.52f * sakiBareFlash)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.08f, 0.18f, 0.16f + 0.28f * sakiBareFlash)
             }
             rainbowStrobe -> {
                 crystalPushCoreLed.setParameter("emissiveColor", hueR, hueG, hueB, 4.2f + 3.2f * pulse)
-                crystalPushCap.setParameter("emissiveColor", hueB, hueR, hueG, 0.18f + 0.16f * pulse)
+                crystalPushCap.setParameter("emissiveColor", hueB, hueR, hueG, 0.14f + 0.12f * pulse)
             }
             pushPromptActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.18f, 0.22f, 3.8f + 3.4f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.22f + 0.24f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.16f + 0.16f * pulse)
+            }
+            hotSpin -> {
+                crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.28f, 0.12f, 3.0f + 2.0f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.42f, 0.14f, 0.10f + 0.10f * pulse)
             }
             feverActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.74f, 0.18f, 2.8f + 2.2f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.62f, 0.18f, 0.14f + 0.12f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.62f, 0.18f, 0.10f + 0.08f * pulse)
             }
             else -> {
                 val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 2.2f)
                 crystalPushCoreLed.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 1.65f + 0.55f * breathe)
-                crystalPushCap.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 0.08f + 0.05f * breathe)
+                crystalPushCap.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 0.03f + 0.02f * breathe)
             }
         }
 
@@ -727,13 +742,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
         pocketVZone.setParameter("emissiveColor", 1.0f, 0.74f, 0.16f, feverBaseV + vZoneGlow * 4.5f)
         yakumonoGold.setParameter("emissiveColor", 0.98f, 0.68f, 0.12f, (if (feverActive) 0.65f else 0.14f) + vZoneGlow * 1.8f)
 
-        // Giant 3D Drop-Down Oni-V Gimmick: crisp metallic bevels preserved!
+        // Giant 3D Drop-Down Gimmick: crisp metallic bevels preserved + fiery HDR glow during hotSpin / SP Reach!
         val gPulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 16f)
-        val gimmickEmissive = 0.10f + gimmickDropProgress * (0.48f + 0.28f * gPulse) + sakiBareFlash * 0.42f
+        val gimmickEmissive = 0.06f + gimmickDropProgress * (0.48f + 0.28f * gPulse) +
+            sakiBareFlash * 0.42f + if (hotSpin) 0.26f + 0.24f * gPulse else 0f
         giantGimmick.setParameter(
             "emissiveColor",
             1.0f,
-            if (gimmickDropProgress > 0.35f) 0.58f + 0.22f * gPulse else 0.28f,
+            if (gimmickDropProgress > 0.35f || hotSpin) 0.58f + 0.22f * gPulse else 0.28f,
             if (feverActive) 0.16f + 0.22f * (1f - gPulse) else 0.10f,
             gimmickEmissive
         )
@@ -741,12 +757,12 @@ class PbrMaterialLibrary(private val engine: Engine) {
         // LCD subtle HDR brightness lift during climax/FEVER
         lcdScreen.setParameter(
             "brightness",
-            if (feverActive) 1.32f else if (sakiBareFlash > 0.1f) 1.26f else 1.16f
+            if (feverActive) 1.32f else if (sakiBareFlash > 0.1f || hotSpin) 1.26f else 1.16f
         )
 
-        // Dynamic Heso cup glow (themed to machine accent!)
-        val hBoost = 0.45f + hesoGlow * 4.0f + sakiBareFlash * 4.6f
-        pocketHeso.setParameter("emissiveColor", idleLedB[0], idleLedB[1], idleLedB[2], hBoost)
+        // Dynamic Heso cup glow (restrained idle 0.12f so 5.14 mm deep concave optical bore stays shadowed & crisp!)
+        val hBoost = 0.12f + hesoGlow * 3.6f + sakiBareFlash * 3.8f
+        pocketHeso.setParameter("emissiveColor", idleLedA[0], idleLedA[1], idleLedA[2], hBoost)
     }
 
     fun destroy() {
@@ -886,15 +902,16 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
                     float2 uv = getUV0();
-                    // Refined parlor ceiling diagonal glass specular reflections (P2 real tempered glass feel!)
-                    float d1 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.96);
-                    float streak1 = (1.0 - smoothstep(0.0, 0.072, d1)) * 0.056;
-                    float d2 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.81);
-                    float streak2 = (1.0 - smoothstep(0.0, 0.022, d2)) * 0.038;
-                    float edgeX = smoothstep(0.472, 0.50, abs(uv.x - 0.5));
-                    float edgeY = smoothstep(0.476, 0.50, abs(uv.y - 0.5));
-                    float edgeRim = max(edgeX, edgeY) * 0.085;
-                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + edgeRim, 0.0, 0.14);
+                    float2 centered = uv - float2(0.5, 0.5);
+                    float rad = length(centered);
+                    // Crisp subtle curved-portal studio reflection streaks (strictly valid GLSL edge0 < edge1!)
+                    float d1 = abs((uv.x * 0.74 + uv.y * 0.62) - 0.94);
+                    float streak1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.042;
+                    float d2 = abs((uv.x * 0.74 + uv.y * 0.62) - 0.82);
+                    float streak2 = (1.0 - smoothstep(0.0, 0.016, d2)) * 0.032;
+                    // Circular tempered glass inner bevel Fresnel rim (matches 96-segment circular glass door!)
+                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.11;
+                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + circleRim, 0.0, 0.15);
                     material.baseColor = float4(materialParams.glassTint * alpha, alpha);
                 }
                 """.trimIndent()
