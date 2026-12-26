@@ -65,6 +65,7 @@ import com.vzone.pachinko.game.GameCustomSettings
 import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.NailLabState
+import com.vzone.pachinko.game.ParlorTrophy
 import com.vzone.pachinko.game.SessionStatsRepository
 import com.vzone.pachinko.haptics.HapticsController
 import com.vzone.pachinko.nativebridge.VZoneNative
@@ -72,6 +73,7 @@ import com.vzone.pachinko.render.CameraViewMode
 import com.vzone.pachinko.render.PachinkoSceneRenderer
 import com.vzone.pachinko.render.RenderFrameUiSnapshot
 import com.vzone.pachinko.update.GitHubApkUpdater
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -104,6 +106,10 @@ fun VZoneScreen() {
     var showCustomSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var customSettings by remember { mutableStateOf(statsRepo.loadSettings()) }
+    var bgmOverrideIndex by remember { mutableStateOf(statsRepo.loadBgmOverrideIndex()) }
+    var unlockedTrophies by remember { mutableStateOf(statsRepo.loadUnlockedTrophies()) }
+    var trophyToastQueue by remember { mutableStateOf<List<ParlorTrophy>>(emptyList()) }
+    val activeTrophyToast = trophyToastQueue.firstOrNull()
     var lifetimeRecords by remember { mutableStateOf(statsRepo.loadAllRecords()) }
     var lastRecordedJackpots by remember { mutableStateOf(0) }
     var lastRecordedSpins by remember { mutableStateOf(0) }
@@ -202,12 +208,48 @@ fun VZoneScreen() {
     val dataLamp = uiSnapshot.dataLamp
     val hasUpdateAvailable = updateState is UpdateUiState.Available
     val isHanemonoActive = customSettings.machineId == MachineId.HANEMONO_CLASSIC
+    val topSlotOccupied = gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
+        gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
+        gameLoop.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
+        gameLoop.sakiBareFlash > 0.25f
     // Codex P1: Unified Hanemono wing-scoop range (0.50..0.66 around target 0.58) vs Digipachi right-shoot (>=0.84)
     val isRightShootingActive = isShooting && (if (isHanemonoActive) handlePower in 0.50f..0.66f else handlePower >= 0.84f)
     val anyDrawerOpen = showMachineSheet || showCustomSheet || showDataLamp || showSettingsSheet || showUpdateSheet
 
-    // Persist new jackpots & spin counts into local hall records
-    LaunchedEffect(gameLoop.machineId, gameLoop.totalJackpots, gameLoop.totalSpins) {
+    // Persist new jackpots, spin counts, and FIFO-queue persistent Hall Achievement Trophies (zero dropped toasts!)
+    fun tryUnlockTrophy(trophy: ParlorTrophy) {
+        if (statsRepo.unlockTrophy(trophy)) {
+            unlockedTrophies = unlockedTrophies + trophy
+            if (trophy !in trophyToastQueue) {
+                trophyToastQueue = trophyToastQueue + trophy
+            }
+        }
+    }
+
+    val canShowTrophyToast = activeTrophyToast != null && !anyDrawerOpen && !nailLabState.isOpen && !topSlotOccupied
+    LaunchedEffect(activeTrophyToast, canShowTrophyToast) {
+        if (canShowTrophyToast) {
+            delay(2600L)
+            trophyToastQueue = trophyToastQueue.drop(1)
+        }
+    }
+
+    LaunchedEffect(customSettings.machineId) {
+        val seated = statsRepo.recordMachineSeated(customSettings.machineId)
+        if (seated.size >= MachineId.entries.size) {
+            tryUnlockTrophy(ParlorTrophy.ALL_7_MACHINES)
+        }
+    }
+
+    LaunchedEffect(
+        gameLoop.machineId,
+        gameLoop.totalJackpots,
+        gameLoop.totalSpins,
+        gameLoop.feverCombo,
+        gameLoop.bonusTargetBalls,
+        telemetry.credits,
+        telemetry.vZoneHits
+    ) {
         if (gameLoop.totalJackpots > lastRecordedJackpots) {
             val updated = statsRepo.recordJackpot(
                 machineId = gameLoop.machineId,
@@ -216,8 +258,17 @@ fun VZoneScreen() {
             )
             lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
             lastRecordedJackpots = gameLoop.totalJackpots
+            tryUnlockTrophy(ParlorTrophy.FIRST_HIT)
+            if (gameLoop.bonusTargetBalls >= 12000) tryUnlockTrophy(ParlorTrophy.MEGA_12000)
+            if (gameLoop.feverCombo >= 5) tryUnlockTrophy(ParlorTrophy.FIVE_CHAIN)
         } else if (gameLoop.totalJackpots < lastRecordedJackpots) {
             lastRecordedJackpots = gameLoop.totalJackpots
+        }
+        if (telemetry.credits >= 10000) {
+            tryUnlockTrophy(ParlorTrophy.TEN_THOUSAND_BALLS)
+        }
+        if (gameLoop.machineId == MachineId.HANEMONO_CLASSIC && telemetry.vZoneHits > 0) {
+            tryUnlockTrophy(ParlorTrophy.HANEMONO_V_ZONE)
         }
         if (gameLoop.totalSpins > lastRecordedSpins) {
             val delta = gameLoop.totalSpins - lastRecordedSpins
@@ -324,6 +375,7 @@ fun VZoneScreen() {
                     )
                     r.initialize()
                     r.updateCustomSettings(customSettings)
+                    r.setBgmThemeOverride(bgmOverrideIndex)
                     r.setHandleVisualPower(handlePower)
                     r.resume()
                     rendererRef = r
@@ -420,10 +472,6 @@ fun VZoneScreen() {
             )
 
             // Compact Brass Hanemono 3-Hole Kruun & Mechanical Wing Status Ribbon (hidden while BONUS/Peak bar occupies top slot!)
-            val topSlotOccupied = gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
-                gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
-                gameLoop.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
-                gameLoop.sakiBareFlash > 0.25f
             if (isHanemonoActive && !anyDrawerOpen && !nailLabState.isOpen && !topSlotOccupied) {
                 val wingsOpen = telemetry.wingOpenAngle > 0.12f
                 Row(
@@ -472,6 +520,12 @@ fun VZoneScreen() {
             AnimatedVisibility(visible = showCustomSheet) {
                 ParlorCustomSheet(
                     settings = customSettings,
+                    bgmOverrideIndex = bgmOverrideIndex,
+                    onSelectBgmOverride = { idx ->
+                        bgmOverrideIndex = idx
+                        statsRepo.saveBgmOverrideIndex(idx)
+                        rendererRef?.setBgmThemeOverride(idx)
+                    },
                     onUpdate = { applyCustomSettings(it) },
                     onTriggerPracticeShowcase = { rendererRef?.triggerPracticeHotShowcase() },
                     onClose = { showCustomSheet = false }
@@ -481,8 +535,39 @@ fun VZoneScreen() {
             AnimatedVisibility(visible = showDataLamp) {
                 DataLampOverlay(
                     stats = dataLamp,
+                    unlockedTrophies = unlockedTrophies,
                     onClose = { showDataLamp = false }
                 )
+            }
+
+            // Sleek compact Trophy Unlock Toast — strictly queued until top slot is clear (ZERO overlap with BONUS/Peak bars!)
+            AnimatedVisibility(visible = canShowTrophyToast) {
+                activeTrophyToast?.let { trophy ->
+                    val col = Color(trophy.accentHex)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xEA0B1020))
+                            .border(1.3.dp, col, RoundedCornerShape(11.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🏆 実績解除!! ${trophy.title}",
+                            color = col,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            text = trophy.desc,
+                            color = Color(0xFFD8E4FA),
+                            fontSize = 9.5.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
 
             AnimatedVisibility(visible = showSettingsSheet) {
@@ -823,6 +908,7 @@ private fun ParlorTorqueSliderBar(
     }
     val zoneLabel = when {
         power >= 0.84f -> "右打ち"
+        isHanemono && power in 0.50f..0.66f -> "羽根狙い"
         power >= 0.64f -> "天打ち"
         power >= 0.53f -> "ブッコミ"
         else -> "左打ち"

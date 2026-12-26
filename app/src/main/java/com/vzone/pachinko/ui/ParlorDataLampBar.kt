@@ -765,6 +765,7 @@ fun MachineSelectorSheet(
                             MachineId.OCEAN_PARADISE -> "◎"
                             MachineId.NEON_CYBER -> "▲"
                             MachineId.HANEMONO_CLASSIC -> "V"
+                            MachineId.HAOU_FIST -> "★"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -886,6 +887,8 @@ fun MachineSelectorSheet(
 @Composable
 fun ParlorCustomSheet(
     settings: GameCustomSettings,
+    bgmOverrideIndex: Int = -1,
+    onSelectBgmOverride: (Int) -> Unit = {},
     onUpdate: (GameCustomSettings) -> Unit,
     onTriggerPracticeShowcase: () -> Unit,
     onClose: () -> Unit,
@@ -939,9 +942,9 @@ fun ParlorCustomSheet(
             MachineSpecMode.entries.forEach { mode ->
                 val selected = settings.specMode == mode
                 val probLabel = if (mode == MachineSpecMode.PRACTICE) {
-                    "体験確率 1/${(1f / m.practiceNormalProb).roundToInt()}"
+                    "体験確率 1/${(1f / m.practiceNormalProb).toInt()}"
                 } else {
-                    "実機確率 1/${(1f / m.authenticNormalProb).roundToInt()}"
+                    "実機確率 1/${(1f / m.authenticNormalProb).toInt()}"
                 }
                 Column(
                     modifier = Modifier
@@ -985,6 +988,60 @@ fun ParlorCustomSheet(
             }
             TogglePill("BGM", settings.bgmEnabled, Color(0xFF45D8FF), Modifier.weight(1f)) {
                 onUpdate(settings.copy(bgmEnabled = !settings.bgmEnabled))
+            }
+        }
+
+        // Interactive 7-Genre Oboe BGM Jukebox Selector (audition any machine's synth track on any cabinet!)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "♪ BGM ジュークボックス（7ジャンル Oboe 生シンセ切替）",
+                color = Color(0xFF9EB6DE),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+            )
+            val jukeboxTracks = listOf(
+                -1 to "機種標準",
+                0 to "鬼トランス",
+                1 to "交響使徒",
+                2 to "牙狼メタル",
+                3 to "南国サンバ",
+                4 to "絶唱シンセ",
+                5 to "羽根ジャズ",
+                6 to "覇王ロック"
+            )
+            // 2-row x 4-column grid so ALL 8 options (including 羽根ジャズ & 覇王ロック!) are 100% visible at once!
+            jukeboxTracks.chunked(4).forEach { rowTracks ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    rowTracks.forEach { (trackIdx, label) ->
+                        val selected = bgmOverrideIndex == trackIdx
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) Color(0x3845D8FF) else Color(0xFF0E1528))
+                                .border(
+                                    1.dp,
+                                    if (selected) Color(0xFF45D8FF) else Color(0x33657CA6),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { onSelectBgmOverride(trackIdx) }
+                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (selected) "♪$label" else label,
+                                color = if (selected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
+                                fontSize = 8.6.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
         }
 

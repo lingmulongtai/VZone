@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,15 +30,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.DataLampSnapshot
+import com.vzone.pachinko.game.ParlorTrophy
 import kotlin.math.abs
 
 /**
  * Parlor-style dark-glass Data Lamp overlay showing live 回転率 (/1,000円),
- * Kruun entries, V-Zone hits, Max RUSH chain, net balance, and live Slump Graph sparkline.
+ * Kruun entries, V-Zone hits, Max RUSH chain, net balance, Slump Graph, and Hall Trophy Cabinet.
  */
 @Composable
 fun DataLampOverlay(
     stats: DataLampSnapshot,
+    unlockedTrophies: Set<ParlorTrophy> = emptySet(),
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -44,8 +48,8 @@ fun DataLampOverlay(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xEB080C18))
-            .border(1.2.dp, Color(0x557EA8FF), RoundedCornerShape(18.dp))
+            .background(Color(0xFA070B18))
+            .border(1.3.dp, Color(0x777EA8FF), RoundedCornerShape(18.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -116,10 +120,99 @@ fun DataLampOverlay(
 
             SlumpGraphCanvas(
                 points = stats.slumpHistory,
+                hasActivity = stats.totalBallsSpent > 0 || stats.totalSpins > 0 || stats.vZoneHits > 0,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(68.dp)
             )
+        }
+
+        // Hall Achievement Trophy Cabinet (6 persistent parlor trophies!)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF050812))
+                .border(1.dp, Color(0x33FFD046), RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "VZone ホール実績トロフィー",
+                    color = Color(0xFFFFD966),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "${unlockedTrophies.size} / ${ParlorTrophy.entries.size} 獲得",
+                    color = Color(0xFF66FFB2),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            val rows = ParlorTrophy.entries.chunked(3)
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowItems.forEach { trophy ->
+                        val unlocked = trophy in unlockedTrophies
+                        val col = Color(trophy.accentHex)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (unlocked) col.copy(alpha = 0.18f) else Color(0xFF0D1322))
+                                .border(
+                                    0.9.dp,
+                                    if (unlocked) col.copy(alpha = 0.85f) else Color(0x28647CA8),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(if (unlocked) col else Color(0xFF1A2236)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (unlocked) trophy.badgeIcon else "?",
+                                    color = if (unlocked) Color(0xFF090C14) else Color(0xFF5D7094),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(
+                                    text = trophy.title,
+                                    color = if (unlocked) Color.White else Color(0xFF93A6C8),
+                                    fontSize = 8.4.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = trophy.desc,
+                                    color = if (unlocked) col.copy(alpha = 0.92f) else Color(0xFF5D7094),
+                                    fontSize = 6.8.sp,
+                                    lineHeight = 8.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -143,22 +236,34 @@ private fun LampStatCell(label: String, value: String, color: Color) {
 }
 
 @Composable
-private fun SlumpGraphCanvas(points: List<Int>, modifier: Modifier = Modifier) {
+private fun SlumpGraphCanvas(
+    points: List<Int>,
+    hasActivity: Boolean = true,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val maxAbs = maxOf(120, points.maxOfOrNull { abs(it) } ?: 120).toFloat()
         val midY = h * 0.5f
 
-        // Zero baseline
+        // Crisp parlor reference gridlines (25% / 75% + vertical quadrants)
+        drawLine(Color(0x227894C4), Offset(0f, h * 0.25f), Offset(w, h * 0.25f), strokeWidth = 0.8f)
+        drawLine(Color(0x227894C4), Offset(0f, h * 0.75f), Offset(w, h * 0.75f), strokeWidth = 0.8f)
+        for (i in 1..3) {
+            val gx = w * (i / 4f)
+            drawLine(Color(0x1E7894C4), Offset(gx, 0f), Offset(gx, h), strokeWidth = 0.8f)
+        }
+
+        // ±0 horizontal baseline
         drawLine(
-            color = Color(0x44859CC4),
+            color = Color(0x668AA4D4),
             start = Offset(0f, midY),
             end = Offset(w, midY),
-            strokeWidth = 1.2f
+            strokeWidth = 1.3f
         )
 
-        if (points.size < 2) return@Canvas
+        if (!hasActivity || points.size < 2) return@Canvas
 
         val lineColor = if (points.last() >= 0) Color(0xFF3BE8B0) else Color(0xFFFF4F73)
         val linePath = Path()
