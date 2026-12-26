@@ -101,6 +101,7 @@ jobs:
               --ks-key-alias "${KEY_ALIAS}" \
               --key-pass "pass:${KEY_PASSWORD}" \
               "$APK_OUT"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK_OUT"
           fi
           sha256sum "$APK_OUT" > "${APK_OUT}.sha256"
 
