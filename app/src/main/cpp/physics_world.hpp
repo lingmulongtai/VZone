@@ -40,6 +40,10 @@ public:
     void resetNailOffsets();
 
     void addCredits(int32_t delta);
+    void addCredits64(int64_t delta);
+    int64_t credits() const { return credits_; }
+    void setAutoRefill(bool enabled);
+    bool isAutoRefillEnabled() const { return autoRefill_; }
     void setEventCallback(EventCallback cb) { eventCallback_ = std::move(cb); }
 
     FrameEventCounts drainFrameCounts();
@@ -104,7 +108,8 @@ private:
     int32_t wingCyclesRemaining_ = 0;
     uint32_t nextBallId_ = 1;
 
-    int32_t credits_ = 250;
+    int64_t credits_ = 250;
+    bool autoRefill_ = true;
     int32_t ballsFired_ = 0;
     int32_t hesoHits_ = 0;
     int32_t vZoneHits_ = 0;
@@ -115,6 +120,7 @@ private:
     int32_t throughHits_ = 0;
     int32_t denchuHits_ = 0;
     int32_t attackerHits_ = 0;
+    int32_t rightHighwayDrops_ = 0;
     float lastLaunchSpeed_ = 0.0f;
     float vZoneGlow_ = 0.0f;
     float hesoGlow_ = 0.0f;

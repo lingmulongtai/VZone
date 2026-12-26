@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace vzone {
 
@@ -55,6 +56,7 @@ void PhysicsWorld::reset(uint64_t seed) {
     throughHits_ = 0;
     denchuHits_ = 0;
     attackerHits_ = 0;
+    rightHighwayDrops_ = 0;
     denchuOpen_ = false;
     attackerOpen_ = false;
     wingOpenAngle_ = 0.0f;
@@ -108,7 +110,29 @@ void PhysicsWorld::setAttackerOpen(bool open) {
 }
 
 void PhysicsWorld::addCredits(int32_t delta) {
-    credits_ = std::max(0, credits_ + delta);
+    addCredits64(static_cast<int64_t>(delta));
+}
+
+void PhysicsWorld::addCredits64(int64_t delta) {
+    constexpr int64_t kMaxCredits = std::numeric_limits<int64_t>::max();
+    if (delta >= 0) {
+        if (credits_ > kMaxCredits - delta) {
+            credits_ = kMaxCredits;
+        } else {
+            credits_ += delta;
+        }
+    } else {
+        // Avoid UB negating INT64_MIN by comparing directly via credits_ + delta
+        if (credits_ <= 0 || delta < -credits_) {
+            credits_ = 0;
+        } else {
+            credits_ += delta;
+        }
+    }
+}
+
+void PhysicsWorld::setAutoRefill(bool enabled) {
+    autoRefill_ = enabled;
 }
 
 bool PhysicsWorld::adjustPinOffsetMm(size_t pinIndex, float dxMm, float dyMm) {
@@ -211,7 +235,11 @@ bool PhysicsWorld::fireBall(float powerOverride) {
     float p = (powerOverride >= 0.0f) ? clampf(powerOverride, 0.0f, 1.0f) : handlePower_;
     if (p < 0.06f) return false;
     if (credits_ <= 0) {
-        credits_ = 250;
+        if (autoRefill_) {
+            credits_ = 250;
+        } else {
+            return false;
+        }
     }
 
     for (const auto& b : balls_) {
@@ -223,7 +251,14 @@ bool PhysicsWorld::fireBall(float powerOverride) {
         }
     }
 
+    // Preserve Choro (0.25), Bukkomi (0.50), Ten (0.70), and Hanemono (<= 0.72) ballistics verbatim;
+    // smoothly engage full right-shoot solenoid power above p > 0.72 so p = 0.88..1.00 clears the crown cleanly.
     float nominalSpeed = 2.875f + 0.48f * p * p * p;
+    if (p > 0.72f) {
+        float rt = clampf((p - 0.72f) / 0.22f, 0.0f, 1.0f);
+        float smooth = rt * rt * (3.0f - 2.0f * rt);
+        nominalSpeed += 0.105f * smooth;
+    }
     float jitter = clampf(sampleGaussian(0.0085f), -0.020f, 0.020f);
     float launchSpeed = nominalSpeed * (1.0f + jitter);
 
@@ -654,7 +689,7 @@ void PhysicsWorld::applyHanemonoKruunPhysics(Ball& ball, float dt) {
     auto triggerVHole = [&]() {
         ball.active = false;
         ball.inKruun = false;
-        credits_ += 15;
+        addCredits64(15);
         vZoneHits_ += 1;
         vZoneGlow_ = 1.0f;
         kruunGlow_ = 1.0f;
@@ -830,7 +865,7 @@ void PhysicsWorld::applyKruunPhysics(Ball& ball, float dt) {
         if (checkHole(k.vHole, k.vHoleRadius, true)) {
             ball.active = false;
             ball.inKruun = false;
-            credits_ += 100;
+            addCredits64(100);
             vZoneHits_ += 1;
             vZoneGlow_ = 1.0f;
             kruunGlow_ = 1.0f;
@@ -1346,8 +1381,18 @@ void PhysicsWorld::checkPockets() {
 
         if (ball.age > 0.45f && ball.pos.x < -0.178f && ball.pos.y < 0.074f && ball.vel.y <= 0.15f) {
             ball.active = false;
-            credits_ += 1;
+            addCredits64(1);
             continue;
+        }
+
+        // Track normal-play Right-Shooting Highway descents on Digipachi (x > 0.095, y in (0.16, 0.36))
+        // strictly inside the walled right corridor (above y = 0.154 inner wing bottom) so left-shot
+        // Heso ricochets near the collector gutter never false-trigger "左打ちに戻してください!!".
+        if (boardMode_ == 0 && !ball.enteredRightHighway && ball.exitedLauncher &&
+            ball.pos.x > 0.095f && ball.pos.y < 0.36f && ball.pos.y > 0.16f) {
+            ball.enteredRightHighway = true;
+            rightHighwayDrops_ += 1;
+            frameCounts_.rightHighwayDrops += 1;
         }
 
         float speedSq = lengthSq(ball.vel);
@@ -1373,8 +1418,9 @@ void PhysicsWorld::checkPockets() {
             if (pocket.kind == PocketKind::VZone) continue;
 
             // Station 1: Non-capturing Through-Gate sensor on Right-Shooting Highway
+            // Triggers reliably on every descending ball even when Denchu is closed.
             if (pocket.kind == PocketKind::ThroughGate) {
-                if (!ball.passedThroughGate && ball.vel.y <= 0.05f) {
+                if (!ball.passedThroughGate && ball.vel.y <= 0.12f) {
                     float dx = std::abs(ball.pos.x - pocket.x);
                     bool crossed = (ball.prevPos.y >= pocket.entryPlaneY && ball.pos.y <= pocket.entryPlaneY);
                     bool insideSensor = (std::abs(ball.pos.y - pocket.y) <= pocket.captureRadius);
@@ -1418,7 +1464,7 @@ void PhysicsWorld::checkPockets() {
 
             if (withinWidth && (crossedTopPlane || insideCupDescending || insideWideAttackerMouth)) {
                 ball.active = false;
-                credits_ += pocket.payoutBalls;
+                addCredits64(pocket.payoutBalls);
 
                 CollisionEvent ev;
                 ev.impactSpeed = std::max(0.8f, length(ball.vel));
@@ -1579,6 +1625,7 @@ TelemetrySnapshot PhysicsWorld::telemetry() const {
     snap.throughHits = throughHits_;
     snap.denchuHits = denchuHits_;
     snap.attackerHits = attackerHits_;
+    snap.rightHighwayDrops = rightHighwayDrops_;
     snap.handlePower = handlePower_;
     snap.lastLaunchSpeed = lastLaunchSpeed_;
     snap.gateAngle = board_.vGate.currentAngle;

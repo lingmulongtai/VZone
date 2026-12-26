@@ -197,6 +197,7 @@ struct Ball {
     float restTimer = 0.0f;
     bool exitedLauncher = false;
     bool passedThroughGate = false;
+    bool enteredRightHighway = false;
     bool inKruun = false;
     float kruunTime = 0.0f;
     float kruunExitCooldown = 0.0f;
@@ -277,6 +278,7 @@ struct FrameEventCounts {
     int32_t throughEntries = 0;
     int32_t denchuEntries = 0;
     int32_t attackerEntries = 0;
+    int32_t rightHighwayDrops = 0;
     float maxPinImpact = 0.0f;
     float maxPinImpactX = 0.0f;
     float maxPinImpactY = 0.0f;
@@ -284,7 +286,7 @@ struct FrameEventCounts {
 };
 
 struct TelemetrySnapshot {
-    int32_t credits = 250;
+    int64_t credits = 250;
     int32_t ballsFired = 0;
     int32_t activeBalls = 0;
     int32_t hesoHits = 0;
@@ -297,6 +299,7 @@ struct TelemetrySnapshot {
     int32_t throughHits = 0;
     int32_t denchuHits = 0;
     int32_t attackerHits = 0;
+    int32_t rightHighwayDrops = 0;
     float handlePower = 0.0f;
     float lastLaunchSpeed = 0.0f;
     float gateAngle = 0.0f;
