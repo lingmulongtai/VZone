@@ -1,6 +1,5 @@
 package com.vzone.pachinko.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -9,26 +8,15 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +35,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.GameLoopState
@@ -367,11 +354,10 @@ fun BoxWithConstraintsScope.DopamineBackgroundFx(
 }
 
 /**
- * Layer 2 (Foreground Interactive Callouts — hidden automatically when modal drawers are open!):
- * - Live Molten-Gold Bonus Round & Payout Progress Board
- * - Compact Transient Peak Callout Stamp (never overlapping the circular gold bezel crown!)
- * - Authentic Parlor "⚠ 左打ちに戻してください!! ⚠" Hazard Banner when right-shooting in normal play
- * - Giant Pulsing One-Tap "▶▶ 右打ち AUTO 開始!! ▶▶" CTA nested cleanly over the 3D Lower Tray!
+ * Layer 2 (Minimal Cabinet-Edge Directional Light Cue — backward-compatible signature):
+ * All in-machine game info (bonus round progress, super-upgrade callouts, right-shoot prompts,
+ * and left-shoot return warnings) now renders authentically INSIDE the 3D LCD screen.
+ * Only a razor-thin, non-interactive physical cabinet-side bezel shimmer echoes directional guidance.
  */
 @Composable
 fun BoxWithConstraintsScope.DopamineForegroundCta(
@@ -381,330 +367,51 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
     onAutoRightShoot: () -> Unit,
     showLeftShootWarning: Boolean = false
 ) {
+    // Kept for backward compatibility while callers transition off external 2D CTA buttons.
     if (suppressOverlays) return
+    val showRightEdgeCue = gameLoop.rightShootGuided && !isRightShootingActive
+    if (!showLeftShootWarning && !showRightEdgeCue) return
 
-    val inf = rememberInfiniteTransition(label = "dopamineCta")
+    val inf = rememberInfiniteTransition(label = "cabinetEdgeCue")
     val pulse by inf.animateFloat(
-        initialValue = 0f,
+        initialValue = 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(420, easing = LinearEasing),
+            animation = tween(460, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "ctaPulse"
-    )
-    val hazardScroll by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(720, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "hazardScroll"
+        label = "edgePulse"
     )
 
-    // 1. Live Molten-Gold Bonus Round & Payout Progress Board
-    AnimatedVisibility(
-        visible = gameLoop.phase == SpinPhase.BONUS_PAYOUT,
-        enter = fadeIn(tween(140)) + scaleIn(initialScale = 0.86f),
-        exit = fadeOut(tween(180)),
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .statusBarsPadding()
-            .padding(top = 86.dp, start = 22.dp, end = 22.dp)
-    ) {
-        val ratio = (gameLoop.bonusPaidBalls.toFloat() / gameLoop.bonusTargetBalls.coerceAtLeast(1)).coerceIn(0f, 1f)
-        val borderColors = if (gameLoop.rainbowStrobe) {
-            listOf(Color(0xFFFF2466), Color(0xFFFFE046), Color(0xFF2BF0FF), Color(0xFFC846FF))
-        } else {
-            listOf(Color(0xFFFFA800), Color(0xFFFFEA78), Color(0xFFFF5224))
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(11.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xEB220814), Color(0xF2361604), Color(0xEB220814))))
-                .border(1.4.dp, Brush.horizontalGradient(borderColors), RoundedCornerShape(11.dp))
-                .padding(horizontal = 11.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.5.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${gameLoop.bonusTypeLabel} · ROUND ${gameLoop.bonusRoundNow}/${gameLoop.bonusRoundMax}",
-                    color = Color(0xFFFFEA78),
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoDisplayFont
-                )
-                Text(
-                    text = "獲得 %,d / %,d発".format(gameLoop.bonusPaidBalls, gameLoop.bonusTargetBalls),
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoDisplayFont
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.5.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color(0x66000000))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(ratio.coerceAtLeast(0.04f))
-                        .height(5.5.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Brush.horizontalGradient(borderColors))
-                )
-            }
-        }
+    // Touch-transparent subtle bezel edge shimmer only (ZERO external 2D banners, text, or CTA boxes)
+    val cueColor = when {
+        showLeftShootWarning -> Color(0xFFFFA824)
+        gameLoop.machineId.isHanemono -> Color(0xFF3BE8B0)
+        else -> Color(0xFFFFD24A)
     }
-
-    // 2. Sleek Compact Peak Climax Stamp (strictly non-overlapping with Hanemono Brass Status Ribbon!)
-    val showPeakCallout = gameLoop.sakiBareFlash > 0.25f ||
-        gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
-        gameLoop.phase == SpinPhase.GIMMICK_CRASH
-    AnimatedVisibility(
-        visible = showPeakCallout,
-        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.78f),
-        exit = fadeOut(tween(180)) + scaleOut(targetScale = 1.08f),
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .statusBarsPadding()
-            .padding(top = 86.dp)
-    ) {
-        val isRainbow = gameLoop.rainbowStrobe || gameLoop.phase == SpinPhase.BONUS_UPGRADE
-        val gradColors = when {
-            gameLoop.sakiBareFlash > 0.25f -> listOf(Color(0xF0A80620), Color(0xF0FF2246), Color(0xF0A80620))
-            isRainbow -> listOf(Color(0xF0D91468), Color(0xF0FFAE00), Color(0xF000C896), Color(0xF07A28FF))
-            else -> listOf(Color(0xF0CC5A00), Color(0xF0FFD026), Color(0xF0CC1848))
-        }
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(Brush.horizontalGradient(gradColors))
-                .border(1.4.dp, Color(0xFFFFF2A6), RoundedCornerShape(10.dp))
-                .padding(horizontal = 13.dp, vertical = 2.5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = if (gameLoop.phase == SpinPhase.BONUS_UPGRADE) {
-                    "超昇格!! +%,d BONUS!!".format(gameLoop.bonusDisplayBalls)
-                } else {
-                    gameLoop.headlineText.ifEmpty { gameLoop.bannerText }
-                },
-                color = Color.White,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = PachinkoImpactFont,
-                letterSpacing = 0.8.sp
-            )
-        }
-    }
-
-    // 2b. Authentic Real-Machine Normal-Play Right-Shoot Hazard Warning Banner ("⚠ 左打ちに戻してください!! ⚠")
-    AnimatedVisibility(
-        visible = showLeftShootWarning,
-        enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.88f),
-        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.94f),
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .statusBarsPadding()
-            .padding(top = 112.dp, start = 14.dp, end = 14.dp)
-    ) {
-        LeftShootHazardBanner(
-            pulse = pulse,
-            hazardScroll = hazardScroll
+    val edgeAlpha = (0.14f + 0.16f * pulse).coerceIn(0f, 0.32f)
+    val edgeBrush = if (showLeftShootWarning) {
+        Brush.horizontalGradient(
+            0.0f to cueColor.copy(alpha = edgeAlpha),
+            0.038f to Color.Transparent,
+            1.0f to Color.Transparent
+        )
+    } else {
+        Brush.horizontalGradient(
+            0.0f to Color.Transparent,
+            0.962f to Color.Transparent,
+            1.0f to cueColor.copy(alpha = edgeAlpha)
         )
     }
 
-    // 3. GIANT PULSING ONE-TAP CTA nested over the 3D Lower Tray!
-    //    Digipachi -> "▶▶ 右打ち AUTO 開始!! ▶▶" | Hanemono -> "▶▶ 羽根開放 AUTO 狙い打ち!! ▶▶"
-    val isHanemono = gameLoop.machineId.isHanemono
-    val showRightShootCta = gameLoop.rightShootGuided && !isRightShootingActive
-    AnimatedVisibility(
-        visible = showRightShootCta,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.88f),
-        exit = fadeOut(tween(140)),
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .navigationBarsPadding()
-            .padding(bottom = 104.dp, start = 28.dp, end = 28.dp)
-    ) {
-        val pulseAlpha = 0.82f + 0.18f * pulse
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        if (isHanemono) {
-                            listOf(
-                                Color(0xFF0A8F58).copy(alpha = pulseAlpha),
-                                Color(0xFFFFC13B).copy(alpha = pulseAlpha),
-                                Color(0xFF0A8F58).copy(alpha = pulseAlpha)
-                            )
-                        } else {
-                            listOf(
-                                Color(0xFFE01446).copy(alpha = pulseAlpha),
-                                Color(0xFFFFA800).copy(alpha = pulseAlpha),
-                                Color(0xFFE01446).copy(alpha = pulseAlpha)
-                            )
-                        }
-                    )
-                )
-                .border(2.dp, Color(0xFFFFF099), RoundedCornerShape(15.dp))
-                .clickable(onClick = onAutoRightShoot)
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (isHanemono) "▶▶ 羽根開放 AUTO 狙い打ち!! ▶▶" else "▶▶ 右打ち AUTO 開始!! ▶▶",
-                color = Color.White,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = PachinkoImpactFont,
-                letterSpacing = 1.2.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun LeftShootHazardBanner(
-    pulse: Float,
-    hazardScroll: Float
-) {
-    val glowAlpha = 0.55f + 0.45f * pulse
-    val chevronShiftDp = (-5f * hazardScroll).dp
+    // Reference callback lightly to keep backward-compatible parameter cleanly warning-free without invoking it.
+    if (edgeAlpha < 0f) onAutoRightShoot()
 
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF140206))
-            .border(
-                width = 2.dp,
-                color = Color(0xFFFF2448).copy(alpha = glowAlpha),
-                shape = RoundedCornerShape(14.dp)
-            )
-    ) {
-        // Animated black-and-amber diagonal caution stripes border filling outer frame
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            drawRect(Color(0xFF101016))
-            val stripeW = 16.dp.toPx()
-            val period = stripeW * 2f
-            val scrollPx = hazardScroll * period
-            var x = -h - period - scrollPx
-            while (x < w + h + period) {
-                val stripe = Path().apply {
-                    moveTo(x, h)
-                    lineTo(x + stripeW, h)
-                    lineTo(x + stripeW + h, 0f)
-                    lineTo(x + h, 0f)
-                    close()
-                }
-                drawPath(stripe, Color(0xFFFFC814))
-                x += period
-            }
-            // Blazing crimson top/bottom warning glow sheen across the stripes
-            drawRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color(0xFFFF183C).copy(alpha = 0.30f * glowAlpha),
-                        Color.Transparent,
-                        Color(0xFFFF183C).copy(alpha = 0.30f * glowAlpha)
-                    )
-                )
-            )
-        }
-
-        // Inner deep crimson-obsidian hazard plate inset inside the caution stripe border
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(5.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xF62A030B),
-                            Color(0xFA140207),
-                            Color(0xF62A030B)
-                        )
-                    )
-                )
-                .border(
-                    width = 1.2.dp,
-                    color = Color(0xFFFFDF59).copy(alpha = 0.72f + 0.28f * pulse),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = "⚠ 左打ちに戻してください!! ⚠",
-                    color = Color(0xFFFF183E).copy(alpha = 0.70f * glowAlpha),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoImpactFont,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(x = 1.5.dp, y = 1.5.dp)
-                )
-                Text(
-                    text = "⚠ 左打ちに戻してください!! ⚠",
-                    color = Color(0xFFFFF4C2),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoImpactFont,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "◀◀◀",
-                    color = Color(0xFFFFD83B).copy(alpha = 0.55f + 0.45f * pulse),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoDisplayFont,
-                    modifier = Modifier.offset(x = chevronShiftDp)
-                )
-                Text(
-                    text = "通常時は左打ちでヘソを狙ってください",
-                    color = Color(0xFFFFD9B8),
-                    fontSize = 9.8.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PachinkoUiFont,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "◀◀◀",
-                    color = Color(0xFFFFD83B).copy(alpha = 0.55f + 0.45f * pulse),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoDisplayFont,
-                    modifier = Modifier.offset(x = chevronShiftDp)
-                )
-            }
-        }
-    }
+            .fillMaxSize()
+            .background(edgeBrush)
+    )
 }
 
 @Composable
