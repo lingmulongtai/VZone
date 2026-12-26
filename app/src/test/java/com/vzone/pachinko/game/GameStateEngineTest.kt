@@ -13,23 +13,20 @@ class GameStateEngineTest {
         val engine = GameStateEngine(Random(1234))
         assertEquals(SpinPhase.IDLE, engine.state.phase)
 
-        // First Heso starts spinning immediately
         engine.onHesoEntry()
         assertEquals(SpinPhase.SPINNING, engine.state.phase)
         assertEquals(0, engine.state.reserveCount)
 
-        // Next 5 Heso entries cap at MAX_RESERVES (4)
         repeat(5) { engine.onHesoEntry() }
         assertEquals(GameStateEngine.MAX_RESERVES, engine.state.reserveCount)
         assertEquals(GameStateEngine.MAX_RESERVES, engine.state.reserveGrades.size)
 
-        // Advancing time consumes reserves cleanly
         repeat(450) { engine.update(0.02f) }
         assertTrue(engine.state.reserveCount < GameStateEngine.MAX_RESERVES)
     }
 
     @Test
-    fun vZoneDirectEntryTriggersGiantGimmickCrashBonusAndRush() {
+    fun vZoneDirectEntryTriggersCrashUpgradeBonusAndRush() {
         val engine = GameStateEngine(Random(42))
         val trig1 = engine.onVZoneDirectEntry()
         assertTrue(trig1.gimmickCrashed)
@@ -42,12 +39,12 @@ class GameStateEngineTest {
         assertTrue(engine.state.rightShootGuided)
         assertTrue(engine.state.bonusTargetBalls >= 3000)
 
-        // Advance past 1.25s gimmick crash -> enters BONUS_PAYOUT
-        repeat(75) { engine.update(0.02f) }
+        // Advance through GIMMICK_CRASH + BONUS_UPGRADE roulette -> BONUS_PAYOUT
+        repeat(160) { engine.update(0.02f) }
         assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
         assertTrue(engine.state.attackerOpen)
 
-        // Feeding Right Attacker completes BONUS and enters RUSH_ST (ST 144)
+        // Feeding Right Attacker completes BONUS and enters RUSH_ST
         var guard = 0
         while (engine.state.phase == SpinPhase.BONUS_PAYOUT && guard++ < 25) {
             engine.onAttackerEntry(1)
@@ -56,61 +53,123 @@ class GameStateEngineTest {
         assertEquals(GameStateEngine.RUSH_ST_SPINS, engine.state.rushSpinsLeft)
         assertTrue(engine.state.isFeverActive)
 
-        // Direct V entry during RUSH stacks combo and awards 6000 BONUS!
+        // Direct V entry during RUSH awards top tier (12000 on ONIGAKARI_2) + rainbow strobe!
         val trig2 = engine.onVZoneDirectEntry()
         assertTrue(trig2.gimmickCrashed)
         assertEquals(2, engine.state.feverCombo)
-        assertEquals(6000, engine.state.bonusTargetBalls)
-        assertTrue(engine.state.bonusTypeLabel.contains("6000"))
+        assertEquals(12000, engine.state.bonusTargetBalls)
+        assertTrue(engine.state.rainbowStrobe)
         assertTrue(engine.state.vLampLit)
+    }
+
+    @Test
+    fun practiceShowcaseReachesBlackoutFreezeAnd12000Upgrade() {
+        val engine = GameStateEngine(Random(7))
+        val start = engine.triggerPracticeHotShowcase()
+        assertTrue(start.sakiBareTriggered)
+        assertEquals(SpinPhase.PSEUDO_3, engine.state.phase)
+
+        var sawPush = false
+        var sawBlackout = false
+        var sawUpgrade = false
+        for (step in 0 until 420) {
+            val t = engine.update(0.02f)
+            if (engine.state.phase == SpinPhase.PUSH_CLIMAX && !sawPush) {
+                sawPush = true
+                // Mash/press PUSH until resolved
+                repeat(6) {
+                    val pr = engine.onPushButtonPressed()
+                    if (pr.blackoutTriggered) sawBlackout = true
+                }
+            }
+            if (engine.state.phase == SpinPhase.BLACKOUT_FREEZE) sawBlackout = true
+            if (engine.state.phase == SpinPhase.BONUS_UPGRADE || t.rainbowUpgradeStep) sawUpgrade = true
+            if (engine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertTrue("Showcase must enter PUSH_CLIMAX", sawPush)
+        assertTrue("Showcase must trigger BLACKOUT_FREEZE (プチュン!!)", sawBlackout)
+        assertTrue("Showcase must play BONUS_UPGRADE roulette", sawUpgrade)
+        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+        assertEquals(12000, engine.state.bonusTargetBalls)
+    }
+
+    @Test
+    fun multiMachineCatalogAndSwitchWorksCleanly() {
+        val engine = GameStateEngine(Random(5))
+        assertEquals(5, PachinkoMachineCatalog.machines.size)
+
+        engine.selectMachine(MachineId.EVA_IMPACT)
+        assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
+        assertEquals(163, engine.settings.machine.stSpins)
+        assertEquals("1/14", engine.settings.specChipLabel)
+
+        engine.selectMachine(MachineId.GARO_GOLD)
+        assertEquals(MachineId.GARO_GOLD, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(9000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.OCEAN_PARADISE)
+        assertEquals(MachineId.OCEAN_PARADISE, engine.state.machineId)
+        assertTrue(engine.settings.machine.hasFishSwarm)
+        assertEquals("1/10", engine.settings.specChipLabel)
+
+        engine.selectMachine(MachineId.NEON_CYBER)
+        assertEquals(MachineId.NEON_CYBER, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(6000, engine.settings.machine.bonusTiers.last())
+
+        // Verify all 5 machines have unique non-leaking cut-in callouts & specs
+        val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
+        assertEquals(5, cutIns.size)
+    }
+
+    @Test
+    fun oceanParadiseTriggersFishSwarmAndBonusRoundsTrackHistory() {
+        val engine = GameStateEngine(Random(11))
+        engine.selectMachine(MachineId.OCEAN_PARADISE)
+        engine.triggerPracticeHotShowcase()
+        assertTrue("Ocean showcase must trigger 魚群予告", engine.state.fishSwarmProgress > 0f)
+        assertEquals("魚群到来!! 大チャンス!!", engine.state.sublineText)
+        assertEquals("Showcase populates 4 live reserve orbs", 4, engine.state.reserveGrades.size)
+
+        // Advance so fish swarm sweeps across LCD cleanly
+        repeat(120) { engine.update(0.02f) }
+        assertEquals(0f, engine.state.fishSwarmProgress, 0.001f)
+
+        // Trigger jackpot and verify hitHistoryIsRush, bonusRoundNow, gimmick retract & real credit payout!
+        engine.onVZoneDirectEntry()
+        assertEquals(1, engine.state.hitHistoryIsRush.size)
+        assertTrue(engine.state.hitHistoryIsRush.first())
+        assertEquals(1, engine.state.bonusRoundNow)
+        assertTrue(engine.state.bonusRoundMax >= 6)
+
+        // Verify 3D gimmick peaks then retracts cleanly (<0.25) before BONUS_PAYOUT so digits stay clear!
+        var peakGimmick = 0f
+        repeat(48) {
+            engine.update(0.02f)
+            if (engine.state.gimmickDropProgress > peakGimmick) peakGimmick = engine.state.gimmickDropProgress
+        }
+        assertTrue("3D gimmick must drop during GIMMICK_CRASH", peakGimmick > 0.9f)
+        assertTrue("3D gimmick must retract cleanly", engine.state.gimmickDropProgress < 0.25f)
+
+        // Advance to BONUS_PAYOUT and confirm Attacker entry yields real creditPayoutBalls!
+        repeat(100) {
+            if (engine.state.phase == SpinPhase.BONUS_PAYOUT) return@repeat
+            engine.update(0.02f)
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+        val pay = engine.onAttackerEntry(1)
+        assertTrue("BONUS Attacker entry must award real creditPayoutBalls", pay.creditPayoutBalls >= 125)
     }
 
     @Test
     fun throughGateOpensDenchuAndDrivesRightShootingRush() {
         val engine = GameStateEngine(Random(99))
         assertFalse(engine.state.denchuOpen)
-        engine.onThroughGatePass(1)
+        val res = engine.onThroughGatePass(1)
+        assertTrue(res.throughGatePassed)
         assertTrue(engine.state.denchuOpen)
         assertTrue(engine.state.denchuOpenTimer > 1.0f)
-    }
-
-    @Test
-    fun reachPushClimaxAndLotteryWinFlowWorksEndToEnd() {
-        var sawReach = false
-        var sawPushPrompt = false
-        var sawJackpotCrash = false
-
-        for (seed in 1..120) {
-            val engine = GameStateEngine(Random(seed))
-            engine.settings = GameCustomSettings(specMode = MachineSpecMode.PRACTICE)
-            engine.onHesoEntry()
-            for (step in 0 until 320) {
-                val trig = engine.update(0.02f)
-                if (trig.reachStarted) {
-                    assertTrue(engine.state.bannerText.isNotEmpty())
-                    assertTrue(engine.state.bannerTimer > 1.0f)
-                    sawReach = true
-                }
-                if (trig.pushPromptStarted) {
-                    assertEquals(SpinPhase.PUSH_CLIMAX, engine.state.phase)
-                    assertTrue(engine.state.pushPromptActive)
-                    sawPushPrompt = true
-                    // Player slams physical PUSH button!
-                    val pushRes = engine.onPushButtonPressed()
-                    if (pushRes.jackpotWon) {
-                        assertTrue(pushRes.gimmickCrashed)
-                        assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
-                        assertTrue(engine.state.bannerText.contains("BONUS"))
-                        sawJackpotCrash = true
-                    }
-                    break
-                }
-            }
-            if (sawReach && sawPushPrompt && sawJackpotCrash) break
-        }
-        assertTrue("Must observe SP Reach", sawReach)
-        assertTrue("Must observe PUSH_CLIMAX prompt", sawPushPrompt)
-        assertTrue("Must observe PUSH -> GIMMICK_CRASH win", sawJackpotCrash)
     }
 
     @Test

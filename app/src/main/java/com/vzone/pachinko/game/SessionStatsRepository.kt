@@ -1,0 +1,108 @@
+package com.vzone.pachinko.game
+
+import android.content.Context
+import android.content.SharedPreferences
+
+data class MachineLifetimeRecord(
+    val totalJackpots: Int = 0,
+    val totalSpins: Int = 0,
+    val maxCombo: Int = 0,
+    val maxBonusBalls: Int = 0
+)
+
+/**
+ * Lightweight local persistence for VZone parlor records & user custom settings:
+ * Stores per-machine lifetime jackpots, spins, max rush combo, and max single bonus,
+ * plus last seated machine and custom toggles so the parlor remembers your history across launches.
+ */
+class SessionStatsRepository(context: Context) {
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun loadSettings(): GameCustomSettings {
+        val machineName = prefs.getString(KEY_MACHINE, MachineId.ONIGAKARI_2.name)
+        val machineId = runCatching { MachineId.valueOf(machineName ?: "") }.getOrDefault(MachineId.ONIGAKARI_2)
+        val specName = prefs.getString(KEY_SPEC, MachineSpecMode.PRACTICE.name)
+        val specMode = runCatching { MachineSpecMode.valueOf(specName ?: "") }.getOrDefault(MachineSpecMode.PRACTICE)
+        val rushName = prefs.getString(KEY_RUSH_STYLE, RushStyle.FAST_BLITZ.name)
+        val rushStyle = runCatching { RushStyle.valueOf(rushName ?: "") }.getOrDefault(RushStyle.FAST_BLITZ)
+        return GameCustomSettings(
+            machineId = machineId,
+            specMode = specMode,
+            rushStyle = rushStyle,
+            sakiBareEnabled = prefs.getBoolean(KEY_SAKIBARE, true),
+            ochiburuEnabled = prefs.getBoolean(KEY_OCHIBURU, true),
+            bgmEnabled = prefs.getBoolean(KEY_BGM, true)
+        )
+    }
+
+    fun saveSettings(settings: GameCustomSettings) {
+        prefs.edit()
+            .putString(KEY_MACHINE, settings.machineId.name)
+            .putString(KEY_SPEC, settings.specMode.name)
+            .putString(KEY_RUSH_STYLE, settings.rushStyle.name)
+            .putBoolean(KEY_SAKIBARE, settings.sakiBareEnabled)
+            .putBoolean(KEY_OCHIBURU, settings.ochiburuEnabled)
+            .putBoolean(KEY_BGM, settings.bgmEnabled)
+            .apply()
+    }
+
+    fun loadGyroEnabled(): Boolean = prefs.getBoolean(KEY_GYRO, true)
+
+    fun saveGyroEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GYRO, enabled).apply()
+    }
+
+    fun loadRecord(machineId: MachineId): MachineLifetimeRecord {
+        val p = "rec_${machineId.name}_"
+        return MachineLifetimeRecord(
+            totalJackpots = prefs.getInt("${p}bb", 0),
+            totalSpins = prefs.getInt("${p}spins", 0),
+            maxCombo = prefs.getInt("${p}maxCombo", 0),
+            maxBonusBalls = prefs.getInt("${p}maxBonus", 0)
+        )
+    }
+
+    fun loadAllRecords(): Map<MachineId, MachineLifetimeRecord> =
+        MachineId.entries.associateWith { loadRecord(it) }
+
+    fun recordJackpot(machineId: MachineId, combo: Int, bonusBalls: Int): MachineLifetimeRecord {
+        val cur = loadRecord(machineId)
+        val next = cur.copy(
+            totalJackpots = cur.totalJackpots + 1,
+            maxCombo = maxOf(cur.maxCombo, combo),
+            maxBonusBalls = maxOf(cur.maxBonusBalls, bonusBalls)
+        )
+        saveRecord(machineId, next)
+        return next
+    }
+
+    fun addSpins(machineId: MachineId, delta: Int): MachineLifetimeRecord {
+        if (delta <= 0) return loadRecord(machineId)
+        val cur = loadRecord(machineId)
+        val next = cur.copy(totalSpins = cur.totalSpins + delta)
+        saveRecord(machineId, next)
+        return next
+    }
+
+    private fun saveRecord(machineId: MachineId, rec: MachineLifetimeRecord) {
+        val p = "rec_${machineId.name}_"
+        prefs.edit()
+            .putInt("${p}bb", rec.totalJackpots)
+            .putInt("${p}spins", rec.totalSpins)
+            .putInt("${p}maxCombo", rec.maxCombo)
+            .putInt("${p}maxBonus", rec.maxBonusBalls)
+            .apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "vzone_parlor_records_v1"
+        private const val KEY_MACHINE = "last_machine"
+        private const val KEY_SPEC = "spec_mode"
+        private const val KEY_RUSH_STYLE = "rush_style"
+        private const val KEY_SAKIBARE = "sakibare"
+        private const val KEY_OCHIBURU = "ochiburu"
+        private const val KEY_BGM = "bgm"
+        private const val KEY_GYRO = "gyro"
+    }
+}
