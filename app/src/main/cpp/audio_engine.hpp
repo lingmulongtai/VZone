@@ -33,10 +33,11 @@ enum class MachineTheme : int32_t {
     StellarAngel = 9,
     RaijinGod = 10,
     DragonPhoenix = 11,
-    ValkyrieTrance = 12
+    ValkyrieTrance = 12,
+    PharaohSwing = 13
 };
 
-// Low-latency procedural pachinko sound & real-time 13-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 14-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -44,9 +45,9 @@ enum class MachineTheme : int32_t {
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
 //     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus / Dragon-Phoenix
-//     Millennium Symphony / Valkyrie Eurobeat-Trance Fanfare, Gimmick Crash, Glass Shatter,
-//     Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 13-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Millennium Symphony / Valkyrie Eurobeat-Trance / Pharaoh Hijaz Big-Band Swing Fanfare,
+//     Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 14-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -141,7 +142,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..12 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..13 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -426,6 +427,47 @@ private:
         float valkyrieArpLpR = 0.0f;
         int32_t valkyrieArpPanStep = 0;
 
+        // Theme 13 (PHARAOH_SWING) 132-172 BPM Exotic Egyptian Hijaz Big-Band Swing & Oud Jazz state:
+        // Darbuka (Doum/Tek), Jazz Snare & Rimshot, Crisp 3-Mode Swing Ride Cymbal,
+        // Muted/Open Big-Band Brass Horn Section SVF, Warm Muted Brass Chord SVF, and Double-Course Oud!
+        float pharaohDarbukaPhase = 0.0f;
+        float pharaohDarbukaEnv = 0.0f;
+        float pharaohDarbukaPitchEnv = 0.0f;
+        bool pharaohDarbukaIsTek = false;
+        bool pharaohDarbukaFlip = false;
+        float pharaohSnareTonePhase = 0.0f;
+        float pharaohSnareToneEnv = 0.0f;
+        float pharaohRimPhase1 = 0.0f;
+        float pharaohRimPhase2 = 0.0f;
+        float pharaohRimEnv = 0.0f;
+        float pharaohRideEnv = 0.0f;
+        float pharaohRideDecay = 0.9985f;
+        float pharaohRidePhase1 = 0.0f;
+        float pharaohRidePhase2 = 0.0f;
+        float pharaohRidePhase3 = 0.0f;
+        float pharaohHornHarmFreq = 440.0f;
+        bool pharaohHornMuted = false;
+        bool pharaohHornStabShort = false;
+        float pharaohHornVibPhase = 0.0f;
+        float pharaohHornSvfLpL = 0.0f;
+        float pharaohHornSvfBpL = 0.0f;
+        float pharaohHornSvfLpR = 0.0f;
+        float pharaohHornSvfBpR = 0.0f;
+        float pharaohChordBrightEnv = 0.0f;
+        float pharaohChordSvfLpL = 0.0f;
+        float pharaohChordSvfBpL = 0.0f;
+        float pharaohChordSvfLpR = 0.0f;
+        float pharaohChordSvfBpR = 0.0f;
+        float pharaohOudPhase1 = 0.0f;
+        float pharaohOudPhase2 = 0.0f;
+        float pharaohOudBrightEnv = 0.0f;
+        float pharaohOudPluckEnv = 0.0f;
+        float pharaohOudBendEnv = 0.0f;
+        float pharaohOudBendRatio = 0.0f;
+        float pharaohOudLpL = 0.0f;
+        float pharaohOudLpR = 0.0f;
+        int32_t pharaohOudPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -555,6 +597,29 @@ private:
         float dValkyrieArp = 0.9997f;
         float dValkyrieArpFast = 0.9995f;
         float dValkyrieArpBright = 0.9991f;
+        float dPharaohKick = 0.9997f;
+        float dPharaohKickPitch = 0.9986f;
+        float dPharaohDoum = 0.9998f;
+        float dPharaohDoumPitch = 0.9988f;
+        float dPharaohTek = 0.9993f;
+        float dPharaohTekPitch = 0.9974f;
+        float dPharaohSnare = 0.9996f;
+        float dPharaohSnareTone = 0.9991f;
+        float dPharaohRim = 0.9987f;
+        float dPharaohRideOpen = 0.9986f;
+        float dPharaohRideSkip = 0.9968f;
+        float dPharaohBassWalk = 0.9999f;
+        float dPharaohBassFast = 0.9998f;
+        float dPharaohHorn = 0.9999f;
+        float dPharaohHornStab = 0.9998f;
+        float dPharaohChord = 0.9999f;
+        float dPharaohChordShort = 0.9998f;
+        float dPharaohChordBright = 0.9995f;
+        float dPharaohOud = 0.9998f;
+        float dPharaohOudTrem = 0.9996f;
+        float dPharaohOudBright = 0.9993f;
+        float dPharaohOudPluck = 0.9970f;
+        float dPharaohOudBend = 0.9991f;
 
         void resetSequence();
     };

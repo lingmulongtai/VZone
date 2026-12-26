@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 13;
+constexpr int32_t kNumMachineThemes = 14;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -55,7 +55,8 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {150.0f, 162.0f, 168.0f},  // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
     {156.0f, 170.0f, 178.0f},  // 10: RAIJIN_GOD (雷神EDM; Idle=142, Thunder Duel=156, Zeus FEVER=170, THUNDERBOLT GOD LT RUSH=178)
     {158.0f, 172.0f, 182.0f},  // 11: DRAGON_PHOENIX (龍凰交響; Idle=144, Dragon vs Phoenix Duel=158, Millennium FEVER=172, 90% LT RUSH=182)
-    {176.0f, 184.0f, 190.0f}   // 12: VALKYRIE_TRANCE (ヴァルキリー・トランス; Idle=168, Reach=176, Bonus=184, Rush=190)
+    {176.0f, 184.0f, 190.0f},  // 12: VALKYRIE_TRANCE (ヴァルキリー・トランス; Idle=168, Reach=176, Bonus=184, Rush=190)
+    {146.0f, 160.0f, 172.0f}   // 13: PHARAOH_SWING (ファラオ楽団; Idle=132, Kruun Suspense=146, 16R Big-Band=160, Treasure Encore=172)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
@@ -64,6 +65,7 @@ constexpr float kStellarIdleBpm = 136.0f;
 constexpr float kRaijinIdleBpm = 142.0f;
 constexpr float kDragonIdleBpm = 144.0f;
 constexpr float kValkyrieIdleBpm = 168.0f;
+constexpr float kPharaohIdleBpm = 132.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -79,7 +81,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {329.628f, 415.305f, 739.989f},  // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
     {293.665f, 349.228f, 440.000f},  // 10: Dm (D4, F4, A4) — Raijin storm gathering cloud
     {329.628f, 391.995f, 493.883f},  // 11: Em (E4, G4, B4) — Dragon-Phoenix imperial jade palace
-    {369.994f, 440.000f, 554.365f}   // 12: F#m (F#4, A4, C#5) — Crimson Valkyrie orbital bay
+    {369.994f, 440.000f, 554.365f},  // 12: F#m (F#4, A4, C#5) — Crimson Valkyrie orbital bay
+    {293.665f, 369.994f, 440.000f}   // 13: D Hijaz (D4, F#4, A4) — Royal Pharaoh temple lounge
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -96,11 +99,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f},  // 9: E Major9 celestial harp
     { 587.330f,  698.456f,  880.000f, 1046.502f, 1174.659f, 1396.913f},  // 10: Dm7 high-voltage lightning chime
     { 659.255f,  783.991f,  880.000f,  987.767f, 1174.659f, 1318.510f},  // 11: E Minor Pentatonic jade palace koto
-    { 739.989f,  880.000f,  987.767f, 1108.731f, 1318.510f, 1479.978f}   // 12: F#m / A Major Valkyrie plasma chime
+    { 739.989f,  880.000f,  987.767f, 1108.731f, 1318.510f, 1479.978f},  // 12: F#m / A Major Valkyrie plasma chime
+    { 587.330f,  622.254f,  739.989f,  783.991f,  880.000f,  932.328f}   // 13: D Hijaz (D, Eb, F#, G, A, Bb) golden oud chime
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f, 1.818f
 };
 
 // ============================================================================
@@ -1239,6 +1243,188 @@ constexpr float kValkyrieRainbowArp7Hz[7] = {
     2637.020f   // E7
 };
 
+// ============================================================================
+// Theme 13: PHARAOH_SWING (P 羽根モノ・ロイヤルファラオ 16R — ファラオ楽団!)
+// 132-172 BPM Exotic Egyptian Hijaz (D Eb F# G A Bb C) Big-Band Swing & Oud Jazz
+// ============================================================================
+// Mode 0: 132 BPM Royal Temple Lounge Swing (D Hijaz -> EbMaj7 -> Gm7 -> Eb/D7b9)
+constexpr int8_t kPharaohIdleWalkBass[16] = {
+    38, 42, 45, 43,  // Bar 0 (D Hijaz): D2 -> F#2 -> A2 -> G2
+    39, 43, 46, 45,  // Bar 1 (EbMaj7):  Eb2 -> G2 -> Bb2 -> A2
+    43, 46, 50, 48,  // Bar 2 (Gm7):     G2 -> Bb2 -> D3 -> C3
+    39, 43, 42, 39   // Bar 3 (Eb/D7b9): Eb2 -> G2 -> F#2 -> Eb2 (Hijaz half-step approach to D2!)
+};
+constexpr int8_t kPharaohIdleChordMidi[4][3] = {
+    {62, 66, 69},  // D Hijaz (D4, F#4, A4)
+    {63, 67, 70},  // EbMaj7  (Eb4, G4, Bb4)
+    {62, 67, 70},  // Gm7     (D4, G4, Bb4)
+    {63, 66, 72}   // D7b9    (Eb4, F#4, C5)
+};
+constexpr int8_t kPharaohIdleOudMidi[64] = {
+    // Bar 0 (D Hijaz): Hypnotic Cairo lounge oud motif with Eb <-> F# augmented-2nd leap!
+    74,  0, 75,  0, 78,  0, 81,  0, 79,  0, 78,  0, 75,  0, 74,  0,
+    // Bar 1 (EbMaj7): Exotic Neapolitan rise
+    75,  0, 79,  0, 82,  0, 86,  0, 84,  0, 82,  0, 79,  0, 75,  0,
+    // Bar 2 (Gm7): Sultry temple courtyard phrase
+    79,  0, 82,  0, 86,  0, 82,  0, 81,  0, 79,  0, 78,  0, 79,  0,
+    // Bar 3 (Eb/D7b9): Hijaz turnaround back to D5
+    75,  0, 78,  0, 81,  0, 78,  0, 75,  0, 74,  0, 72,  0, 75,  0
+};
+constexpr int8_t kPharaohIdleHornMidi[64] = {
+    78,  0,  0,  0,  0,  0, 81,  0,  0,  0,  0,  0,  0,  0, 75,  0,
+     0,  0, 79,  0,  0,  0,  0,  0,  0,  0, 82,  0, 79,  0,  0,  0,
+    79,  0,  0,  0,  0,  0, 82,  0,  0,  0, 81,  0, 78,  0,  0,  0,
+    84,  0,  0,  0,  0,  0, 81,  0,  0,  0, 78,  0,  0,  0, 75,  0
+};
+constexpr int8_t kPharaohIdleHornHarmMidi[64] = {
+    74,  0,  0,  0,  0,  0, 74,  0,  0,  0,  0,  0,  0,  0, 70,  0,
+     0,  0, 75,  0,  0,  0,  0,  0,  0,  0, 75,  0, 74,  0,  0,  0,
+    74,  0,  0,  0,  0,  0, 74,  0,  0,  0, 74,  0, 72,  0,  0,  0,
+    78,  0,  0,  0,  0,  0, 75,  0,  0,  0, 72,  0,  0,  0, 70,  0
+};
+
+// Mode 1: 146 BPM Kruun Suspense Swing (Rising chromatic Hijaz brass stabs + rimshot/darbuka + oud tremolo!)
+constexpr int8_t kPharaohBattleWalkBass[16] = {
+    38, 39, 42, 45,  // Bar 0: D2 -> Eb2 -> F#2 -> A2
+    39, 43, 46, 48,  // Bar 1: Eb2 -> G2 -> Bb2 -> C3
+    43, 45, 46, 49,  // Bar 2: G2 -> A2 -> Bb2 -> C#3 (rising chromatic Kruun tension!)
+    50, 48, 46, 39   // Bar 3: D3 -> C3 -> Bb2 -> Eb2 (dramatic drop to D2!)
+};
+constexpr int8_t kPharaohBattleChordMidi[4][3] = {
+    {62, 66, 69},  // D Hijaz
+    {63, 67, 70},  // Eb Major
+    {62, 67, 70},  // Gm7
+    {63, 66, 72}   // D7b9 suspense peak
+};
+constexpr int8_t kPharaohBattleOudTremMidi[64] = {
+    // Relentless 16th-note Egyptian oud tremolo climbing Hijaz intervals!
+    74, 74, 75, 75, 78, 78, 75, 74, 78, 78, 79, 79, 81, 81, 78, 75,
+    75, 75, 79, 79, 82, 82, 79, 75, 82, 82, 84, 84, 82, 82, 79, 78,
+    79, 79, 81, 81, 82, 82, 81, 79, 82, 82, 84, 84, 86, 86, 82, 79,
+    84, 84, 86, 86, 87, 87, 90, 90, 87, 87, 86, 86, 84, 82, 81, 78
+};
+constexpr int8_t kPharaohBattleHornMidi[64] = {
+    // Rising chromatic Hijaz brass stabs across 4 bars (D5 -> Eb5 -> F#5 -> G5 -> Ab5 -> A5 -> Bb5 -> B5 -> C6 -> C#6 -> D6 -> Eb6 -> F#6!)
+    74,  0,  0,  0,  0,  0, 75,  0,  0,  0,  0,  0, 78,  0,  0,  0,
+    79,  0,  0,  0,  0,  0, 80,  0,  0,  0,  0,  0, 81,  0,  0,  0,
+    82,  0,  0,  0,  0,  0, 83,  0,  0,  0,  0,  0, 84,  0,  0,  0,
+    85,  0,  0,  0, 86,  0,  0,  0, 87,  0,  0,  0, 90,  0, 87,  0
+};
+constexpr int8_t kPharaohBattleHornHarmMidi[64] = {
+    69,  0,  0,  0,  0,  0, 70,  0,  0,  0,  0,  0, 72,  0,  0,  0,
+    74,  0,  0,  0,  0,  0, 75,  0,  0,  0,  0,  0, 75,  0,  0,  0,
+    75,  0,  0,  0,  0,  0, 78,  0,  0,  0,  0,  0, 78,  0,  0,  0,
+    79,  0,  0,  0, 81,  0,  0,  0, 82,  0,  0,  0, 84,  0, 81,  0
+};
+
+// Mode 2: 160 BPM 16R Pharaoh Big-Band BONUS (Swinging brass horn melody + walking bass + swing ride + oud counter-arp!)
+constexpr int8_t kPharaohBonusWalkBass[16] = {
+    38, 42, 45, 44,  // Bar 0 (D):   D2 -> F#2 -> A2 -> Ab2 (chromatic jazz walk to Eb/G)
+    39, 43, 46, 42,  // Bar 1 (Eb):  Eb2 -> G2 -> Bb2 -> F#2 (chromatic approach to G2)
+    43, 46, 50, 48,  // Bar 2 (Gm):  G2 -> Bb2 -> D3 -> C3
+    39, 43, 45, 39   // Bar 3 (Eb/D):Eb2 -> G2 -> A2 -> Eb2 (classic Hijaz turnaround to D2!)
+};
+constexpr int8_t kPharaohBonusChordMidi[4][3] = {
+    {62, 66, 69},  // D Hijaz
+    {63, 67, 70},  // EbMaj7
+    {62, 67, 70},  // Gm7
+    {63, 66, 72}   // D7b9 shout
+};
+constexpr int8_t kPharaohBonusOudArpMidi[4][4] = {
+    {74, 75, 78, 81},  // D Hijaz counter-arpeggio (D5, Eb5, F#5, A5)
+    {75, 79, 82, 86},  // EbMaj7 counter-arpeggio  (Eb5, G5, Bb5, D6)
+    {79, 82, 86, 84},  // Gm7 counter-arpeggio     (G5, Bb5, D6, C6)
+    {75, 78, 81, 84}   // D7b9 counter-arpeggio    (Eb5, F#5, A5, C6)
+};
+constexpr int8_t kPharaohBonusHornMidi[64] = {
+    // Bar 0 (D): Swaggering 16R Royal Pharaoh Big-Band Brass Swing Hook!
+    74,  0, 78,  0, 81,  0, 82,  0, 81,  0, 78,  0, 75,  0, 78,  0,
+    // Bar 1 (Eb): Exotic Neapolitan big-band horn answer!
+    79,  0, 82,  0, 86,  0, 84,  0, 82,  0, 79,  0, 75,  0, 79,  0,
+    // Bar 2 (Gm): Swinging Cairo ballroom brass riff!
+    82,  0, 81,  0, 79,  0, 82,  0, 86,  0, 84,  0, 82,  0, 79,  0,
+    // Bar 3 (Eb -> D7b9): Triumphant Hijaz big-band turnaround!
+    84,  0, 82,  0, 81,  0, 78,  0, 75,  0, 78,  0, 81,  0, 86,  0
+};
+constexpr int8_t kPharaohBonusHornHarmMidi[64] = {
+    69,  0, 74,  0, 74,  0, 75,  0, 74,  0, 72,  0, 70,  0, 74,  0,
+    75,  0, 79,  0, 79,  0, 79,  0, 75,  0, 74,  0, 70,  0, 74,  0,
+    74,  0, 74,  0, 74,  0, 79,  0, 79,  0, 79,  0, 74,  0, 74,  0,
+    78,  0, 75,  0, 75,  0, 72,  0, 70,  0, 72,  0, 75,  0, 78,  0
+};
+
+// Mode 3: 172 BPM Royal Treasure RUSH Encore (Blazing double-time Egyptian big-band brass & oud showcase!)
+constexpr int8_t kPharaohRushWalkBass[16] = {
+    38, 42, 45, 48,  // Bar 0 (D):   D2 -> F#2 -> A2 -> C3
+    39, 43, 46, 45,  // Bar 1 (Eb):  Eb2 -> G2 -> Bb2 -> A2
+    43, 46, 50, 48,  // Bar 2 (Gm):  G2 -> Bb2 -> D3 -> C3
+    39, 42, 45, 39   // Bar 3 (D7b9):Eb2 -> F#2 -> A2 -> Eb2
+};
+constexpr int8_t kPharaohRushChordMidi[4][3] = {
+    {66, 69, 74},  // D Hijaz high shout (F#4, A4, D5)
+    {67, 70, 75},  // EbMaj7 high shout  (G4, Bb4, Eb5)
+    {67, 70, 74},  // Gm7 high shout     (G4, Bb4, D5)
+    {66, 72, 75}   // D7b9 climax shout  (F#4, C5, Eb5)
+};
+constexpr int8_t kPharaohRushHornMidi[64] = {
+    // Bar 0 (D): High-altitude blazing Royal Treasure Encore shout chorus!
+    86,  0, 87,  0, 90,  0, 93,  0, 93,  0, 90,  0, 87,  0, 86,  0,
+    // Bar 1 (Eb): Soaring golden pyramid brass fanfare!
+    87,  0, 91,  0, 94,  0, 91,  0, 87,  0, 86,  0, 84,  0, 87,  0,
+    // Bar 2 (Gm): Double-time big-band brass fire!
+    91,  0, 90,  0, 87,  0, 91,  0, 94,  0, 93,  0, 91,  0, 86,  0,
+    // Bar 3 (D7b9): Virtuosic Pharaoh climax leap to D7(98) / A6(93)!
+    90,  0, 87,  0, 86,  0, 90,  0, 93,  0, 91,  0, 90,  0, 93,  0
+};
+constexpr int8_t kPharaohRushHornHarmMidi[64] = {
+    81,  0, 82,  0, 86,  0, 86,  0, 86,  0, 86,  0, 82,  0, 81,  0,
+    82,  0, 86,  0, 87,  0, 86,  0, 82,  0, 81,  0, 79,  0, 82,  0,
+    86,  0, 84,  0, 82,  0, 86,  0, 86,  0, 86,  0, 86,  0, 81,  0,
+    84,  0, 82,  0, 81,  0, 84,  0, 86,  0, 86,  0, 84,  0, 86,  0
+};
+constexpr int8_t kPharaohRushOudMidi[64] = {
+    // Blazing 16th-note virtuosic D Hijaz oud showcase runs!
+    74, 75, 78, 79, 81, 82, 84, 86, 87, 86, 84, 82, 81, 79, 78, 75,
+    75, 79, 82, 84, 86, 87, 86, 84, 82, 79, 82, 86, 87, 86, 82, 79,
+    79, 82, 86, 87, 90, 87, 86, 82, 79, 81, 82, 84, 86, 84, 82, 79,
+    75, 78, 81, 84, 86, 87, 90, 93, 90, 87, 86, 84, 81, 78, 75, 74
+};
+
+// Theme 13 (PHARAOH_SWING) Egyptian Hijaz oud & golden gong SFX frequency tables
+constexpr float kPharaohOudGliss6Hz[6] = {
+    587.330f,   // D5
+    622.254f,   // Eb5
+    739.989f,   // F#5
+    783.991f,   // G5
+    880.000f,   // A5
+    1174.659f   // D6
+};
+constexpr float kPharaohOudSweep5Hz[5] = {
+    587.330f,   // D5
+    622.254f,   // Eb5
+    739.989f,   // F#5
+    880.000f,   // A5
+    1174.659f   // D6
+};
+constexpr float kPharaohOudGliss7Hz[7] = {
+    587.330f,   // D5
+    622.254f,   // Eb5
+    739.989f,   // F#5
+    783.991f,   // G5
+    880.000f,   // A5
+    932.328f,   // Bb5
+    1174.659f   // D6
+};
+constexpr float kPharaohRainbowArp7Hz[7] = {
+    587.330f,   // D5
+    622.254f,   // Eb5
+    739.989f,   // F#5
+    880.000f,   // A5
+    932.328f,   // Bb5
+    1174.659f,  // D6
+    1479.978f   // F#6
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -1483,6 +1669,29 @@ void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     bgm_.dValkyrieArp = expTau(0.068f);
     bgm_.dValkyrieArpFast = expTau(0.048f);
     bgm_.dValkyrieArpBright = expTau(0.024f);
+    bgm_.dPharaohKick = expTau(0.082f);
+    bgm_.dPharaohKickPitch = expTau(0.015f);
+    bgm_.dPharaohDoum = expTau(0.115f);
+    bgm_.dPharaohDoumPitch = expTau(0.018f);
+    bgm_.dPharaohTek = expTau(0.032f);
+    bgm_.dPharaohTekPitch = expTau(0.008f);
+    bgm_.dPharaohSnare = expTau(0.056f);
+    bgm_.dPharaohSnareTone = expTau(0.022f);
+    bgm_.dPharaohRim = expTau(0.016f);
+    bgm_.dPharaohRideOpen = expMs60(105.0f);
+    bgm_.dPharaohRideSkip = expMs60(48.0f);
+    bgm_.dPharaohBassWalk = expTau(0.210f);
+    bgm_.dPharaohBassFast = expTau(0.125f);
+    bgm_.dPharaohHorn = expTau(0.200f);
+    bgm_.dPharaohHornStab = expTau(0.105f);
+    bgm_.dPharaohChord = expTau(0.260f);
+    bgm_.dPharaohChordShort = expTau(0.125f);
+    bgm_.dPharaohChordBright = expTau(0.042f);
+    bgm_.dPharaohOud = expTau(0.145f);
+    bgm_.dPharaohOudTrem = expTau(0.064f);
+    bgm_.dPharaohOudBright = expTau(0.030f);
+    bgm_.dPharaohOudPluck = expTau(0.007f);
+    bgm_.dPharaohOudBend = expTau(0.024f);
 }
 
 float AudioEngine::lookupDecayForMs(float ms) const {
@@ -1647,6 +1856,43 @@ void AudioEngine::BgmSynth::resetSequence() {
     valkyrieArpLpL = 0.0f;
     valkyrieArpLpR = 0.0f;
     valkyrieArpPanStep = 0;
+    pharaohDarbukaPhase = 0.0f;
+    pharaohDarbukaEnv = 0.0f;
+    pharaohDarbukaPitchEnv = 0.0f;
+    pharaohDarbukaIsTek = false;
+    pharaohDarbukaFlip = false;
+    pharaohSnareTonePhase = 0.0f;
+    pharaohSnareToneEnv = 0.0f;
+    pharaohRimPhase1 = 0.0f;
+    pharaohRimPhase2 = 0.0f;
+    pharaohRimEnv = 0.0f;
+    pharaohRideEnv = 0.0f;
+    pharaohRideDecay = dPharaohRideOpen;
+    pharaohRidePhase1 = 0.0f;
+    pharaohRidePhase2 = 0.0f;
+    pharaohRidePhase3 = 0.0f;
+    pharaohHornHarmFreq = 440.0f;
+    pharaohHornMuted = false;
+    pharaohHornStabShort = false;
+    pharaohHornVibPhase = 0.0f;
+    pharaohHornSvfLpL = 0.0f;
+    pharaohHornSvfBpL = 0.0f;
+    pharaohHornSvfLpR = 0.0f;
+    pharaohHornSvfBpR = 0.0f;
+    pharaohChordBrightEnv = 0.0f;
+    pharaohChordSvfLpL = 0.0f;
+    pharaohChordSvfBpL = 0.0f;
+    pharaohChordSvfLpR = 0.0f;
+    pharaohChordSvfBpR = 0.0f;
+    pharaohOudPhase1 = 0.0f;
+    pharaohOudPhase2 = 0.0f;
+    pharaohOudBrightEnv = 0.0f;
+    pharaohOudPluckEnv = 0.0f;
+    pharaohOudBendEnv = 0.0f;
+    pharaohOudBendRatio = 0.0f;
+    pharaohOudLpL = 0.0f;
+    pharaohOudLpR = 0.0f;
+    pharaohOudPanStep = 0;
 }
 
 AudioEngine::AudioEngine() {
@@ -1962,6 +2208,23 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.52f;
                 v.duration = 0.60f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Royal V-Zone golden Hijaz brass bloom + 3-step oud & zill celebration!
+                v.inc1 = (587.330f * 0.9960f) / sampleRate_;  // D5 warm brass L (0..1 phase)
+                v.inc2 = (587.330f * 1.0040f) / sampleRate_;  // D5 warm brass R (0..1 phase)
+                v.amp = 0.56f;
+                v.env1 = 1.0f;   // Warm D-Hijaz brass section bloom
+                v.env2 = 0.94f;  // Rising 3-step oud & golden bell chime (D5 -> F#5 -> D6)
+                v.env3 = 0.88f;  // Warm darbuka doum + golden zill ring
+                v.env4 = 1.0f;   // Brass bell brightness transient
+                v.decay1 = decayForMs(580.0f);
+                v.decay2 = decayForMs(500.0f);
+                v.decay3 = decayForMs(420.0f);
+                v.decay4 = decayForMs(170.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.62f;
             } else {
                 setFreq(980.0f, 1960.0f, 2940.0f);
                 v.amp = 0.50f;
@@ -1988,6 +2251,8 @@ void AudioEngine::spawnIntoPool(
             // 9: StellarAngel — Shimmering Golden Harp upward glissando + resonant Cathedral Bell chime + warm celestial sub-swell!
             // 10: RaijinGod — Sub-bass thunder thump + crackling electric Tesla-coil plasma arc sweep + high-voltage chime!
             // 11: DragonPhoenix — Seismic Dragon Roar sub-brass rumble + shimmering rising Phoenix crystal chime cascade + imperial gong!
+            // 12: ValkyrieTrance — Plasma-Wing Ignition Sweep + thruster sub-booster + A-major laser lock-on chime!
+            // 13: PharaohSwing — Egyptian Golden Temple Gong + Darbuka Doum-Tek snap + D Hijaz Oud Glissando + Big-Band Horn Stab!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -2153,6 +2418,23 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(280.0f);
                 v.stereoSpread = 0.60f;
                 v.duration = 0.78f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Egyptian Golden Temple Gong + Darbuka Doum-Tek + 6-note D Hijaz Oud Glissando +
+                // explosive Hijaz Big-Band Brass Horn Stab!
+                v.amp = 0.78f;
+                v.inc2 = 293.665f / sampleRate_;  // D4 brass trombone root (0..1 phase)
+                v.inc3 = 369.994f / sampleRate_;  // F#4 Hijaz major 3rd horn (0..1 phase)
+                v.inc4 = 622.254f / sampleRate_;  // Eb5 exotic Hijaz flat-9 horn (0..1 phase)
+                v.env1 = 1.0f;   // Golden Gong + Darbuka Doum low resonance
+                v.env2 = 1.0f;   // Explosive Hijaz Big-Band Brass Horn sustain
+                v.env3 = 0.96f;  // 6-note D Hijaz Oud Glissando & golden zill shimmer
+                v.env4 = 1.0f;   // Brass bell bloom & gong strike brightness
+                v.decay1 = decayForMs(680.0f);
+                v.decay2 = decayForMs(1500.0f);
+                v.decay3 = decayForMs(1400.0f);
+                v.decay4 = decayForMs(320.0f);
+                v.stereoSpread = 0.58f;
+                v.duration = 0.78f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -2184,6 +2466,22 @@ void AudioEngine::spawnIntoPool(
                 v.panL = 0.707f;
                 v.panR = 0.707f;
                 v.stereoSpread = 0.45f;
+                v.duration = 0.195f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Pharaoh Tomb Seal — Golden Gong choke pitch-drop (1174 Hz -> 36.7 Hz) +
+                // crisp Darbuka Tek rim snap + dry desert sand-seal hiss!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Golden gong / muted-horn choke collapse
+                v.env2 = 0.88f;  // Warm 2nd/3rd bronze overtone collapse
+                v.env3 = 0.68f;  // Desert sand-seal & darbuka tek crack
+                v.env4 = 0.92f;  // Bronze gong choke transient
+                v.decay1 = decayForMs(185.0f);
+                v.decay2 = decayForMs(135.0f);
+                v.decay3 = decayForMs(78.0f);
+                v.decay4 = decayForMs(95.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.46f;
                 v.duration = 0.195f;
             } else {
                 // Instant CRT/power-cut "プチュン…": 740 Hz -> 42 Hz pitch-drop + static snap in 180 ms
@@ -2236,6 +2534,41 @@ void AudioEngine::spawnIntoPool(
                     v.decay4 = decayForMs(68.0f);
                     v.duration = 0.35f;
                 }
+            } else if (v.theme == 13) {
+                if (ev.pitchSeed < 0.0f) {
+                    // PHARAOH_SWING: Exotic Hijaz Double-Glissando Horn & Golden Sistrum Shimmer!
+                    v.param = -1.0f;
+                    v.amp = 0.62f;
+                    v.env1 = 1.0f;   // Rising twin Hijaz brass-horn glissando
+                    v.env2 = 0.90f;  // Warm golden octave brass overtone
+                    v.env3 = 0.84f;  // Shimmering Egyptian golden sistrum / zill sparkle
+                    v.env4 = 1.0f;   // Brass lip-buzz brightness envelope
+                    v.decay1 = decayForMs(570.0f);
+                    v.decay2 = decayForMs(490.0f);
+                    v.decay3 = decayForMs(380.0f);
+                    v.decay4 = decayForMs(230.0f);
+                    v.panL = 0.707f;
+                    v.panR = 0.707f;
+                    v.stereoSpread = 0.56f;
+                    v.duration = 0.60f;
+                } else {
+                    // 7-note D Hijaz Golden Oud & Brass Bell Arpeggio (D5 -> Eb5 -> F#5 -> A5 -> Bb5 -> D6 -> F#6!)
+                    int idx = std::max(0, std::min(6, static_cast<int>(std::lround(ev.pitchSeed))));
+                    float f = kPharaohRainbowArp7Hz[idx];
+                    v.param = f;
+                    v.inc1 = (f * 0.9982f) / sampleRate_;  // Double-course oud string A (0..1 phase)
+                    v.inc2 = (f * 1.0018f) / sampleRate_;  // Double-course oud string B (0..1 phase)
+                    v.amp = 0.50f;
+                    v.env1 = 1.0f;   // Warm resonant oud double-course sustain
+                    v.env2 = 0.90f;  // Golden chime 2x/3x brilliance
+                    v.env3 = 0.72f;  // Shimmering zill upper glint
+                    v.env4 = 1.0f;   // Crisp risha plectrum pluck onset
+                    v.decay1 = decayForMs(330.0f);
+                    v.decay2 = decayForMs(240.0f);
+                    v.decay3 = decayForMs(180.0f);
+                    v.decay4 = decayForMs(65.0f);
+                    v.duration = 0.36f;
+                }
             } else if (ev.pitchSeed < 0.0f) {
                 v.param = -1.0f;
                 v.amp = 0.56f;
@@ -2285,6 +2618,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.48f;
                 v.duration = 0.36f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Heavy Pyramid Stone Vault Door Slam + Sandstone Grind + Golden Scarab Gong Ring!
+                setFreq(587.330f, 880.000f, 1244.508f, 1479.978f);  // D5, A5, Eb6, F#6 golden tomb ring
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Seismic limestone slab sub-thud
+                v.env2 = 0.94f;  // Heavy stone-grind & vault latch clang
+                v.env3 = 0.88f;  // Golden scarab lock Hijaz chime ring
+                v.env4 = 0.86f;  // High golden gong shimmer overtone
+                v.decay1 = decayForMs(210.0f);
+                v.decay2 = decayForMs(260.0f);
+                v.decay3 = decayForMs(340.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.50f;
+                v.duration = 0.38f;
             } else {
                 // Heavy metallic dual-door "ガシャッ!!" clang + metallic resonance ring
                 setFreq(412.0f, 1095.0f, 2480.0f, 4310.0f);
@@ -2368,6 +2717,58 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 13 && ev.pitchSeed < -20.0f) {
+                // PHARAOH_SWING: Soaring exotic D Hijaz double-course Oud glissando voice (pure integer harmonics!)
+                float oudF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = (oudF * 0.9982f) / sampleRate_;
+                v.inc2 = (oudF * 1.0018f) / sampleRate_;
+                v.amp = 0.40f;
+                v.env1 = 1.0f;   // Warm resonant oud double-course sustain
+                v.env2 = 1.0f;   // Crisp risha plectrum brightness decay
+                v.decay1 = decayForMs(440.0f);
+                v.decay2 = decayForMs(72.0f);
+                v.duration = 0.46f;
+                break;
+            }
+            if (v.theme == 13 && ev.pitchSeed < 0.0f) {
+                // PHARAOH_SWING: Massive Egyptian Golden Temple Gong + Darbuka Doum-Tek-Ka Roll + Pyramid Vault Unlock!
+                v.param = -1.0f;
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Deep pyramid vault & gong sub-fundamental
+                v.env2 = 1.0f;   // Golden temple gong bronze shimmer sustain
+                v.env3 = 0.94f;  // Driving Darbuka Doum-Tek-Ka roll accents
+                v.env4 = 1.0f;   // Mallet strike & golden sistrum sheen
+                v.decay1 = decayForMs(1150.0f);
+                v.decay2 = decayForMs(1600.0f);
+                v.decay3 = decayForMs(920.0f);
+                v.decay4 = decayForMs(260.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.76f;
+                break;
+            }
+            if (v.theme == 13) {
+                // PHARAOH_SWING: Triumphant Eb -> D Hijaz Big-Band Brass Horn Section Fanfare chord voice!
+                float hornF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 587.330f;
+                const bool isEbPickup = (ev.impactSpeed < 2.0f);
+                v.param = hornF;
+                v.inc1 = (hornF * 0.9946f) / sampleRate_;
+                v.inc2 = (hornF * 0.9984f) / sampleRate_;
+                v.inc3 = (hornF * 1.0018f) / sampleRate_;
+                v.inc4 = (hornF * 1.0056f) / sampleRate_;
+                v.amp = isEbPickup ? 0.34f : 0.36f;
+                v.env1 = 1.0f;   // Lush swinging big-band horn section sustain
+                v.env2 = 1.0f;   // Golden brass bell filter bloom
+                v.env3 = 0.90f;  // Radiant brass octave & sistrum overtone sheen
+                v.decay1 = decayForMs(isEbPickup ? 240.0f : 1520.0f);
+                v.decay2 = decayForMs(isEbPickup ? 120.0f : 380.0f);
+                v.decay3 = decayForMs(isEbPickup ? 175.0f : 1120.0f);
+                v.stereoSpread = 0.58f;
+                v.duration = isEbPickup ? 0.165f : 0.88f;
+                break;
+            }
             if (v.theme == 12 && ev.pitchSeed < -20.0f) {
                 // VALKYRIE_TRANCE: Soaring laser-trance supersaw pluck arpeggio voice (pure integer harmonics!)
                 float laserF = -ev.pitchSeed;
@@ -2780,6 +3181,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.60f;
                 v.duration = 0.96f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Massive Pyramid Vault Slam + Darbuka Doum-Tek Roll +
+                // 7-note ascending D Hijaz Oud Glissando + Eb -> D Big-Band Brass Horn Fanfare Drop!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic limestone pyramid vault sub-slam
+                v.env2 = 1.0f;   // Golden temple gong & Darbuka roll sustain
+                v.env3 = 0.96f;  // Triumphant Eb -> D Hijaz Big-Band Brass Fanfare Drop
+                v.env4 = 1.0f;   // Golden brass bell & gong brilliance bloom
+                v.decay1 = decayForMs(1480.0f);
+                v.decay2 = decayForMs(1100.0f);
+                v.decay3 = decayForMs(1920.0f);
+                v.decay4 = decayForMs(440.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -2815,6 +3232,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.52f;
                 v.duration = 0.25f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Desert Golden Sandglass & Egyptian Zill Finger-Cymbal Shatter!
+                v.amp = 0.56f;
+                v.env1 = 1.0f;   // Downward golden crystal shatter sweep (2950 -> 370 Hz)
+                v.env2 = 0.94f;  // Staggered golden zill & crystal shard glints
+                v.env3 = 0.88f;  // Crisp crystalline sand-glass burst
+                v.env4 = 1.0f;   // Golden metallic shard brilliance
+                v.decay1 = decayForMs(215.0f);
+                v.decay2 = decayForMs(185.0f);
+                v.decay3 = decayForMs(125.0f);
+                v.decay4 = decayForMs(90.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.26f;
             } else {
                 // Dramatic screen-shatter crystalline burst on 擬似連 (Pseudo-continuation x2/x3!)
                 setFreq(2850.0f * pitchVar, 5400.0f * pitchVar, 8600.0f * pitchVar);
@@ -2924,6 +3356,25 @@ void AudioEngine::spawnIntoPool(
                 v.decay2 = decayForMs(880.0f);
                 v.decay3 = decayForMs(860.0f);
                 v.decay4 = decayForMs(220.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.54f;
+            } else if (v.theme == 13) {
+                // PHARAOH_SWING: Royal Pharaoh Push Slam — instant Darbuka Doum + Golden Gong shockwave +
+                // crisp double Darbuka Tek + explosive D Hijaz Big-Band Brass Stab + 5-note Oud Glissando!
+                v.amp = 0.78f;
+                v.inc2 = (293.665f * 0.9955f) / sampleRate_;  // D4 brass stab (0..1 phase)
+                v.inc3 = (369.994f * 1.0045f) / sampleRate_;  // F#4 Hijaz 3rd brass stab (0..1 phase)
+                v.inc4 = 523.251f / sampleRate_;              // C5 dominant 7th brass stab (0..1 phase)
+                v.env1 = 1.0f;   // Instant Darbuka Doum + Golden Gong sub-shockwave
+                v.env2 = 1.0f;   // Wide stereo D Hijaz Big-Band Brass Stab
+                v.env3 = 0.96f;  // Rapid 5-note D Hijaz Oud Glissando burst
+                v.env4 = 1.0f;   // Golden brass bell lip-buzz bloom
+                v.decay1 = decayForMs(440.0f);
+                v.decay2 = decayForMs(900.0f);
+                v.decay3 = decayForMs(860.0f);
+                v.decay4 = decayForMs(230.0f);
                 v.panL = 0.707f;
                 v.panR = 0.707f;
                 v.stereoSpread = 0.58f;
@@ -3603,6 +4054,86 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (subBoost + sweepL + ionWhoosh + lockL * v.env3) * envScale * v.panL;
                 sampleR = (subBoost + sweepR - ionWhoosh * 0.85f + lockR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Egyptian Golden Temple Gong + Darbuka Doum-Tek snap +
+                // 6-note D Hijaz Oud Glissando + explosive Hijaz Big-Band Brass Horn Stab! (zero std::exp, zero wrap clicks!)
+                // 1. Egyptian Golden Temple Gong + Darbuka Doum fundamental (73.42 Hz D2 + pitch-drop punch)
+                float fDoum = 42.0f + 96.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDoum * dt);
+                float gAtk = std::min(1.0f, v.elapsed / 0.0035f);
+                float doumSub = fastTanh(1.78f * (fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                                v.env1 * gAtk * 0.50f;
+
+                // Continuous-time Golden Temple Gong bronze shimmer + crisp Darbuka Tek snap at 38 ms
+                float tG = v.elapsed;
+                float gBr = 1.0f / (1.0f + tG * 8.5f);
+                float gCore = fastSin(kTwoPi * 73.416f * tG) * 0.28f +
+                              fastSin(kTwoPi * 146.832f * tG) * 0.24f +
+                              fastSin(kTwoPi * 204.50f * tG) * 0.18f;
+                float gShim = fastSin(kTwoPi * 326.00f * tG) * (0.18f * gBr) +
+                              fastSin(kTwoPi * 512.00f * tG) * (0.14f * gBr);
+                float tekL = 0.0f;
+                float tekR = 0.0f;
+                if (v.elapsed >= 0.036f && v.elapsed < 0.072f) {
+                    float tT = v.elapsed - 0.036f;
+                    float uT = 1.0f - (tT / 0.036f);
+                    float tekSig = (fastSin(kTwoPi * 485.0f * tT) * 0.44f +
+                                    fastSin(kTwoPi * 970.0f * tT) * 0.24f +
+                                    fastNoise(v.noiseState) * 0.36f) * uT * uT * 0.62f;
+                    tekL = tekSig * 1.14f;
+                    tekR = tekSig * 0.86f;
+                }
+                float gongL = fastTanh((gCore + gShim * 1.12f) * 1.30f) * v.env1 * gAtk * 0.36f + tekL;
+                float gongR = fastTanh((gCore - gShim * 0.90f) * 1.30f) * v.env1 * gAtk * 0.36f + tekR;
+
+                // 2. Rapid 6-note exotic D Hijaz Oud Glissando (42..222 ms, D5 -> D6 sweeping L -> R!)
+                float oudL = 0.0f;
+                float oudR = 0.0f;
+                for (int oIdx = 0; oIdx < 6; ++oIdx) {
+                    float tO = v.elapsed - (0.042f + static_cast<float>(oIdx) * 0.034f);
+                    if (tO >= 0.0f && tO < 0.340f) {
+                        float oAtk = std::min(1.0f, tO / 0.0022f);
+                        float oDec = 1.0f / (1.0f + tO * 10.5f);
+                        float oBr = 1.0f / (1.0f + tO * 28.0f);
+                        float fO = kPharaohOudGliss6Hz[oIdx];
+                        // Double-course slightly detuned oud pair (pure continuous time -> zero clicks!)
+                        float oPair = (fastSin(kTwoPi * (fO * 0.9982f) * tO) + fastSin(kTwoPi * (fO * 1.0018f) * tO)) * 0.32f;
+                        float oHarm = fastSin(kTwoPi * (fO * 2.0f) * tO) * (0.24f * oBr + 0.08f) +
+                                      fastSin(kTwoPi * (fO * 3.0f) * tO) * (0.14f * oBr);
+                        float oSig = fastTanh((oPair + oHarm) * 1.28f) * oAtk * oDec * oDec * 0.38f;
+                        float oPan = 0.16f + (static_cast<float>(oIdx) / 5.0f) * 0.68f;
+                        oudL += oSig * (1.0f - oPan) * 1.40f;
+                        oudR += oSig * oPan * 1.40f;
+                    }
+                }
+
+                // 3. Explosive Hijaz Big-Band Brass Horn Stab landing at 175 ms (D4 + F#4 + Eb5!)
+                float hornL = 0.0f;
+                float hornR = 0.0f;
+                if (v.elapsed >= 0.175f) {
+                    float tH = v.elapsed - 0.175f;
+                    float hAtk = std::min(1.0f, tH / 0.009f);
+                    float i2 = v.inc2;
+                    float i3 = v.inc3 * 1.0032f;
+                    float i4 = v.inc4 * 0.9968f;
+                    v.phase2 = wrap01(v.phase2 + i2);
+                    v.phase3 = wrap01(v.phase3 + i3);
+                    v.phase4 = wrap01(v.phase4 + i4);
+                    float s1 = blepSaw(v.phase2, i2);
+                    float s2 = blepSaw(v.phase3, i3);
+                    float s3 = blepSaw(v.phase4, i4);
+                    float hMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                    float hSide = (s2 - s3) * 0.32f;
+                    float lpC = 0.18f + 0.46f * v.env4;
+                    v.lpState = flushDenormal(v.lpState + lpC * (hMid - v.lpState));
+                    float hGain = v.env2 * hAtk * 0.48f;
+                    hornL = fastTanh((v.lpState + hSide) * 1.48f) * hGain;
+                    hornR = fastTanh((v.lpState - hSide) * 1.48f) * hGain;
+                }
+
+                sampleL = (doumSub + gongL + oudL * v.env3 + hornL) * envScale * v.panL;
+                sampleR = (doumSub + gongR + oudR * v.env3 + hornR) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * v.pitchEnv1;
@@ -3658,6 +4189,28 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float arcTail = hpArc * v.env3 * 0.22f;
                 sampleL = fastTanh((bodyL + breakerSnap + arcTail) * 1.38f) * envScale * v.panL;
                 sampleR = fastTanh((bodyR + breakerSnap - arcTail * 0.85f) * 1.38f) * envScale * v.panR;
+            } else if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Pharaoh Tomb Seal — Golden Gong choke pitch-drop (1174 -> 36.7 Hz) +
+                // crisp Darbuka Tek snap + dry desert sand-seal hiss! (zero std::exp, independent phases!)
+                float fDrop = 36.708f + 1137.95f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau032_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.0f) * dt);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fDrop * 3.0f) * dt);
+
+                float rawSand = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.26f * (rawSand - v.lpState));
+                float hpSand = rawSand - v.lpState;
+                float tekSnap = (v.elapsed < 0.012f)
+                    ? (1.0f - v.elapsed / 0.012f) * (hpSand * 0.52f + fastSin(kTwoPi * 520.0f * v.elapsed) * 0.48f)
+                    : 0.0f;
+
+                float bronzeMod = (1.30f * v.env4) * fastSin(v.phase2);
+                float bodyL = (fastSin(v.phase1 + bronzeMod) * 0.64f + fastSin(v.phase2) * 0.24f + fastSin(v.phase3) * 0.12f) * v.env1;
+                float bodyR = (fastSin(v.phase1 - bronzeMod + 0.35f) * 0.64f + fastSin(v.phase2) * 0.24f - fastSin(v.phase3) * 0.12f) * v.env1;
+                float sandTail = hpSand * v.env3 * 0.22f;
+                sampleL = fastTanh((bodyL + tekSnap + sandTail) * 1.38f) * envScale * v.panL;
+                sampleR = fastTanh((bodyR + tekSnap - sandTail * 0.85f) * 1.38f) * envScale * v.panR;
             } else {
                 // Power-cut pitch-drop: 740 Hz -> 42 Hz + crisp static click in 180 ms
                 float fDrop = 42.0f + 698.0f * v.pitchEnv1;
@@ -3728,6 +4281,60 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                                    fastSin(radR * 2.0f) * v.env3 * 0.22f) * 0.50f;
                     sampleL = fastTanh(noteL * 1.28f) * arpAtk * envScale * v.panL;
                     sampleR = fastTanh(noteR * 1.28f) * arpAtk * envScale * v.panR;
+                }
+            } else if (v.theme == 13) {
+                if (v.param < 0.0f) {
+                    // Theme 13 (PHARAOH_SWING): Exotic Hijaz Double-Glissando Brass Horn & Golden Sistrum Shimmer!
+                    float fHornSw = 587.330f;  // D5 -> F#6 then F#5 -> D7
+                    if (v.elapsed < 0.24f) {
+                        fHornSw = 587.330f + 892.648f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dRainbowSiren1_);
+                    } else {
+                        if (v.subStage == 0) {
+                            v.subStage = 1;
+                            v.pitchEnv1 = 1.0f;
+                        }
+                        fHornSw = 739.989f + 1609.329f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = std::max(0.04076220f, v.pitchEnv1 * dRainbowSiren2_);
+                    }
+                    // Independent wrapped phases (zero wrap clicks!)
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fHornSw * dt);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fHornSw * 2.0f) * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fHornSw * 1.5f) * dt);
+                    float glissAtk = std::min(1.0f, v.elapsed / 0.005f);
+                    float brassFm = (1.35f * v.env4 + 0.28f) * fastSin(v.phase2);
+                    // Golden Egyptian sistrum / zill high sparkle
+                    float rawZill = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.34f * (rawZill - v.lpState));
+                    float sistrum = (rawZill - v.lpState) * (0.55f + 0.45f * fastSin(kTwoPi * 36.0f * v.elapsed)) * v.env3 * 0.22f;
+                    float sigL = (fastSin(v.phase1 + brassFm) * v.env1 * 0.54f +
+                                  fastSin(v.phase2 + 0.4f) * v.env2 * 0.28f +
+                                  fastSin(v.phase3) * v.env2 * 0.14f + sistrum);
+                    float sigR = (fastSin(v.phase1 - brassFm + 0.45f) * v.env1 * 0.54f +
+                                  fastSin(v.phase2 - 0.4f) * v.env2 * 0.28f -
+                                  fastSin(v.phase3) * v.env2 * 0.14f - sistrum * 0.85f);
+                    sampleL = fastTanh(sigL * 1.32f) * glissAtk * envScale * v.panL;
+                    sampleR = fastTanh(sigR * 1.32f) * glissAtk * envScale * v.panR;
+                } else {
+                    // 7-note D Hijaz Golden Oud & Brass Bell Arpeggio note (pure integer harmonics on wrapped 0..1 phases!)
+                    v.phase1 = wrap01(v.phase1 + v.inc1);
+                    v.phase2 = wrap01(v.phase2 + v.inc2);
+                    float radA = kTwoPi * v.phase1;
+                    float radB = kTwoPi * v.phase2;
+                    float oudAtk = std::min(1.0f, v.elapsed / 0.0022f);
+                    float pluck = (v.elapsed < 0.005f)
+                        ? (1.0f - v.elapsed / 0.005f) * fastNoise(v.noiseState) * 0.24f
+                        : 0.0f;
+                    float noteL = (fastSin(radA) * 0.52f +
+                                   fastSin(radA * 2.0f) * (0.24f + 0.16f * v.env4) +
+                                   fastSin(radA * 3.0f) * (0.14f * v.env4) +
+                                   blepSaw(v.phase1, v.inc1) * (0.18f * v.env2) + pluck) * 0.56f;
+                    float noteR = (fastSin(radB) * 0.52f +
+                                   fastSin(radB * 2.0f) * (0.24f + 0.16f * v.env4) +
+                                   fastSin(radB * 3.0f) * (0.14f * v.env4) +
+                                   blepSaw(v.phase2, v.inc2) * (0.18f * v.env2) - pluck * 0.8f) * 0.56f;
+                    sampleL = fastTanh(noteL * 1.28f) * v.env1 * oudAtk * envScale * v.panL;
+                    sampleR = fastTanh(noteR * 1.28f) * v.env1 * oudAtk * envScale * v.panR;
                 }
             } else if (v.param < 0.0f) {
                 // Iconic double-chirp metallic "キュイン・キュイン!!" siren shimmer
@@ -3800,6 +4407,38 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float hiss = pneumatic * hydroEnv * 0.48f;
                 sampleL = (thud + ringL + hiss) * envScale * v.panL;
                 sampleR = (thud + ringR - hiss * 0.85f) * envScale * v.panR;
+            } else if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Heavy Pyramid Stone Vault Door Slam + Sandstone Grind + Golden Scarab Gong Ring!
+                float fStone = 34.0f + 64.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fStone * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + v.inc2);  // A5 880 Hz golden lock chime
+                v.phase3 = wrapTwoPi(v.phase3 + v.inc3);  // Eb6 1244.5 Hz Hijaz tension ring
+                v.phase4 = wrapTwoPi(v.phase4 + v.inc4);  // F#6 1480 Hz golden gong shimmer
+
+                float rawGrit = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.22f * (rawGrit - v.lpState));
+                float stoneGrind = v.lpState * 0.65f + (rawGrit - v.lpState) * 0.35f;
+
+                float slamEnv = 0.0f;
+                if (v.elapsed < 0.056f) {
+                    slamEnv += (1.0f - v.elapsed / 0.056f) * 0.72f;
+                }
+                if (v.elapsed >= 0.022f && v.elapsed < 0.072f) {
+                    slamEnv += (1.0f - (v.elapsed - 0.022f) / 0.050f) * 0.56f;
+                }
+                float stoneThud = fastTanh(1.78f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) * v.env1 * 0.56f;
+                float scarabRing = 0.0f;
+                if (v.elapsed >= 0.026f) {
+                    float tLock = v.elapsed - 0.026f;
+                    float lAtk = std::min(1.0f, tLock / 0.003f);
+                    scarabRing = (fastSin(v.phase2) * 0.34f + fastSin(v.phase3) * 0.24f + fastSin(v.phase4) * 0.20f) * v.env3 * lAtk;
+                }
+                float ringL = scarabRing * 1.10f + fastSin(v.phase2 + 0.7f * fastSin(v.phase4)) * v.env4 * 0.24f;
+                float ringR = scarabRing * 0.90f + fastSin(v.phase2 - 0.7f * fastSin(v.phase4) + 0.6f) * v.env4 * 0.24f;
+                float grind = stoneGrind * slamEnv * 0.48f;
+                sampleL = (stoneThud + ringL + grind) * envScale * v.panL;
+                sampleR = (stoneThud + ringR - grind * 0.82f) * envScale * v.panR;
             } else {
                 // Heavy dual-door metallic slam ("ガシャッ!!")
                 float fThud = 42.0f + 54.0f * v.pitchEnv1;
@@ -3885,6 +4524,97 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 13 && v.param < -20.0f) {
+                // Theme 13 (PHARAOH_SWING): Soaring exotic D Hijaz double-course Oud glissando voice (pure integer harmonics!)
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float radA = kTwoPi * v.phase1;
+                float radB = kTwoPi * v.phase2;
+                float pAtk = std::min(1.0f, v.elapsed / 0.0022f);
+                float risha = (v.elapsed < 0.005f) ? (1.0f - v.elapsed / 0.005f) * fastNoise(v.noiseState) * 0.22f : 0.0f;
+                float sigL = fastTanh((fastSin(radA) * 0.54f +
+                                       fastSin(radA * 2.0f) * (0.24f + 0.16f * v.env2) +
+                                       fastSin(radA * 3.0f) * (0.14f * v.env2) +
+                                       blepSaw(v.phase1, v.inc1) * (0.18f * v.env2) + risha) * 1.28f) * v.env1 * pAtk * envScale;
+                float sigR = fastTanh((fastSin(radB) * 0.54f +
+                                       fastSin(radB * 2.0f) * (0.24f + 0.16f * v.env2) +
+                                       fastSin(radB * 3.0f) * (0.14f * v.env2) +
+                                       blepSaw(v.phase2, v.inc2) * (0.18f * v.env2) - risha * 0.8f) * 1.28f) * v.env1 * pAtk * envScale;
+                sampleL = sigL * v.panL;
+                sampleR = sigR * v.panR;
+                break;
+            }
+            if (v.theme == 13 && v.param < 0.0f) {
+                // Theme 13 (PHARAOH_SWING): Massive Egyptian Golden Temple Gong + Darbuka Doum-Tek-Ka Roll + Pyramid Vault Unlock!
+                float fVault = 32.0f + 74.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fVault * dt);
+                float vAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float subVault = fastTanh(1.84f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                                 v.env1 * vAtk * 0.50f;
+
+                // Massive Egyptian Golden Temple Gong bronze shimmer (continuous elapsed -> zero wrap clicks!)
+                float tG = v.elapsed;
+                float gBr = 1.0f / (1.0f + tG * 8.0f);
+                float gCore = fastSin(kTwoPi * 73.416f * tG) * 0.30f +
+                              fastSin(kTwoPi * 146.832f * tG) * 0.24f +
+                              fastSin(kTwoPi * 204.50f * tG) * 0.18f;
+                float gShim = fastSin(kTwoPi * 326.00f * tG) * (0.18f * gBr) +
+                              fastSin(kTwoPi * 512.00f * tG) * (0.14f * gBr);
+                float gongL = fastTanh((gCore + gShim * 1.15f) * 1.32f) * v.env2 * vAtk * 0.42f;
+                float gongR = fastTanh((gCore - gShim * 0.90f) * 1.32f) * v.env2 * vAtk * 0.42f;
+
+                // Driving 4-hit Darbuka Doum-Tek-Ka-Tek ceremonial roll (0, 55, 105, 155 ms)
+                float darbL = 0.0f;
+                float darbR = 0.0f;
+                static constexpr float kRollT[4] = {0.0f, 0.055f, 0.105f, 0.155f};
+                static constexpr float kRollHz[4] = {104.0f, 470.0f, 560.0f, 495.0f};
+                for (int k = 0; k < 4; ++k) {
+                    float tD = v.elapsed - kRollT[k];
+                    if (tD >= 0.0f && tD < 0.095f) {
+                        float dAtk = std::min(1.0f, tD / 0.002f);
+                        float dDec = 1.0f / (1.0f + tD * ((k == 0) ? 14.0f : 32.0f));
+                        float dSig = (fastSin(kTwoPi * kRollHz[k] * tD) * 0.54f +
+                                      fastSin(kTwoPi * (kRollHz[k] * 2.0f) * tD) * 0.22f +
+                                      fastNoise(v.noiseState) * ((k == 0) ? 0.18f : 0.34f)) *
+                                     dAtk * dDec * dDec * 0.56f;
+                        float dPan = (k & 1) ? 0.64f : 0.36f;
+                        darbL += dSig * (1.0f - dPan) * 1.40f;
+                        darbR += dSig * dPan * 1.40f;
+                    }
+                }
+                sampleL = (subVault + gongL + darbL * v.env3) * envScale * v.panL;
+                sampleR = (subVault + gongR + darbR * v.env3) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Triumphant Eb -> D Hijaz Big-Band Brass Horn Section Fanfare Chord!
+                float vibP = 1.0f + 0.0048f * fastSin(kTwoPi * 5.4f * v.elapsed);
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3 * vibP);
+                v.phase4 = wrap01(v.phase4 + v.inc4 * vibP);
+
+                float s1 = blepSaw(v.phase1, v.inc1);
+                float s2 = blepSaw(v.phase2, v.inc2);
+                float s3 = blepSaw(v.phase3, v.inc3);
+                float s4 = blepSaw(v.phase4, v.inc4);
+                float hornCore = fastSin(kTwoPi * v.phase1) * 0.26f;
+                float brassSheen = (fastSin(kTwoPi * v.phase3 * 2.0f) * 0.18f +
+                                    fastSin(kTwoPi * v.phase4 * 3.0f) * 0.10f) * v.env3;
+
+                float rawL = s1 * 0.34f + s2 * 0.26f + s3 * 0.20f + s4 * 0.16f + hornCore + brassSheen;
+                float rawR = s4 * 0.34f + s3 * 0.26f + s2 * 0.20f + s1 * 0.16f + hornCore - brassSheen * 0.80f;
+                float cut = 0.16f + 0.46f * v.env2;
+                v.lpState = flushDenormal(v.lpState + cut * (((rawL + rawR) * 0.5f) - v.lpState));
+                float side = (rawL - rawR) * 0.5f;
+                float atk = std::min(1.0f, v.elapsed / 0.011f);
+                sampleL = fastTanh((v.lpState + side * (0.44f + 0.38f * v.env2)) * 1.44f) *
+                          v.env1 * atk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - side * (0.44f + 0.38f * v.env2)) * 1.44f) *
+                          v.env1 * atk * envScale * v.panR;
+                break;
+            }
             if (v.theme == 12 && v.param < -20.0f) {
                 // Theme 12 (VALKYRIE_TRANCE): Soaring laser-trance supersaw pluck arpeggio voice (pure integer harmonics!)
                 v.phase1 = wrap01(v.phase1 + v.inc1);
@@ -4947,6 +5677,92 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + thrL * v.env2 + laserL + dropL) * envScale * v.panL;
                 sampleR = (sub + thrR * v.env2 + laserR + dropR) * envScale * v.panR;
+            } else if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Massive Pyramid Vault Slam + Darbuka Doum-Tek Roll +
+                // 7-note ascending D Hijaz Oud Glissando + Eb -> D Big-Band Brass Horn Fanfare Drop! (zero std::exp!)
+                // 1. Seismic limestone pyramid vault slam + golden temple gong strike (0..260 ms)
+                float fVault = 32.0f + 72.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fVault * dt);
+                float vAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float sub = fastTanh(1.86f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                            v.env1 * vAtk * 0.50f;
+
+                float nStone = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.20f * (nStone - v.lpState));
+                float vaultL = 0.0f;
+                float vaultR = 0.0f;
+                static constexpr float kSlamT[3] = {0.0f, 0.045f, 0.082f};
+                static constexpr float kSlamHz[3] = {146.832f, 475.0f, 540.0f};
+                for (int k = 0; k < 3; ++k) {
+                    float tK = v.elapsed - kSlamT[k];
+                    if (tK >= 0.0f && tK < 0.220f) {
+                        float kAtk = std::min(1.0f, tK / 0.003f);
+                        float kDec = 1.0f / (1.0f + tK * ((k == 0) ? 10.0f : 26.0f));
+                        float stoneDust = fastTanh(v.lpState * 1.50f) * ((k == 0) ? 0.42f : 0.24f);
+                        float gongDarb = (fastSin(kTwoPi * kSlamHz[k] * tK) * 0.40f +
+                                          fastSin(kTwoPi * (kSlamHz[k] * 2.0f) * tK) * 0.22f) *
+                                         (1.0f / (1.0f + tK * 22.0f));
+                        float sig = (stoneDust + gongDarb) * kAtk * kDec * 0.62f;
+                        vaultL += sig * ((k & 1) ? 0.84f : 1.16f);
+                        vaultR += sig * ((k & 1) ? 1.16f : 0.84f);
+                    }
+                }
+
+                // 2. Rapid 7-note ascending D Hijaz Oud Glissando (85..310 ms, D5 -> D6 sweeping L -> R!)
+                float oudL = 0.0f;
+                float oudR = 0.0f;
+                for (int aIdx = 0; aIdx < 7; ++aIdx) {
+                    float tA = v.elapsed - (0.085f + static_cast<float>(aIdx) * 0.036f);
+                    if (tA >= 0.0f && tA < 0.260f) {
+                        float aAtk = std::min(1.0f, tA / 0.0022f);
+                        float aDec = 1.0f / (1.0f + tA * 11.0f);
+                        float aBr = 1.0f / (1.0f + tA * 28.0f);
+                        float fA = kPharaohOudGliss7Hz[aIdx];
+                        float aPair = (fastSin(kTwoPi * (fA * 0.9982f) * tA) + fastSin(kTwoPi * (fA * 1.0018f) * tA)) * 0.32f;
+                        float aHarm = fastSin(kTwoPi * (fA * 2.0f) * tA) * (0.24f * aBr + 0.08f) +
+                                      fastSin(kTwoPi * (fA * 3.0f) * tA) * (0.14f * aBr);
+                        float aSig = fastTanh((aPair + aHarm) * 1.32f) * aAtk * aDec * aDec * 0.38f;
+                        float aPan = 0.16f + (static_cast<float>(aIdx) / 6.0f) * 0.68f;
+                        oudL += aSig * (1.0f - aPan) * 1.40f;
+                        oudR += aSig * aPan * 1.40f;
+                    }
+                }
+
+                // 3. Triumphant Eb -> D Hijaz Big-Band Brass Fanfare Drop (325..960 ms)
+                //    Stage 0 (325..460 ms): EbMaj7 (Eb4, G4, Bb4) -> Stage 1 (460..960 ms): Radiant D Hijaz (D4, F#4, A4)!
+                float hornL = 0.0f;
+                float hornR = 0.0f;
+                if (v.elapsed >= 0.325f) {
+                    const bool isDResolve = (v.elapsed >= 0.460f);
+                    float tH = v.elapsed - (isDResolve ? 0.460f : 0.325f);
+                    float hGate = std::min(1.0f, tH / 0.011f);
+                    if (!isDResolve && v.elapsed > 0.449f) {
+                        hGate *= clampf((0.460f - v.elapsed) / 0.011f, 0.0f, 1.0f);
+                    }
+                    float fH1 = isDResolve ? 293.665f : 311.127f;  // D4 / Eb4
+                    float fH2 = isDResolve ? 369.994f : 391.995f;  // F#4 / G4
+                    float fH3 = isDResolve ? 440.000f : 466.164f;  // A4 / Bb4
+                    float iH1 = (fH1 * 0.9958f) * dt;
+                    float iH2 = (fH2 * 1.0042f) * dt;
+                    float iH3 = fH3 * dt;
+                    v.phase2 = wrap01(v.phase2 + iH1);
+                    v.phase3 = wrap01(v.phase3 + iH2);
+                    v.phase4 = wrap01(v.phase4 + iH3);
+
+                    float hs1 = blepSaw(v.phase2, iH1);
+                    float hs2 = blepSaw(v.phase3, iH2);
+                    float hs3 = blepSaw(v.phase4, iH3);
+                    float goldHalo = fastSin(kTwoPi * v.phase4 * 2.0f) * (0.20f / (1.0f + tH * 6.5f));
+                    float hMid = hs1 * 0.36f + hs2 * 0.34f + hs3 * 0.30f;
+                    float hSide = (hs1 - hs2) * 0.32f + goldHalo;
+                    float hGain = v.env3 * hGate * (isDResolve ? 0.56f : 0.44f);
+                    hornL = fastTanh((hMid + hSide) * 1.48f) * hGain;
+                    hornR = fastTanh((hMid - hSide) * 1.48f) * hGain;
+                }
+
+                sampleL = (sub + vaultL * v.env2 + oudL + hornL) * envScale * v.panL;
+                sampleR = (sub + vaultR * v.env2 + oudR + hornR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * v.pitchEnv1;
@@ -5285,6 +6101,65 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + chirp + stabL + chL * v.env3) * envScale * v.panL;
                 sampleR = (sub - chirp * 0.85f + stabR + chR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 13) {
+                // Theme 13 (PHARAOH_SWING): Royal Pharaoh Push Slam — instant Darbuka Doum + Golden Gong shockwave +
+                // crisp double Darbuka Tek + wide stereo D Hijaz Big-Band Brass Stab + 5-note Oud Glissando! (zero std::exp!)
+                float fDoumP = 42.0f + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDoumP * dt);
+                float pAtk = std::min(1.0f, v.elapsed / 0.003f);
+                float sub = fastTanh(1.84f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.18f)) *
+                            v.env1 * pAtk * 0.54f;
+
+                // Crisp double Darbuka Tek-Ka accent (0 ms & 18 ms)
+                float tekL = 0.0f;
+                float tekR = 0.0f;
+                for (int tk = 0; tk < 2; ++tk) {
+                    float tTk = v.elapsed - static_cast<float>(tk) * 0.018f;
+                    if (tTk >= 0.0f && tTk < 0.030f) {
+                        float uTk = 1.0f - (tTk / 0.030f);
+                        float fTk = (tk == 0) ? 470.0f : 560.0f;
+                        float tkSig = (fastSin(kTwoPi * fTk * tTk) * 0.48f +
+                                       fastSin(kTwoPi * (fTk * 2.0f) * tTk) * 0.22f +
+                                       fastNoise(v.noiseState) * 0.34f) * uTk * uTk * 0.64f;
+                        tekL += tkSig * ((tk == 0) ? 1.14f : 0.86f);
+                        tekR += tkSig * ((tk == 0) ? 0.86f : 1.14f);
+                    }
+                }
+
+                // Wide stereo D Hijaz Big-Band Brass Stab (D4 + F#4 + C5)
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                v.phase4 = wrap01(v.phase4 + v.inc4);
+                float s1 = blepSaw(v.phase2, v.inc2);
+                float s2 = blepSaw(v.phase3, v.inc3);
+                float s3 = blepSaw(v.phase4, v.inc4);
+                float rawMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                float rawSide = (s1 - s2) * 0.32f;
+                float lpC = 0.18f + 0.50f * v.env4;
+                v.lpState = flushDenormal(v.lpState + lpC * (rawMid - v.lpState));
+                float stabL = fastTanh((v.lpState + rawSide) * 1.48f) * v.env2 * pAtk * 0.46f;
+                float stabR = fastTanh((v.lpState - rawSide) * 1.48f) * v.env2 * pAtk * 0.46f;
+
+                // Rapid 5-note D Hijaz Oud Glissando burst (16..104 ms, Eb5 -> D6 sweeping L -> R!)
+                float oudL = 0.0f;
+                float oudR = 0.0f;
+                for (int oIdx = 0; oIdx < 5; ++oIdx) {
+                    float tO = v.elapsed - (0.016f + static_cast<float>(oIdx) * 0.022f);
+                    if (tO >= 0.0f && tO < 0.280f) {
+                        float oAtk = std::min(1.0f, tO / 0.002f);
+                        float oDec = 1.0f / (1.0f + tO * 12.0f);
+                        float fO = kPharaohOudGliss6Hz[oIdx + 1];
+                        float oSig = (fastSin(kTwoPi * fO * tO) * 0.62f +
+                                      fastSin(kTwoPi * (fO * 2.0f) * tO) * 0.24f) * oAtk * oDec * oDec * 0.32f;
+                        float oPan = 0.20f + (static_cast<float>(oIdx) / 4.0f) * 0.60f;
+                        oudL += oSig * (1.0f - oPan) * 1.40f;
+                        oudR += oSig * oPan * 1.40f;
+                    }
+                }
+
+                sampleL = (sub + tekL + stabL + oudL * v.env3) * envScale * v.panL;
+                sampleR = (sub + tekR + stabR + oudR * v.env3) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -5361,6 +6236,73 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 }
                 sampleL = fastTanh(((v.lpState + side) * v.env1 * 0.52f + arpL * v.env2) * 1.32f) * vAtk * envScale * v.panL;
                 sampleR = fastTanh(((v.lpState - side) * v.env1 * 0.52f + arpR * v.env2) * 1.32f) * vAtk * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 13 && v.pair == MaterialPair::GlassShatter) {
+                // Theme 13 (PHARAOH_SWING): Desert Golden Sandglass & Egyptian Zill Finger-Cymbal Shatter! (zero std::exp!)
+                float fSand = 370.0f + 2580.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSand * dt);
+                float sandFm = (1.35f * v.env4) * fastSin(v.phase1 * 2.0f);
+                float sandDrop = fastSin(v.phase1 + sandFm) * v.env1 * 0.36f;
+
+                // Staggered golden zill & desert crystal shards (continuous elapsed -> zero wrap clicks!)
+                static constexpr float kZillHz[4] = {1479.978f, 2349.318f, 3135.963f, 4698.636f};
+                float zillL = 0.0f;
+                float zillR = 0.0f;
+                for (int zIdx = 0; zIdx < 4; ++zIdx) {
+                    float tZ = v.elapsed - static_cast<float>(zIdx) * 0.012f;
+                    if (tZ >= 0.0f && tZ < 0.175f) {
+                        float zAtk = std::min(1.0f, tZ / 0.0018f);
+                        float zDec = 1.0f / (1.0f + tZ * 17.5f);
+                        float zTone = (fastSin(kTwoPi * kZillHz[zIdx] * tZ) * 0.58f +
+                                       fastSin(kTwoPi * (kZillHz[zIdx] * 2.0f) * tZ) * 0.28f) * zAtk * zDec * 0.36f;
+                        float zPan = (zIdx & 1) ? 0.72f : 0.28f;
+                        zillL += zTone * (1.0f - zPan) * 1.40f;
+                        zillR += zTone * zPan * 1.40f;
+                    }
+                }
+                float rawCr = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.36f * (rawCr - v.lpState));
+                float crystalBurst = (rawCr - v.lpState) * ((v.elapsed < 0.068f) ? (1.0f - v.elapsed / 0.068f) : 0.0f) * 0.42f;
+                sampleL = fastTanh((sandDrop + zillL * v.env2 + crystalBurst) * 1.32f) * envScale * v.panL;
+                sampleR = fastTanh((sandDrop + zillR * v.env2 - crystalBurst * 0.85f) * 1.32f) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 13 && v.pair == MaterialPair::PocketVZone) {
+                // Theme 13 (PHARAOH_SWING): Royal V-Zone Hijaz Brass Bloom + 3-step Oud & Golden Zill Celebration (D5 -> F#5 -> D6)!
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float vAtk = std::min(1.0f, v.elapsed / 0.006f);
+                float bL = blepSaw(v.phase1, v.inc1) * 0.36f + fastSin(kTwoPi * v.phase1) * 0.34f;
+                float bR = blepSaw(v.phase2, v.inc2) * 0.36f + fastSin(kTwoPi * v.phase2) * 0.34f;
+                v.lpState = flushDenormal(v.lpState + (0.20f + 0.32f * v.env4) * (((bL + bR) * 0.5f) - v.lpState));
+                float side = (bL - bR) * 0.5f;
+
+                // Celebratory warm Darbuka Doum thump on entry (continuous elapsed!)
+                float doumPop = (v.elapsed < 0.140f)
+                    ? fastSin(kTwoPi * 98.0f * v.elapsed) * (1.0f / (1.0f + v.elapsed * 20.0f)) * v.env3 * 0.36f
+                    : 0.0f;
+
+                static constexpr float kPharaohVZoneHz[3] = {587.330f, 739.989f, 1174.659f};  // D5, F#5, D6
+                float oudArpL = 0.0f;
+                float oudArpR = 0.0f;
+                for (int vIdx = 0; vIdx < 3; ++vIdx) {
+                    float tV = v.elapsed - static_cast<float>(vIdx) * 0.056f;
+                    if (tV >= 0.0f && tV < 0.440f) {
+                        float aAtk = std::min(1.0f, tV / 0.0025f);
+                        float aDec = 1.0f / (1.0f + tV * 7.5f);
+                        float fV = kPharaohVZoneHz[vIdx];
+                        float vSig = (fastSin(kTwoPi * (fV * 0.9982f) * tV) * 0.34f +
+                                      fastSin(kTwoPi * (fV * 1.0018f) * tV) * 0.34f +
+                                      fastSin(kTwoPi * (fV * 2.0f) * tV) * 0.24f) * aAtk * aDec * 0.44f;
+                        float vPan = 0.24f + static_cast<float>(vIdx) * 0.26f;
+                        oudArpL += vSig * (1.0f - vPan) * 1.40f;
+                        oudArpR += vSig * vPan * 1.40f;
+                    }
+                }
+                sampleL = fastTanh(((v.lpState + side) * v.env1 * 0.50f + doumPop + oudArpL * v.env2) * 1.32f) * vAtk * envScale * v.panL;
+                sampleR = fastTanh(((v.lpState - side) * v.env1 * 0.50f + doumPop + oudArpR * v.env2) * 1.32f) * vAtk * envScale * v.panR;
                 break;
             }
             // Standard modal + kinetic percussion / chime renderer
@@ -6491,6 +7433,328 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 13: PHARAOH_SWING (ファラオ楽団 / 132-172 BPM Exotic Egyptian Hijaz Big-Band Swing & Oud Jazz!)
+    // ========================================================================
+    if (theme == 13) {
+        const int32_t walkIdx = (bar << 2) | (beatStep >> 2);
+        if (mode == 0) {
+            // Mode 0: 132 BPM Royal Temple Lounge Swing (D Hijaz warm brass mute chords + plucked oud motif + walking double bass)
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.kickEnv = (beatStep == 0) ? 0.80f : 0.66f;
+                bgm_.kickPitchEnv = 0.78f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.24f;
+            }
+            // Soft lounge Darbuka Maqsoum pulse (Doum on 0/6, Tek on 4/10/14)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 4 || beatStep == 10 || beatStep == 14) {
+                const bool isTek = (beatStep == 4 || beatStep == 10 || beatStep == 14);
+                bgm_.pharaohDarbukaIsTek = isTek;
+                bgm_.pharaohDarbukaEnv = isTek ? 0.50f : 0.62f;
+                bgm_.pharaohDarbukaPitchEnv = 0.90f;
+                bgm_.pharaohDarbukaPhase = 0.0f;
+                bgm_.pharaohDarbukaFlip = !bgm_.pharaohDarbukaFlip;
+            }
+            // Soft brushed jazz snare on beats 2 & 4
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.snareEnv = 0.56f;
+                bgm_.snareDecay = bgm_.dPharaohSnare;
+                bgm_.pharaohSnareToneEnv = 0.42f;
+                bgm_.pharaohSnareTonePhase = 0.0f;
+            }
+            // Classic lounge swing ride ("spang-spang-a-lang") + hi-hat foot chick on 2 & 4
+            if (beatStep == 0 || beatStep == 4 || beatStep == 6 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+                const bool isSkip = (beatStep == 6 || beatStep == 14);
+                bgm_.pharaohRideEnv = isSkip ? 0.50f : ((beatStep == 4 || beatStep == 12) ? 0.72f : 0.60f);
+                bgm_.pharaohRideDecay = isSkip ? bgm_.dPharaohRideSkip : bgm_.dPharaohRideOpen;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.hatEnv = 0.34f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Walking upright double-bass on every quarter note
+            if ((beatStep & 3) == 0) {
+                bgm_.bassFreq = midiToHz(kPharaohIdleWalkBass[walkIdx]);
+                bgm_.bassEnv = (beatStep == 0 || beatStep == 8) ? 0.94f : 0.82f;
+                bgm_.bassFilterEnv = 0.80f;
+            }
+            // Warm muted brass lounge chords (D Hijaz -> EbMaj7 -> Gm7 -> D7b9)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 10) {
+                bgm_.padFreq1 = midiToHz(kPharaohIdleChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kPharaohIdleChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kPharaohIdleChordMidi[bar][2]);
+                bgm_.padEnv = (beatStep == 0) ? 0.86f : 0.68f;
+                bgm_.pharaohChordBrightEnv = (beatStep == 0) ? 0.82f : 0.68f;
+            }
+            // Subtle warm muted brass horn calls answering the oud motif
+            int8_t hornMidi = kPharaohIdleHornMidi[step64];
+            if (hornMidi > 0) {
+                bgm_.leadFreq = midiToHz(hornMidi);
+                int8_t harmMidi = kPharaohIdleHornHarmMidi[step64];
+                bgm_.pharaohHornHarmFreq = (harmMidi > 0) ? midiToHz(harmMidi) : (bgm_.leadFreq * 0.7491535f);
+                bgm_.leadEnv = 0.74f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.pharaohHornMuted = true;
+                bgm_.pharaohHornStabShort = (beatStep != 0);
+            }
+            // Lyrical plucked double-course Oud Hijaz motif!
+            int8_t oudMidi = kPharaohIdleOudMidi[step64];
+            if (oudMidi > 0) {
+                bgm_.arpFreq = midiToHz(oudMidi);
+                bgm_.arpEnv = (beatStep == 0 || beatStep == 8) ? 0.84f : 0.70f;
+                bgm_.pharaohOudBrightEnv = 0.90f;
+                bgm_.pharaohOudPluckEnv = 0.88f;
+                const int32_t pc = oudMidi % 12;
+                if ((pc == 3 || pc == 6) && ((beatStep & 3) == 2)) {
+                    bgm_.pharaohOudBendEnv = 1.0f;
+                    bgm_.pharaohOudBendRatio = -0.0285f;  // Subtle exotic quarter-tone Hijaz slide
+                } else {
+                    bgm_.pharaohOudBendEnv = 0.0f;
+                    bgm_.pharaohOudBendRatio = 0.0f;
+                }
+                bgm_.pharaohOudPanStep = (beatStep >> 1) & 7;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 146 BPM Kruun Suspense Swing (Rising chromatic Hijaz brass stabs + rimshot/darbuka pulse + oud tremolo!)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 14) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.92f : 0.70f;
+                bgm_.kickPitchEnv = 0.90f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.34f : 0.20f;
+            }
+            // Driving Egyptian Baladi / Maqsoum Darbuka pulse (Doum on 0/3/8, crisp Tek/Ka on 2/6/10/12/14)
+            const bool isDoum = (beatStep == 0 || beatStep == 3 || beatStep == 8);
+            const bool isTek = (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 12 || beatStep == 14 ||
+                                (bar == 3 && beatStep == 15));
+            if (isDoum || isTek) {
+                bgm_.pharaohDarbukaIsTek = !isDoum;
+                bgm_.pharaohDarbukaEnv = isDoum ? 0.88f : 0.78f;
+                bgm_.pharaohDarbukaPitchEnv = 1.0f;
+                bgm_.pharaohDarbukaPhase = 0.0f;
+                bgm_.pharaohDarbukaFlip = !bgm_.pharaohDarbukaFlip;
+            }
+            // Crisp Kruun suspense snare rimshots on 2 & 4 + accelerating bar-3 rimshot roll!
+            const bool isRimMain = (beatStep == 4 || beatStep == 12);
+            const bool isRimRoll = (bar == 3 && (beatStep == 13 || beatStep == 14 || beatStep == 15));
+            if (isRimMain || isRimRoll) {
+                bgm_.pharaohRimEnv = isRimMain ? 0.96f : (0.64f + static_cast<float>(beatStep - 13) * 0.10f);
+                bgm_.snareEnv = isRimMain ? 0.70f : 0.52f;
+                bgm_.snareDecay = bgm_.dPharaohSnare;
+                bgm_.pharaohSnareToneEnv = isRimMain ? 0.62f : 0.44f;
+                bgm_.pharaohSnareTonePhase = 0.0f;
+            }
+            // Tense swung ride cymbal + crisp hi-hat chick on 2 & 4
+            if (beatStep == 0 || beatStep == 4 || beatStep == 6 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+                const bool isSkip = (beatStep == 6 || beatStep == 14);
+                bgm_.pharaohRideEnv = isSkip ? 0.58f : ((beatStep == 4 || beatStep == 12) ? 0.80f : 0.66f);
+                bgm_.pharaohRideDecay = isSkip ? bgm_.dPharaohRideSkip : bgm_.dPharaohRideOpen;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.hatEnv = 0.44f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Prowling chromatic walking upright bass
+            if ((beatStep & 3) == 0 || beatStep == 14) {
+                int32_t bassMidi = kPharaohBattleWalkBass[walkIdx] + ((beatStep == 14) ? 12 : 0);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep == 14) ? 0.62f : ((beatStep == 0 || beatStep == 8) ? 0.96f : 0.86f);
+                bgm_.bassFilterEnv = 0.88f;
+            }
+            // Tense muted brass chord punches on 0, 6, 12
+            if (beatStep == 0 || beatStep == 6 || beatStep == 12) {
+                bgm_.padFreq1 = midiToHz(kPharaohBattleChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kPharaohBattleChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kPharaohBattleChordMidi[bar][2]);
+                bgm_.padEnv = (beatStep == 0) ? 0.88f : 0.76f;
+                bgm_.pharaohChordBrightEnv = 0.95f;
+            }
+            // Rising chromatic Hijaz brass stabs (muted bars 0..2 -> blazing open brass on bar 3 climax!)
+            int8_t hornMidi = kPharaohBattleHornMidi[step64];
+            if (hornMidi > 0) {
+                bgm_.leadFreq = midiToHz(hornMidi);
+                int8_t harmMidi = kPharaohBattleHornHarmMidi[step64];
+                bgm_.pharaohHornHarmFreq = (harmMidi > 0) ? midiToHz(harmMidi) : (bgm_.leadFreq * 0.7491535f);
+                bgm_.leadEnv = 0.94f + static_cast<float>(bar) * 0.03f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.pharaohHornMuted = (bar < 3);
+                bgm_.pharaohHornStabShort = true;
+            }
+            // Relentless 16th-note Egyptian Oud Tremolo!
+            int8_t oudMidi = kPharaohBattleOudTremMidi[step64];
+            if (oudMidi > 0) {
+                bgm_.arpFreq = midiToHz(oudMidi);
+                bgm_.arpEnv = ((beatStep & 1) == 0) ? 0.78f : 0.60f;
+                bgm_.pharaohOudBrightEnv = ((beatStep & 1) == 0) ? 0.96f : 0.78f;
+                bgm_.pharaohOudPluckEnv = ((beatStep & 1) == 0) ? 0.92f : 0.66f;
+                bgm_.pharaohOudBendEnv = 0.0f;
+                bgm_.pharaohOudBendRatio = 0.0f;
+                bgm_.pharaohOudPanStep = beatStep & 7;
+            }
+        } else if (mode == 2) {
+            // Mode 2: 160 BPM 16R Pharaoh Big-Band BONUS (Full swinging brass horn section + walking bass + swing ride + oud counter-arp!)
+            if (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.66f;
+                bgm_.kickPitchEnv = 0.86f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.36f : 0.18f;
+            }
+            // Lively Darbuka swing accents (Doum on 0/8, crisp Tek on 6/14)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 14) {
+                const bool isTek = (beatStep == 6 || beatStep == 14);
+                bgm_.pharaohDarbukaIsTek = isTek;
+                bgm_.pharaohDarbukaEnv = isTek ? 0.70f : 0.74f;
+                bgm_.pharaohDarbukaPitchEnv = 0.96f;
+                bgm_.pharaohDarbukaPhase = 0.0f;
+                bgm_.pharaohDarbukaFlip = !bgm_.pharaohDarbukaFlip;
+            }
+            // Cracking brass-shell jazz snare on 2 & 4 + bar-3 big-band fill
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 10 || beatStep == 14))) {
+                const bool isMain = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = isMain ? 0.84f : 0.60f;
+                bgm_.snareDecay = bgm_.dPharaohSnare;
+                bgm_.pharaohSnareToneEnv = isMain ? 0.82f : 0.52f;
+                bgm_.pharaohSnareTonePhase = 0.0f;
+                bgm_.pharaohRimEnv = isMain ? 0.38f : 0.56f;
+            }
+            // Crisp swinging big-band ride cymbal ("spang-spang-a-lang") + crisp hi-hat chick on 2 & 4
+            if (beatStep == 0 || beatStep == 4 || beatStep == 6 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+                const bool isSkip = (beatStep == 6 || beatStep == 14);
+                bgm_.pharaohRideEnv = isSkip ? 0.68f : ((beatStep == 4 || beatStep == 12) ? 0.92f : 0.78f);
+                bgm_.pharaohRideDecay = isSkip ? bgm_.dPharaohRideSkip : bgm_.dPharaohRideOpen;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.hatEnv = 0.48f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Swinging walking upright double-bass (quarter notes + swung ghost octave pickup on step 14!)
+            if ((beatStep & 3) == 0 || beatStep == 14) {
+                int32_t bassMidi = kPharaohBonusWalkBass[walkIdx] + ((beatStep == 14) ? 12 : 0);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep == 14) ? 0.60f : ((beatStep == 0 || beatStep == 8) ? 0.98f : 0.88f);
+                bgm_.bassFilterEnv = (beatStep == 14) ? 0.66f : 0.88f;
+            }
+            // Punchy big-band brass section comping chords on swung off-beats
+            if (beatStep == 0 || beatStep == 6 || beatStep == 10 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kPharaohBonusChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kPharaohBonusChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kPharaohBonusChordMidi[bar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 6) ? 0.86f : 0.74f;
+                bgm_.pharaohChordBrightEnv = 0.94f;
+            }
+            // Full swinging open Big-Band Brass Horn Section melody!
+            int8_t hornMidi = kPharaohBonusHornMidi[step64];
+            if (hornMidi > 0) {
+                bgm_.leadFreq = midiToHz(hornMidi);
+                int8_t harmMidi = kPharaohBonusHornHarmMidi[step64];
+                bgm_.pharaohHornHarmFreq = (harmMidi > 0) ? midiToHz(harmMidi) : (bgm_.leadFreq * 0.7491535f);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.pharaohHornMuted = false;
+                bgm_.pharaohHornStabShort = (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14);
+            }
+            // Sparkling Egyptian Oud counter-arpeggio answering the horn phrases!
+            if (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14 || beatStep == 15) {
+                int32_t arpNoteIdx = (beatStep == 15) ? 3 : ((beatStep >> 2) & 3);
+                int32_t oudNote = kPharaohBonusOudArpMidi[bar][arpNoteIdx] + ((beatStep == 15) ? 12 : 0);
+                bgm_.arpFreq = midiToHz(oudNote);
+                bgm_.arpEnv = (beatStep == 15) ? 0.64f : 0.78f;
+                bgm_.pharaohOudBrightEnv = 0.96f;
+                bgm_.pharaohOudPluckEnv = 0.92f;
+                const int32_t pc = oudNote % 12;
+                if (pc == 3 || pc == 6) {
+                    bgm_.pharaohOudBendEnv = 0.85f;
+                    bgm_.pharaohOudBendRatio = -0.0285f;
+                } else {
+                    bgm_.pharaohOudBendEnv = 0.0f;
+                    bgm_.pharaohOudBendRatio = 0.0f;
+                }
+                bgm_.pharaohOudPanStep = (beatStep >> 1) & 7;
+            }
+        } else if (mode == 3) {
+            // Mode 3: 172 BPM Royal Treasure RUSH Encore (Blazing double-time Egyptian big-band brass & oud showcase!)
+            if ((beatStep & 3) == 0 || beatStep == 6 || beatStep == 14) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 1.02f : 0.72f;
+                bgm_.kickPitchEnv = 0.92f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.42f : 0.22f;
+            }
+            // Blazing double-time Darbuka fireworks (Doum on 0/3/8/11, rapid Tek/Ka on 2/6/10/14/15)
+            const bool isDoum = (beatStep == 0 || beatStep == 3 || beatStep == 8 || beatStep == 11);
+            const bool isTek = (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14 || beatStep == 15);
+            if (isDoum || isTek) {
+                bgm_.pharaohDarbukaIsTek = !isDoum;
+                bgm_.pharaohDarbukaEnv = isDoum ? 0.86f : 0.82f;
+                bgm_.pharaohDarbukaPitchEnv = 1.0f;
+                bgm_.pharaohDarbukaPhase = 0.0f;
+                bgm_.pharaohDarbukaFlip = !bgm_.pharaohDarbukaFlip;
+            }
+            // Fiery big-band brass snare & rimshot encore accents
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 10 || beatStep >= 13))) {
+                const bool isMain = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = isMain ? 0.92f : 0.68f;
+                bgm_.snareDecay = bgm_.dPharaohSnare;
+                bgm_.pharaohSnareToneEnv = isMain ? 0.88f : 0.60f;
+                bgm_.pharaohSnareTonePhase = 0.0f;
+                bgm_.pharaohRimEnv = isMain ? 0.56f : 0.74f;
+            }
+            // Sizzling double-time big-band swing ride cymbal on every 8th note + crisp hi-hat chick
+            if ((beatStep & 1) == 0) {
+                const bool isQuarter = ((beatStep & 3) == 0);
+                bgm_.pharaohRideEnv = isQuarter ? ((beatStep == 4 || beatStep == 12) ? 0.96f : 0.82f) : 0.70f;
+                bgm_.pharaohRideDecay = isQuarter ? bgm_.dPharaohRideOpen : bgm_.dPharaohRideSkip;
+            }
+            if (beatStep == 4 || beatStep == 12 || beatStep == 2 || beatStep == 10) {
+                bgm_.hatEnv = (beatStep == 4 || beatStep == 12) ? 0.52f : 0.30f;
+                bgm_.hatDecay = (beatStep == 4 || beatStep == 12) ? bgm_.dHatTight : bgm_.dHatOpenFast;
+            }
+            // Blazing double-time walking upright double-bass (root walk on quarters + octave bounce on swung upbeats!)
+            if ((beatStep & 1) == 0) {
+                const bool isQuarter = ((beatStep & 3) == 0);
+                int32_t bassMidi = kPharaohRushWalkBass[walkIdx] + (isQuarter ? 0 : 12);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = isQuarter ? 0.98f : 0.66f;
+                bgm_.bassFilterEnv = isQuarter ? 0.92f : 0.72f;
+            }
+            // High-energy Egyptian big-band brass section shout chord punches!
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kPharaohRushChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kPharaohRushChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kPharaohRushChordMidi[bar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.92f : 0.78f;
+                bgm_.pharaohChordBrightEnv = 1.0f;
+            }
+            // High-altitude blazing Royal Treasure Big-Band Brass Shout Chorus!
+            int8_t hornMidi = kPharaohRushHornMidi[step64];
+            if (hornMidi > 0) {
+                bgm_.leadFreq = midiToHz(hornMidi);
+                int8_t harmMidi = kPharaohRushHornHarmMidi[step64];
+                bgm_.pharaohHornHarmFreq = (harmMidi > 0) ? midiToHz(harmMidi) : (bgm_.leadFreq * 0.7491535f);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.pharaohHornMuted = false;
+                bgm_.pharaohHornStabShort = (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14);
+            }
+            // Virtuosic blazing 16th-note D Hijaz Oud showcase runs!
+            int8_t oudMidi = kPharaohRushOudMidi[step64];
+            if (oudMidi > 0) {
+                bgm_.arpFreq = midiToHz(oudMidi);
+                bgm_.arpEnv = ((beatStep & 3) == 0) ? 0.84f : 0.68f;
+                bgm_.pharaohOudBrightEnv = 1.0f;
+                bgm_.pharaohOudPluckEnv = ((beatStep & 1) == 0) ? 0.96f : 0.72f;
+                const int32_t pc = oudMidi % 12;
+                if ((pc == 3 || pc == 6) && ((beatStep & 3) == 0)) {
+                    bgm_.pharaohOudBendEnv = 0.85f;
+                    bgm_.pharaohOudBendRatio = -0.0285f;
+                } else {
+                    bgm_.pharaohOudBendEnv = 0.0f;
+                    bgm_.pharaohOudBendRatio = 0.0f;
+                }
+                bgm_.pharaohOudPanStep = beatStep & 7;
+            }
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 12: VALKYRIE_TRANCE (ヴァルキリー・トランス / 168-190 BPM Euphoric Symphonic Eurobeat / Cyber-Trance!)
     // ========================================================================
     if (theme == 12) {
@@ -7293,7 +8557,8 @@ void AudioEngine::renderBgmSample(
         bgm_.activeMode = targetMode;
         const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
                                     bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
-                                    bgm_.activeTheme == 11 || bgm_.activeTheme == 12);
+                                    bgm_.activeTheme == 11 || bgm_.activeTheme == 12 ||
+                                    bgm_.activeTheme == 13);
         if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
@@ -7303,7 +8568,8 @@ void AudioEngine::renderBgmSample(
             bgm_.resetSequence();
             const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
                                         bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
-                                        bgm_.activeTheme == 11 || bgm_.activeTheme == 12);
+                                        bgm_.activeTheme == 11 || bgm_.activeTheme == 12 ||
+                                        bgm_.activeTheme == 13);
             if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
@@ -7315,11 +8581,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar / 0.16 Raijin, Dragon & Valkyrie normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar / 0.16 Raijin, Dragon, Valkyrie & Pharaoh normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 10 || theme == 11 || theme == 12) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
+            case 0: targetGain = (theme == 10 || theme == 11 || theme == 12 || theme == 13) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -7352,8 +8618,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7..12 run rhythmic sequences below)
-    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10 && theme != 11 && theme != 12) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7..13 run rhythmic sequences below)
+    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10 && theme != 11 && theme != 12 && theme != 13) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -7555,11 +8821,14 @@ void AudioEngine::renderBgmSample(
         bpm = kDragonIdleBpm;
     } else if (targetMode == 0 && theme == 12) {
         bpm = kValkyrieIdleBpm;
+    } else if (targetMode == 0 && theme == 13) {
+        bpm = kPharaohIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
     // - Theme 5: 62/38 swung 8th division
     // - Theme 7: 56/44 swung 16th Tokyo acid-jazz funk pocket
+    // - Theme 13: 60/40 swung 8th Egyptian Big-Band Swing pocket
     float stepDuration = samplesPer16th;
     if (theme == 5) {
         const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
@@ -7567,6 +8836,9 @@ void AudioEngine::renderBgmSample(
     } else if (theme == 7) {
         const int32_t prevStep = (bgm_.stepIndex - 1) & 1;
         stepDuration = samplesPer16th * (prevStep ? 0.88f : 1.12f);
+    } else if (theme == 13) {
+        const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
+        stepDuration = samplesPer16th * ((prevStep & 2) ? 0.80f : 1.20f);
     }
 
     bgm_.stepSamplePos += 1.0f;
@@ -7665,12 +8937,19 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dValkyrieKick;
             pitchDecay = bgm_.dValkyrieKickPitch;
             drive = (targetMode >= 2) ? 1.82f : 1.72f;
+        } else if (theme == 13) {
+            // PHARAOH_SWING: Warm Feathered Acoustic Big-Band Jazz Kick!
+            baseKick = 50.0f;
+            sweepKick = 68.0f;
+            kickDecay = bgm_.dPharaohKick;
+            pitchDecay = bgm_.dPharaohKickPitch;
+            drive = 1.32f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 12) ? 0.54f : ((theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f)))))));
+        float clickAmt = (theme == 13) ? 0.18f : ((theme == 12) ? 0.54f : ((theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))))))));
         if (theme == 8) {
             float taikoHit = 0.0f;
             if (bgm_.sengokuTaikoHitEnv > 0.001f) {
@@ -7710,34 +8989,40 @@ void AudioEngine::renderBgmSample(
     }
 
     // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM, Stellar Trance & Valkyrie Eurobeat-Trance)
-    float sidechainDepth = (theme == 12)
-        ? ((targetMode >= 2) ? 0.58f : 0.40f)
-        : ((theme == 11)
-            ? ((targetMode >= 2) ? 0.44f : 0.28f)
-            : ((theme == 10)
-                ? ((targetMode >= 2) ? 0.56f : 0.36f)
-                : ((theme == 9)
-                    ? ((targetMode >= 2) ? 0.50f : 0.18f)
-                    : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)))))));
+    float sidechainDepth = (theme == 13)
+        ? 0.22f
+        : ((theme == 12)
+            ? ((targetMode >= 2) ? 0.58f : 0.40f)
+            : ((theme == 11)
+                ? ((targetMode >= 2) ? 0.44f : 0.28f)
+                : ((theme == 10)
+                    ? ((targetMode >= 2) ? 0.56f : 0.36f)
+                    : ((theme == 9)
+                        ? ((targetMode >= 2) ? 0.50f : 0.18f)
+                        : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))))))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
     bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2) || theme == 12) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Snare / Dragon Imperial Kit / Valkyrie Metallic Trance Kit
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Snare / Dragon Imperial Kit / Valkyrie Metallic Trance Kit / Pharaoh Darbuka & Swing Ride Kit
     float percL = 0.0f;
     float percR = 0.0f;
     const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
     const bool raijinPercActive = (theme == 10 && bgm_.raijinSnareBodyEnv > 0.001f);
     const bool dragonPercActive = (theme == 11 && (bgm_.dragonSnareBodyEnv > 0.001f || bgm_.dragonGongEnv > 0.001f));
     const bool valkyriePercActive = (theme == 12 && bgm_.valkyrieSnareBodyEnv > 0.001f);
+    const bool pharaohPercActive = (theme == 13 && (bgm_.pharaohDarbukaEnv > 0.001f ||
+                                                    bgm_.pharaohSnareToneEnv > 0.001f ||
+                                                    bgm_.pharaohRimEnv > 0.001f ||
+                                                    bgm_.pharaohRideEnv > 0.001f));
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
         (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
-        sengokuPercActive || raijinPercActive || dragonPercActive || valkyriePercActive) {
+        sengokuPercActive || raijinPercActive || dragonPercActive || valkyriePercActive || pharaohPercActive) {
         float n = fastNoise(bgm_.noiseState);
-        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : ((theme == 12) ? 0.42f : 0.32f));
+        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : ((theme == 13) ? 0.28f : ((theme == 12) ? 0.42f : 0.32f)));
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11) ? 0.22f : ((theme == 12) ? 0.24f : 0.24f)));
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11 || theme == 13) ? 0.22f : ((theme == 12) ? 0.24f : 0.24f)));
         float hat = hpHat * bgm_.hatEnv * hatGain;
         if (theme == 12 && bgm_.hatEnv > 0.001f) {
             // VALKYRIE_TRANCE: Crisp 16th-note high-passed metallic hi-hat (dual independent phases + HP noise!)
@@ -7751,10 +9036,10 @@ void AudioEngine::renderBgmSample(
         }
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12) ? 0.30f : 0.18f)));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12 || theme == 13) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12) ? 0.26f : 0.35f));
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10 || theme == 11 || theme == 12) ? 0.38f : 0.36f));
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11 || theme == 12 || theme == 13) ? 0.26f : 0.35f));
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10 || theme == 11 || theme == 12 || theme == 13) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         float raijinCrackL = 0.0f;
         float raijinCrackR = 0.0f;
@@ -7837,6 +9122,47 @@ void AudioEngine::renderBgmSample(
             raijinCrackL = fastTanh((bgm_.valkyrieClapLpL - bgm_.hatLp * 0.30f) * 1.40f) * bgm_.snareEnv * 0.22f;
             raijinCrackR = fastTanh((bgm_.valkyrieClapLpR - bgm_.hatLp * 0.30f) * 1.40f) * bgm_.snareEnv * 0.22f;
             snare = fastTanh((snare * 0.84f + vBodyHit) * 1.46f);
+        } else if (theme == 13) {
+            // PHARAOH_SWING: Brass-shell jazz snare + crisp Kruun rimshot + authentic Egyptian Darbuka (Doum / Tek)!
+            float pSnareTone = 0.0f;
+            if (bgm_.pharaohSnareToneEnv > 0.001f) {
+                bgm_.pharaohSnareTonePhase = wrapTwoPi(bgm_.pharaohSnareTonePhase + kTwoPi * 188.0f * dt);
+                pSnareTone = fastSin(bgm_.pharaohSnareTonePhase) * bgm_.pharaohSnareToneEnv * 0.24f;
+                bgm_.pharaohSnareToneEnv *= bgm_.dPharaohSnareTone;
+            } else {
+                bgm_.pharaohSnareToneEnv = 0.0f;
+            }
+            float pRim = 0.0f;
+            if (bgm_.pharaohRimEnv > 0.001f) {
+                bgm_.pharaohRimPhase1 = wrapTwoPi(bgm_.pharaohRimPhase1 + kTwoPi * 1380.0f * dt);
+                bgm_.pharaohRimPhase2 = wrapTwoPi(bgm_.pharaohRimPhase2 + kTwoPi * 2760.0f * dt);
+                pRim = (fastSin(bgm_.pharaohRimPhase1) * 0.42f +
+                        fastSin(bgm_.pharaohRimPhase2) * 0.26f +
+                        hpHat * 0.34f) * bgm_.pharaohRimEnv * 0.32f;
+                bgm_.pharaohRimEnv *= bgm_.dPharaohRim;
+            } else {
+                bgm_.pharaohRimEnv = 0.0f;
+            }
+            if (bgm_.pharaohDarbukaEnv > 0.001f) {
+                const bool isTek = bgm_.pharaohDarbukaIsTek;
+                float fDarb = isTek
+                    ? (460.0f + 340.0f * bgm_.pharaohDarbukaPitchEnv)
+                    : (98.0f + 92.0f * bgm_.pharaohDarbukaPitchEnv);
+                bgm_.pharaohDarbukaPhase = wrapTwoPi(bgm_.pharaohDarbukaPhase + kTwoPi * fDarb * dt);
+                float darbSig = isTek
+                    ? ((fastSin(bgm_.pharaohDarbukaPhase) * 0.50f +
+                        fastSin(bgm_.pharaohDarbukaPhase * 2.0f) * 0.24f +
+                        hpHat * 0.36f) * bgm_.pharaohDarbukaEnv * 0.28f)
+                    : ((fastSin(bgm_.pharaohDarbukaPhase) * 0.80f +
+                        fastSin(bgm_.pharaohDarbukaPhase * 2.0f) * 0.20f) * bgm_.pharaohDarbukaEnv * 0.34f);
+                raijinCrackL = fastTanh(darbSig * 1.38f) * (bgm_.pharaohDarbukaFlip ? 1.16f : 0.84f);
+                raijinCrackR = fastTanh(darbSig * 1.38f) * (bgm_.pharaohDarbukaFlip ? 0.84f : 1.16f);
+                bgm_.pharaohDarbukaEnv *= isTek ? bgm_.dPharaohTek : bgm_.dPharaohDoum;
+                bgm_.pharaohDarbukaPitchEnv *= isTek ? bgm_.dPharaohTekPitch : bgm_.dPharaohDoumPitch;
+            } else {
+                bgm_.pharaohDarbukaEnv = 0.0f;
+            }
+            snare = fastTanh((snare * 0.88f + pSnareTone + pRim) * 1.38f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -7878,6 +9204,20 @@ void AudioEngine::renderBgmSample(
             bgm_.dragonGongEnv *= bgm_.dDragonGong;
         } else if (theme == 11) {
             bgm_.dragonGongEnv = 0.0f;
+        } else if (theme == 13 && bgm_.pharaohRideEnv > 0.001f) {
+            // PHARAOH_SWING: Crisp 3-mode bronze big-band swing ride cymbal (3 independent wrapped phases + stick sizzle!)
+            bgm_.pharaohRidePhase1 = wrapTwoPi(bgm_.pharaohRidePhase1 + kTwoPi * 3420.0f * dt);
+            bgm_.pharaohRidePhase2 = wrapTwoPi(bgm_.pharaohRidePhase2 + kTwoPi * 5180.0f * dt);
+            bgm_.pharaohRidePhase3 = wrapTwoPi(bgm_.pharaohRidePhase3 + kTwoPi * 7640.0f * dt);
+            float swingRide = (fastSin(bgm_.pharaohRidePhase1) * 0.18f +
+                               fastSin(bgm_.pharaohRidePhase2) * 0.15f +
+                               fastSin(bgm_.pharaohRidePhase3) * 0.12f +
+                               hpHat * 0.64f) * bgm_.pharaohRideEnv * 0.25f;
+            rideL = swingRide * 0.76f;
+            rideR = swingRide * 1.24f;
+            bgm_.pharaohRideEnv *= bgm_.pharaohRideDecay;
+        } else if (theme == 13) {
+            bgm_.pharaohRideEnv = 0.0f;
         }
 
         percL = hat * 0.85f + snare * 1.05f + rideL + raijinCrackL;
@@ -7893,6 +9233,10 @@ void AudioEngine::renderBgmSample(
         bgm_.dragonSnareBodyEnv = 0.0f;
         bgm_.dragonGongEnv = 0.0f;
         bgm_.valkyrieSnareBodyEnv = 0.0f;
+        bgm_.pharaohDarbukaEnv = 0.0f;
+        bgm_.pharaohSnareToneEnv = 0.0f;
+        bgm_.pharaohRimEnv = 0.0f;
+        bgm_.pharaohRideEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -8065,6 +9409,17 @@ void AudioEngine::renderBgmSample(
             bassSide = (saw - sawB2) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.09f;
             bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dValkyrieBassFast : bgm_.dValkyrieBass;
             bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+        } else if (theme == 13) {
+            // PHARAOH_SWING: Warm Acoustic Walking Upright Double Bass (wooden chamber + finger-pluck integer harmonics!)
+            float tri = 1.0f - 4.0f * std::fabs(bgm_.bassPhase - 0.5f);
+            float fingerPluck = (fastSin(bgm_.bassSubPhase * 2.0f) * 0.24f +
+                                 fastSin(bgm_.bassSubPhase * 3.0f) * 0.10f) * bgm_.bassFilterEnv;
+            float rawWalk = sub * 0.68f + tri * 0.24f + fingerPluck;
+            float walkCut = 0.07f + 0.22f * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + walkCut * (rawWalk - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.24f) * bgm_.bassEnv * pump * 0.54f;
+            bgm_.bassEnv *= (targetMode == 3) ? bgm_.dPharaohBassFast : bgm_.dPharaohBassWalk;
+            bgm_.bassFilterEnv *= bgm_.dBassFilt;
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -8079,14 +9434,65 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..12 all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..13 all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7 || theme == 8 || theme == 9 || theme == 10 || theme == 11 || theme == 12);
+                            theme == 7 || theme == 8 || theme == 9 || theme == 10 || theme == 11 || theme == 12 || theme == 13);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 12) {
+        if (theme == 13) {
+            // PHARAOH_SWING: Exotic Egyptian Big-Band Brass Horn Section (Harmon-mute in Lounge/Kruun ->
+            // Full blazing open Big-Band Horn Section in 16R BONUS & RUSH Encore, via unconditionally stable SVF!)
+            bgm_.pharaohHornVibPhase = wrapTwoPi(bgm_.pharaohHornVibPhase + kTwoPi * 5.4f * dt);
+            float vibOnset = 1.0f - 0.78f * bgm_.leadAttackEnv;
+            float vibMul = 1.0f + (0.0062f * vibOnset) * fastSin(bgm_.pharaohHornVibPhase);
+            float fLeadP = bgm_.leadFreq * vibMul;
+            float fHarmP = bgm_.pharaohHornHarmFreq * vibMul;
+
+            float incPL = (fLeadP * 0.9960f) * dt;
+            float incPR = (fLeadP * 1.0040f) * dt;
+            float incPSub = (fLeadP * 0.5f) * dt;
+            float incPHarm = fHarmP * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incPL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incPR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incPSub);
+            bgm_.leadPhaseFifth = wrap01(bgm_.leadPhaseFifth + incPHarm);
+
+            float sTrL = blepSaw(bgm_.leadPhaseL, incPL);
+            float sTrR = blepSaw(bgm_.leadPhaseR, incPR);
+            float sBone = blepSaw(bgm_.leadPhaseSub, incPSub) * (bgm_.pharaohHornMuted ? 0.14f : 0.28f);
+            float sHarm = blepSaw(bgm_.leadPhaseFifth, incPHarm);
+
+            float rawPL = sTrL * 0.44f + sBone + sHarm * 0.34f;
+            float rawPR = sTrR * 0.44f + sBone + sHarm * 0.30f;
+
+            // Unconditionally stable 2-pole Chamberlin SVF: Harmon-mute nasal buzz vs open golden big-band bell!
+            float formantHz = bgm_.pharaohHornMuted
+                ? (1180.0f + 960.0f * bgm_.leadAttackEnv)
+                : (940.0f + 1620.0f * bgm_.leadAttackEnv);
+            float svfF = clampf(kTwoPi * formantHz * dt, 0.04f, 0.48f);
+            float svfDamp = bgm_.pharaohHornMuted ? 0.52f : 0.64f;
+
+            float hpL = rawPL - bgm_.pharaohHornSvfLpL - svfDamp * bgm_.pharaohHornSvfBpL;
+            bgm_.pharaohHornSvfBpL = flushDenormal(bgm_.pharaohHornSvfBpL + svfF * hpL);
+            bgm_.pharaohHornSvfLpL = flushDenormal(bgm_.pharaohHornSvfLpL + svfF * bgm_.pharaohHornSvfBpL);
+
+            float hpR = rawPR - bgm_.pharaohHornSvfLpR - svfDamp * bgm_.pharaohHornSvfBpR;
+            bgm_.pharaohHornSvfBpR = flushDenormal(bgm_.pharaohHornSvfBpR + svfF * hpR);
+            bgm_.pharaohHornSvfLpR = flushDenormal(bgm_.pharaohHornSvfLpR + svfF * bgm_.pharaohHornSvfBpR);
+
+            float lpMix = bgm_.pharaohHornMuted ? 0.38f : 0.68f;
+            float bpMix = bgm_.pharaohHornMuted ? 0.68f : 0.48f;
+            float hornL = fastTanh((bgm_.pharaohHornSvfLpL * lpMix + bgm_.pharaohHornSvfBpL * bpMix) * 1.40f);
+            float hornR = fastTanh((bgm_.pharaohHornSvfLpR * lpMix + bgm_.pharaohHornSvfBpR * bpMix) * 1.40f);
+
+            float leadGainP = bgm_.leadEnv * ((targetMode == 0) ? 0.34f : (0.40f + 0.04f * pump));
+            leadL = hornL * leadGainP;
+            leadR = hornR * leadGainP;
+            bgm_.leadEnv *= bgm_.pharaohHornStabShort ? bgm_.dPharaohHornStab : bgm_.dPharaohHorn;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+        } else if (theme == 12) {
             // VALKYRIE_TRANCE: Lush Detuned 3-Oscillator Supersaw Trance Lead (independent wrapped 0..1 phases!)
             // Smooth 6.0 Hz euphoric trance vibrato + wide stereo 3-osc PolyBLEP supersaw + warm octave-below support!
             bgm_.valkyrieVibPhase = wrapTwoPi(bgm_.valkyrieVibPhase + kTwoPi * 6.0f * dt);
@@ -8502,12 +9908,51 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass / Valkyrie Uplifting Chord Stabs
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass / Valkyrie Uplifting Chord Stabs / Pharaoh Muted Brass Chords
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10 || theme == 11 || theme == 12);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10 || theme == 11 || theme == 12 || theme == 13);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        if (theme == 12) {
+        if (theme == 13) {
+            // PHARAOH_SWING: Warm Cup-Mute Brass Lounge Chords & Big-Band Section Comping Chords (SVF brass warmth!)
+            float iC1 = (bgm_.padFreq1 * 0.9972f) * dt;
+            float iC2 = (bgm_.padFreq2 * 1.0028f) * dt;
+            float iC3 = bgm_.padFreq3 * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + iC1);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + iC2);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + iC3);
+
+            float br1 = blepSaw(bgm_.padPhase1, iC1) * 0.56f + fastSin(kTwoPi * bgm_.padPhase1) * 0.44f;
+            float br2 = blepSaw(bgm_.padPhase2, iC2) * 0.56f + fastSin(kTwoPi * bgm_.padPhase2) * 0.44f;
+            float br3 = blepSaw(bgm_.padPhase3, iC3) * 0.56f + fastSin(kTwoPi * bgm_.padPhase3) * 0.44f;
+            float rawCL = (br1 * 0.36f + br2 * 0.42f + br3 * 0.24f);
+            float rawCR = (br1 * 0.36f + br2 * 0.24f + br3 * 0.42f);
+
+            float chHz = (targetMode <= 1)
+                ? (860.0f + 780.0f * bgm_.pharaohChordBrightEnv)
+                : (980.0f + 1120.0f * bgm_.pharaohChordBrightEnv);
+            float svfFC = clampf(kTwoPi * chHz * dt, 0.04f, 0.44f);
+            constexpr float qChord = 0.64f;
+
+            float hpCL = rawCL - bgm_.pharaohChordSvfLpL - qChord * bgm_.pharaohChordSvfBpL;
+            bgm_.pharaohChordSvfBpL = flushDenormal(bgm_.pharaohChordSvfBpL + svfFC * hpCL);
+            bgm_.pharaohChordSvfLpL = flushDenormal(bgm_.pharaohChordSvfLpL + svfFC * bgm_.pharaohChordSvfBpL);
+
+            float hpCR = rawCR - bgm_.pharaohChordSvfLpR - qChord * bgm_.pharaohChordSvfBpR;
+            bgm_.pharaohChordSvfBpR = flushDenormal(bgm_.pharaohChordSvfBpR + svfFC * hpCR);
+            bgm_.pharaohChordSvfLpR = flushDenormal(bgm_.pharaohChordSvfLpR + svfFC * bgm_.pharaohChordSvfBpR);
+
+            float lpW = (targetMode <= 1) ? 0.50f : 0.66f;
+            float bpW = (targetMode <= 1) ? 0.56f : 0.44f;
+            float chordGain = bgm_.padEnv * (0.78f + 0.22f * pump) * ((targetMode == 0) ? 0.34f : 0.32f);
+            padL = fastTanh((bgm_.pharaohChordSvfLpL * lpW + bgm_.pharaohChordSvfBpL * bpW) * 1.32f) * chordGain;
+            padR = fastTanh((bgm_.pharaohChordSvfLpR * lpW + bgm_.pharaohChordSvfBpR * bpW) * 1.32f) * chordGain;
+
+            bgm_.padEnv *= (targetMode >= 2) ? bgm_.dPharaohChordShort : bgm_.dPharaohChord;
+            bgm_.pharaohChordBrightEnv *= bgm_.dPharaohChordBright;
+            if (bgm_.padEnv < 1e-4f) bgm_.padEnv = 0.0f;
+            if (bgm_.pharaohChordBrightEnv < 1e-4f) bgm_.pharaohChordBrightEnv = 0.0f;
+        } else if (theme == 12) {
             // VALKYRIE_TRANCE: Bright Euphoric Minor-to-Major Uplifting Chord Stabs!
             // 3-note stereo detuned supersaw chord stack (6 independent wrapped 0..1 phases, zero phase discontinuities!)
             float i1L = (bgm_.padFreq1 * 0.9955f) * dt;
@@ -8686,10 +10131,56 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto / Theme 12 Rising Super-Saw Arp
+    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto / Theme 12 Rising Super-Saw Arp / Theme 13 Plucked Egyptian Oud
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 12 && bgm_.arpEnv > 0.001f) {
+    if (theme == 13 && bgm_.arpEnv > 0.001f) {
+        // PHARAOH_SWING: Exotic Double-Course Plucked Egyptian Oud (paired slightly detuned strings on independent
+        // wrapped 0..1 phases, pure integer harmonics 1x..4x, risha plectrum transient & Hijaz micro-ornament bend!)
+        float fOud = bgm_.arpFreq * (1.0f + bgm_.pharaohOudBendRatio * bgm_.pharaohOudBendEnv);
+        float incO1 = (fOud * 0.9984f) * dt;
+        float incO2 = (fOud * 1.0016f) * dt;
+        bgm_.pharaohOudPhase1 = wrap01(bgm_.pharaohOudPhase1 + incO1);
+        bgm_.pharaohOudPhase2 = wrap01(bgm_.pharaohOudPhase2 + incO2);
+        float radO1 = kTwoPi * bgm_.pharaohOudPhase1;
+        float radO2 = kTwoPi * bgm_.pharaohOudPhase2;
+        float oBr = bgm_.pharaohOudBrightEnv;
+
+        float str1 = fastSin(radO1) * 0.52f +
+                     fastSin(radO1 * 2.0f) * (0.24f + 0.14f * oBr) +
+                     fastSin(radO1 * 3.0f) * (0.12f + 0.10f * oBr) +
+                     fastSin(radO1 * 4.0f) * (0.08f * oBr) +
+                     blepSaw(bgm_.pharaohOudPhase1, incO1) * (0.16f * oBr);
+        float str2 = fastSin(radO2) * 0.52f +
+                     fastSin(radO2 * 2.0f) * (0.24f + 0.14f * oBr) +
+                     fastSin(radO2 * 3.0f) * (0.12f + 0.10f * oBr) +
+                     fastSin(radO2 * 4.0f) * (0.08f * oBr) +
+                     blepSaw(bgm_.pharaohOudPhase2, incO2) * (0.16f * oBr);
+
+        float rishaPluck = 0.0f;
+        if (bgm_.pharaohOudPluckEnv > 0.001f) {
+            rishaPluck = fastNoise(bgm_.noiseState) * bgm_.pharaohOudPluckEnv * 0.16f;
+            bgm_.pharaohOudPluckEnv *= bgm_.dPharaohOudPluck;
+        } else {
+            bgm_.pharaohOudPluckEnv = 0.0f;
+        }
+
+        float oudLpCut = 0.16f + 0.42f * oBr;
+        bgm_.pharaohOudLpL = flushDenormal(bgm_.pharaohOudLpL + oudLpCut * ((str1 + rishaPluck) - bgm_.pharaohOudLpL));
+        bgm_.pharaohOudLpR = flushDenormal(bgm_.pharaohOudLpR + (oudLpCut * 0.94f) * ((str2 - rishaPluck * 0.7f) - bgm_.pharaohOudLpR));
+
+        float oPan = 0.20f + (static_cast<float>(bgm_.pharaohOudPanStep & 7) / 7.0f) * 0.60f;
+        float oudGain = bgm_.arpEnv * (0.82f + 0.18f * pump) * ((targetMode == 0) ? 0.38f : ((targetMode == 3) ? 0.36f : 0.34f));
+        arpL = fastTanh(bgm_.pharaohOudLpL * 1.26f) * (1.0f - oPan) * 1.40f * oudGain;
+        arpR = fastTanh(bgm_.pharaohOudLpR * 1.26f) * oPan * 1.40f * oudGain;
+
+        bgm_.arpEnv *= (targetMode == 1 || targetMode == 3) ? bgm_.dPharaohOudTrem : bgm_.dPharaohOud;
+        bgm_.pharaohOudBrightEnv *= bgm_.dPharaohOudBright;
+        bgm_.pharaohOudBendEnv *= bgm_.dPharaohOudBend;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.pharaohOudBrightEnv < 1e-4f) bgm_.pharaohOudBrightEnv = 0.0f;
+        if (bgm_.pharaohOudBendEnv < 1e-4f) bgm_.pharaohOudBendEnv = 0.0f;
+    } else if (theme == 12 && bgm_.arpEnv > 0.001f) {
         // VALKYRIE_TRANCE: Rising Stereo Detuned Super-Saw 16th-Note Trance Arpeggio!
         float incAL = (bgm_.arpFreq * 0.9952f) * dt;
         float incAR = (bgm_.arpFreq * 1.0048f) * dt;
@@ -9103,6 +10594,48 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
                             aNote.impactSpeed = 3.0f;
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, aNote, aMajDelay);
                         }
+                    } else if (activeMachineTheme == 13) {
+                        // PHARAOH_SWING: Massive Egyptian Golden Temple Gong + Darbuka Roll (1 voice) +
+                        // soaring 5-note D Hijaz Oud Glissando (5 voices) +
+                        // triumphant Eb -> D Hijaz Royal Pharaoh Big-Band Horn Fanfare (2+4 voices)
+                        // = 12 voices total (strictly inside 24-voice Signature FX bank!)
+                        CollisionEvent gongDarbukaIntro = ev;
+                        gongDarbukaIntro.pitchSeed = -1.0f;
+                        gongDarbukaIntro.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, gongDarbukaIntro, 0);
+
+                        // 5 soaring exotic D Hijaz double-course Oud glissando voices (60..240 ms, L -> R)
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent oudNote = ev;
+                            oudNote.pitchSeed = -kPharaohOudSweep5Hz[i];
+                            oudNote.x = -0.14f + (static_cast<float>(i) / 4.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.060f + static_cast<float>(i) * 0.045f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, oudNote, dFrames);
+                        }
+
+                        // 2 dramatic Eb Major (bII) Hijaz Big-Band Brass pickup voices (280 ms; impactSpeed=1.0f)
+                        const float ebPickupHz[2] = {311.127f, 466.164f};  // Eb4, Bb4
+                        const float ebPickupPan[2] = {-0.08f, +0.08f};
+                        int32_t ebDelay = static_cast<int32_t>(sampleRate_ * 0.280f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent ebNote = ev;
+                            ebNote.pitchSeed = ebPickupHz[i];
+                            ebNote.x = ebPickupPan[i];
+                            ebNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, ebNote, ebDelay);
+                        }
+
+                        // 4 blazing D Major / Hijaz Royal Pharaoh Big-Band Horn Fanfare resolve voices (410 ms)
+                        const float pharaohDHornHz[4] = {293.665f, 369.994f, 440.000f, 587.330f};  // D4, F#4, A4, D5
+                        const float pharaohDHornPan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t dHornDelay = static_cast<int32_t>(sampleRate_ * 0.410f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent dNote = ev;
+                            dNote.pitchSeed = pharaohDHornHz[i];
+                            dNote.x = pharaohDHornPan[i];
+                            dNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, dNote, dHornDelay);
+                        }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
                         const float roots[6] = {523.251f, 659.255f, 783.991f, 1046.502f, 1318.510f, 1567.982f};
@@ -9266,7 +10799,7 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 13-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 14-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
