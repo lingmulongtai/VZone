@@ -511,19 +511,20 @@ object ProceduralMeshes {
     }
 
     /**
-     * Massive center OLED/IPS LCD panel embedded directly inside the 3D playfield behind the chrome balls.
+     * Massive unobstructed edge-to-edge center OLED/IPS LCD panel recessed inside the 3D GRAPHICA cabinet frame.
      * Matches Filament SAMPLER_2D orientation (bottom -> v=0, top -> v=1) so Canvas Bitmaps render upright.
      */
     fun buildCenterLcdMesh(engine: Engine): MeshData = mesh(engine) {
-        val xHalf = 0.112f
-        val yMin = 0.236f
-        val yMax = 0.436f
-        val z = 0.00055f
+        val xMin = -0.088f
+        val xMax = 0.084f
+        val yMin = 0.232f
+        val yMax = 0.424f
+        val z = 0.0007f
         face(
-            Vec(-xHalf, yMin, z),
-            Vec(xHalf, yMin, z),
-            Vec(xHalf, yMax, z),
-            Vec(-xHalf, yMax, z)
+            Vec(xMin, yMin, z),
+            Vec(xMax, yMin, z),
+            Vec(xMax, yMax, z),
+            Vec(xMin, yMax, z)
         )
     }
 

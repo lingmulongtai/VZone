@@ -208,9 +208,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         }
 
         val digits = listOf(state.reelDigits.first, state.reelDigits.second, state.reelDigits.third)
-        // Positioned cleanly inside the central Yakumono gold arch window (u in [0.24, 0.76]) with ZERO rail overlap!
-        val xs = listOf(LCD_W * 0.315f, LCD_W * 0.500f, LCD_W * 0.685f)
-        val baseY = LCD_H * 0.47f
+        // Completely unobstructed edge-to-edge widescreen center LCD! Giant reels fill the display boldly!
+        val xs = listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
+        val baseY = LCD_H * 0.52f
 
         val isSpinningAll = state.phase == SpinPhase.SPINNING || state.phase == SpinPhase.RUSH_ST
         val isCenterSpin = isSpinningAll || state.phase == SpinPhase.PSEUDO_2 ||
@@ -218,36 +218,35 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         for (i in 0..2) {
             val spinning = if (i == 1) isCenterSpin else isSpinningAll
-            val yJitter = if (spinning) ((state.reelScrollOffset - 0.5f) * 28f) else 0f
+            val yJitter = if (spinning) ((state.reelScrollOffset - 0.5f) * 32f) else 0f
             val digit = digits[i]
-            val scale = if (i == 1 && state.isHotSpin) 1.10f + 0.04f * sin(timeSec * 14f) else 1.0f
+            val scale = if (i == 1 && state.isHotSpin) 1.12f + 0.05f * sin(timeSec * 14f) else 1.0f
 
             canvas.save()
             canvas.translate(xs[i], baseY + yJitter)
             canvas.scale(scale, scale)
 
-            // Dark metallic bevel backing behind each huge numeral
             val digitStr = digit.toString()
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
-            textPaint.textSize = 116f
+            textPaint.textSize = 148f
 
             // Heavy outer crimson/obsidian outline
             textPaint.style = Paint.Style.STROKE
-            textPaint.strokeWidth = 14f
+            textPaint.strokeWidth = 17f
             textPaint.shader = null
             textPaint.color = if (digit == 7 || digit == 3) Color.rgb(92, 6, 22) else Color.rgb(10, 18, 44)
-            canvas.drawText(digitStr, 0f, 40f, textPaint)
+            canvas.drawText(digitStr, 0f, 50f, textPaint)
 
             // Secondary bright gold rim stroke
-            textPaint.strokeWidth = 5.5f
+            textPaint.strokeWidth = 6.5f
             textPaint.color = if (digit == 7 || digit == 3) Color.rgb(255, 224, 96) else Color.rgb(142, 220, 255)
-            canvas.drawText(digitStr, 0f, 40f, textPaint)
+            canvas.drawText(digitStr, 0f, 50f, textPaint)
 
-            // Rich metallic gradient fill (fiery crimson-gold for 7/3, icy sapphire-silver for even)
+            // Rich metallic gradient fill
             textPaint.style = Paint.Style.FILL
             textPaint.shader = LinearGradient(
-                0f, -64f, 0f, 52f,
+                0f, -76f, 0f, 62f,
                 if (digit == 7 || digit == 3) {
                     intArrayOf(Color.rgb(255, 250, 180), Color.rgb(255, 162, 24), Color.rgb(232, 18, 52))
                 } else {
@@ -256,7 +255,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawText(digitStr, 0f, 40f, textPaint)
+            canvas.drawText(digitStr, 0f, 50f, textPaint)
             textPaint.shader = null
             canvas.restore()
         }
@@ -282,12 +281,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 fillPaint.shader = null
 
                 canvas.save()
-                canvas.scale(pulse, pulse, cx, LCD_H * 0.40f)
+                canvas.scale(pulse, pulse, cx, LCD_H * 0.42f)
                 drawCalligraphyText(
                     text = if (is6000) "鬼がかり!!" else if (is3000) "鬼がかり!!" else "大当り!!",
                     x = cx,
-                    y = 140f,
-                    size = 46f,
+                    y = 132f,
+                    size = 56f,
                     topColor = Color.rgb(255, 252, 195),
                     botColor = Color.rgb(255, 42, 108),
                     outlineColor = Color.rgb(68, 0, 20)
@@ -295,8 +294,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 drawCalligraphyText(
                     text = "${state.bonusTargetBalls}",
                     x = cx,
-                    y = 258f,
-                    size = 112f,
+                    y = 268f,
+                    size = 142f,
                     topColor = Color.rgb(255, 255, 215),
                     botColor = Color.rgb(255, 152, 0),
                     outlineColor = Color.rgb(92, 18, 0)
@@ -304,8 +303,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 drawCalligraphyText(
                     text = "BONUS!!",
                     x = cx,
-                    y = 316f,
-                    size = 46f,
+                    y = 336f,
+                    size = 56f,
                     topColor = Color.rgb(255, 240, 140),
                     botColor = Color.rgb(255, 72, 130),
                     outlineColor = Color.rgb(48, 0, 24)
@@ -313,7 +312,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.restore()
 
                 // Right-shoot directional animated chevron bar cleanly above bottom reserve row
-                drawRightShootArrowBar(timeSec, y = 432f)
+                drawRightShootArrowBar(timeSec, y = 414f)
             }
 
             SpinPhase.RUSH_ST -> {

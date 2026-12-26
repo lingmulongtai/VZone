@@ -56,30 +56,30 @@ object ProceduralIblBuilder {
         prefilterContext.destroy()
         engine.destroyTexture(equirect)
 
-        // 3-band irradiance spherical harmonics matching our cool-key + warm-gold parlor studio
+        // 3-band irradiance spherical harmonics matching a bright Japanese parlor + luxury product studio
         val irradianceSh = floatArrayOf(
-            // Band 0 (ambient base)
-            0.42f, 0.44f, 0.52f,
+            // Band 0 (brighter ambient base so glossy pearl-white GRAPHICA armor & 3D facets read clearly!)
+            0.66f, 0.68f, 0.76f,
             // Band 1 (directional L1: y, z, x)
-            0.26f, 0.24f, 0.22f,
-            0.34f, 0.33f, 0.36f,
-            0.06f, 0.04f, -0.04f,
-            // Band 2 (quadrupole contrast for realistic metallic depth)
-            0.04f, 0.02f, -0.02f,
-            0.08f, 0.07f, 0.06f,
+            0.34f, 0.32f, 0.30f,
+            0.46f, 0.45f, 0.48f,
+            0.10f, 0.08f, 0.02f,
+            // Band 2 (quadrupole contrast for realistic metallic & crystal depth)
+            0.06f, 0.04f, -0.02f,
             0.10f, 0.09f, 0.08f,
-            0.05f, 0.04f, 0.02f,
-            0.08f, 0.06f, 0.05f
+            0.12f, 0.11f, 0.10f,
+            0.06f, 0.05f, 0.03f,
+            0.10f, 0.08f, 0.06f
         )
 
         val indirectLight = IndirectLight.Builder()
             .reflections(reflections)
             .irradiance(3, irradianceSh)
-            .intensity(24_000f)
+            .intensity(32_000f)
             .build(engine)
 
         val skybox = Skybox.Builder()
-            .color(0.008f, 0.011f, 0.020f, 1.0f)
+            .color(0.014f, 0.018f, 0.032f, 1.0f)
             .build(engine)
 
         return EnvironmentHandle(
