@@ -129,6 +129,9 @@ class PachinkoSceneRenderer(
     private lateinit var hesoCupMesh: MeshData
     private lateinit var sideCupMesh: MeshData
     private lateinit var outCupMesh: MeshData
+    private lateinit var hesoBoreMesh: MeshData
+    private lateinit var sideBoreMesh: MeshData
+    private lateinit var outBoreMesh: MeshData
 
     private val pinEntities = mutableListOf<Int>()
     private val pinGroups = mutableListOf<Int>()
@@ -199,6 +202,7 @@ class PachinkoSceneRenderer(
     @Volatile private var pushCapPhysicallyPressed: Boolean = false
     private var lastAppliedNailLab: NailLabState = NailLabState()
     private var kruunCameraHoldTimer: Float = 0f
+    private var slowMoTimer: Float = 0f
     private var smoothYawDeg = -2.0f
     private var smoothPitchDeg = 6.2f
     private var smoothTargetX = 0f
@@ -407,7 +411,8 @@ class PachinkoSceneRenderer(
                 4 -> GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)
                 5 -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
                 6 -> GraphicaCabinetMeshes.buildHaouFistEmblemGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
+                7 -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -427,7 +432,8 @@ class PachinkoSceneRenderer(
                 4 -> GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)
                 5 -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
                 6 -> GraphicaCabinetMeshes.buildHaouPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
+                7 -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -633,18 +639,21 @@ class PachinkoSceneRenderer(
             pinHighlightInScene.add(false)
         }
 
-        // 3D Pocket Receiver Cups for Heso (0), LeftSide (2), RightSide (3), Out (4)
+        // 3D Pocket Receiver Cups + Matte Jet-Black Optical Sensor Bore for Heso (0), LeftSide (2), RightSide (3), Out (4)
         for (pocket in geometry.pockets) {
-            val pair = when (pocket.kind) {
-                0 -> hesoCupMesh to materials.pocketHeso
-                2, 3 -> sideCupMesh to materials.pocketSide
-                4 -> outCupMesh to materials.pocketOut
+            val triple = when (pocket.kind) {
+                0 -> Triple(hesoCupMesh, hesoBoreMesh, materials.pocketHeso)
+                2, 3 -> Triple(sideCupMesh, sideBoreMesh, materials.pocketSide)
+                4 -> Triple(outCupMesh, outBoreMesh, materials.pocketOut)
                 else -> null
             } ?: continue
-            val entity = addLayoutRenderable(pair.first, pair.second)
+            val entity = addLayoutRenderable(triple.first, triple.third)
             Matrix.setIdentityM(tempMat, 0)
             Matrix.translateM(tempMat, 0, pocket.x, pocket.y, 0f)
             engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
+
+            val boreEntity = addLayoutRenderable(triple.second, materials.opticalBoreBlack)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(boreEntity), tempMat)
         }
 
         // Codex P0-1: Exact-radius 6-vane crystal acrylic Windmills synced 1:1 with C++ geometry.windmills!
@@ -756,6 +765,7 @@ class PachinkoSceneRenderer(
             nativeSim.triggerBlackoutPuchunAudio()
             haptics.onSakiBareAlert()
         } else if (trig.gimmickCrashed) {
+            slowMoTimer = 0.45f
             nativeSim.triggerGimmickCrashAudio()
             nativeSim.triggerFeverFanfareAudio()
             haptics.onVZoneFever()
@@ -767,12 +777,23 @@ class PachinkoSceneRenderer(
 
     fun updateCustomSettings(custom: GameCustomSettings) {
         val machineChanged = gameEngine.settings.machineId != custom.machineId
+        val specChanged = gameEngine.settings.specMode != custom.specMode
         gameEngine.settings = custom
         nativeSim.setBgmMuted(!custom.bgmEnabled)
         if (machineChanged) {
             selectMachine(custom.machineId)
-        } else if (::materials.isInitialized) {
-            materials.applyMachineTheme(custom.machine.theme)
+        } else {
+            // Codex P0-2: Switching specMode while in a Practice Showcase immediately resets so no demo win leaks!
+            if (specChanged && gameEngine.state.isPracticeShowcase) {
+                gameEngine.reset()
+                nativeSim.setAttackerOpen(false)
+                nativeSim.setDenchuOpen(false)
+                lastAttackerOpenSent = false
+                lastDenchuOpenSent = false
+            }
+            if (::materials.isInitialized) {
+                materials.applyMachineTheme(custom.machine.theme)
+            }
         }
     }
 
@@ -1038,14 +1059,14 @@ class PachinkoSceneRenderer(
             desiredDist = 0.82f * kruunScale
         } else when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
-                // P0-3 & P2: Clean clearance below BiGMO + continuous 3D Lower Tray down to Torque Handle Deck!
+                // Clean clearance below BiGMO (full Kabuto/crest breathing room) down to Torque Handle Deck!
                 desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
                 desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
                 desiredTx = 0.0f
-                desiredTy = 0.044f
+                desiredTy = 0.056f
                 desiredTz = 0.036f
                 val distW = 0.264 / (aspect * halfTanV)
-                val distH = 0.505 / halfTanV
+                val distH = 0.520 / halfTanV
                 desiredDist = (maxOf(distW, distH) * (1.0 - climaxPunch * 0.055)).toFloat()
             }
             CameraViewMode.PLAYFIELD_ZOOM -> {
@@ -1236,6 +1257,10 @@ class PachinkoSceneRenderer(
         val blackArmorMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaBlackArmorMesh(engine))
         addStaticRenderable(blackArmorMesh, materials.graphicaMatteBlack, castShadows = true, receiveShadows = true)
 
+        // Codex P1-4: Permanent non-emissive matte jet-black housing & 18 divider ribs around the 20 prism LED blocks!
+        val ledHousingMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaLedHousingMesh(engine))
+        addStaticRenderable(ledHousingMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
+
         val upperFrameMesh = registerMesh(GraphicaCabinetMeshes.buildUpperOrnateFrameMesh(engine))
         addStaticRenderable(upperFrameMesh, materials.graphicaUpperGold, castShadows = true, receiveShadows = true)
 
@@ -1282,6 +1307,9 @@ class PachinkoSceneRenderer(
         hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
         sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
         outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
+        hesoBoreMesh = registerMesh(ProceduralMeshes.buildPocketSensorBoreMesh(engine, 0.022f, 0.018f))
+        sideBoreMesh = registerMesh(ProceduralMeshes.buildPocketSensorBoreMesh(engine, 0.021f, 0.017f))
+        outBoreMesh = registerMesh(ProceduralMeshes.buildPocketSensorBoreMesh(engine, 0.028f, 0.015f))
 
         // 6. 96-Segment Circular Tempered Front Glass Door Portal
         val glassMesh = registerMesh(GraphicaCabinetMeshes.buildCircularFrontGlassMesh(engine))
@@ -1455,8 +1483,14 @@ class PachinkoSceneRenderer(
         lastFrameNanos = frameTimeNanos
         elapsedSec += dt
 
-        // 1. Step 480 Hz C++20 physics & read 34-float telemetry
-        val (activeBalls, telemetry) = nativeSim.stepAndRead(dt, ballBuffer)
+        // 1. Step 480 Hz C++20 physics with optional 0.35x cinematic V-Zone / Gimmick bullet-time slow-mo!
+        val physDt = if (slowMoTimer > 0f) {
+            slowMoTimer = (slowMoTimer - dt).coerceAtLeast(0f)
+            dt * 0.35f
+        } else {
+            dt
+        }
+        val (activeBalls, telemetry) = nativeSim.stepAndRead(physDt, ballBuffer)
 
         if (telemetry.frameMaxPinImpact > 1.45f) {
             impactFlashTimer = 0.048f
@@ -1487,8 +1521,8 @@ class PachinkoSceneRenderer(
         }
         if (telemetry.frameDenchuEntries > 0) {
             val dTrig = gameEngine.onDenchuEntry(telemetry.frameDenchuEntries)
-            // Codex P0-5: Apply Denchu BONUS_PAYOUT credits so ZERO payout balls are ever lost!
-            if (dTrig.creditPayoutBalls > 0) {
+            // Codex P0-5 + P0-2: Conserve real credits while keeping Practice Showcase credits isolated!
+            if (dTrig.creditPayoutBalls > 0 && !gameEngine.state.isPracticeShowcase) {
                 nativeSim.addCredits(dTrig.creditPayoutBalls)
             }
             spawnSparkBurst(denchuPivot[0], denchuPivot[1], 0.018f, count = 12, speed = 0.75f)
@@ -1499,6 +1533,7 @@ class PachinkoSceneRenderer(
                 nativeSim.triggerBlackoutPuchunAudio()
                 haptics.onSakiBareAlert()
             } else if (dTrig.gimmickCrashed) {
+                slowMoTimer = 0.45f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
                 haptics.onVZoneFever()
@@ -1525,6 +1560,7 @@ class PachinkoSceneRenderer(
                 nativeSim.addCredits(trig.creditPayoutBalls)
             }
             if (trig.gimmickCrashed) {
+                slowMoTimer = 0.52f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
                 haptics.onVZoneFever()
@@ -1535,7 +1571,7 @@ class PachinkoSceneRenderer(
         }
         if (telemetry.frameAttackerEntries > 0) {
             val attTrig = gameEngine.onAttackerEntry(telemetry.frameAttackerEntries)
-            if (attTrig.creditPayoutBalls > 0) {
+            if (attTrig.creditPayoutBalls > 0 && !gameEngine.state.isPracticeShowcase) {
                 nativeSim.addCredits(attTrig.creditPayoutBalls)
             }
             spawnSparkBurst(attackerPivot[0], attackerPivot[1] + 0.010f, 0.020f, count = 14, speed = 0.85f)
@@ -1543,6 +1579,7 @@ class PachinkoSceneRenderer(
                 nativeSim.triggerAttackerComboAudio(attTrig.attackerComboStep)
             }
             if (attTrig.gimmickCrashed) {
+                slowMoTimer = 0.45f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
                 haptics.onVZoneFever()
@@ -1552,7 +1589,7 @@ class PachinkoSceneRenderer(
         }
 
         val loopTriggers = gameEngine.update(dt)
-        if (loopTriggers.creditPayoutBalls > 0) {
+        if (loopTriggers.creditPayoutBalls > 0 && !gameEngine.state.isPracticeShowcase) {
             nativeSim.addCredits(loopTriggers.creditPayoutBalls)
         }
         if (loopTriggers.shutterSlammed) {
@@ -1581,6 +1618,7 @@ class PachinkoSceneRenderer(
             spawnSparkBurst(0f, 0.328f, 0.028f, count = 24, speed = 1.10f)
         }
         if (loopTriggers.gimmickCrashed) {
+            slowMoTimer = 0.45f
             nativeSim.triggerGimmickCrashAudio()
             spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
         }

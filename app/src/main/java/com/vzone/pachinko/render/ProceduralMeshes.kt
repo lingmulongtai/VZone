@@ -50,24 +50,26 @@ object ProceduralMeshes {
     fun buildBrassPinMesh(
         engine: Engine,
         shaftRadius: Float = 0.00095f,
-        headRadius: Float = 0.00235f,
+        headRadius: Float = 0.00180f,
         height: Float = 0.0132f
     ): MeshData = buildBrassPinRaw(shaftRadius, headRadius, height).upload(engine)
 
     internal fun buildBrassPinRaw(
         shaftRadius: Float = 0.00095f,
-        headRadius: Float = 0.00235f,
+        headRadius: Float = 0.00180f,
         height: Float = 0.0132f
     ): RawMesh = rawProceduralMesh {
         // Lathe-turned Japanese pachinko brass nail (真鍮釘) sculpted for 28-deg Nail Lab macro clarity:
-        // - Grounded seating washer/collar flange (z in [0.0000, 0.0009], r = 2.05 mm -> 1.45 mm -> 0.95 mm)
-        //   with a recessed chamfer groove that casts crisp dark contact shading at the playfield entry.
+        // - Unified 3.60 mm pin head diameter (headRadius = 0.00180 m, matching C++ 3.0 mm physics proportions)
+        //   with crisp chamfered lathe specular crown ring & undercut shadow collar.
+        // - Grounded seating washer/collar flange (z in [0.0000, 0.0009], r = 1.62 mm -> 1.24 mm -> 0.95 mm)
+        //   nestled cleanly inside the head diameter with a recessed contact-shadow chamfer groove.
         // - Default height stays 13.2 mm to match C++ kPinHeight (0.0132f) and clear kFrontGlassZ (0.0144f);
         //   passing height = 0.0210f scales the sharp turned crown ring cleanly into z ~ 0.0175..0.0210.
         val scale = height / 0.0132f
-        val baseOuterR = shaftRadius * (0.00205f / 0.00095f)
-        val baseMidR = shaftRadius * (0.00178f / 0.00095f)
-        val baseTaperR = shaftRadius * (0.00145f / 0.00095f)
+        val baseOuterR = minOf(headRadius * 0.90f, shaftRadius * (0.00162f / 0.00095f))
+        val baseMidR = minOf(baseOuterR * 0.89f, shaftRadius * (0.00144f / 0.00095f))
+        val baseTaperR = minOf(baseMidR * 0.86f, shaftRadius * (0.00124f / 0.00095f))
         val neckBotZ = 0.00915f * scale
         val undercutZ = 0.01032f * scale
         val rimZBot = 0.01062f * scale
@@ -562,6 +564,66 @@ object ProceduralMeshes {
             }
         }
         lathe(36, sensorRings, ORIGIN)
+    }
+
+    /**
+     * Recessed dark optical sensor bore disc + steep inner dark chute shadow wall seated cleanly
+     * inside [buildPocketCupMesh]'s concave well (`z in [0.00090, 0.00220]`, radius matched strictly
+     * inside the cup's metallic inner throat with zero z-fighting against the `z = 0.00080..0.00094` floor).
+     * Bind to matte jet-black `cabinetChassisObsidian` so Heso/Side bores read as pitch-black optical drop chutes!
+     */
+    fun buildPocketSensorBoreMesh(
+        engine: Engine,
+        cupWidth: Float,
+        cupHeight: Float
+    ): MeshData = buildPocketSensorBoreRaw(cupWidth, cupHeight).upload(engine)
+
+    internal fun buildPocketSensorBoreRaw(
+        cupWidth: Float,
+        cupHeight: Float
+    ): RawMesh = rawProceduralMesh {
+        require(cupWidth > 0f && cupHeight > 0f)
+        val rSensorOuter = minOf(cupWidth * 0.5f, cupHeight * 0.5f) * 0.84f
+        val boreProfile = listOf(
+            // Closed underside cleanly inside z = [0.00090, 0.00220]
+            0f to 0.00090f,
+            rSensorOuter * 0.560f to 0.00090f,
+            rSensorOuter * 0.578f to 0.00096f,
+            // Outer tapered shroud hugging strictly inside buildPocketCupMesh's metallic throat (0.10mm clearance)
+            rSensorOuter * 0.624f to 0.00175f,
+            rSensorOuter * 0.638f to 0.00214f,
+            // Crisp beveled dark chute lip at z = 0.00220
+            rSensorOuter * 0.624f to 0.00220f,
+            rSensorOuter * 0.586f to 0.00220f,
+            rSensorOuter * 0.574f to 0.00213f,
+            // Steep inner dark chute shadow wall plunging into the pitch-black optical pit
+            rSensorOuter * 0.560f to 0.00168f,
+            rSensorOuter * 0.548f to 0.00124f,
+            // Concave pitch-black optical sensor disc floor (z = 0.00110..0.00116, strictly > 0.00094 cup floor!)
+            rSensorOuter * 0.526f to 0.00116f,
+            rSensorOuter * 0.340f to 0.00113f,
+            rSensorOuter * 0.160f to 0.00111f,
+            0f to 0.00110f
+        )
+        val boreRings = boreProfile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == boreProfile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = boreProfile[i - 1]
+                    val (rn, zn) = boreProfile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(36, boreRings, ORIGIN)
     }
 
     fun buildBoardPlateMesh(

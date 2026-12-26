@@ -427,10 +427,24 @@ object GraphicaCabinetMeshes {
             V2(-0.184f, -0.008f)
         )
         extrudeBeveledPoly(leftTrayPoly, zBack = 0.042f, zFront = 0.072f, bevelXY = 0.0025f, bevelZ = 0.003f)
+        // Note: Section 4e (recessed LED wing housings & 9+9 dark divider ribs) lives in
+        // buildGraphicaLedHousingMesh() so metallic gold cabinets bind permanent obsidian dividers.
+    }
 
-        // 4e. Twin recessed matte jet-black optical LED wing housings & 9 crisp dark separator channels per wing
-        //     Cradles the 10 individual beveled crystal prism LED lens blocks in buildGraphicaLedWingsRaw()
-        //     with zero overlap / zero z-fighting so each crystal prism reads sharply instead of flat tape!
+    // -------------------------------------------------------------------------
+    // 4e. Permanent Non-Emissive Jet-Black LED Wing Housing & Divider Ribs
+    //     Separated from buildGraphicaBlackArmorMesh so metallic gold cabinets
+    //     (Lupin, Garo, Sengoku, etc.) always bind razor-sharp matte obsidian
+    //     dividers cradling the 20 crystal prism LED blocks.
+    // -------------------------------------------------------------------------
+
+    fun buildGraphicaLedHousingMesh(engine: Engine): MeshData =
+        buildGraphicaLedHousingRaw().upload(engine)
+
+    internal fun buildGraphicaLedHousingRaw(): RawMesh = rawMesh {
+        // Twin recessed matte jet-black optical LED wing housings & 9 crisp dark separator channels per wing
+        // Cradles the 10 individual beveled crystal prism LED lens blocks in buildGraphicaLedWingsRaw()
+        // with zero overlap / zero z-fighting so each crystal prism reads sharply instead of flat tape!
         for (sign in listOf(-1f, 1f)) {
             fun wingPt(t: Float): V3 {
                 val tc = t.coerceIn(0f, 1f)
@@ -1997,6 +2011,186 @@ object GraphicaCabinetMeshes {
             zStep1 = 0.0226f,
             zStep2 = 0.0238f,
             zTable = 0.0245f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9i. Machine #9 PUSH Cap: Sengoku Samurai Tsuba (刀鍔) Lattice Disk,
+    //     Raised Kabuto Crescent Horns & Central Katana Crest Boss
+    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Lupin/Haou/Garo)
+    // -------------------------------------------------------------------------
+
+    fun buildSengokuPushCapMesh(engine: Engine): MeshData =
+        buildSengokuPushCapRaw().upload(engine)
+
+    internal fun buildSengokuPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed samurai tsuba medallion stage
+        // matching buildLupinPushCapMesh, buildHaouPushCapMesh & buildGaroPushCapMesh identically.
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 8 forged kabuto armor rivets encircling the watch bezel collar + 4 cardinal armor clamp lugs
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 2 == 0
+            boss(
+                V3(c * 0.0396f, s * 0.0396f, 0f),
+                r = if (isCardinal) 0.0033f else 0.0024f,
+                low = 0.0112f,
+                high = if (isCardinal) 0.0174f else 0.0164f,
+                sides = if (isCardinal) 6 else 12,
+                bevel = 0.30f
+            )
+            if (isCardinal) {
+                sweep(
+                    listOf(
+                        CabCut(V2(c * 0.0332f, s * 0.0332f), 0.0026f, 1.00f),
+                        CabCut(V2(c * 0.0424f, s * 0.0424f), 0.0030f, 0.88f)
+                    ),
+                    low = 0.0112f,
+                    high = 0.0178f,
+                    bevel = 0.42f
+                )
+            }
+        }
+
+        // Sculpted 4-Lobed Mokko-gata (木瓜形) Samurai Tsuba Outer Rim Ring inside the recessed stage
+        val tsubaSegs = 48
+        val tsubaRimPath = List(tsubaSegs + 1) { i ->
+            val step = if (i == tsubaSegs) 0 else i
+            val ang = (2.0 * PI * step / tsubaSegs)
+            val lobeR = 0.0316f - 0.0026f * cos(4.0 * ang).toFloat()
+            CabCut(
+                V2(cos(ang).toFloat() * lobeR, sin(ang).toFloat() * lobeR),
+                width = 0.0024f,
+                height = 1.0f
+            )
+        }
+        sweep(tsubaRimPath, low = 0.0142f, high = 0.0204f, bevel = 0.44f, closed = true)
+
+        // Inner circular Seppa-dai (切羽台) mounting collar ring framing the central katana boss
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0176f,
+            width = 0.0018f,
+            low = 0.0144f,
+            high = 0.0198f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 8 Sukashi (透かし) Openwork Samurai Tsuba Radial Lattice Spokes uniting seppa-dai to outer rim
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val rOut = if (i % 2 == 0) 0.0290f else 0.0338f
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0170f, s * 0.0170f), if (i % 2 == 0) 0.0022f else 0.0018f, 0.96f),
+                    CabCut(V2(c * rOut, s * rOut), if (i % 2 == 0) 0.0024f else 0.0020f, 1.00f)
+                ),
+                low = 0.0144f,
+                high = 0.0194f,
+                bevel = 0.42f
+            )
+        }
+
+        // Twin curved Hitsu-ana (櫃孔 — kogai/kozuka side aperture framing rings) flanking left & right of tsuba
+        for (sign in listOf(-1f, 1f)) {
+            val hitsuSegs = 20
+            val hitsuPath = List(hitsuSegs + 1) { i ->
+                val step = if (i == hitsuSegs) 0 else i
+                val ang = 2.0 * PI * step / hitsuSegs
+                val px = sign * (0.0232f + 0.0038f * cos(ang).toFloat() - 0.0016f * sin(ang).toFloat() * sin(ang).toFloat())
+                val py = 0.0094f * sin(ang).toFloat()
+                CabCut(V2(px, py), width = 0.0014f, height = 1.0f)
+            }
+            sweep(hitsuPath, low = 0.0146f, high = 0.0198f, bevel = 0.42f, closed = true)
+        }
+
+        // Twin Crossed Miniature Sculpted Katana Blades (+/-36 deg) with diamond armor cross-section & mini tsuba bars
+        for (deg in floatArrayOf(36f, -36f)) {
+            val rad = deg * PI / 180.0
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            val px = -dy
+            val py = dx
+            val halfLen = 0.0282f
+            val waistLen = 0.0210f
+            val halfW = 0.0036f
+            val zBack = 0.0154f
+            val zEdge = 0.0190f
+            val zRidge = 0.0226f
+
+            fun pt(along: Float, across: Float, z: Float) =
+                V3(dx * along + px * across, dy * along + py * across, z)
+
+            val tipP = pt(halfLen, 0f, zEdge)
+            val tipN = pt(-halfLen, 0f, zEdge)
+            val pL = pt(waistLen, halfW, zEdge)
+            val pR = pt(waistLen, -halfW, zEdge)
+            val pF = pt(waistLen, 0f, zRidge)
+            val pB = pt(waistLen, 0f, zBack)
+            val nL = pt(-waistLen, halfW, zEdge)
+            val nR = pt(-waistLen, -halfW, zEdge)
+            val nF = pt(-waistLen, 0f, zRidge)
+            val nB = pt(-waistLen, 0f, zBack)
+
+            facetQuad(nR, pR, pF, nF)
+            facetQuad(nF, pF, pL, nL)
+            facetQuad(nL, pL, pB, nB)
+            facetQuad(nB, pB, pR, nR)
+            facetTri(pR, tipP, pF)
+            facetTri(pF, tipP, pL)
+            facetTri(pL, tipP, pB)
+            facetTri(pB, tipP, pR)
+            facetTri(nF, tipN, nR)
+            facetTri(nL, tipN, nF)
+            facetTri(nB, tipN, nL)
+            facetTri(nR, tipN, nB)
+
+            // Miniature perpendicular tsuba handguard bar on lower hilt end of each crossed katana
+            val guardAlong = -0.0165f
+            val gCenter = V2(dx * guardAlong, dy * guardAlong)
+            sweep(
+                listOf(
+                    CabCut(gCenter - V2(px, py) * 0.0056f, 0.0014f, 0.90f),
+                    CabCut(gCenter + V2(px, py) * 0.0056f, 0.0014f, 0.90f)
+                ),
+                low = 0.0168f,
+                high = 0.0224f,
+                bevel = 0.42f
+            )
+        }
+
+        // Raised Samurai Kabuto Crescent Horns (三日月前立て) cradling the central Katana Crest Boss
+        kabutoCrescentHorn(
+            cx = 0f,
+            cy = 0.0060f,
+            rx = 0.0268f,
+            ry = 0.0215f,
+            halfSpanDeg = 132f,
+            wBelly = 0.0044f,
+            zBack = 0.0176f,
+            zEdge = 0.0208f,
+            zRidge = 0.0238f,
+            steps = 24
+        )
+
+        // Central Bold Katana & Kamon Sun-Crest Boss peaking identically at z = +0.0248m!
+        kamonSunMedallion(
+            cx = 0f,
+            cy = 0.0005f,
+            outerR = 0.0126f,
+            rayOuterR = 0.0132f,
+            jewelR = 0.0074f,
+            zBase = 0.0182f,
+            zRingTop = 0.0228f,
+            zRayTop = 0.0236f,
             zPeak = 0.0248f
         )
     }
@@ -4874,6 +5068,156 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21d. Machine Gimmick #9: Sengoku Crossed Sculpted Katana Blades,
+    //      Samurai Kabuto Crescent-Horn Crest (三日月前立て) & Faceted Kamon Sun-Crest Medallion
+    //      Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.044, +0.044], z in [+0.014, +0.026]
+    // -------------------------------------------------------------------------
+
+    fun buildSengokuKatanaGimmickMesh(engine: Engine): MeshData =
+        buildSengokuKatanaGimmickRaw().upload(engine)
+
+    internal fun buildSengokuKatanaGimmickRaw(): RawMesh = rawMesh {
+        // 21d-a. Forged Samurai Kabuto Armored Backing Shield, Top Maedate Crown Finial & Lower Shikoro Lamellae
+        val kabutoBacking = listOf(
+            V2(-0.028f, 0.028f),
+            V2(0.028f, 0.028f),
+            V2(0.040f, 0.010f),
+            V2(0.036f, -0.016f),
+            V2(0.024f, -0.030f),
+            V2(-0.024f, -0.030f),
+            V2(-0.036f, -0.016f),
+            V2(-0.040f, 0.010f)
+        )
+        extrudeBeveledPoly(kabutoBacking, zBack = 0.0140f, zFront = 0.0176f, bevelXY = 0.0020f, bevelZ = 0.0014f)
+
+        // Top Kabuto Maedate Flame-Spear Finial peaking cleanly at y = +0.0432m (strictly <= +0.044)
+        val topKabutoFinial = listOf(
+            V2(-0.0170f, 0.024f),
+            V2(0.0170f, 0.024f),
+            V2(0.0105f, 0.036f),
+            V2(0.0000f, 0.0432f),
+            V2(-0.0105f, 0.036f)
+        )
+        extrudeBeveledPoly(topKabutoFinial, zBack = 0.0144f, zFront = 0.0222f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+        sweep(
+            listOf(
+                CabCut(V2(0f, 0.0260f), 0.0024f, 1.00f),
+                CabCut(V2(0f, 0.0405f), 0.0012f, 0.80f)
+            ),
+            low = 0.0200f,
+            high = 0.0244f,
+            bevel = 0.44f
+        )
+
+        // Lower Stepped Armored Shikoro (錣 — samurai neck-guard) Chin Plate reaching y = -0.0428m
+        val botShikoro = listOf(
+            V2(-0.0220f, -0.024f),
+            V2(-0.0140f, -0.036f),
+            V2(0.0000f, -0.0428f),
+            V2(0.0140f, -0.036f),
+            V2(0.0220f, -0.024f)
+        )
+        extrudeBeveledPoly(botShikoro, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+        // 3 horizontal armored shikoro lamellae lames across the lower chin guard
+        val lameSpecs = arrayOf(
+            Triple(-0.0285f, 0.0175f, 0.0234f),
+            Triple(-0.0338f, 0.0135f, 0.0236f),
+            Triple(-0.0385f, 0.0078f, 0.0232f)
+        )
+        for ((ly, lx, lz) in lameSpecs) {
+            sweep(
+                listOf(
+                    CabCut(V2(-lx, ly + 0.0014f), 0.0014f, 0.88f),
+                    CabCut(V2(0f, ly), 0.0017f, 1.00f),
+                    CabCut(V2(lx, ly + 0.0014f), 0.0014f, 0.88f)
+                ),
+                low = 0.0196f,
+                high = lz,
+                bevel = 0.42f
+            )
+        }
+
+        // Twin Sculpted Kabuto Fukigaeshi (吹返 — flared helmet ear-guard wings) flanking the crest
+        for (sign in listOf(-1f, 1f)) {
+            val fukigaeshi = listOf(
+                V2(sign * 0.030f, 0.016f),
+                V2(sign * 0.049f, 0.022f),
+                V2(sign * 0.056f, 0.010f),
+                V2(sign * 0.048f, -0.004f),
+                V2(sign * 0.032f, -0.002f)
+            )
+            extrudeBeveledPoly(fukigaeshi, zBack = 0.0144f, zFront = 0.0204f, bevelXY = 0.0014f, bevelZ = 0.0016f)
+            boss(V3(sign * 0.0455f, 0.0110f, 0f), r = 0.0032f, low = 0.0186f, high = 0.0224f, sides = 8, bevel = 0.30f)
+        }
+
+        // 21d-b. Twin Crossed Sculpted Curved Katana Blades (日本刀 — Shinogi-Zukuri Beveled Geometry)
+        //        with Ornamental Tsuba Handguards, Habaki Collars & Diamond-Wrapped Tsuka Hilts!
+        //        Tips sweep cleanly to (±0.0866, +0.0378); hilts & kashira pommels lock at (∓0.081, -0.037).
+        for (sign in listOf(-1f, 1f)) {
+            val zOff = if (sign > 0f) 0.0000f else 0.0003f
+            curvedKatanaAssembly(
+                sign = sign,
+                pivotY = -0.0040f,
+                angleDeg = 22.5f,
+                zBack = 0.0144f + zOff,
+                zMune = 0.0178f + zOff,
+                zShinogi = 0.0210f + zOff,
+                zHa = 0.0172f + zOff
+            )
+        }
+
+        // 21d-c. Gleaming Samurai Kabuto Crescent-Horn Crest (三日月前立て — Date Masamune Style)
+        //        Sweeps heroically in front of the crossed katanas (x in [-0.062, +0.062], y up to +0.0424)
+        kabutoCrescentHorn(
+            cx = 0f,
+            cy = 0.0155f,
+            rx = 0.0575f,
+            ry = 0.0385f,
+            halfSpanDeg = 132f,
+            wBelly = 0.0068f,
+            zBack = 0.0192f,
+            zEdge = 0.0222f,
+            zRidge = 0.0252f,
+            steps = 28
+        )
+
+        // Secondary nested inner crescent filigree brow ridge catching studio specular streaks
+        kabutoCrescentHorn(
+            cx = 0f,
+            cy = 0.0135f,
+            rx = 0.0455f,
+            ry = 0.0315f,
+            halfSpanDeg = 112f,
+            wBelly = 0.0026f,
+            zBack = 0.0206f,
+            zEdge = 0.0228f,
+            zRidge = 0.0246f,
+            steps = 22
+        )
+
+        // 21d-d. Central Faceted Kamon Sun-Crest Medallion (家紋日輪紋章) peaking cleanly at z = +0.0260m!
+        kamonSunMedallion(
+            cx = 0f,
+            cy = 0.0005f,
+            outerR = 0.0216f,
+            rayOuterR = 0.0242f,
+            jewelR = 0.0114f,
+            zBase = 0.0180f,
+            zRingTop = 0.0238f,
+            zRayTop = 0.0248f,
+            zPeak = 0.0260f
+        )
+
+        // 4 Samurai Hoshi (星 — golden dome armor studs) anchoring the Kamon medallion cardinal diagonals
+        for (i in 0 until 4) {
+            val ang = (i * 90.0 + 45.0) * PI / 180.0
+            val sx = cos(ang).toFloat() * 0.0176f
+            val sy = 0.0005f + sin(ang).toFloat() * 0.0176f
+            boss(V3(sx, sy, 0f), r = 0.0028f, low = 0.0216f, high = 0.0250f, sides = 10, bevel = 0.34f)
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 22. Vintage Hanemono Articulated Brass Mechanical Wing Paddle (羽根モノ 機械羽根)
     //     Local pivot at (0, 0, 0) — mounted at (±0.068f, 0.372f, 0f), rotated around Z by ±wingOpenAngle
     //     Length ~0.038 m extending inward/upward from pivot, z in [+0.002, +0.017]
@@ -6404,6 +6748,364 @@ private class CabinetMeshBuilder {
                 facetQuad(s0[p], s1[p], s1[q], s0[q], u0, p / 8f, u1, (p + 1) / 8f)
             }
         }
+    }
+
+    /**
+     * Watertight sculpted 3D Samurai Kabuto Crescent-Horn Crest (三日月前立て) with a crisp
+     * beveled dorsal ridge tapering cleanly to razor-sharp crescent horn tips at ±[halfSpanDeg].
+     */
+    fun kabutoCrescentHorn(
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        halfSpanDeg: Float,
+        wBelly: Float,
+        zBack: Float,
+        zEdge: Float,
+        zRidge: Float,
+        steps: Int = 24
+    ) {
+        val halfSpanRad = halfSpanDeg * PI / 180.0
+        fun arcPt(s: Float): V2 {
+            val ang = s * halfSpanRad
+            val x = cx + rx * (0.92f * sin(ang).toFloat() + 0.14f * s)
+            val y = cy - ry * cos(ang).toFloat()
+            return V2(x, y)
+        }
+
+        val pts = Array(steps + 1) { i ->
+            val s = -1f + 2f * i / steps
+            arcPt(s)
+        }
+
+        // Build 6-vertex strictly convex CCW beveled crescent cross-sections for interior stations 1..steps-1
+        val rings = Array(steps - 1) { idx ->
+            val i = idx + 1
+            val s = -1f + 2f * i / steps
+            val c = pts[i]
+            val fwd = (pts[i + 1] - pts[i - 1]).unit()
+            val left = fwd.left() // points radially inward toward crescent center; fwd x left = +Z
+            val taper = cos(s * PI * 0.5).toFloat().coerceAtLeast(0.14f).pow(0.78f)
+            val hw = wBelly * taper
+            val zR = zEdge + (zRidge - zEdge) * (0.55f + 0.45f * taper)
+            val zB = zEdge - (zEdge - zBack) * (0.55f + 0.45f * taper)
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+            arrayOf(
+                p(-hw * 0.48f, zB),
+                p(hw * 0.48f, zB),
+                p(hw, zEdge),
+                p(hw * 0.18f, zR),
+                p(-hw * 0.18f, zR),
+                p(-hw, zEdge)
+            )
+        }
+
+        // Connect adjacent stations (outward CCW quads)
+        for (r in 0 until rings.lastIndex) {
+            val rA = rings[r]
+            val rB = rings[r + 1]
+            val u0 = (r + 1).toFloat() / steps
+            val u1 = (r + 2).toFloat() / steps
+            for (j in 0 until 6) {
+                val k = (j + 1) % 6
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 6f, u1, (j + 1) / 6f)
+            }
+        }
+
+        // Seal razor-sharp left horn tip (s = -1) & right horn tip (s = +1) cleanly
+        val tipLeft = V3(pts.first().x, pts.first().y, zEdge)
+        val tipRight = V3(pts.last().x, pts.last().y, zEdge)
+        val firstRing = rings.first()
+        val lastRing = rings.last()
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(firstRing[k], firstRing[j], tipLeft, 0f, 0.5f)
+            facetTri(lastRing[j], lastRing[k], tipRight, 1f, 0.5f)
+        }
+    }
+
+    /**
+     * Full sculpted curved Japanese Katana assembly (shinogi-zukuri beveled curved blade with sori,
+     * habaki collar, ornamental tsuba handguard, fuchi/kashira collars & diamond-wrapped tsuka hilt).
+     * [sign] = +1 sweeps lower-left hilt to upper-right kissaki tip; [sign] = -1 mirrors across X = 0.
+     */
+    fun curvedKatanaAssembly(
+        sign: Float,
+        pivotY: Float,
+        angleDeg: Float,
+        zBack: Float,
+        zMune: Float,
+        zShinogi: Float,
+        zHa: Float
+    ) {
+        val rad = angleDeg * PI / 180.0
+        val ca = cos(rad).toFloat()
+        val sa = sin(rad).toFloat()
+        // Blade forward direction in XY: (+sign*ca, +sa); upward sori direction: (-sign*sa, +ca)
+        val axisDir = V2(sign * ca, sa)
+        val upDir = V2(-sign * sa, ca)
+        val pivot = V2(0f, pivotY)
+
+        fun bladeCenter(along: Float, soriOffset: Float = 0f): V2 =
+            pivot + axisDir * along + upDir * soriOffset
+
+        // 1. Curved Shinogi-Zukuri (鎬造り) Katana Blade from habaki (along = -0.041) to kissaki tip (along = +0.0955)
+        val bladeStart = -0.0410f
+        val bladeEnd = 0.0955f
+        val stations = 18
+        val curvePts = Array(stations + 1) { i ->
+            val t = i.toFloat() / stations
+            val along = bladeStart + (bladeEnd - bladeStart) * t
+            val sori = 0.0054f * t * t
+            bladeCenter(along, sori)
+        }
+
+        // Build 6-vertex shinogi-zukuri rings for stations 0..stations-1, converging cleanly to kissaki tip
+        val bladeRings = Array(stations) { i ->
+            val t = i.toFloat() / stations
+            val c = curvePts[i]
+            val fwd = (curvePts[min(stations, i + 1)] - curvePts[max(0, i - 1)]).unit()
+            val left = fwd.left() // fwd x left = +Z strictly regardless of sign!
+
+            // Authentic tapering: gentle distal taper along shinogi-ji, then crisp kissaki fukura sweep after yokote (t > 0.82)
+            val widthEnv = if (t < 0.82f) {
+                1.0f - 0.18f * (t / 0.82f)
+            } else {
+                val kt = (t - 0.82f) / 0.18f
+                0.82f * (1f - 0.56f * kt * kt)
+            }
+            val wMune = 0.0044f * widthEnv
+            val wHa = 0.0052f * widthEnv
+            val thickEnv = 1.0f - 0.22f * t * t
+            val zS = zBack + (zShinogi - zBack) * thickEnv
+            val zM = zBack + (zMune - zBack) * thickEnv
+            val zH = zBack + (zHa - zBack) * thickEnv
+
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+
+            // For sign > 0: +left is the upper Mune (spine) side, -left is the lower Ha (cutting edge).
+            // For sign < 0: -left is the upper Mune (spine) side, +left is the lower Ha (cutting edge).
+            // Both rings remain strictly convex & strictly CCW in (left, +Z)!
+            if (sign > 0f) {
+                arrayOf(
+                    p(-wHa * 0.36f, zBack),
+                    p(wMune * 0.72f, zBack),
+                    p(wMune, zM),
+                    p(wMune * 0.34f, zS),
+                    p(-wHa * 0.16f, zS - 0.0004f),
+                    p(-wHa, zH)
+                )
+            } else {
+                arrayOf(
+                    p(-wMune * 0.72f, zBack),
+                    p(wHa * 0.36f, zBack),
+                    p(wHa, zH),
+                    p(wHa * 0.16f, zS - 0.0004f),
+                    p(-wMune * 0.34f, zS),
+                    p(-wMune, zM)
+                )
+            }
+        }
+
+        // Blade body bevel facets
+        for (i in 0 until stations - 1) {
+            val rA = bladeRings[i]
+            val rB = bladeRings[i + 1]
+            val u0 = i.toFloat() / stations
+            val u1 = (i + 1).toFloat() / stations
+            for (j in 0 until 6) {
+                val k = (j + 1) % 6
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 6f, u1, (j + 1) / 6f)
+            }
+        }
+        // Closed habaki root end cap (-fwd outward)
+        val rootCenter = V3(curvePts[0].x, curvePts[0].y, (zBack + zShinogi) * 0.5f)
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(bladeRings[0][k], bladeRings[0][j], rootCenter, 0f, 0.5f)
+        }
+        // Razor Kissaki (切先) curved katana tip cap (+fwd outward, lifted slightly toward upper mune spine)
+        val tipPos2D = curvePts.last() + upDir * 0.0012f
+        val kissakiTip = V3(tipPos2D.x, tipPos2D.y, (zMune + zHa) * 0.5f)
+        val lastBladeRing = bladeRings.last()
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(lastBladeRing[j], lastBladeRing[k], kissakiTip, 1f, 0.5f)
+        }
+
+        // Basis for oriented hilt/tsuba/habaki hardware (strictly right-handed: fwd3 x left3 = +Z)
+        val fwd3 = V3(axisDir.x, axisDir.y, 0f).unit()
+        val up3 = V3(0f, 0f, 1f)
+        val left3 = up3.cross(fwd3).unit() // (-axisDir.y, axisDir.x, 0)
+
+        // 2. Stepped Brass Habaki (鎺 — blade collar right ahead of the tsuba)
+        val habakiC = bladeCenter(-0.0380f)
+        orientedBeveledBlock(
+            center = V3(habakiC.x, habakiC.y, (zBack + zShinogi + 0.0012f) * 0.5f),
+            fwd = fwd3,
+            left = left3,
+            up = up3,
+            halfL = 0.0036f,
+            halfW = 0.0060f,
+            halfH = (zShinogi - zBack) * 0.5f + 0.0006f,
+            bevel = 0.0008f
+        )
+
+        // 3. Ornamental Samurai Tsuba (刀鍔 — handguard) oriented perpendicular to blade axis
+        val tsubaC = bladeCenter(-0.0442f)
+        val tsubaZMid = (zBack + zShinogi + 0.0020f) * 0.5f
+        val tsubaHalfH = (zShinogi - zBack) * 0.5f + 0.0011f
+        orientedBeveledBlock(
+            center = V3(tsubaC.x, tsubaC.y, tsubaZMid),
+            fwd = fwd3,
+            left = left3,
+            up = up3,
+            halfL = 0.0028f,
+            halfW = 0.0114f,
+            halfH = tsubaHalfH,
+            bevel = 0.0010f
+        )
+        // Twin ornamental sukashi rim bosses crowning both ends of the katana tsuba
+        for (endS in listOf(-1f, 1f)) {
+            val tipP = tsubaC + upDir * (endS * 0.0094f)
+            boss(V3(tipP.x, tipP.y, 0f), r = 0.0025f, low = zBack + 0.0004f, high = zShinogi + 0.0016f, sides = 10, bevel = 0.30f)
+        }
+
+        // 4. Diamond-Wrapped Samurai Tsuka (柄 — hilt from along = -0.0470 to -0.0855)
+        sweep(
+            listOf(
+                CabCut(bladeCenter(-0.0468f), 0.0044f, 0.98f),
+                CabCut(bladeCenter(-0.0660f), 0.0042f, 1.00f),
+                CabCut(bladeCenter(-0.0855f), 0.0045f, 0.98f)
+            ),
+            low = zBack + 0.0004f,
+            high = zShinogi + 0.0006f,
+            bevel = 0.40f
+        )
+        // Fuchi (collar next to tsuba) & Kashira (pommel cap at hilt butt)
+        for (collarAlong in floatArrayOf(-0.0492f, -0.0856f)) {
+            val cc = bladeCenter(collarAlong)
+            orientedBeveledBlock(
+                center = V3(cc.x, cc.y, (zBack + zShinogi + 0.0014f) * 0.5f),
+                fwd = fwd3,
+                left = left3,
+                up = up3,
+                halfL = 0.0022f,
+                halfW = 0.0054f,
+                halfH = (zShinogi - zBack) * 0.5f + 0.0008f,
+                bevel = 0.0007f
+            )
+        }
+        // 5 Sculpted Diamond-Wrapped Tsukaito (柄糸) Grip Chevrons along the hilt face
+        for (k in 0 until 5) {
+            val along = -0.0548f - k * 0.0064f
+            val dc = bladeCenter(along)
+            val lFwd = fwd3 * 0.0028f
+            val lSide = left3 * 0.0038f
+            val zBelt = zShinogi + 0.0004f
+            val zTop = zShinogi + 0.0019f
+            val zBot = zShinogi - 0.0012f
+            val belt = arrayOf(
+                V3(dc.x, dc.y, zBelt) + lFwd,
+                V3(dc.x, dc.y, zBelt) + lSide,
+                V3(dc.x, dc.y, zBelt) - lFwd,
+                V3(dc.x, dc.y, zBelt) - lSide
+            )
+            val apexF = V3(dc.x, dc.y, zTop)
+            val apexB = V3(dc.x, dc.y, zBot)
+            for (e in 0 until 4) {
+                val a = belt[e]
+                val b = belt[(e + 1) % 4]
+                facetTri(a, b, apexF, k / 4f, 0.5f)
+                facetTri(b, a, apexB, k / 4f, 0.15f)
+            }
+        }
+    }
+
+    /**
+     * Faceted Samurai Kamon Sun-Crest Medallion (家紋日輪紋章): stepped armored circular collar,
+     * 8 alternating major/minor beveled sun-ray petals, inner ring & multi-tier faceted jewel dome.
+     */
+    fun kamonSunMedallion(
+        cx: Float,
+        cy: Float,
+        outerR: Float,
+        rayOuterR: Float,
+        jewelR: Float,
+        zBase: Float,
+        zRingTop: Float,
+        zRayTop: Float,
+        zPeak: Float
+    ) {
+        val center = V3(cx, cy, 0f)
+        // Stepped armored circular Kamon backing medallion
+        lathe(
+            segments = 32,
+            center = center,
+            rings = listOf(
+                CabRing(0.0000f, zBase, 0f, -1f),
+                CabRing(outerR * 0.96f, zBase, 0f, -1f),
+                CabRing(outerR, zBase + 0.0008f, 1f, 0f),
+                CabRing(outerR, zRingTop - 0.0012f, 1f, 0f),
+                CabRing(outerR * 0.94f, zRingTop - 0.0004f, 0.60f, 0.80f),
+                CabRing(outerR * 0.84f, zRingTop - 0.0004f, 0f, 1f),
+                CabRing(outerR * 0.78f, zRingTop - 0.0014f, -0.60f, 0.80f),
+                CabRing(outerR * 0.56f, zRingTop - 0.0014f, 0f, 1f),
+                CabRing(0.0000f, zRingTop - 0.0010f, 0f, 1f)
+            )
+        )
+
+        // Outer raised circular Kamon frame rail
+        arc(
+            center = V2(cx, cy),
+            radius = outerR * 0.92f,
+            width = outerR * 0.10f,
+            low = zRingTop - 0.0022f,
+            high = zRingTop,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // 8 Faceted Beveled Kamon Sun-Ray Petals (cardinals longer than diagonals)
+        val rayStar = List(16) { i ->
+            val a = (i * 22.5) * PI / 180.0
+            val isTip = i % 2 == 0
+            val isMajor = (i / 2) % 2 == 0
+            val r = when {
+                !isTip -> jewelR * 0.82f
+                isMajor -> rayOuterR
+                else -> rayOuterR * 0.84f
+            }
+            V2(cx + cos(a).toFloat() * r, cy + sin(a).toFloat() * r)
+        }
+        extrudeBeveledPoly(
+            rayStar,
+            zBack = zRingTop - 0.0024f,
+            zFront = zRayTop,
+            bevelXY = minOf(outerR * 0.055f, 0.0010f),
+            bevelZ = minOf((zRayTop - zRingTop + 0.0024f) * 0.30f, 0.0012f)
+        )
+
+        // Inner stepped sun-crest bezel collar & 12-faceted brilliant crown jewel peaking cleanly at zPeak
+        boss(center, r = jewelR * 1.08f, low = zRingTop - 0.0018f, high = zRayTop - 0.0002f, sides = 12, bevel = 0.28f)
+        val zJBase = zRayTop - 0.0018f
+        val zJMid = zJBase + (zPeak - zJBase) * 0.45f
+        val zJShoulder = zJBase + (zPeak - zJBase) * 0.78f
+        val zJTable = zJBase + (zPeak - zJBase) * 0.94f
+        lathe(
+            segments = 12,
+            center = center,
+            rings = listOf(
+                CabRing(0.0000f, zJBase, 0f, -1f),
+                CabRing(jewelR, zJBase, 0f, -1f),
+                CabRing(jewelR, zJMid, 1f, 0f),
+                CabRing(jewelR * 0.76f, zJShoulder, 0.65f, 0.76f),
+                CabRing(jewelR * 0.42f, zJTable, 0.35f, 0.94f),
+                CabRing(0.0000f, zPeak, 0f, 1f)
+            )
+        )
     }
 
     /**

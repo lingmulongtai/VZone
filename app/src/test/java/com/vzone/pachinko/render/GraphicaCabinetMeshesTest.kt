@@ -233,7 +233,8 @@ class GraphicaCabinetMeshesTest {
             "CyberWingGimmick" to GraphicaCabinetMeshes.buildCyberWingGimmickRaw(),
             "HanemonoWingGimmick" to GraphicaCabinetMeshes.buildHanemonoWingGimmickRaw(),
             "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw(),
-            "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw()
+            "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw(),
+            "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -268,19 +269,41 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun sengokuKatanaGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw()
+        val stats = auditRawMesh("SengokuKatanaGimmick", raw)
+        assertWatertightSolid("SengokuKatanaGimmick", stats)
+
+        // Exact envelope parity with Lupin/Haou drop-down gimmicks (X in [-0.088, +0.088], Y in [-0.044, +0.044], Z in [0.014, 0.026])
+        assertTrue("xMin >= -0.088 (was ${stats.minX})", stats.minX >= -0.088f)
+        assertTrue("xMax <= +0.088 (was ${stats.maxX})", stats.maxX <= 0.088f)
+        assertTrue("yMin >= -0.044 (was ${stats.minY})", stats.minY >= -0.044f)
+        assertTrue("yMax <= +0.044 (was ${stats.maxY})", stats.maxY <= 0.044f)
+        assertTrue("zMin >= +0.014 (was ${stats.minZ})", stats.minZ >= 0.014f - 1e-6f)
+        assertTrue("zMax <= +0.026 (was ${stats.maxZ})", stats.maxZ <= 0.026f + 1e-6f)
+
+        // Dramatic crossed katana wingspan, kabuto crest height & Kamon sun-crest medallion relief
+        assertTrue("Crossed katana tips should span at least ±0.084m", stats.minX <= -0.084f && stats.maxX >= 0.084f)
+        assertTrue("Kabuto crest & shikoro should span at least ±0.041m", stats.minY <= -0.041f && stats.maxY >= 0.041f)
+        assertTrue("Central Kamon sun-crest peak should reach >= +0.0258m", stats.maxZ >= 0.0258f)
+    }
+
+    @Test
     fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
         val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
         val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
         val haou = auditRawMesh("HaouPushCap", GraphicaCabinetMeshes.buildHaouPushCapRaw())
         val lupin = auditRawMesh("LupinPushCap", GraphicaCabinetMeshes.buildLupinPushCapRaw())
+        val sengoku = auditRawMesh("SengokuPushCap", GraphicaCabinetMeshes.buildSengokuPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
         assertWatertightSolid("HaouPushCap", haou)
         assertWatertightSolid("LupinPushCap", lupin)
+        assertWatertightSolid("SengokuPushCap", sengoku)
 
-        // Exact outer diameter & height match vs Garo, Hanemono & Haou
-        for ((name, cap) in listOf("HaouPushCap" to haou, "LupinPushCap" to lupin)) {
+        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin & Sengoku
+        for ((name, cap) in listOf("HaouPushCap" to haou, "LupinPushCap" to lupin, "SengokuPushCap" to sengoku)) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
             assertEquals("$name minY vs Garo", garo.minY, cap.minY, 1e-5f)
@@ -336,9 +359,21 @@ class GraphicaCabinetMeshesTest {
         }
         assertEquals("Expected 20 distinct crystal prism LED apexes (10 per wing)", 20, wingPeaks.size)
 
-        // Also verify the matching matte-black recessed separator channels in GraphicaBlackArmor are watertight!
+        // Also verify standalone non-emissive obsidian LED housing + divider ribs AND black armor are both watertight!
+        val ledHousingStats = auditRawMesh("GraphicaLedHousing", GraphicaCabinetMeshes.buildGraphicaLedHousingRaw())
+        assertWatertightSolid("GraphicaLedHousing", ledHousingStats)
+        assertTrue("LED housing xMin >= -0.258 (was ${ledHousingStats.minX})", ledHousingStats.minX >= -0.258f)
+        assertTrue("LED housing xMax <= +0.258 (was ${ledHousingStats.maxX})", ledHousingStats.maxX <= 0.258f)
+        assertTrue("LED housing yMin >= -0.086 (was ${ledHousingStats.minY})", ledHousingStats.minY >= -0.086f)
+        assertTrue("LED housing yMax <= +0.032 (was ${ledHousingStats.maxY})", ledHousingStats.maxY <= 0.032f)
+        assertTrue("LED housing zMin >= +0.040 (was ${ledHousingStats.minZ})", ledHousingStats.minZ >= 0.040f)
+        assertTrue("LED housing zMax <= +0.105 (was ${ledHousingStats.maxZ})", ledHousingStats.maxZ <= 0.105f)
+
         val blackArmorStats = auditRawMesh("GraphicaBlackArmor", GraphicaCabinetMeshes.buildGraphicaBlackArmorRaw())
         assertWatertightSolid("GraphicaBlackArmor", blackArmorStats)
+        // Confirm section 4e LED wing housings were cleanly extracted out of GraphicaBlackArmor
+        assertTrue("BlackArmor maxZ should not exceed V-cradle emblem (<= 0.096, was ${blackArmorStats.maxZ})", blackArmorStats.maxZ <= 0.096f)
+        assertTrue("BlackArmor maxY should not exceed mini control tray (<= 0.010, was ${blackArmorStats.maxY})", blackArmorStats.maxY <= 0.010f)
     }
 
     @Test
@@ -383,10 +418,12 @@ class GraphicaCabinetMeshesTest {
 
         assertEquals(0.0f, statsDefault.minZ, 1e-6f)
         assertEquals(0.0132f, statsDefault.maxZ, 1e-5f)
-        assertEquals(-0.00235f, statsDefault.minX, 1e-5f)
-        assertEquals(0.00235f, statsDefault.maxX, 1e-5f)
+        assertEquals(-0.00180f, statsDefault.minX, 1e-5f)
+        assertEquals(0.00180f, statsDefault.maxX, 1e-5f)
+        val diameterMm = (statsDefault.maxX - statsDefault.minX) * 1000f
+        assertTrue("Brass pin head diameter must be <= 3.8mm (was $diameterMm mm)", diameterMm <= 3.8f)
 
-        // Verify base seating washer flange radius (~0.00205f) in z in [0.0000, 0.0009]
+        // Verify grounded base seating washer flange radius (~0.00162f) in z in [0.0000, 0.0009]
         var maxBaseR = 0f
         var sawMidTaper = false
         val v = pinDefault.vertices
@@ -397,18 +434,56 @@ class GraphicaCabinetMeshesTest {
             if (pz in 0.0f..0.00090f) {
                 maxBaseR = max(maxBaseR, r)
             }
-            if (abs(pz - 0.00090f) < 1e-4f && abs(r - 0.00145f) < 1e-4f) {
+            if (abs(pz - 0.00090f) < 1e-4f && abs(r - 0.00124f) < 1e-4f) {
                 sawMidTaper = true
             }
         }
-        assertEquals("Base flange outer radius must be 0.00205m", 0.00205f, maxBaseR, 1e-5f)
-        assertTrue("Base flange must taper to r=0.00145m at z=0.0009m", sawMidTaper)
+        assertEquals("Base flange outer radius must be 0.00162m", 0.00162f, maxBaseR, 1e-5f)
+        assertTrue("Base flange must taper to r=0.00124m at z=0.0009m", sawMidTaper)
 
         // Verify proportional scaling for taller macro height = 0.0210f
         val statsTall = auditRawMesh("BrassPin_21.0mm", ProceduralMeshes.buildBrassPinRaw(height = 0.0210f))
         assertWatertightSolid("BrassPin_21.0mm", statsTall)
         assertEquals(0.0f, statsTall.minZ, 1e-6f)
         assertEquals(0.0210f, statsTall.maxZ, 1e-5f)
+    }
+
+    @Test
+    fun pocketSensorBoreDiscsAreWatertightInsidePocketCups() {
+        val boreSpecs = listOf(
+            Triple("PocketSensorBore_Heso", 0.022f, 0.018f),
+            Triple("PocketSensorBore_Side", 0.021f, 0.017f),
+            Triple("PocketSensorBore_Out", 0.028f, 0.015f)
+        )
+        for ((name, width, height) in boreSpecs) {
+            val raw = ProceduralMeshes.buildPocketSensorBoreRaw(width, height)
+            val stats = auditRawMesh(name, raw)
+            assertWatertightSolid(name, stats)
+
+            // Strict z in [0.00090, 0.00220] seated cleanly inside buildPocketCupMesh without z-fighting
+            assertEquals("$name minZ", 0.00090f, stats.minZ, 1e-6f)
+            assertEquals("$name maxZ", 0.00220f, stats.maxZ, 1e-6f)
+
+            val rSensorOuter = min(width * 0.5f, height * 0.5f) * 0.84f
+            val expectedOuterR = rSensorOuter * 0.638f
+            assertEquals("$name maxX matches inner bore", expectedOuterR, stats.maxX, 1e-5f)
+            assertEquals("$name minX matches inner bore", -expectedOuterR, stats.minX, 1e-5f)
+            assertEquals("$name maxY matches inner bore", expectedOuterR, stats.maxY, 1e-5f)
+            assertEquals("$name minY matches inner bore", -expectedOuterR, stats.minY, 1e-5f)
+
+            // Confirm exposed top optical pit floor stays strictly >= 0.00108m (clear of 0.00080..0.00094 cup floor!)
+            var minExposedPitZ = Float.POSITIVE_INFINITY
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val r = sqrt(v[b] * v[b] + v[b + 1] * v[b + 1])
+                val pz = v[b + 2]
+                if (r <= rSensorOuter * 0.50f && pz > 0.00095f) {
+                    minExposedPitZ = min(minExposedPitZ, pz)
+                }
+            }
+            assertTrue("$name: exposed pit floor must clear cup floor (>= 0.00108m, got $minExposedPitZ)", minExposedPitZ >= 0.00108f)
+        }
     }
 
     @Test
