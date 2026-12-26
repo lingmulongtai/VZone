@@ -3,7 +3,7 @@ package com.vzone.pachinko.game
 import kotlin.math.round
 
 enum class NailLabGroup(val label: String, val pinGroupId: Int, val baseDesc: String) {
-    INOCHI("命釘 間隔", 3, "ヘソ入口 13.5mm 基準"),
+    INOCHI("命釘 間隔", 3, "ヘソ軸間 12.9mm 基準"),
     MICHI("道釘 勾配", 1, "玉転がり角度"),
     YORI("寄り釘", 2, "風車上アプローチ"),
     RIGHT_WARP("右ワープ", 5, "右打ちクルーン導入")

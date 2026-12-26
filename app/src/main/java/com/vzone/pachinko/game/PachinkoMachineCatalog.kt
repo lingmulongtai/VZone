@@ -9,7 +9,8 @@ enum class MachineId(val themeIndex: Int) {
     HANEMONO_CLASSIC(5),
     HAOU_FIST(6),
     LUPIN_TRIGGER(7),
-    SENGOKU_ZAN(8)
+    SENGOKU_ZAN(8),
+    STELLAR_ANGEL(9)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -381,6 +382,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.96f, 0.14f, 0.24f),
                 accentHex = 0xFFFF2848,
                 secondaryHex = 0xFFFFCA3A
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.STELLAR_ANGEL,
+            title = "e 蒼星・アークエンジェル ∞",
+            shortTitle = "蒼星天使∞",
+            subtitle = "白金聖堂×蒼玉ローズゴールド枠 · LT継続88%",
+            typeTag = "LT 88%",
+            specBadge = "1/319 · ST150 · 継続88% 9000発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 10f,
+            // 1 - (1 - 1/70.8)^150 = 88.16% exact ST150 high-continuation Lucky Trigger!
+            authenticRushProb = 1f / 70.8f,
+            practiceRushProb = 1f / 3.0f,
+            stSpins = 150,
+            rushEntryRate = 0.65f,
+            sakiBareCallout = "SERAPH CHIME!! 蒼星の福音告知!!",
+            cutInCallout = "六翼覚醒!! 永遠の祝福を!!",
+            spReachTitle = "星天大聖堂 · 六翼降臨 SP",
+            rushTitle = "STELLAR INFINITY RUSH 88%",
+            bonusTiers = listOf(1500, 3000, 6000, 9000),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.92f, 0.94f, 0.99f),
+                armorAccent = floatArrayOf(0.14f, 0.44f, 0.96f),
+                upperFrame = floatArrayOf(0.94f, 0.72f, 0.62f),
+                gimmickMetal = floatArrayOf(0.96f, 0.84f, 0.72f),
+                handleKnob = floatArrayOf(0.18f, 0.48f, 0.96f),
+                ledIdleA = floatArrayOf(0.28f, 0.68f, 1.0f),
+                ledIdleB = floatArrayOf(1.0f, 0.56f, 0.76f),
+                pushCoreIdle = floatArrayOf(0.52f, 0.80f, 1.0f),
+                throughColor = floatArrayOf(0.32f, 0.76f, 1.0f),
+                denchuColor = floatArrayOf(1.0f, 0.52f, 0.74f),
+                hesoColor = floatArrayOf(0.24f, 0.58f, 1.0f),
+                accentHex = 0xFF3E9BFF,
+                secondaryHex = 0xFFFF88B8
             )
         )
     )

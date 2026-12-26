@@ -715,12 +715,32 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                     if (currentUpgradeStep < ladder.size) {
                         val valNow = ladder[currentUpgradeStep]
                         rainbowUpgradeStep = true
+                        val upgradeHeadline = if (valNow >= 6000) {
+                            when (m.id) {
+                                MachineId.STELLAR_ANGEL -> "蒼星∞ 超昇格!! $valNow!!"
+                                MachineId.SENGOKU_ZAN -> "天下無双 超昇格!! $valNow!!"
+                                else -> "超昇格!! $valNow!!"
+                            }
+                        } else {
+                            when (m.id) {
+                                MachineId.ONIGAKARI_2 -> "鬼がかり昇格!! $valNow!!"
+                                MachineId.EVA_IMPACT -> "IMPACT昇格!! $valNow!!"
+                                MachineId.GARO_GOLD -> "黄金昇格!! $valNow!!"
+                                MachineId.OCEAN_PARADISE -> "南国昇格!! $valNow!!"
+                                MachineId.NEON_CYBER -> "絶唱昇格!! $valNow!!"
+                                MachineId.HANEMONO_CLASSIC -> "V昇格!! $valNow!!"
+                                MachineId.HAOU_FIST -> "覇王昇格!! $valNow!!"
+                                MachineId.LUPIN_TRIGGER -> "怪盗GOLD昇格!! $valNow!!"
+                                MachineId.SENGOKU_ZAN -> "天下無双昇格!! $valNow!!"
+                                MachineId.STELLAR_ANGEL -> "蒼星∞ 昇格!! $valNow!!"
+                            }
+                        }
                         state = state.copy(
                             bonusDisplayBalls = valNow,
                             cameraShake = 0.85f,
                             glassShatterFlash = 0.7f,
                             rainbowStrobe = valNow >= 6000,
-                            headlineText = if (valNow >= 6000) "超昇格!! $valNow!!" else "鬼がかり昇格!! $valNow!!",
+                            headlineText = upgradeHeadline,
                             sublineText = "脳が震える出玉爆増!!"
                         )
                     } else {
@@ -903,8 +923,12 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val nextCombo = state.feverCombo + 1
         val label = when {
             balls >= 12000 -> "超12000 BONUS!!"
-            balls >= 9000 -> "極限 9000 BONUS!!"
-            balls >= 6000 -> if (m.id == MachineId.SENGOKU_ZAN) "天下無双 6000 BONUS!!" else "超 6000 BONUS!!"
+            balls >= 9000 -> if (m.id == MachineId.STELLAR_ANGEL) "蒼星 9000 INFINITY BONUS!!" else "極限 9000 BONUS!!"
+            balls >= 6000 -> when (m.id) {
+                MachineId.SENGOKU_ZAN -> "天下無双 6000 BONUS!!"
+                MachineId.STELLAR_ANGEL -> "蒼星 6000 BONUS!!"
+                else -> "超 6000 BONUS!!"
+            }
             balls >= 4800 -> "16R 4800 BONUS!!"
             balls >= 4500 -> when (m.id) {
                 MachineId.LUPIN_TRIGGER -> "怪盗 4500 GOLD BONUS!!"
