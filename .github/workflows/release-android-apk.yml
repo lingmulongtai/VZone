@@ -67,6 +67,20 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Run C++20 native physics & audio regression tests
+        run: |
+          g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Werror \
+            app/src/main/cpp/board_layout.cpp \
+            app/src/main/cpp/physics_world.cpp \
+            app/src/main/cpp/tests/physics_tests.cpp \
+            -I app/src/main/cpp -o /tmp/vzone_physics_tests
+          /tmp/vzone_physics_tests
+          g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Wshadow -Werror -DVZONE_HOST_AUDIO_TEST \
+            app/src/main/cpp/audio_engine.cpp \
+            app/src/main/cpp/tests/audio_tests.cpp \
+            -I app/src/main/cpp -o /tmp/vzone_audio_tests
+          /tmp/vzone_audio_tests
+
       - name: Build Android APK & run unit tests
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

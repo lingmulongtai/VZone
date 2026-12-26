@@ -28,17 +28,42 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
-## 開発ロードマップ
+## 実装済み機能（v1.0.0 — 全12機種パチンコ島）
 
-- [ ] **Phase 1: 基盤 & 実寸 3D 物理プロトタイプ**
-  - Android Gradle + Compose + Filament + C++20 NDK ビルド構成
-  - 実寸盤面・外レール・発射ハンドル・鋼球・基本釘配列・前面ガラス・ヘソ/V ゾーン
-  - 480 Hz 3D 物理 + 衝突イベントのオーディオ連携 + エミュレータ/実機 60fps 検証
-- [ ] **Phase 2: フォトリアル見た目 & 音響・触覚**
-  - PBR マテリアル（クローム鋼球・真鍮釘・アクリル盤面・ガラス反射・HDR IBL・Bloom LED）
-  - Oboe による材質別衝突音（鋼球×真鍮釘・玉同士・ガラス・役物）とハプティクス
-- [ ] **Phase 3: 本格役物・V 入賞ゲーム性**
-  - クルーン（多段 3 穴）・羽根／回転体・V 入賞・ワープルート・風車
-  - 液晶演出（保留・先バレ・リーチ・大当たり・右打ち RUSH）& データランプ
-- [ ] **Phase 4: 釘調整ラボ & 台カスタム**
-  - 釘を 0.1 mm 単位で叩いて調整できるサンドボックスモードと回転率（/1k）計測
+- [x] **Phase 1–4 完了 & v1.0.0 グランドリリース**
+  - **12機種の専用3D筐体・専用落下役物・専用CNC彫刻PUSH・2048px盤面・専用液晶ビジュアル**:
+    1. `e Re:鬼がかり 2`（1/349 · ST163 · 77% · 最大12,000発）
+    2. `e 蒼穹のヴァルキリー IMPACT`（1/319.7 · ST163 · 81%）
+    3. `P 黄金騎士 牙狼・極限 GOLD`（1/319.7 · 81% · 最大9,000発）
+    4. `P 大海物語・トロピカル PARADISE`（1/319.7 · 魚群予告搭載）
+    5. `P 電脳絶唱・サイバーギア ∞`（1/319.7 · サイバー絶唱RUSH）
+    6. `P 羽根モノ・V-ZONE クラシック`（物理64°機械羽根＋実3D 3穴クルーン物理V入賞）
+    7. `e 覇王・北斗拳王 BATTLE`（1/319.7 · ST128 · 84% · 最大4,500発）
+    8. `P 怪盗ルパン・トリガー GOLD`（1/319.7 · ST100 · 81.1% · 最大4,500発）
+    9. `e 戦国・天下無双 斬`（1/319.7 · ST130 · 82.05% · 二刀ミラー鋼抜刀ギミック）
+    10. `e 蒼星・アークエンジェル ∞`（1/319.7 · ST150 · 88.16% LT · 最大9,000発）
+    11. `P 雷神・サンダーボルト GOD`（1/319.7 · ST120 · 84.5% LT · 最大7,500発）
+    12. `e V-ZONE 龍凰・ミレニアム Ω`（1/319.7 · ST160 · 90.0% LT · 最大10,500発）
+  - **C++20 480 Hz 厳密3D物理**: φ11.0 mm 鋼球・旋盤断面一致 3.60 mm 真鍮釘頭 3D 接触・6枚羽根風車・右打ちスルー/電チュー/アタッカー・羽根モノ機械羽根＆3穴クルーン（ホスト C++20 物理テスト 11/11 自動検証）
+  - **Oboe 低遅延リアルタイム生シンセ（全12ジャンル独立ジュークボックス）**: `std::exp` ゼロ・ロックフリー・ゼロ確保・24ボイス専用SEバンク・独立BGM/SEミキサー・実機サウンドテスト（ホスト C++20 音声＆弱参照ライフサイクル回帰テスト 7/7 自動検証）
+  - **マルチマテリアル3D PBR造形 & マクロ工業表現**: 可動クリスタル翼・12連ファセット側面ダイヤ・CNCマウンティングフランジ＋マイクロビス4本・16面カット3D `START` 宝石・28°釘調整ラボ（0.1 mm 刻み）・ジャイロ連動強化ガラス光学・5層3Dベベル金縁LCD図柄・実測FPS/P95診断・GitHub Releases アプリ内自動アップデータ
+
+## ビルド & テスト
+
+```bash
+# Android APK ビルド & JUnit テスト（3D水密メッシュ検証・スペック数学検証含む）
+./gradlew assembleDebug testDebugUnitTest
+
+# C++20 物理エンジン単体・弾道スイープテスト（11/11）
+c++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Werror \
+  app/src/main/cpp/board_layout.cpp \
+  app/src/main/cpp/physics_world.cpp \
+  app/src/main/cpp/tests/physics_tests.cpp \
+  -I app/src/main/cpp -o /tmp/vzone_physics_tests && /tmp/vzone_physics_tests
+
+# C++20 Oboe リアルタイムDSP・ミュート・ライフサイクル回帰テスト（7/7, -DNDEBUG 有効）
+c++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Wshadow -Werror -DVZONE_HOST_AUDIO_TEST \
+  app/src/main/cpp/audio_engine.cpp \
+  app/src/main/cpp/tests/audio_tests.cpp \
+  -I app/src/main/cpp -o /tmp/vzone_audio_tests && /tmp/vzone_audio_tests
+```
