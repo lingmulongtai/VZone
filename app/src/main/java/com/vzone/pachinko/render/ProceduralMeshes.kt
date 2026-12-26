@@ -102,17 +102,17 @@ object ProceduralMeshes {
     }
 
     /**
-     * Sleek horizontal tapered diamond-comet ribbon for real-time speed trails behind fast-moving steel balls.
-     * Local coordinates: x in [-0.022, 0.0], y in [-0.0038, +0.0038], z = 0.0, front-facing +Z normal.
+     * Sleek horizontal 38 mm tapered diamond-comet ribbon for real-time speed trails behind fast-moving steel balls.
+     * Local coordinates: x in [-0.038, 0.0], y in [-0.0052, +0.0052], z = 0.0, front-facing +Z normal.
      * U runs 0 (tail) -> 1 (leading head), V runs 0 (bottom edge) -> 0.5 (bright spine) -> 1 (top edge).
      */
     fun buildBallTrailMesh(engine: Engine): MeshData = buildBallTrailRaw().upload(engine)
 
     internal fun buildBallTrailRaw(): RawMesh = rawProceduralMesh {
-        val xTail = -0.0220f
+        val xTail = -0.0380f
         val xHead = 0.0000f
-        val xs = floatArrayOf(-0.0172f, -0.0124f, -0.0076f, -0.0034f)
-        val halfWidths = floatArrayOf(0.0010f, 0.0020f, 0.0030f, 0.0038f)
+        val xs = floatArrayOf(-0.0315f, -0.0245f, -0.0175f, -0.0110f, -0.0055f, -0.0024f)
+        val halfWidths = floatArrayOf(0.00085f, 0.00185f, 0.00305f, 0.00425f, 0.00520f, 0.00410f)
         val n = Vec(0f, 0f, 1f)
 
         val tailIdx = vertex(Vec(xTail, 0f, 0f), n, 0f, 0.5f)
@@ -129,11 +129,11 @@ object ProceduralMeshes {
             topIdx[i] = vertex(Vec(xs[i], hw, 0f), n, u, 1f)
         }
 
-        // Tapered tail fan (strictly +Z CCW)
+        // Tapered needle tail fan (strictly +Z CCW)
         triangle(tailIdx, botIdx[0], midIdx[0])
         triangle(tailIdx, midIdx[0], topIdx[0])
 
-        // Tapered comet ribbon body segments (lower & upper halves flanking center spine)
+        // Tapered 38 mm diamond-comet ribbon body segments (lower & upper halves flanking luminous spine)
         for (i in 0 until xs.lastIndex) {
             quad(botIdx[i], botIdx[i + 1], midIdx[i + 1], midIdx[i])
             quad(midIdx[i], midIdx[i + 1], topIdx[i + 1], topIdx[i])
