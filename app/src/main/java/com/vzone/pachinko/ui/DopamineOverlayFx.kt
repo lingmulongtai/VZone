@@ -1,0 +1,507 @@
+package com.vzone.pachinko.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vzone.pachinko.game.GameLoopState
+import com.vzone.pachinko.game.SpinPhase
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+private data class FloatingPayoutPop(
+    val id: Int,
+    val amount: Int,
+    val normX: Float,
+    val normY: Float
+)
+
+/**
+ * Layer 1 (STRICTLY BEHIND BiGMO, Drawers, Machine Modal, and Bottom Handle Deck — P0-4 fixed!):
+ * - Perimeter strobe aura
+ * - Optical tapered rainbow flare wedges radiating from the LCD/Gimmick center (y=0.31), clipped out of center playfield!
+ * - Falling metallic gold & prismatic confetti strictly flanking outer frame edges
+ * - Multi-layer soft crimson radial bloom + plasma shockwave rings erupting from 3D Crystal PUSH Tower (P0-5 fixed!)
+ * - Floating golden "+150" payout pops erupting from the 3D 58 mm Right Attacker
+ * - Dramatic "プチュン..." CRT blackout freeze veil
+ */
+@Composable
+fun BoxWithConstraintsScope.DopamineBackgroundFx(
+    gameLoop: GameLoopState,
+    suppressCelebration: Boolean,
+    pushScreenX: Float,
+    pushScreenY: Float,
+    attackerScreenX: Float,
+    attackerScreenY: Float
+) {
+    val screenW = maxWidth
+    val screenH = maxHeight
+    val inf = rememberInfiniteTransition(label = "dopamineBgFx")
+    val rainbowShift by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(420, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "rainbowShift"
+    )
+    val confettiPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "confettiFall"
+    )
+
+    val payoutPops = remember { mutableStateListOf<FloatingPayoutPop>() }
+    LaunchedEffect(gameLoop.payoutPopSeq) {
+        if (gameLoop.payoutPopSeq > 0) {
+            payoutPops.add(
+                FloatingPayoutPop(
+                    id = gameLoop.payoutPopSeq,
+                    amount = gameLoop.lastPayoutPopAmount,
+                    normX = attackerScreenX,
+                    normY = attackerScreenY
+                )
+            )
+            if (payoutPops.size > 6) payoutPops.removeAt(0)
+        }
+    }
+
+    // 1. Clean perimeter-only strobe aura (center playfield stays 100% crisp)
+    if (!suppressCelebration && (gameLoop.sakiBareFlash > 0.02f || gameLoop.isFeverActive || gameLoop.pushPromptActive)) {
+        val edgeColor = when {
+            gameLoop.sakiBareFlash > 0.02f -> Color(0xFFFF0E3A)
+            gameLoop.rainbowStrobe -> if (rainbowShift < 0.33f) Color(0xFFFF2478) else if (rainbowShift < 0.66f) Color(0xFFFFD836) else Color(0xFF28F5FF)
+            gameLoop.pushPromptActive -> Color(0xFFFF2648)
+            else -> Color(0xFFFFC13B)
+        }
+        val alpha = when {
+            gameLoop.sakiBareFlash > 0.02f -> (gameLoop.sakiBareFlash * 0.62f).coerceIn(0f, 0.62f)
+            gameLoop.rainbowStrobe -> 0.44f
+            gameLoop.pushPromptActive -> 0.40f
+            else -> 0.26f
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to edgeColor.copy(alpha = alpha),
+                        0.055f to Color.Transparent,
+                        0.945f to Color.Transparent,
+                        1.0f to edgeColor.copy(alpha = alpha)
+                    )
+                )
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to edgeColor.copy(alpha = alpha * 0.80f),
+                        0.065f to Color.Transparent,
+                        0.935f to Color.Transparent,
+                        1.0f to edgeColor.copy(alpha = alpha * 0.80f)
+                    )
+                )
+        )
+    }
+
+    // 1b. Soft Optical Tapered Rainbow Flare Wedges centered on the LCD (y=0.31) + Edge Confetti!
+    // Never cuts hard 2px lines through PUSH button, CTA, or open modal drawers!
+    val isCelebration = !suppressCelebration && (
+        gameLoop.phase == SpinPhase.GIMMICK_CRASH ||
+            gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
+            gameLoop.phase == SpinPhase.BONUS_PAYOUT
+        )
+    if (isCelebration) {
+        val confettiPalette = listOf(
+            Color(0xFFFFE046), Color(0xFFFF2E6C), Color(0xFF2BF0FF),
+            Color(0xFF42FF7A), Color(0xFFC85CFF), Color(0xFFFF9224)
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width * 0.5f
+            val cy = size.height * 0.31f // Centered on the LCD/Gimmick, NOT the PUSH button!
+            val outerR = size.width * 0.64f
+            val innerR = size.width * 0.36f
+            val rayCount = 18
+            for (i in 0 until rayCount) {
+                val a = (i.toFloat() / rayCount) * (2.0 * PI) + confettiPhase * 0.45
+                val halfSpread = 0.042
+                val col = confettiPalette[(i + (rainbowShift * 3).toInt()) % confettiPalette.size]
+                val tipX = cx + (cos(a) * innerR).toFloat()
+                val tipY = cy + (sin(a) * innerR).toFloat()
+                val p1x = cx + (cos(a - halfSpread) * outerR).toFloat()
+                val p1y = cy + (sin(a - halfSpread) * outerR).toFloat()
+                val p2x = cx + (cos(a + halfSpread) * outerR).toFloat()
+                val p2y = cy + (sin(a + halfSpread) * outerR).toFloat()
+                // Skip wedges shooting downward into the lower PUSH/Handle deck
+                if (sin(a) > 0.52) continue
+                val wedge = Path().apply {
+                    moveTo(tipX, tipY)
+                    lineTo(p1x, p1y)
+                    lineTo(p2x, p2y)
+                    close()
+                }
+                drawPath(
+                    path = wedge,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            col.copy(alpha = if (gameLoop.rainbowStrobe) 0.24f else 0.14f),
+                            Color.Transparent
+                        ),
+                        center = Offset(tipX, tipY),
+                        radius = (outerR - innerR)
+                    )
+                )
+            }
+            // Crisp falling metallic gold & rainbow confetti strictly flanking outer left/right gutters
+            for (i in 0 until 24) {
+                val lane = if (i % 2 == 0) (0.025f + ((i * 37) % 12) * 0.01f) else (0.855f + ((i * 29) % 12) * 0.01f)
+                val yNorm = ((confettiPhase + i * 0.137f) % 1.0f)
+                val px = size.width * lane + sin(yNorm * 6.0 + i).toFloat() * 10f
+                val py = size.height * (0.11f + yNorm * 0.72f)
+                val col = confettiPalette[i % confettiPalette.size]
+                val rot = (confettiPhase * 360f + i * 53f) % 360f
+                rotate(degrees = rot, pivot = Offset(px, py)) {
+                    drawRect(
+                        color = col.copy(alpha = 0.86f),
+                        topLeft = Offset(px - 4.5.dp.toPx(), py - 2.dp.toPx()),
+                        size = Size(9.dp.toPx(), 4.dp.toPx())
+                    )
+                }
+            }
+        }
+    }
+
+    // 2. P0-5 Upgraded Saki-Bare Multi-Layer Optical Crimson Bloom + Plasma Shockwaves (zero PowerPoint flat ring!)
+    if (gameLoop.sakiBareFlash > 0.02f) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val f = gameLoop.sakiBareFlash.coerceIn(0f, 1f)
+            val cx = size.width * pushScreenX
+            val cy = size.height * pushScreenY
+            val progress = 1f - f
+            // Soft wide volumetric crimson optical glow bathing the white armor around PUSH
+            val bloomR = size.minDimension * (0.28f + progress * 0.36f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0.0f to Color(0xFFFF365E).copy(alpha = f * 0.42f),
+                    0.48f to Color(0xFFFF0A34).copy(alpha = f * 0.24f),
+                    1.0f to Color.Transparent,
+                    center = Offset(cx, cy),
+                    radius = bloomR
+                ),
+                radius = bloomR,
+                center = Offset(cx, cy)
+            )
+            // Soft diffused outer shockwave band + crisp luminous inner plasma rim
+            val r1 = size.minDimension * (0.12f + progress * 0.58f)
+            drawCircle(
+                color = Color(0xFFFF1038).copy(alpha = f * 0.26f),
+                radius = r1,
+                center = Offset(cx, cy),
+                style = Stroke(width = (18f * f + 4f).dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFFFB8C6).copy(alpha = f * 0.72f),
+                radius = r1,
+                center = Offset(cx, cy),
+                style = Stroke(width = (2.6f * f + 0.8f).dp.toPx())
+            )
+            val r2 = size.minDimension * (0.06f + progress * 0.36f)
+            drawCircle(
+                color = Color(0xFFFFE57F).copy(alpha = f * 0.58f),
+                radius = r2,
+                center = Offset(cx, cy),
+                style = Stroke(width = (2.0f * f + 0.6f).dp.toPx())
+            )
+        }
+    }
+
+    // 3. Dramatic "プチュン!!" CRT Power-Cut Blackout Freeze Veil
+    if (gameLoop.blackoutAlpha > 0.03f) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = (gameLoop.blackoutAlpha * 0.94f).coerceIn(0f, 0.94f))),
+            contentAlignment = Alignment.Center
+        ) {
+            if (gameLoop.phase == SpinPhase.BLACKOUT_FREEZE && gameLoop.phaseElapsed < 0.22f) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val h = ((1f - gameLoop.phaseElapsed / 0.22f) * 10f).coerceAtLeast(1.5f)
+                    drawRect(
+                        color = Color.White,
+                        topLeft = Offset(0f, size.height * 0.46f - h * 0.5f),
+                        size = Size(size.width, h)
+                    )
+                }
+            }
+            Text(
+                text = "プチュン...",
+                color = Color(0xCCFFFFFF),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 6.sp
+            )
+        }
+    }
+
+    // 4. Floating Golden "+150" Payout Pops erupting straight out of the 3D 58 mm Right Attacker!
+    payoutPops.forEach { pop ->
+        FloatingPopChip(
+            pop = pop,
+            screenW = screenW,
+            screenH = screenH,
+            onDone = { payoutPops.remove(pop) }
+        )
+    }
+}
+
+/**
+ * Layer 2 (Foreground Interactive Callouts — hidden automatically when modal drawers are open!):
+ * - Live Molten-Gold Bonus Round & Payout Progress Board
+ * - Compact Transient Peak Callout Stamp (never overlapping the circular gold bezel crown!)
+ * - Giant Pulsing One-Tap "▶▶ 右打ち AUTO 開始!! ▶▶" CTA nested cleanly over the 3D Lower Tray!
+ */
+@Composable
+fun BoxWithConstraintsScope.DopamineForegroundCta(
+    gameLoop: GameLoopState,
+    isRightShootingActive: Boolean,
+    suppressOverlays: Boolean,
+    onAutoRightShoot: () -> Unit
+) {
+    if (suppressOverlays) return
+
+    val inf = rememberInfiniteTransition(label = "dopamineCta")
+    val pulse by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(420, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ctaPulse"
+    )
+
+    // 1. Live Molten-Gold Bonus Round & Payout Progress Board
+    AnimatedVisibility(
+        visible = gameLoop.phase == SpinPhase.BONUS_PAYOUT,
+        enter = fadeIn(tween(140)) + scaleIn(initialScale = 0.86f),
+        exit = fadeOut(tween(180)),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .statusBarsPadding()
+            .padding(top = 69.dp, start = 22.dp, end = 22.dp)
+    ) {
+        val ratio = (gameLoop.bonusPaidBalls.toFloat() / gameLoop.bonusTargetBalls.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val borderColors = if (gameLoop.rainbowStrobe) {
+            listOf(Color(0xFFFF2466), Color(0xFFFFE046), Color(0xFF2BF0FF), Color(0xFFC846FF))
+        } else {
+            listOf(Color(0xFFFFA800), Color(0xFFFFEA78), Color(0xFFFF5224))
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xEB220814), Color(0xF2361604), Color(0xEB220814))))
+                .border(1.4.dp, Brush.horizontalGradient(borderColors), RoundedCornerShape(11.dp))
+                .padding(horizontal = 11.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${gameLoop.bonusTypeLabel} · ROUND ${gameLoop.bonusRoundNow}/${gameLoop.bonusRoundMax}",
+                    color = Color(0xFFFFEA78),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "獲得 %,d / %,d発".format(gameLoop.bonusPaidBalls, gameLoop.bonusTargetBalls),
+                    color = Color.White,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.5.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color(0x66000000))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(ratio.coerceAtLeast(0.04f))
+                        .height(5.5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Brush.horizontalGradient(borderColors))
+                )
+            }
+        }
+    }
+
+    // 2. Sleek Compact Peak Climax Stamp (strictly non-overlapping!)
+    val showPeakCallout = gameLoop.sakiBareFlash > 0.25f ||
+        gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
+        gameLoop.phase == SpinPhase.GIMMICK_CRASH
+    AnimatedVisibility(
+        visible = showPeakCallout,
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.78f),
+        exit = fadeOut(tween(180)) + scaleOut(targetScale = 1.08f),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .statusBarsPadding()
+            .padding(top = 69.dp)
+    ) {
+        val isRainbow = gameLoop.rainbowStrobe || gameLoop.phase == SpinPhase.BONUS_UPGRADE
+        val gradColors = when {
+            gameLoop.sakiBareFlash > 0.25f -> listOf(Color(0xF0A80620), Color(0xF0FF2246), Color(0xF0A80620))
+            isRainbow -> listOf(Color(0xF0D91468), Color(0xF0FFAE00), Color(0xF000C896), Color(0xF07A28FF))
+            else -> listOf(Color(0xF0CC5A00), Color(0xF0FFD026), Color(0xF0CC1848))
+        }
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.horizontalGradient(gradColors))
+                .border(1.5.dp, Color(0xFFFFF2A6), RoundedCornerShape(11.dp))
+                .padding(horizontal = 15.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (gameLoop.phase == SpinPhase.BONUS_UPGRADE) {
+                    "超昇格!! +%,d BONUS!!".format(gameLoop.bonusDisplayBalls)
+                } else {
+                    gameLoop.headlineText.ifEmpty { gameLoop.bannerText }
+                },
+                color = Color.White,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.0.sp
+            )
+        }
+    }
+
+    // 3. GIANT PULSING ONE-TAP "▶▶ 右打ち AUTO 開始!! ▶▶" BOOST BUTTON nested over the 3D Lower Tray!
+    val showRightShootCta = gameLoop.rightShootGuided && !isRightShootingActive
+    AnimatedVisibility(
+        visible = showRightShootCta,
+        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.88f),
+        exit = fadeOut(tween(140)),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(bottom = 104.dp, start = 28.dp, end = 28.dp)
+    ) {
+        val pulseAlpha = 0.82f + 0.18f * pulse
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(15.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0xFFE01446).copy(alpha = pulseAlpha),
+                            Color(0xFFFFA800).copy(alpha = pulseAlpha),
+                            Color(0xFFE01446).copy(alpha = pulseAlpha)
+                        )
+                    )
+                )
+                .border(2.dp, Color(0xFFFFF099), RoundedCornerShape(15.dp))
+                .clickable(onClick = onAutoRightShoot)
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "▶▶ 右打ち AUTO 開始!! ▶▶",
+                color = Color.White,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.4.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun FloatingPopChip(
+    pop: FloatingPayoutPop,
+    screenW: androidx.compose.ui.unit.Dp,
+    screenH: androidx.compose.ui.unit.Dp,
+    onDone: () -> Unit
+) {
+    val progress = remember(pop.id) { Animatable(0f) }
+    LaunchedEffect(pop.id) {
+        progress.animateTo(1f, animationSpec = tween(720, easing = FastOutSlowInEasing))
+        onDone()
+    }
+    val p = progress.value
+    val x = (screenW * pop.normX - 24.dp).coerceIn(8.dp, screenW - 64.dp)
+    val y = (screenH * pop.normY - 22.dp - (48.dp * p)).coerceIn(80.dp, screenH - 110.dp)
+    val alpha = (1f - p * p).coerceIn(0f, 1f)
+
+    Text(
+        text = "+${pop.amount}",
+        color = Color(0xFFFFE859).copy(alpha = alpha),
+        fontSize = (13.5f + 4f * (1f - p)).sp,
+        fontWeight = FontWeight.Black,
+        fontFamily = FontFamily.Monospace,
+        modifier = Modifier
+            .offset(x = x, y = y)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xB8421000).copy(alpha = alpha))
+            .border(1.dp, Color(0xFFFFD046).copy(alpha = alpha), RoundedCornerShape(8.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    )
+}

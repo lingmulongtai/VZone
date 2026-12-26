@@ -1,0 +1,1111 @@
+package com.vzone.pachinko.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vzone.pachinko.game.DataLampSnapshot
+import com.vzone.pachinko.game.GameCustomSettings
+import com.vzone.pachinko.game.GameLoopState
+import com.vzone.pachinko.game.MachineId
+import com.vzone.pachinko.game.MachineLifetimeRecord
+import com.vzone.pachinko.game.MachineSpecMode
+import com.vzone.pachinko.game.PachinkoMachineCatalog
+import com.vzone.pachinko.game.RushStyle
+import com.vzone.pachinko.game.SpinPhase
+import com.vzone.pachinko.render.CameraViewMode
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Authentic Japanese Pachinko Parlor Overhead Data Lamp Unit ("BiGMO / デー太郎" style):
+ * - Left & right glowing vertical Pato-Lamp Flash Beacons + top LED light rail
+ * - High-luminance 7-Segment LED Canvas digits on neutral dark slate ghosts (P0-7 fixed!)
+ * - Framed Mini Slump Graph Box with ±0 baseline & grid + 8-slot Big-Hit Dot History (P1-4 fixed!)
+ * - Clean compact height so the 3D circular bezel crown clears the lamp cleanly (P2 fixed!)
+ */
+@Composable
+fun ParlorDataLampBar(
+    credits: Int,
+    gameLoop: GameLoopState,
+    dataLamp: DataLampSnapshot,
+    customSettings: GameCustomSettings,
+    cameraMode: CameraViewMode,
+    hasUpdateAvailable: Boolean,
+    showMachineSheet: Boolean,
+    showCustomSheet: Boolean,
+    showDataLamp: Boolean,
+    nailLabOpen: Boolean,
+    showSettingsSheet: Boolean,
+    isMuted: Boolean,
+    onToggleMachines: () -> Unit,
+    onCycleCamera: () -> Unit,
+    onToggleCustom: () -> Unit,
+    onToggleDataLamp: () -> Unit,
+    onToggleNailLab: () -> Unit,
+    onToggleSettings: () -> Unit,
+    onToggleMute: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val machine = customSettings.machine
+    val accentColor = Color(machine.theme.accentHex)
+    val secondaryColor = Color(machine.theme.secondaryHex)
+
+    val animatedCredits by animateIntAsState(
+        targetValue = credits,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "creditOdometer"
+    )
+
+    val inf = rememberInfiniteTransition(label = "bigmoLamp")
+    val strobePhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (gameLoop.sakiBareFlash > 0.05f || gameLoop.rainbowStrobe) 260 else 1200,
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "patoPulse"
+    )
+
+    val patoColors = when {
+        gameLoop.sakiBareFlash > 0.05f -> listOf(Color(0xFFFF0830), Color(0xFFFF6E24), Color(0xFFFF0830))
+        gameLoop.rainbowStrobe || gameLoop.isFeverActive -> listOf(
+            Color(0xFFFF2466), Color(0xFFFFD836), Color(0xFF28FF72), Color(0xFF39D8FF), Color(0xFFC846FF)
+        )
+        gameLoop.pushPromptActive -> listOf(Color(0xFFFF1842), Color(0xFFFFE04A), Color(0xFFFF1842))
+        else -> listOf(accentColor.copy(alpha = 0.88f), secondaryColor.copy(alpha = 0.88f), accentColor.copy(alpha = 0.88f))
+    }
+
+    val statusText = when {
+        gameLoop.sakiBareFlash > 0.08f -> "先バレ鳴動!!"
+        gameLoop.phase == SpinPhase.BLACKOUT_FREEZE -> "プチュン..."
+        gameLoop.phase == SpinPhase.GIMMICK_CRASH -> "大当り覚醒!!"
+        gameLoop.phase == SpinPhase.BONUS_UPGRADE -> "超昇格中!!"
+        gameLoop.phase == SpinPhase.BONUS_PAYOUT -> "ROUND ${gameLoop.bonusRoundNow}/${gameLoop.bonusRoundMax}"
+        gameLoop.phase == SpinPhase.RUSH_ST -> "RUSH 残${gameLoop.rushSpinsLeft}"
+        gameLoop.pushPromptActive -> if (gameLoop.pushIsMashMode) "連打PUSH!!" else "一撃PUSH!!"
+        gameLoop.isHotSpin -> "激アツSP!!"
+        else -> machine.typeTag
+    }
+    val statusColor = when {
+        gameLoop.sakiBareFlash > 0.08f || gameLoop.pushPromptActive -> Color(0xFFFF4064)
+        gameLoop.isFeverActive -> Color(0xFFFFE055)
+        gameLoop.isHotSpin -> Color(0xFFFF9A3C)
+        else -> accentColor
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xF40D1020), Color(0xF8050711))
+                )
+            )
+            .border(
+                width = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f) 1.5.dp else 1.dp,
+                brush = Brush.horizontalGradient(patoColors),
+                shape = RoundedCornerShape(12.dp)
+            )
+    ) {
+        // Top glowing Parlor Pato-Lamp LED Light Rail
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f) 3.dp else 2.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        if (strobePhase > 0.5f) patoColors else patoColors.reversed()
+                    )
+                )
+        )
+
+        // Row 1: Left Pato | 7-Segment BiGMO Counters | Framed Mini Slump Graph + 8-Slot Hit History | Right Pato
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 5.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            PatoBeaconPill(
+                colors = patoColors,
+                pulse = strobePhase,
+                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f || gameLoop.pushPromptActive
+            )
+
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color(0xFF03050C))
+                    .border(0.8.dp, Color(0x3C6B82B0), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left: High-Luminance 7-Segment LED Counters (持ち玉, 大当, 連, 回転)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SevenSegField(
+                        label = "持ち玉",
+                        value = animatedCredits.coerceIn(0, 99999),
+                        minDigits = 4,
+                        litColor = if (gameLoop.isFeverActive) Color(0xFFFFEA59) else Color(0xFFF5FBFF),
+                        bloomColor = if (gameLoop.isFeverActive) Color(0xFFFFAA00) else Color(0xFF70C8FF),
+                        digitHeight = 13.5.dp
+                    )
+                    SevenSegField(
+                        label = "大当",
+                        value = gameLoop.totalJackpots.coerceIn(0, 99),
+                        minDigits = 2,
+                        litColor = Color(0xFFFF5E74),     // P0-7: Blazing LED crimson-coral core!
+                        bloomColor = Color(0xFFFF143C),   // Vivid red outer LED halo!
+                        digitHeight = 13.dp
+                    )
+                    SevenSegField(
+                        label = "連",
+                        value = gameLoop.feverCombo.coerceIn(0, 99),
+                        minDigits = 2,
+                        litColor = if (gameLoop.feverCombo > 0) Color(0xFFFFDF59) else Color(0xFF7A90B8),
+                        bloomColor = if (gameLoop.feverCombo > 0) Color(0xFFFF9800) else Color(0xFF425478),
+                        digitHeight = 13.dp
+                    )
+                    SevenSegField(
+                        label = "回転",
+                        value = gameLoop.totalSpins.coerceIn(0, 9999),
+                        minDigits = 3,
+                        litColor = Color(0xFF56ECFF),
+                        bloomColor = Color(0xFF00B8FF),
+                        digitHeight = 13.dp
+                    )
+                }
+
+                // Right: Framed Mini Slump Graph + 8-Slot Hit History + Status Pill (P1-4!)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.clickable(onClick = onToggleDataLamp)
+                ) {
+                    // Framed Slump Graph box with ±0 grid lines
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xFF070C19))
+                            .border(0.7.dp, Color(0x38708CC0), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 3.dp, vertical = 2.dp)
+                    ) {
+                        MiniSlumpSparkline(
+                            points = dataLamp.slumpHistory,
+                            modifier = Modifier.size(width = 66.dp, height = 20.dp)
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(statusColor.copy(alpha = 0.24f))
+                                .border(0.8.dp, statusColor.copy(alpha = 0.82f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = statusText,
+                                color = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.08f) Color.White else statusColor,
+                                fontSize = 7.8.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1
+                            )
+                        }
+                        // 8-slot Big-Hit Dot History
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            val dots = gameLoop.hitHistoryIsRush.takeLast(8)
+                            val pad = (8 - dots.size).coerceAtLeast(0)
+                            repeat(pad) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.5.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0x336C82B0))
+                                )
+                            }
+                            dots.forEach { isRush ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.5.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isRush) Color(0xFFFF466E) else Color(0xFF4CE8FF))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            PatoBeaconPill(
+                colors = patoColors.reversed(),
+                pulse = 1f - strobePhase,
+                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f || gameLoop.pushPromptActive
+            )
+        }
+
+        // Row 2: Clean Compact Parlor Controls Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0x7802040B))
+                .padding(horizontal = 7.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(accentColor.copy(alpha = if (showMachineSheet) 0.36f else 0.18f))
+                        .border(1.dp, accentColor.copy(alpha = 0.85f), RoundedCornerShape(7.dp))
+                        .clickable(onClick = onToggleMachines)
+                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.5.dp)
+                            .clip(CircleShape)
+                            .background(accentColor)
+                    )
+                    Text(
+                        text = "${machine.shortTitle} ▾",
+                        color = Color.White,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1
+                    )
+                }
+
+                // P2: Add ▾ chevron to show camera mode is interactive
+                ParlorChip("${cameraMode.label} ▾", active = false, Color(0xFF5AE8FF), onCycleCamera)
+                ParlorChip(
+                    "${if (customSettings.specMode == MachineSpecMode.PRACTICE) "体験" else ""}${customSettings.specChipLabel}·カスタム",
+                    active = showCustomSheet,
+                    accentColor,
+                    onToggleCustom
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ParlorChip("グラフ", active = showDataLamp, Color(0xFFFFD466), onToggleDataLamp)
+                ParlorChip("釘ラボ", active = nailLabOpen, Color(0xFF45D8FF), onToggleNailLab)
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (!isMuted) Color(0x2E45C9FF) else Color(0x2E24314A))
+                        .border(1.dp, if (!isMuted) Color(0xAA45C9FF) else Color(0x336C82AB), RoundedCornerShape(7.dp))
+                        .clickable(onClick = onToggleMute)
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SpeakerVectorIcon(
+                        muted = isMuted,
+                        color = if (!isMuted) Color(0xFF66E0FF) else Color(0xFF8396B8),
+                        modifier = Modifier.size(11.5.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (showSettingsSheet || hasUpdateAvailable) Color(0x33FFD046) else Color(0x2E24314A))
+                        .border(
+                            1.dp,
+                            if (showSettingsSheet || hasUpdateAvailable) Color(0xCCFFD046) else Color(0x336C82AB),
+                            RoundedCornerShape(7.dp)
+                        )
+                        .clickable(onClick = onToggleSettings)
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GearVectorIcon(
+                        color = if (showSettingsSheet || hasUpdateAvailable) Color(0xFFFFDF73) else Color(0xFFB5C3DE),
+                        modifier = Modifier.size(11.5.dp)
+                    )
+                    if (hasUpdateAvailable) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFF365E))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatoBeaconPill(colors: List<Color>, pulse: Float, hot: Boolean) {
+    val glowAlpha = if (hot) 0.75f + 0.25f * pulse else 0.45f + 0.25f * pulse
+    Box(
+        modifier = Modifier
+            .width(if (hot) 6.dp else 4.5.dp)
+            .height(26.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors.map { it.copy(alpha = glowAlpha) }
+                )
+            )
+    )
+}
+
+@Composable
+private fun SevenSegField(
+    label: String,
+    value: Int,
+    minDigits: Int,
+    litColor: Color,
+    bloomColor: Color,
+    digitHeight: Dp
+) {
+    Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label,
+            color = Color(0xB894ABD6),
+            fontSize = 7.2.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 8.sp
+        )
+        SevenSegmentLedNumber(
+            value = value,
+            minDigits = minDigits,
+            litColor = litColor,
+            bloomColor = bloomColor,
+            digitHeight = digitHeight
+        )
+    }
+}
+
+/**
+ * True Japanese Parlor High-Luminance 7-Segment LED Digit Canvas:
+ * Neutral dark slate unlit ghosts (#1F2536) behind vivid glowing lit segments + bloom halo!
+ */
+@Composable
+private fun SevenSegmentLedNumber(
+    value: Int,
+    minDigits: Int,
+    litColor: Color,
+    bloomColor: Color,
+    digitHeight: Dp
+) {
+    val text = value.toString()
+    val displaySlots = maxOf(minDigits, text.length)
+    val digitW = digitHeight * 0.56f
+    val gap = digitHeight * 0.16f
+    val totalW = digitW * displaySlots + gap * (displaySlots - 1).coerceAtLeast(0)
+
+    Canvas(modifier = Modifier.size(width = totalW, height = digitHeight)) {
+        val w = digitW.toPx()
+        val h = size.height
+        val g = gap.toPx()
+        val t = (h * 0.145f).coerceAtLeast(1.7f)
+        // P0-7: Neutral dark slate unlit ghost so red/yellow/cyan lit digits pop at max contrast!
+        val ghost = Color(0xFF202636).copy(alpha = 0.42f)
+        val glow = bloomColor.copy(alpha = 0.44f)
+
+        val padded = text.padStart(displaySlots, ' ')
+        padded.forEachIndexed { idx, ch ->
+            val ox = idx * (w + g)
+            val mask = when (ch) {
+                '0' -> 0b1111110
+                '1' -> 0b0110000
+                '2' -> 0b1101101
+                '3' -> 0b1111001
+                '4' -> 0b0110011
+                '5' -> 0b1011011
+                '6' -> 0b1011111
+                '7' -> 0b1110000
+                '8' -> 0b1111111
+                '9' -> 0b1111011
+                else -> 0
+            }
+            val halfH = h * 0.5f
+            val segs = arrayOf(
+                Pair(Offset(ox + t * 0.75f, 0f), Size(w - t * 1.5f, t)),
+                Pair(Offset(ox + w - t, t * 0.65f), Size(t, halfH - t * 1.0f)),
+                Pair(Offset(ox + w - t, halfH + t * 0.35f), Size(t, halfH - t * 1.0f)),
+                Pair(Offset(ox + t * 0.75f, h - t), Size(w - t * 1.5f, t)),
+                Pair(Offset(ox, halfH + t * 0.35f), Size(t, halfH - t * 1.0f)),
+                Pair(Offset(ox, t * 0.65f), Size(t, halfH - t * 1.0f)),
+                Pair(Offset(ox + t * 0.75f, halfH - t * 0.5f), Size(w - t * 1.5f, t))
+            )
+            for (s in 0..6) {
+                val bit = 1 shl (6 - s)
+                val isLit = (mask and bit) != 0
+                val (pos, sz) = segs[s]
+                if (isLit) {
+                    drawRoundRect(
+                        color = glow,
+                        topLeft = Offset(pos.x - 1.5f, pos.y - 1.5f),
+                        size = Size(sz.width + 3f, sz.height + 3f),
+                        cornerRadius = CornerRadius(t, t)
+                    )
+                    drawRoundRect(
+                        color = litColor,
+                        topLeft = pos,
+                        size = sz,
+                        cornerRadius = CornerRadius(t * 0.55f, t * 0.55f)
+                    )
+                } else {
+                    drawRoundRect(
+                        color = ghost,
+                        topLeft = pos,
+                        size = sz,
+                        cornerRadius = CornerRadius(t * 0.55f, t * 0.55f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniSlumpSparkline(points: List<Int>, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val midY = h * 0.5f
+        // Subtle vertical parlor graph grid
+        for (i in 1..3) {
+            val gx = w * (i / 4f)
+            drawLine(Color(0x227894C4), Offset(gx, 0f), Offset(gx, h), strokeWidth = 0.8f)
+        }
+        // ±0 horizontal baseline
+        drawLine(Color(0x558AA4D4), Offset(0f, midY), Offset(w, midY), strokeWidth = 1f)
+        if (points.size < 2) return@Canvas
+        val maxAbs = maxOf(80, points.maxOfOrNull { abs(it) } ?: 80).toFloat()
+        val lineCol = if (points.last() >= 0) Color(0xFF3BE8B0) else Color(0xFFFF5274)
+        val path = Path()
+        val fill = Path()
+        points.forEachIndexed { idx, v ->
+            val x = (idx.toFloat() / (points.size - 1).toFloat()) * w
+            val y = (midY - (v / maxAbs) * (h * 0.44f)).coerceIn(1.5f, h - 1.5f)
+            if (idx == 0) {
+                path.moveTo(x, y)
+                fill.moveTo(x, midY)
+                fill.lineTo(x, y)
+            } else {
+                path.lineTo(x, y)
+                fill.lineTo(x, y)
+            }
+        }
+        fill.lineTo(w, midY)
+        fill.close()
+        drawPath(fill, lineCol.copy(alpha = 0.22f))
+        drawPath(path, lineCol, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+private fun SpeakerVectorIcon(muted: Boolean, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val body = Path().apply {
+            moveTo(w * 0.08f, h * 0.34f)
+            lineTo(w * 0.32f, h * 0.34f)
+            lineTo(w * 0.58f, h * 0.14f)
+            lineTo(w * 0.58f, h * 0.86f)
+            lineTo(w * 0.32f, h * 0.66f)
+            lineTo(w * 0.08f, h * 0.66f)
+            close()
+        }
+        drawPath(body, color)
+        if (muted) {
+            drawLine(color, Offset(w * 0.70f, h * 0.28f), Offset(w * 0.96f, h * 0.72f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(color, Offset(w * 0.96f, h * 0.28f), Offset(w * 0.70f, h * 0.72f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+        } else {
+            drawArc(
+                color = color,
+                startAngle = -42f,
+                sweepAngle = 84f,
+                useCenter = false,
+                topLeft = Offset(w * 0.46f, h * 0.24f),
+                size = Size(w * 0.36f, h * 0.52f),
+                style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = color,
+                startAngle = -48f,
+                sweepAngle = 96f,
+                useCenter = false,
+                topLeft = Offset(w * 0.52f, h * 0.10f),
+                size = Size(w * 0.46f, h * 0.80f),
+                style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GearVectorIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.5f
+        val outerR = size.minDimension * 0.46f
+        val innerR = size.minDimension * 0.31f
+        val holeR = size.minDimension * 0.17f
+        for (i in 0 until 8) {
+            val a = i * (PI / 4.0)
+            drawLine(
+                color = color,
+                start = Offset(cx + (innerR * 0.85f * cos(a)).toFloat(), cy + (innerR * 0.85f * sin(a)).toFloat()),
+                end = Offset(cx + (outerR * cos(a)).toFloat(), cy + (outerR * sin(a)).toFloat()),
+                strokeWidth = 1.8.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        drawCircle(color = color, radius = innerR, center = Offset(cx, cy), style = Stroke(width = 1.7.dp.toPx()))
+        drawCircle(color = color.copy(alpha = 0.35f), radius = holeR, center = Offset(cx, cy))
+    }
+}
+
+@Composable
+private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(if (active) accent.copy(alpha = 0.26f) else Color(0x2E24314A))
+            .border(1.dp, if (active) accent.copy(alpha = 0.82f) else Color(0x336C82AB), RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 2.5.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (active) Color.White else Color(0xFFC4D2EC),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+/**
+ * 5-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
+ * P2 upgraded: wider cards so full titles never truncate ("IMPA..." fixed!),
+ * theme top color stripe, and 5-dot page indicator below to telegraph swipeability!
+ */
+@Composable
+fun MachineSelectorSheet(
+    currentId: MachineId,
+    lifetimeRecords: Map<MachineId, MachineLifetimeRecord> = emptyMap(),
+    onSelectMachine: (MachineId) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+    val machines = PachinkoMachineCatalog.machines
+    val scrollFrac = if (scrollState.maxValue > 0) {
+        (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    val activeDot = (scrollFrac * (machines.size - 1)).roundToInt().coerceIn(0, machines.lastIndex)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFA070B18))
+            .border(1.4.dp, Color(0xAAFFD046), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "VZone パチンコ島 · 台移動（${machines.size}機種稼働中）",
+                    color = Color(0xFFFFDA5C),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "横スワイプで全5機種の3D筐体・専用役物・盤面・BGMを即切替",
+                    color = Color(0xFF9AB0D6),
+                    fontSize = 9.5.sp
+                )
+            }
+            Text(
+                text = "閉じる ✕",
+                color = Color(0xFFC4D6F5),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x382B3A59))
+                    .clickable(onClick = onClose)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            machines.forEach { m ->
+                val selected = m.id == currentId
+                val accent = Color(m.theme.accentHex)
+                val sec = Color(m.theme.secondaryHex)
+                Column(
+                    modifier = Modifier
+                        .width(204.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(
+                            if (selected) Brush.verticalGradient(listOf(accent.copy(alpha = 0.28f), sec.copy(alpha = 0.14f), Color(0xFF0A0F20)))
+                            else Brush.verticalGradient(listOf(Color(0xFF131A30), Color(0xFF0A0E1C)))
+                        )
+                        .border(
+                            width = if (selected) 1.6.dp else 1.dp,
+                            brush = if (selected) Brush.horizontalGradient(listOf(accent, sec)) else Brush.horizontalGradient(listOf(Color(0x4C657CA6), Color(0x4C657CA6))),
+                            shape = RoundedCornerShape(13.dp)
+                        )
+                        .clickable {
+                            onSelectMachine(m.id)
+                            onClose()
+                        }
+                ) {
+                    // Top theme metallic color bar
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(Brush.horizontalGradient(listOf(accent, sec)))
+                    )
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Brush.horizontalGradient(listOf(accent, sec)))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = m.typeTag,
+                                    color = Color(0xFF070A14),
+                                    fontSize = 8.8.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                            Text(
+                                text = if (selected) "着席中" else "着席 ▶",
+                                color = if (selected) accent else Color(0xFFC4D6F5),
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+
+                        Text(
+                            text = m.title,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 2,
+                            lineHeight = 14.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = m.subtitle,
+                            color = Color(0xFFAEC0E0),
+                            fontSize = 9.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 12.sp
+                        )
+                        Text(
+                            text = m.specBadge,
+                            color = accent,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                        val rec = lifetimeRecords[m.id]
+                        val hasHistory = rec != null && (rec.totalJackpots > 0 || rec.totalSpins > 0)
+                        Text(
+                            text = if (hasHistory) "通算 BB${rec!!.totalJackpots} · 最大${rec.maxCombo}連" else "初打ち待機中 · 履歴なし",
+                            color = if (hasHistory) Color(0xFFFFE078) else Color(0x668DA2CC),
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // 5-dot page indicator synchronized strictly with horizontal scroll position
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                machines.forEachIndexed { idx, m ->
+                    val isNear = idx == activeDot
+                    val isSeated = m.id == currentId
+                    Box(
+                        modifier = Modifier
+                            .size(width = if (isNear) 14.dp else 6.dp, height = 5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    isNear -> Color(m.theme.accentHex)
+                                    isSeated -> Color(m.theme.accentHex).copy(alpha = 0.55f)
+                                    else -> Color(0x44859CC4)
+                                }
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Upgraded Custom, RUSH Style & Instant Practice Showcase Drawer.
+ */
+@Composable
+fun ParlorCustomSheet(
+    settings: GameCustomSettings,
+    onUpdate: (GameCustomSettings) -> Unit,
+    onTriggerPracticeShowcase: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val m = settings.machine
+    val accent = Color(m.theme.accentHex)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFA070B18))
+            .border(1.3.dp, accent.copy(alpha = 0.76f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "${m.title} · 実戦カスタム",
+                    color = accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = m.specBadge,
+                    color = Color(0xFF93A8CE),
+                    fontSize = 9.5.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            Text(
+                text = "閉じる ✕",
+                color = Color(0xFFBBD0F0),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x332B3A59))
+                    .clickable(onClick = onClose)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            MachineSpecMode.entries.forEach { mode ->
+                val selected = settings.specMode == mode
+                val probLabel = if (mode == MachineSpecMode.PRACTICE) {
+                    "体験確率 1/${(1f / m.practiceNormalProb).roundToInt()}"
+                } else {
+                    "実機確率 1/${(1f / m.authenticNormalProb).roundToInt()}"
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) accent.copy(alpha = 0.24f) else Color(0xFF0E1528))
+                        .border(1.2.dp, if (selected) accent else Color(0x33657CA6), RoundedCornerShape(10.dp))
+                        .clickable { onUpdate(settings.copy(specMode = mode)) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)
+                ) {
+                    Text(mode.label, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            RushStyle.entries.forEach { style ->
+                val selected = settings.rushStyle == style
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (selected) Color(0x38FFD046) else Color(0xFF0E1528))
+                        .border(1.dp, if (selected) Color(0xFFFFD046) else Color(0x33657CA6), RoundedCornerShape(9.dp))
+                        .clickable { onUpdate(settings.copy(rushStyle = style)) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TogglePill("先バレ", settings.sakiBareEnabled, Color(0xFFFF365E), Modifier.weight(1f)) {
+                onUpdate(settings.copy(sakiBareEnabled = !settings.sakiBareEnabled))
+            }
+            TogglePill("落ちブル", settings.ochiburuEnabled, Color(0xFFFFC847), Modifier.weight(1f)) {
+                onUpdate(settings.copy(ochiburuEnabled = !settings.ochiburuEnabled))
+            }
+            TogglePill("BGM", settings.bgmEnabled, Color(0xFF45D8FF), Modifier.weight(1f)) {
+                onUpdate(settings.copy(bgmEnabled = !settings.bgmEnabled))
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
+                .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
+                .clickable {
+                    onTriggerPracticeShowcase()
+                    onClose()
+                }
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "激アツ実戦演習（先バレ → 3Dシャッター → PUSH → 超昇格 → 右打ち）",
+                color = Color.White,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Black
+            )
+        }
+    }
+}
+
+/**
+ * Clean Consolidated Parlor Settings Sheet (accessible via ⚙ Gear Icon).
+ */
+@Composable
+fun ParlorSettingsSheet(
+    fps: Int,
+    versionName: String,
+    hasUpdateAvailable: Boolean,
+    gyroEnabled: Boolean,
+    freeOrbitEnabled: Boolean,
+    onToggleGyro: () -> Unit,
+    onToggleFreeOrbit: () -> Unit,
+    onOpenUpdater: () -> Unit,
+    onResetMachine: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFA070B18))
+            .border(1.2.dp, Color(0x886E95D6), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "VZone システム設定 · 診断",
+                    color = Color(0xFFEAF1FF),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "v$versionName · 実測 ${fps} FPS · 480Hz C++20 CCD 物理エンジン",
+                    color = if (fps >= 50) Color(0xFF47E6B1) else Color(0xFFFFAA44),
+                    fontSize = 9.5.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            Text(
+                text = "閉じる ✕",
+                color = Color(0xFFBBD0F0),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x332B3A59))
+                    .clickable(onClick = onClose)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            TogglePill("3Dジャイロ傾き", gyroEnabled, Color(0xFF45D8FF), Modifier.weight(1f), onToggleGyro)
+            TogglePill("1本指カメラ回転", freeOrbitEnabled, Color(0xFFFFC847), Modifier.weight(1f), onToggleFreeOrbit)
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (hasUpdateAvailable) Color(0x38FFD046) else Color(0xFF0E1528))
+                    .border(
+                        1.1.dp,
+                        if (hasUpdateAvailable) Color(0xFFFFD046) else Color(0x447B96C7),
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable {
+                        onClose()
+                        onOpenUpdater()
+                    }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (hasUpdateAvailable) "新バージョンあり · 更新 ▶" else "GitHub アップデート確認",
+                    color = if (hasUpdateAvailable) Color(0xFFFFE57F) else Color(0xFFDCE6FA),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x33FF365E))
+                    .border(1.1.dp, Color(0xAAFF365E), RoundedCornerShape(10.dp))
+                    .clickable {
+                        onResetMachine()
+                        onClose()
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "台リセット",
+                    color = Color(0xFFFFB0C0),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TogglePill(
+    label: String,
+    enabled: Boolean,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (enabled) accent.copy(alpha = 0.22f) else Color(0xFF0E1528))
+            .border(1.dp, if (enabled) accent else Color(0x33657CA6), RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = if (enabled) Color.White else Color(0xFF93A6C8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(if (enabled) "ON" else "OFF", color = if (enabled) accent else Color(0xFF647594), fontSize = 9.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+    }
+}

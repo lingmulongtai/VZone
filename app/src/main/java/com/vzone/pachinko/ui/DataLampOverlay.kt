@@ -55,12 +55,11 @@ fun DataLampOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "DATA LAMP · SOVEREIGN EDITION",
+                text = "BiGMO データカウンター · 差玉スランプ",
                 color = Color(0xFFFFD466),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.2.sp
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp
             )
             Text(
                 text = "閉じる ✕",
@@ -80,9 +79,9 @@ fun DataLampOverlay(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             LampStatCell("回転率 /1k", "%.1f".format(stats.spinsPer1k), Color(0xFF45D2FF))
-            LampStatCell("ヘソ回転", "${stats.totalSpins}", Color(0xFFFF5A7E))
-            LampStatCell("クルーン", "${stats.kruunEntries}", Color(0xFFC29BFF))
-            LampStatCell("V入賞", "${stats.vZoneHits}", Color(0xFFFFC847))
+            LampStatCell("総回転", "${stats.totalSpins}", Color(0xFFFF5A7E))
+            LampStatCell("スルー", "${stats.kruunEntries}", Color(0xFFC29BFF))
+            LampStatCell("入賞/V", "${stats.vZoneHits}", Color(0xFFFFC847))
             LampStatCell("最大連", "${stats.maxRushChain}連", Color(0xFF3BE8B0))
         }
 

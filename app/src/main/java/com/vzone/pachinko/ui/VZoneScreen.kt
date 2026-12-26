@@ -1,11 +1,18 @@
 package com.vzone.pachinko.ui
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.view.SurfaceView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -35,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -53,7 +62,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vzone.pachinko.BuildConfig
 import com.vzone.pachinko.game.GameCustomSettings
+import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.NailLabState
+import com.vzone.pachinko.game.SessionStatsRepository
 import com.vzone.pachinko.haptics.HapticsController
 import com.vzone.pachinko.nativebridge.VZoneNative
 import com.vzone.pachinko.render.CameraViewMode
@@ -62,7 +73,9 @@ import com.vzone.pachinko.render.RenderFrameUiSnapshot
 import com.vzone.pachinko.update.GitHubApkUpdater
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.roundToInt
 
 @Composable
 fun VZoneScreen() {
@@ -72,32 +85,82 @@ fun VZoneScreen() {
 
     val nativeSim = remember { VZoneNative() }
     val haptics = remember { HapticsController(context) }
+    val statsRepo = remember { SessionStatsRepository(context) }
 
     var uiSnapshot by remember { mutableStateOf(RenderFrameUiSnapshot()) }
     var handlePower by remember { mutableFloatStateOf(0.50f) }
     var isShooting by remember { mutableStateOf(false) }
     var isHoldLocked by remember { mutableStateOf(false) }
     var isMuted by remember { mutableStateOf(false) }
+    var gyroEnabled by remember { mutableStateOf(statsRepo.loadGyroEnabled()) }
+    var freeOrbitEnabled by remember { mutableStateOf(false) }
     var cameraMode by remember { mutableStateOf(CameraViewMode.PARLOR_3D) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
 
-    // Interactive Drawers: Data Lamp, 0.1 mm Nail Lab, Real-Machine Custom/Guide, GitHub OTA Updater
+    // Parlor Drawers: 5-Machine Island, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
+    var showMachineSheet by remember { mutableStateOf(false) }
     var showDataLamp by remember { mutableStateOf(false) }
     var showCustomSheet by remember { mutableStateOf(false) }
-    var customSettings by remember { mutableStateOf(GameCustomSettings()) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
+    var customSettings by remember { mutableStateOf(statsRepo.loadSettings()) }
+    var lifetimeRecords by remember { mutableStateOf(statsRepo.loadAllRecords()) }
+    var lastRecordedJackpots by remember { mutableStateOf(0) }
+    var lastRecordedSpins by remember { mutableStateOf(0) }
     var nailLabState by remember { mutableStateOf(NailLabState()) }
     var showUpdateSheet by remember { mutableStateOf(false) }
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
 
     val latestUpdateState by rememberUpdatedState(updateState)
 
-    // Silent background GitHub Release check on launch (GlassCode-style OTA)
     LaunchedEffect(Unit) {
         updateState = UpdateUiState.Checking
         updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME)) {
             is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
             is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
             is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Idle
+        }
+    }
+
+    // Subtle real-device Gyroscope 3D Glass Parallax (clamped ±5.5° yaw / ±3.5° pitch!)
+    DisposableEffect(context, gyroEnabled, rendererRef) {
+        val r = rendererRef
+        if (!gyroEnabled || r == null) {
+            r?.setGyroTilt(0f, 0f)
+            onDispose { }
+        } else {
+            val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val sensor = sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+                ?: sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            if (sm == null || sensor == null) {
+                onDispose { }
+            } else {
+                val rotMat = FloatArray(9)
+                val orient = FloatArray(3)
+                var baseRoll = Float.NaN
+                var basePitch = Float.NaN
+                val listener = object : SensorEventListener {
+                    override fun onSensorChanged(event: SensorEvent) {
+                        SensorManager.getRotationMatrixFromVector(rotMat, event.values)
+                        SensorManager.getOrientation(rotMat, orient)
+                        val pitchDeg = (orient[1] * 180.0 / PI).toFloat()
+                        val rollDeg = (orient[2] * 180.0 / PI).toFloat()
+                        if (baseRoll.isNaN()) {
+                            baseRoll = rollDeg
+                            basePitch = pitchDeg
+                        }
+                        val dYaw = ((rollDeg - baseRoll) * 0.24f).coerceIn(-5.5f, 5.5f)
+                        val dPitch = ((pitchDeg - basePitch) * 0.16f).coerceIn(-3.5f, 3.5f)
+                        r.setGyroTilt(dYaw, dPitch)
+                    }
+
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                }
+                sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+                onDispose {
+                    sm.unregisterListener(listener)
+                    r.setGyroTilt(0f, 0f)
+                }
+            }
         }
     }
 
@@ -137,12 +200,51 @@ fun VZoneScreen() {
     val gameLoop = uiSnapshot.gameLoop
     val dataLamp = uiSnapshot.dataLamp
     val hasUpdateAvailable = updateState is UpdateUiState.Available
+    val isRightShootingActive = isShooting && handlePower >= 0.84f
+    val anyDrawerOpen = showMachineSheet || showCustomSheet || showDataLamp || showSettingsSheet || showUpdateSheet
+
+    // Persist new jackpots & spin counts into local hall records
+    LaunchedEffect(gameLoop.machineId, gameLoop.totalJackpots, gameLoop.totalSpins) {
+        if (gameLoop.totalJackpots > lastRecordedJackpots) {
+            val updated = statsRepo.recordJackpot(
+                machineId = gameLoop.machineId,
+                combo = gameLoop.feverCombo,
+                bonusBalls = gameLoop.bonusTargetBalls
+            )
+            lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
+            lastRecordedJackpots = gameLoop.totalJackpots
+        } else if (gameLoop.totalJackpots < lastRecordedJackpots) {
+            lastRecordedJackpots = gameLoop.totalJackpots
+        }
+        if (gameLoop.totalSpins > lastRecordedSpins) {
+            val delta = gameLoop.totalSpins - lastRecordedSpins
+            val updated = statsRepo.addSpins(gameLoop.machineId, delta)
+            lifetimeRecords = lifetimeRecords + (gameLoop.machineId to updated)
+            lastRecordedSpins = gameLoop.totalSpins
+        } else if (gameLoop.totalSpins < lastRecordedSpins) {
+            lastRecordedSpins = gameLoop.totalSpins
+        }
+    }
 
     fun setPowerAndHandle(p: Float, shooting: Boolean) {
         handlePower = p.coerceIn(0.05f, 1f)
         isShooting = shooting
         rendererRef?.setHandleVisualPower(handlePower)
         nativeSim.setHandle(handlePower, shooting)
+    }
+
+    fun startAutoRightShoot() {
+        isHoldLocked = true
+        setPowerAndHandle(0.92f, true)
+        haptics.onHesoEntry()
+    }
+
+    fun closeAllDrawers() {
+        showMachineSheet = false
+        showCustomSheet = false
+        showDataLamp = false
+        showSettingsSheet = false
+        showUpdateSheet = false
     }
 
     fun applyNailLab(next: NailLabState, playHammer: Boolean) {
@@ -156,6 +258,7 @@ fun VZoneScreen() {
 
     fun applyCustomSettings(next: GameCustomSettings) {
         customSettings = next
+        statsRepo.saveSettings(next)
         rendererRef?.updateCustomSettings(next)
     }
 
@@ -166,18 +269,46 @@ fun VZoneScreen() {
     ) {
         val screenW = maxWidth
         val screenH = maxHeight
-        // 1. 100% FULL-BLEED 3D FULL-BODY GRAPHICA PACHINKO CABINET (208 mm depth, pearl-white armor,
-        //    protruding 3D Crystal PUSH Tower, 3D Rotary Handle, Dedicated Right-Shooting Highway!)
+
+        // 1. 100% FULL-BLEED 3D MULTI-MACHINE PARLOR CABINET (Filament PBR 60 FPS)
+        // Safe camera orbit: 2-finger drag ALWAYS orbits; 1-finger drag orbits ONLY in SIDE_3D or when enabled!
+        val allowSingleFingerOrbit = freeOrbitEnabled || cameraMode == CameraViewMode.SIDE_3D
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        rendererRef?.addUserOrbitDelta(
-                            deltaYawDeg = dragAmount.x * 0.14f,
-                            deltaPitchDeg = dragAmount.y * 0.10f
-                        )
+                .pointerInput(allowSingleFingerOrbit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var prevCenter: Offset? = null
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            val canOrbit = pressed.size >= 2 || allowSingleFingerOrbit
+                            if (canOrbit) {
+                                var sx = 0f
+                                var sy = 0f
+                                pressed.forEach {
+                                    sx += it.position.x
+                                    sy += it.position.y
+                                }
+                                val center = Offset(sx / pressed.size, sy / pressed.size)
+                                val last = prevCenter
+                                if (last != null) {
+                                    val dx = center.x - last.x
+                                    val dy = center.y - last.y
+                                    if (abs(dx) > 0.2f || abs(dy) > 0.2f) {
+                                        rendererRef?.addUserOrbitDelta(
+                                            deltaYawDeg = dx * 0.14f,
+                                            deltaPitchDeg = dy * 0.10f
+                                        )
+                                    }
+                                }
+                                prevCenter = center
+                            } else {
+                                prevCenter = null
+                            }
+                        }
                     }
                 },
             factory = { ctx ->
@@ -197,148 +328,103 @@ fun VZoneScreen() {
             }
         )
 
-        // 2. Razor-clean perimeter-only crimson Saki-bare / electric gold Fever edge aura
-        if (gameLoop.sakiBareFlash > 0.02f || gameLoop.isFeverActive || gameLoop.pushPromptActive) {
-            val auraColor = when {
-                gameLoop.sakiBareFlash > 0.02f || gameLoop.pushPromptActive -> Color(0xFFFF143C)
-                else -> Color(0xFFFFC13B)
-            }
-            val auraAlpha = when {
-                gameLoop.sakiBareFlash > 0.02f -> (gameLoop.sakiBareFlash * 0.56f).coerceIn(0f, 0.56f)
-                gameLoop.pushPromptActive -> 0.40f
-                else -> 0.24f
-            }
+        // 2. Background Kinetic Dopamine FX (STRICTLY BEHIND BiGMO, Drawers, Machine Modal & Handle Deck — P0-4!)
+        DopamineBackgroundFx(
+            gameLoop = gameLoop,
+            suppressCelebration = anyDrawerOpen,
+            pushScreenX = uiSnapshot.pushScreenX,
+            pushScreenY = uiSnapshot.pushScreenY,
+            attackerScreenX = uiSnapshot.attackerScreenX,
+            attackerScreenY = uiSnapshot.attackerScreenY
+        )
+
+        // Dimming scrim behind open modal drawers so cards pop with zero background clutter!
+        if (anyDrawerOpen) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to auraColor.copy(alpha = auraAlpha),
-                            0.05f to Color.Transparent,
-                            0.95f to Color.Transparent,
-                            1.0f to auraColor.copy(alpha = auraAlpha)
-                        )
-                    )
-                    .background(
-                        Brush.horizontalGradient(
-                            0.0f to auraColor.copy(alpha = auraAlpha * 0.85f),
-                            0.06f to Color.Transparent,
-                            0.94f to Color.Transparent,
-                            1.0f to auraColor.copy(alpha = auraAlpha * 0.85f)
-                        )
-                    )
+                    .background(Color(0x8803050C))
+                    .clickable { closeAllDrawers() }
             )
         }
 
-        // 3. Ultra-slim Dark-Glass Top HUD Strip (metrics + 3D Camera Mode cycle + Custom + Data + Nail Lab + OTA)
+        // 3. Authentic BiGMO Overhead Parlor Data Lamp Unit & Drawers
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 5.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
                 .align(Alignment.TopCenter),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xC2070B16))
-                    .border(1.dp, Color(0x387EA8FF), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MetricBadge("持ち玉", "${telemetry.credits}", Color(0xFFF3F7FF))
-                    MetricBadge(
-                        if (gameLoop.feverCombo > 0) "連" else "回転",
-                        if (gameLoop.feverCombo > 0) "${gameLoop.feverCombo}連" else "%.0f".format(dataLamp.spinsPer1k),
-                        if (gameLoop.feverCombo > 0) Color(0xFFFFD84D) else Color(0xFF6FE4FF)
-                    )
-                    MetricBadge(
-                        "FPS",
-                        "${uiSnapshot.fps}",
-                        if (uiSnapshot.fps >= 50) Color(0xFF47E6B1) else Color(0xFFFFAA44)
-                    )
+            ParlorDataLampBar(
+                credits = telemetry.credits,
+                gameLoop = gameLoop,
+                dataLamp = dataLamp,
+                customSettings = customSettings,
+                cameraMode = cameraMode,
+                hasUpdateAvailable = hasUpdateAvailable,
+                showMachineSheet = showMachineSheet,
+                showCustomSheet = showCustomSheet,
+                showDataLamp = showDataLamp,
+                nailLabOpen = nailLabState.isOpen,
+                showSettingsSheet = showSettingsSheet || showUpdateSheet,
+                isMuted = isMuted,
+                onToggleMachines = {
+                    val next = !showMachineSheet
+                    closeAllDrawers()
+                    showMachineSheet = next
+                },
+                onCycleCamera = {
+                    val next = cameraMode.next()
+                    cameraMode = next
+                    rendererRef?.setCameraMode(next)
+                },
+                onToggleCustom = {
+                    val next = !showCustomSheet
+                    closeAllDrawers()
+                    showCustomSheet = next
+                },
+                onToggleDataLamp = {
+                    val next = !showDataLamp
+                    closeAllDrawers()
+                    showDataLamp = next
+                },
+                onToggleNailLab = {
+                    val nextOpen = !nailLabState.isOpen
+                    if (nextOpen) closeAllDrawers()
+                    applyNailLab(nailLabState.copy(isOpen = nextOpen), playHammer = false)
+                },
+                onToggleSettings = {
+                    val next = !(showSettingsSheet || showUpdateSheet)
+                    closeAllDrawers()
+                    showSettingsSheet = next
+                },
+                onToggleMute = {
+                    isMuted = !isMuted
+                    nativeSim.setMuted(isMuted)
+                    haptics.enabled = !isMuted
                 }
+            )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MiniPillButton(
-                        label = cameraMode.label,
-                        active = true,
-                        accent = Color(0xFF6CE2FF),
-                        onClick = {
-                            val next = cameraMode.next()
-                            cameraMode = next
-                            rendererRef?.setCameraMode(next)
-                        }
-                    )
-                    MiniPillButton(
-                        label = customSettings.specMode.denomDesc,
-                        active = showCustomSheet,
-                        accent = Color(0xFFFF5A7E),
-                        onClick = {
-                            showCustomSheet = !showCustomSheet
-                            if (showCustomSheet) {
-                                showDataLamp = false
-                                showUpdateSheet = false
-                            }
-                        }
-                    )
-                    MiniPillButton(
-                        label = "データ",
-                        active = showDataLamp,
-                        accent = Color(0xFFFFD466),
-                        onClick = {
-                            showDataLamp = !showDataLamp
-                            if (showDataLamp) {
-                                showCustomSheet = false
-                                showUpdateSheet = false
-                            }
-                        }
-                    )
-                    MiniPillButton(
-                        label = "釘",
-                        active = nailLabState.isOpen,
-                        accent = Color(0xFF45D8FF),
-                        onClick = {
-                            val nextOpen = !nailLabState.isOpen
-                            applyNailLab(nailLabState.copy(isOpen = nextOpen), playHammer = false)
-                        }
-                    )
-                    MiniPillButton(
-                        label = if (hasUpdateAvailable) "UPD●" else "v${BuildConfig.VERSION_NAME}",
-                        active = showUpdateSheet || hasUpdateAvailable,
-                        accent = if (hasUpdateAvailable) Color(0xFFFFC847) else Color(0xFF9FB4D9),
-                        onClick = {
-                            showUpdateSheet = !showUpdateSheet
-                            if (showUpdateSheet) {
-                                showDataLamp = false
-                                showCustomSheet = false
-                            }
-                        }
-                    )
-                    MiniPillButton(
-                        label = if (isMuted) "🔇" else "🔊",
-                        active = !isMuted,
-                        accent = Color(0xFF45C9FF),
-                        onClick = {
-                            isMuted = !isMuted
-                            nativeSim.setMuted(isMuted)
-                            haptics.enabled = !isMuted
-                        }
-                    )
-                }
+            AnimatedVisibility(visible = showMachineSheet) {
+                MachineSelectorSheet(
+                    currentId = customSettings.machineId,
+                    lifetimeRecords = lifetimeRecords,
+                    onSelectMachine = { id ->
+                        isHoldLocked = false
+                        setPowerAndHandle(0.50f, false)
+                        applyCustomSettings(customSettings.copy(machineId = id))
+                    },
+                    onClose = { showMachineSheet = false }
+                )
             }
 
             AnimatedVisibility(visible = showCustomSheet) {
-                MachineCustomSheet(
+                ParlorCustomSheet(
                     settings = customSettings,
                     onUpdate = { applyCustomSettings(it) },
+                    onTriggerPracticeShowcase = { rendererRef?.triggerPracticeHotShowcase() },
                     onClose = { showCustomSheet = false }
                 )
             }
@@ -347,6 +433,32 @@ fun VZoneScreen() {
                 DataLampOverlay(
                     stats = dataLamp,
                     onClose = { showDataLamp = false }
+                )
+            }
+
+            AnimatedVisibility(visible = showSettingsSheet) {
+                ParlorSettingsSheet(
+                    fps = uiSnapshot.fps,
+                    versionName = BuildConfig.VERSION_NAME,
+                    hasUpdateAvailable = hasUpdateAvailable,
+                    gyroEnabled = gyroEnabled,
+                    freeOrbitEnabled = freeOrbitEnabled,
+                    onToggleGyro = {
+                        gyroEnabled = !gyroEnabled
+                        statsRepo.saveGyroEnabled(gyroEnabled)
+                    },
+                    onToggleFreeOrbit = { freeOrbitEnabled = !freeOrbitEnabled },
+                    onOpenUpdater = {
+                        showSettingsSheet = false
+                        showUpdateSheet = true
+                    },
+                    onResetMachine = {
+                        isHoldLocked = false
+                        setPowerAndHandle(0.50f, false)
+                        nailLabState = NailLabState()
+                        rendererRef?.resetGame()
+                    },
+                    onClose = { showSettingsSheet = false }
                 )
             }
 
@@ -393,18 +505,17 @@ fun VZoneScreen() {
             }
         }
 
-        // 4. DIRECT TRANSPARENT TOUCH ZONES LOCKED PIXEL-PERFECTLY TO THE REAL 3D CRYSTAL PUSH TOWER
-        //    AND 3D ROTARY HANDLE VIA LIVE CAMERA PROJECTION!
+        // 4. DIRECT TRANSPARENT TOUCH HIT ZONES LOCKED ONTO 3D CRYSTAL PUSH TOWER & 3D ROTARY HANDLE
+        // (ZERO misaligned 2D green circle rings! Pure physical 3D hardware interaction!)
         if (!nailLabState.isOpen) {
-            val pushSize = 112.dp
+            val pushSize = 114.dp
             val pushOffsetX = (screenW * uiSnapshot.pushScreenX - pushSize / 2).coerceIn(0.dp, screenW - pushSize)
             val pushOffsetY = if (uiSnapshot.pushOnScreen) {
-                (screenH * uiSnapshot.pushScreenY - pushSize / 2).coerceIn(80.dp, screenH - pushSize - 64.dp)
+                (screenH * uiSnapshot.pushScreenY - pushSize / 2).coerceIn(95.dp, screenH - pushSize - 108.dp)
             } else {
-                screenH - pushSize - 82.dp
+                screenH - pushSize - 118.dp
             }
 
-            // 4a. Direct Touch Target over the 3D Crystal PUSH Tower (physically depresses the 3D cap!)
             Box(
                 modifier = Modifier
                     .offset(x = pushOffsetX, y = pushOffsetY)
@@ -423,123 +534,96 @@ fun VZoneScreen() {
             ) {
                 if (gameLoop.pushPromptActive) {
                     Canvas(modifier = Modifier.size(pushSize)) {
-                        val r = size.minDimension * 0.46f
+                        val r = size.minDimension * 0.45f
                         val cx = size.width * 0.5f
                         val cy = size.height * 0.5f
                         drawArc(
-                            color = Color(0xFFFF2A55),
+                            color = Color(0xFFFF2455),
                             startAngle = -90f,
                             sweepAngle = 360f * gameLoop.pushCountdown.coerceIn(0f, 1f),
                             useCenter = false,
                             topLeft = Offset(cx - r, cy - r),
                             size = Size(r * 2f, r * 2f),
-                            style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                            style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
                         )
+                        if (gameLoop.pushIsMashMode) {
+                            val rIn = r - 7.dp.toPx()
+                            val g = gameLoop.pushMashGauge.coerceIn(0f, 1f)
+                            val gColor = when {
+                                g >= 0.8f -> Color(0xFFFFE53B)
+                                g >= 0.5f -> Color(0xFFFF2A55)
+                                g >= 0.25f -> Color(0xFF3BE8B0)
+                                else -> Color(0xFF45D2FF)
+                            }
+                            drawArc(
+                                color = gColor,
+                                startAngle = -90f,
+                                sweepAngle = 360f * g,
+                                useCenter = false,
+                                topLeft = Offset(cx - rIn, cy - rIn),
+                                size = Size(rIn * 2f, rIn * 2f),
+                                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
                     }
                     Text(
-                        text = "一撃 PUSH!!",
+                        text = if (gameLoop.pushIsMashMode) "連打 PUSH!!" else "一撃 PUSH!!",
                         color = Color(0xFFFFEE88),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xD9990822))
-                            .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(10.dp))
+                            .background(Color(0xE0990822))
+                            .border(1.4.dp, Color(0xFFFFE57F), RoundedCornerShape(10.dp))
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
             }
 
-            // 4b. Direct Transparent Rotary Touch Ring locked pixel-perfectly onto the 3D GRAPHICA Handle!
-            val handleSize = 104.dp
-            val handleOffsetX = if (uiSnapshot.handleOnScreen) {
-                (screenW * uiSnapshot.handleScreenX - handleSize / 2).coerceIn(0.dp, screenW - handleSize)
-            } else {
-                screenW - handleSize - 10.dp
-            }
-            val handleOffsetY = if (uiSnapshot.handleOnScreen) {
-                (screenH * uiSnapshot.handleScreenY - handleSize / 2).coerceIn(100.dp, screenH - handleSize - 68.dp)
-            } else {
-                screenH - handleSize - 76.dp
-            }
-
-            Box(
-                modifier = Modifier
-                    .offset(x = handleOffsetX, y = handleOffsetY)
-                    .size(handleSize)
-                    .pointerInput(isHoldLocked) {
-                        detectDragGestures(
-                            onDragStart = { offset ->
-                                val p = offsetToPower(offset, size.width.toFloat(), size.height.toFloat())
-                                setPowerAndHandle(p, true)
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val p = offsetToPower(change.position, size.width.toFloat(), size.height.toFloat())
-                                setPowerAndHandle(p, true)
-                            },
-                            onDragEnd = { if (!isHoldLocked) setPowerAndHandle(handlePower, false) },
-                            onDragCancel = { if (!isHoldLocked) setPowerAndHandle(handlePower, false) }
-                        )
-                    }
-                    .pointerInput(isHoldLocked) {
-                        detectTapGestures(
-                            onPress = { offset ->
-                                val p = offsetToPower(offset, size.width.toFloat(), size.height.toFloat())
-                                setPowerAndHandle(p, true)
-                                tryAwaitRelease()
-                                if (!isHoldLocked) setPowerAndHandle(handlePower, false)
-                            }
-                        )
-                    },
-                contentAlignment = Alignment.BottomCenter
-            ) {
-                // Ultra-thin diegetic power arc ring centered RIGHT AROUND the 3D white/chrome GRAPHICA handle!
-                Canvas(modifier = Modifier.size(handleSize)) {
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
-                    val r = size.minDimension * 0.46f
-                    val stroke = 3.5.dp.toPx()
-                    drawArc(
-                        color = if (gameLoop.rightShootGuided) Color(0x88FFD24A) else Color(0x38FFFFFF),
-                        startAngle = 135f,
-                        sweepAngle = 270f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-                    val arcColor = when {
-                        handlePower >= 0.80f -> Color(0xFFFF365E)
-                        handlePower >= 0.62f -> Color(0xFFFFC145)
-                        handlePower >= 0.38f -> Color(0xFF3BE8B0)
-                        else -> Color(0xFF42C8F5)
-                    }
-                    drawArc(
-                        color = arcColor,
-                        startAngle = 135f,
-                        sweepAngle = 270f * handlePower,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-                }
-                Text(
-                    text = "${(handlePower * 100).toInt()}%",
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Monospace,
+            // Invisible direct touch target over the 3D GRAPHICA rotary handle knob (twisting it directly works too!)
+            if (uiSnapshot.handleOnScreen) {
+                val handleSize = 96.dp
+                val handleOffsetX = (screenW * uiSnapshot.handleScreenX - handleSize / 2).coerceIn(0.dp, screenW - handleSize)
+                val handleOffsetY = (screenH * uiSnapshot.handleScreenY - handleSize / 2).coerceIn(120.dp, screenH - handleSize - 104.dp)
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xC8090D1A))
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .offset(x = handleOffsetX, y = handleOffsetY)
+                        .size(handleSize)
+                        .pointerInput(isHoldLocked) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    setPowerAndHandle(offsetToPower(offset, size.width.toFloat(), size.height.toFloat()), true)
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    setPowerAndHandle(offsetToPower(change.position, size.width.toFloat(), size.height.toFloat()), true)
+                                },
+                                onDragEnd = { if (!isHoldLocked) setPowerAndHandle(handlePower, false) },
+                                onDragCancel = { if (!isHoldLocked) setPowerAndHandle(handlePower, false) }
+                            )
+                        }
+                        .pointerInput(isHoldLocked) {
+                            detectTapGestures(
+                                onPress = { offset ->
+                                    setPowerAndHandle(offsetToPower(offset, size.width.toFloat(), size.height.toFloat()), true)
+                                    tryAwaitRelease()
+                                    if (!isHoldLocked) setPowerAndHandle(handlePower, false)
+                                }
+                            )
+                        }
                 )
             }
         }
 
-        // 5. Ultra-Compact Single-Row Aiming & Hold Strip at very bottom (over lower black speaker skirt)
+        // 4c. Foreground Bonus Payout Board, Peak Callout Stamp & Giant One-Tap "▶▶ 右打ち AUTO 開始!! ▶▶" CTA
+        DopamineForegroundCta(
+            gameLoop = gameLoop,
+            isRightShootingActive = isRightShootingActive,
+            suppressOverlays = anyDrawerOpen || nailLabState.isOpen,
+            onAutoRightShoot = { startAutoRightShoot() }
+        )
+
+        // 5. Ergonomic Single-Thumb Parlor Torque Handle Deck (tucked flush at the bottom of the cabinet!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -557,71 +641,287 @@ fun VZoneScreen() {
                     onClose = { applyNailLab(nailLabState.copy(isOpen = false), playHammer = false) }
                 )
             } else {
-                Row(
+                val accent = Color(customSettings.machine.theme.accentHex)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xB8070B16))
-                        .border(1.dp, Color(0x337EA8FF), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 7.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xEB0B0F1E), Color(0xF5050812))
+                            )
+                        )
+                        .border(
+                            1.2.dp,
+                            if (gameLoop.rightShootGuided) Color(0xDDFFD24A) else accent.copy(alpha = 0.52f),
+                            RoundedCornerShape(15.dp)
+                        )
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        AimChip("左打ち", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
-                            setPowerAndHandle(p, isShooting)
+                    // Row 1: Tactile Parlor Torque Power Bar (with real detent notches: 50%左 / 56%ブッコミ / 70%天 / 92%右)
+                    ParlorTorqueSliderBar(
+                        power = handlePower,
+                        isShooting = isShooting,
+                        rightShootGuided = gameLoop.rightShootGuided,
+                        onPowerDrag = { p, firing ->
+                            setPowerAndHandle(p, firing || isHoldLocked)
                         }
-                        AimChip("天打ち", 0.70f, handlePower, Color(0xFFFFC145)) { p ->
-                            setPowerAndHandle(p, isShooting)
-                        }
-                        AimChip(
-                            label = if (gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
-                            targetPower = 0.92f,
-                            currentPower = handlePower,
-                            accent = Color(0xFFFF365E)
-                        ) { p ->
-                            setPowerAndHandle(p, isShooting)
-                        }
-                    }
+                    )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ActionPill(
-                            label = if (isHoldLocked && isShooting) "●固定" else "固定",
-                            active = isHoldLocked && isShooting,
-                            accent = Color(0xFF3BE8B0),
-                            onClick = {
-                                if (isHoldLocked && isShooting) {
-                                    isHoldLocked = false
-                                    setPowerAndHandle(handlePower, false)
-                                } else {
+                    // Row 2: Instant Aim Chips (auto-fires on 右打ち during BONUS/RUSH!) + 固定 + 単発 + 玉貸し + 演習
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AimChip("左打ち", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
+                                setPowerAndHandle(p, isShooting)
+                            }
+                            AimChip("天打ち", 0.70f, handlePower, Color(0xFFFFC145)) { p ->
+                                setPowerAndHandle(p, isShooting)
+                            }
+                            AimChip(
+                                label = if (gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
+                                targetPower = 0.92f,
+                                currentPower = handlePower,
+                                accent = Color(0xFFFF365E)
+                            ) { p ->
+                                if (gameLoop.rightShootGuided) {
                                     isHoldLocked = true
-                                    setPowerAndHandle(handlePower, true)
+                                    setPowerAndHandle(p, true)
+                                } else {
+                                    setPowerAndHandle(p, isShooting)
                                 }
                             }
-                        )
-                        ActionPill(
-                            label = "単発",
-                            active = false,
-                            accent = Color(0xFF45C9FF),
-                            onClick = {
-                                rendererRef?.setHandleVisualPower(handlePower)
-                                nativeSim.fireOnce(handlePower)
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ActionPill(
+                                label = if (isHoldLocked && isShooting) "●発射中" else "打つ固定",
+                                active = isHoldLocked && isShooting,
+                                accent = if (isRightShootingActive) Color(0xFFFF365E) else Color(0xFF3BE8B0),
+                                onClick = {
+                                    if (isHoldLocked && isShooting) {
+                                        isHoldLocked = false
+                                        setPowerAndHandle(handlePower, false)
+                                    } else {
+                                        isHoldLocked = true
+                                        setPowerAndHandle(handlePower, true)
+                                    }
+                                }
+                            )
+                            ActionPill(
+                                label = "単発",
+                                active = false,
+                                accent = Color(0xFF45C9FF),
+                                onClick = {
+                                    rendererRef?.setHandleVisualPower(handlePower)
+                                    nativeSim.fireOnce(handlePower)
+                                }
+                            )
+                            ActionPill(
+                                label = "玉貸し",
+                                active = false,
+                                accent = Color(0xFFFFD046),
+                                onClick = {
+                                    nativeSim.addCredits(250)
+                                    nativeSim.triggerNailHammerAudio(0.85f)
+                                    haptics.onSidePocketEntry()
+                                }
+                            )
+                            if (customSettings.specMode == MachineSpecMode.PRACTICE) {
+                                ActionPill(
+                                    label = "激アツ",
+                                    active = gameLoop.isHotSpin || gameLoop.isFeverActive,
+                                    accent = Color(0xFFFF3666),
+                                    onClick = { rendererRef?.triggerPracticeHotShowcase() }
+                                )
                             }
-                        )
-                        ActionPill(
-                            label = "RST",
-                            active = false,
-                            accent = Color(0xFF9AA8C7),
-                            onClick = {
-                                isHoldLocked = false
-                                setPowerAndHandle(0.50f, false)
-                                nailLabState = NailLabState()
-                                rendererRef?.resetGame()
-                            }
-                        )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ParlorTorqueSliderBar(
+    power: Float,
+    isShooting: Boolean,
+    rightShootGuided: Boolean,
+    onPowerDrag: (Float, Boolean) -> Unit
+) {
+    val activeColor = when {
+        power >= 0.84f -> Color(0xFFFF365E)
+        power >= 0.64f -> Color(0xFFFFC145)
+        power >= 0.42f -> Color(0xFF3BE8B0)
+        else -> Color(0xFF42C8F5)
+    }
+    val zoneLabel = when {
+        power >= 0.84f -> "右打ち"
+        power >= 0.64f -> "天打ち"
+        power >= 0.53f -> "ブッコミ"
+        else -> "左打ち"
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "HANDLE",
+            color = Color(0xFF8CA2CC),
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            // Accurate fractional zone tick labels aligned directly over 50%, 70%, 92% detents!
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(11.dp)
+            ) {
+                val trackW = maxWidth
+                Text(
+                    text = "左 50%",
+                    color = Color(0xAA58E8C0),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.offset(x = (trackW * 0.50f - 14.dp).coerceIn(0.dp, trackW - 36.dp))
+                )
+                Text(
+                    text = "天 70%",
+                    color = Color(0xAAFFD066),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.offset(x = (trackW * 0.70f - 14.dp).coerceIn(0.dp, trackW - 36.dp))
+                )
+                Text(
+                    text = "右 92%",
+                    color = if (rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.offset(x = (trackW * 0.92f - 22.dp).coerceIn(0.dp, trackW - 34.dp))
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { off ->
+                                val p = (off.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
+                                onPowerDrag(p, true)
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val p = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
+                                onPowerDrag(p, true)
+                            },
+                            onDragEnd = { onPowerDrag(power, false) },
+                            onDragCancel = { onPowerDrag(power, false) }
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onPress = { off ->
+                                val p = (off.x / size.width.coerceAtLeast(1)).coerceIn(0.10f, 1.0f)
+                                onPowerDrag(p, true)
+                                tryAwaitRelease()
+                                onPowerDrag(p, false)
+                            }
+                        )
+                    }
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val barH = 8.dp.toPx()
+                    val topY = (h - barH) * 0.5f
+
+                    drawRoundRect(
+                        color = Color(0xFF131B2E),
+                        topLeft = Offset(0f, topY),
+                        size = Size(w, barH),
+                        cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
+                    )
+                    // P2: Highlight the 85..96% Right-Shooting target zone when rightShootGuided!
+                    if (rightShootGuided) {
+                        drawRoundRect(
+                            color = Color(0x99FF365E),
+                            topLeft = Offset(w * 0.84f, topY - 2.dp.toPx()),
+                            size = Size(w * 0.14f, barH + 4.dp.toPx()),
+                            cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
+                        )
+                    }
+                    val fillW = (w * power).coerceAtLeast(barH)
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color(0xFF42C8F5), Color(0xFF3BE8B0), Color(0xFFFFC145), Color(0xFFFF365E))
+                        ),
+                        topLeft = Offset(0f, topY),
+                        size = Size(fillW, barH),
+                        cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
+                    )
+                    val ticks = floatArrayOf(0.50f, 0.56f, 0.70f, 0.92f)
+                    ticks.forEach { t ->
+                        val tx = w * t
+                        val isRight = t > 0.85f
+                        drawLine(
+                            color = if (isRight && rightShootGuided) Color(0xFFFFE57F) else Color(0xBBFFFFFF),
+                            start = Offset(tx, topY - 2.5.dp.toPx()),
+                            end = Offset(tx, topY + barH + 2.5.dp.toPx()),
+                            strokeWidth = if (isRight && rightShootGuided) 2.2.dp.toPx() else 1.2.dp.toPx()
+                        )
+                    }
+                    val knobX = (w * power).coerceIn(8.dp.toPx(), w - 8.dp.toPx())
+                    val knobCy = h * 0.5f
+                    drawCircle(
+                        color = activeColor.copy(alpha = if (isShooting) 0.45f else 0.25f),
+                        radius = 10.dp.toPx(),
+                        center = Offset(knobX, knobCy)
+                    )
+                    drawCircle(
+                        color = Color(0xFFF2F6FF),
+                        radius = 6.5.dp.toPx(),
+                        center = Offset(knobX, knobCy)
+                    )
+                    drawCircle(
+                        color = activeColor,
+                        radius = 3.2.dp.toPx(),
+                        center = Offset(knobX, knobCy)
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(7.dp))
+                .background(activeColor.copy(alpha = 0.22f))
+                .border(1.dp, activeColor.copy(alpha = 0.80f), RoundedCornerShape(7.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "$zoneLabel ${(power * 100f).roundToInt()}%",
+                color = Color.White,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace
+            )
         }
     }
 }
@@ -641,50 +941,6 @@ private fun offsetToPower(offset: Offset, width: Float, height: Float): Float {
 }
 
 @Composable
-private fun MetricBadge(label: String, value: String, color: Color) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Text(
-            text = label,
-            color = Color(0x9995A8CC),
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Medium
-        )
-        Text(
-            text = value,
-            color = color,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            fontFamily = FontFamily.Monospace
-        )
-    }
-}
-
-@Composable
-private fun MiniPillButton(
-    label: String,
-    active: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (active) accent.copy(alpha = 0.22f) else Color(0x3324314A))
-            .border(1.dp, if (active) accent.copy(alpha = 0.72f) else Color(0x336C82AB), RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (active) accent else Color(0xFFB5C3DE),
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
-        )
-    }
-}
-
-@Composable
 private fun AimChip(
     label: String,
     targetPower: Float,
@@ -692,24 +948,24 @@ private fun AimChip(
     accent: Color,
     onSelect: (Float) -> Unit
 ) {
-    val selected = kotlin.math.abs(currentPower - targetPower) < 0.06f
+    val selected = abs(currentPower - targetPower) < 0.06f
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) accent.copy(alpha = 0.28f) else Color(0xAA0A0F1E))
+            .background(if (selected) accent.copy(alpha = 0.30f) else Color(0xAA0A0F1E))
             .border(
-                1.dp,
+                1.1.dp,
                 if (selected) accent else Color(0x38647CA8),
                 RoundedCornerShape(8.dp)
             )
             .clickable { onSelect(targetPower) }
-            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .padding(horizontal = 7.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) accent else Color(0xFFD0DCF2),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold
+            color = if (selected) Color.White else Color(0xFFD0DCF2),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Black
         )
     }
 }
@@ -724,20 +980,20 @@ private fun ActionPill(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(if (active) accent.copy(alpha = 0.30f) else Color(0xAA0D1426))
+            .background(if (active) accent.copy(alpha = 0.32f) else Color(0xAA0D1426))
             .border(
-                1.dp,
+                1.1.dp,
                 if (active) accent else Color(0x447B96C7),
                 RoundedCornerShape(8.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .padding(horizontal = 7.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
-            color = if (active) accent else Color(0xFFEAF1FF),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold
+            color = if (active) Color.White else Color(0xFFEAF1FF),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Black
         )
     }
 }
