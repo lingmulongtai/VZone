@@ -771,7 +771,7 @@ fun MachineSelectorSheet(
                             MachineId.STELLAR_ANGEL -> "∞"
                             MachineId.RAIJIN_GOD -> "⚡"
                             MachineId.DRAGON_PHOENIX -> "Ω"
-                            MachineId.CRIMSON_VALKYRIE -> "✦"
+                            MachineId.CRIMSON_VALKYRIE -> "❖"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),

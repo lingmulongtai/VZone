@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.DataLampSnapshot
+import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.ParlorTrophy
 import kotlin.math.abs
 
@@ -44,8 +45,10 @@ fun DataLampOverlay(
     stats: DataLampSnapshot,
     unlockedTrophies: Set<ParlorTrophy> = emptySet(),
     seatedMachineCount: Int = 1,
-    totalMachineCount: Int = 12,
+    totalMachineCount: Int = MachineId.entries.size,
     lifetimeTotalJackpots: Int = 0,
+    lifetimeMaxBonus: Int = 0,
+    lifetimeMaxCombo: Int = 0,
     activeBalls: Int = 0,
     ballsFired: Int = 0,
     fps: Int = 60,
@@ -98,7 +101,7 @@ fun DataLampOverlay(
             LampStatCell("最大連", "${stats.maxRushChain}連", Color(0xFF3BE8B0))
         }
 
-        // Cycle 11: 2-Row 12-Machine Hall Progress & Real-Time C++20 480Hz Ballistics Telemetry Strip (overflow-safe!)
+        // Cycle 11/13: 2-Row All-Machine Hall Progress, Peak Hall-of-Fame & 480Hz Ballistics Telemetry Strip
         val safeTotal = maxOf(1, totalMachineCount)
         val progressFrac = (seatedMachineCount.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
         Column(
@@ -112,22 +115,27 @@ fun DataLampOverlay(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ホール着席進捗 $seatedMachineCount / $safeTotal 機種",
+                    text = "ホール着席 $seatedMachineCount/${safeTotal}機種 · 通算${lifetimeTotalJackpots}当り",
                     color = Color(0xFFFFDE7A),
-                    fontSize = 9.4.sp,
+                    fontSize = 9.2.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                val bestText = if (lifetimeMaxBonus > 0 || lifetimeMaxCombo > 0) {
+                    "最高${lifetimeMaxBonus}発 · ${lifetimeMaxCombo}連"
+                } else {
+                    "記録待機中"
+                }
                 Text(
-                    text = "通算大当り ${lifetimeTotalJackpots}回",
+                    text = bestText,
                     color = Color(0xFFFFB24D),
-                    fontSize = 9.2.sp,
+                    fontSize = 9.0.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Monospace,
                     maxLines = 1,
@@ -155,7 +163,7 @@ fun DataLampOverlay(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(

@@ -117,6 +117,12 @@ fun VZoneScreen() {
     val lifetimeTotalJackpots = remember(lifetimeRecords) {
         lifetimeRecords.values.sumOf { it.totalJackpots }
     }
+    val lifetimeMaxBonus = remember(lifetimeRecords) {
+        lifetimeRecords.values.maxOfOrNull { it.maxBonusBalls } ?: 0
+    }
+    val lifetimeMaxCombo = remember(lifetimeRecords) {
+        lifetimeRecords.values.maxOfOrNull { it.maxCombo } ?: 0
+    }
     var lastRecordedJackpots by remember { mutableStateOf(0) }
     var lastRecordedSpins by remember { mutableStateOf(0) }
     var nailLabState by remember { mutableStateOf(NailLabState()) }
@@ -576,6 +582,8 @@ fun VZoneScreen() {
                     seatedMachineCount = seatedMachineCount,
                     totalMachineCount = MachineId.entries.size,
                     lifetimeTotalJackpots = lifetimeTotalJackpots,
+                    lifetimeMaxBonus = lifetimeMaxBonus,
+                    lifetimeMaxCombo = lifetimeMaxCombo,
                     activeBalls = telemetry.activeBalls,
                     ballsFired = telemetry.ballsFired,
                     fps = uiSnapshot.fps,
