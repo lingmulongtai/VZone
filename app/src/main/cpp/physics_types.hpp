@@ -126,7 +126,7 @@ struct Windmill {
     float radius = 0.0145f;       // 29 mm diameter
     float hubRadius = 0.0032f;
     float bladeHalfWidth = 0.0014f;
-    int bladeCount = 4;
+    int bladeCount = 6;
     float angle = 0.0f;
     float angularVel = 0.0f;
     float inertia = 1.6e-6f;

@@ -113,6 +113,24 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeSetMachineTheme(handle, themeIndex)
     }
 
+    fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
+        if (handle != 0L) nativeSetBgmTheme(handle, themeIndex)
+    }
+
+    fun setBgmVolume(volume: Float) = synchronized(lock) {
+        if (handle != 0L) {
+            val safe = if (volume.isFinite()) volume.coerceIn(0f, 1.5f) else 1f
+            nativeSetBgmVolume(handle, safe)
+        }
+    }
+
+    fun setSfxVolume(volume: Float) = synchronized(lock) {
+        if (handle != 0L) {
+            val safe = if (volume.isFinite()) volume.coerceIn(0f, 1.5f) else 1f
+            nativeSetSfxVolume(handle, safe)
+        }
+    }
+
     fun triggerFx(fxKind: Int, param: Float = 0.5f) = synchronized(lock) {
         if (handle != 0L) nativeTriggerFx(handle, fxKind, param)
     }
@@ -332,12 +350,16 @@ class VZoneNative : AutoCloseable {
         const val BGM_MODE_RUSH = 3
         const val BGM_MODE_SILENCE_FREEZE = 4
 
+        const val BGM_THEME_FOLLOW_MACHINE = -1
+
         const val MACHINE_THEME_ONIGAKARI_2 = 0
         const val MACHINE_THEME_EVA_IMPACT = 1
         const val MACHINE_THEME_GARO_GOLD = 2
         const val MACHINE_THEME_OCEAN_PARADISE = 3
         const val MACHINE_THEME_NEON_CYBER = 4
         const val MACHINE_THEME_HANEMONO_CLASSIC = 5
+        const val MACHINE_THEME_HAOU_FIST = 6
+        const val MACHINE_THEME_LUPIN_FUNK = 7
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1
@@ -354,6 +376,9 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeSetBgmMode(handle: Long, mode: Int)
         @JvmStatic private external fun nativeSetBgmMuted(handle: Long, muted: Boolean)
         @JvmStatic private external fun nativeSetMachineTheme(handle: Long, themeIndex: Int)
+        @JvmStatic private external fun nativeSetBgmTheme(handle: Long, themeIndex: Int)
+        @JvmStatic private external fun nativeSetBgmVolume(handle: Long, volume: Float)
+        @JvmStatic private external fun nativeSetSfxVolume(handle: Long, volume: Float)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
         @JvmStatic private external fun nativeSetBoardMode(handle: Long, mode: Int)
         @JvmStatic private external fun nativeSetDenchuOpen(handle: Long, open: Boolean)

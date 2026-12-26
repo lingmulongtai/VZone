@@ -102,6 +102,27 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMachineTheme(JNIEnv* /
 }
 
 JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmTheme(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint themeIndex) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setBgmTheme(themeIndex);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmVolume(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jfloat volume) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setBgmVolume(volume);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetSfxVolume(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jfloat volume) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio.setSfxVolume(volume);
+}
+
+JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
     JNIEnv* /*env*/,
     jclass /*cls*/,

@@ -25,20 +25,22 @@ enum class MachineTheme : int32_t {
     OceanParadise = 3,
     NeonCyber = 4,
     HanemonoClassic = 5,
-    HaouFist = 6
+    HaouFist = 6,
+    LupinFunk = 7
 };
 
-// Low-latency procedural pachinko sound & real-time 7-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 8-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
 //   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw Fever Fanfare, Gimmick Anvil Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 7-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
-//   3ms SILENCE_FREEZE) with click-free theme crossfade, automatic FX ducking, DC blocking,
-//   denormal protection, and soft clipping.
+//     Detuned Supersaw / Big-Band Fever Fanfare, Gimmick Anvil/Vault Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 8-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
+//   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
+//   DC blocking, denormal protection, and soft clipping.
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     AudioEngine();
@@ -55,6 +57,14 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
+    // -1 = follow machineTheme_, 0..7 = explicit Jukebox BGM override (never alters machine SFX)
+    void setBgmTheme(int32_t themeIndex);
+    int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
+    // Independent lock-free volume mixers clamped to [0.0, 1.5]
+    void setBgmVolume(float volume);
+    float bgmVolume() const { return bgmVolume_.load(std::memory_order_relaxed); }
+    void setSfxVolume(float volume);
+    float sfxVolume() const { return sfxVolume_.load(std::memory_order_relaxed); }
 
     void enqueueEvent(const CollisionEvent& ev);
     void setKruunOrbitalSpeed(float speedMetersPerSec);
@@ -192,6 +202,21 @@ private:
         float rockIdleChordEnv = 0.0f;
         bool bassAccent = false;
 
+        // Theme 7 (LUPIN_FUNK) acid-jazz slap bass, brass horn formant SVF, Rhodes & funk kit state
+        float funkSnareTonePhase = 0.0f;
+        float funkSnareToneEnv = 0.0f;
+        float funkRideEnv = 0.0f;
+        float funkRidePhase1 = 0.0f;
+        float funkRidePhase2 = 0.0f;
+        float hornHarmonyFreq = 440.0f;
+        bool hornStabShort = false;
+        float hornSvfLpL = 0.0f;
+        float hornSvfBpL = 0.0f;
+        float hornSvfLpR = 0.0f;
+        float hornSvfBpR = 0.0f;
+        float rhodesTineEnv = 0.0f;
+        float rhodesTremPhase = 0.0f;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -237,6 +262,16 @@ private:
         float dRockIdleKick = 0.9998f;
         float dRockIdleSnare = 0.9997f;
         float dRockIdleChord = 0.9999f;
+        float dFunkKick = 0.9997f;
+        float dFunkSnare = 0.9996f;
+        float dFunkSnareTone = 0.9991f;
+        float dFunkRide = 0.9984f;
+        float dFunkBass = 0.9998f;
+        float dFunkBassSlap = 0.9987f;
+        float dFunkHorn = 0.9999f;
+        float dFunkHornStab = 0.9998f;
+        float dRhodesChord = 0.9999f;
+        float dRhodesTine = 0.9995f;
 
         void updateSampleRate(float sampleRate);
         void resetSequence();
@@ -290,15 +325,20 @@ private:
     float kruunRollPhase2_ = 0.0f;
     uint32_t kruunNoiseState_ = 0x13579BDFu;
 
-    // Master stereo DC blocker state (audio thread only)
+    // Master stereo DC blocker & smoothed independent volume mixer state (audio thread only)
     float dcPrevInL_ = 0.0f;
     float dcPrevOutL_ = 0.0f;
     float dcPrevInR_ = 0.0f;
     float dcPrevOutR_ = 0.0f;
+    float bgmVolSmoothed_ = 1.0f;
+    float sfxVolSmoothed_ = 1.0f;
 
     std::atomic<int32_t> bgmMode_{0};
     std::atomic<bool> bgmMuted_{false};
     std::atomic<int32_t> machineTheme_{0};
+    std::atomic<int32_t> bgmTheme_{-1};
+    std::atomic<float> bgmVolume_{1.0f};
+    std::atomic<float> sfxVolume_{1.0f};
     std::atomic<bool> muted_{false};
     std::atomic<bool> running_{false};
     float sampleRate_ = 48000.0f;

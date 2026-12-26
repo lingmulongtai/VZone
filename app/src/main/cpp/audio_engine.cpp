@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 7;
+constexpr int32_t kNumMachineThemes = 8;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -49,8 +49,11 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {132.0f, 150.0f, 160.0f},  // 3: OCEAN_PARADISE (Tropical Steel-Drum / Marimba Samba)
     {156.0f, 178.0f, 188.0f},  // 4: NEON_CYBER (Hyper-Fast Vocaloid / Cyber-Synth Trance)
     {138.0f, 158.0f, 168.0f},  // 5: HANEMONO_CLASSIC (Showa-Modern Tokyo Big-Band Brass / Parlor Swing)
-    {164.0f, 168.0f, 178.0f}   // 6: HAOU_FIST (Classic 80s Japanese Arena Hard-Rock / Heavy Metal Battle)
+    {164.0f, 168.0f, 178.0f},  // 6: HAOU_FIST (Classic 80s Japanese Arena Hard-Rock / Heavy Metal Battle)
+    {148.0f, 158.0f, 158.0f}   // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
 };
+
+constexpr float kLupinIdleBpm = 138.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -60,7 +63,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {261.626f, 391.995f, 659.255f},  // 3: Cmaj9 (C4, G4, E5) — Ocean sunny lagoon
     {369.994f, 554.365f, 830.609f},  // 4: F#m9 (F#4, C#5, G#5) — Neon cyber skyline
     {349.228f, 659.255f, 783.991f},  // 5: Fmaj9 (F4, E5, G5) — Hanemono warm Showa parlor lounge
-    {164.814f, 246.942f, 329.628f}   // 6: E5 power drone (E3, B3, E4) — Haou arena stadium tension
+    {164.814f, 246.942f, 329.628f},  // 6: E5 power drone (E3, B3, E4) — Haou arena stadium tension
+    {293.665f, 349.228f, 523.251f}   // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -71,11 +75,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     {1046.502f, 1174.659f, 1318.510f, 1567.982f, 1760.000f, 2093.005f},  // 3: C major pentatonic marimba
     {1479.978f, 1760.000f, 1975.533f, 2217.461f, 2637.020f, 2959.955f},  // 4: F#m9 cyber glass
     {1046.502f, 1174.659f, 1318.510f, 1396.913f, 1567.982f, 1760.000f},  // 5: Fmaj9 vintage parlor vibraphone chime
-    { 659.255f,  783.991f,  880.000f,  987.767f, 1108.731f, 1318.510f}   // 6: E Dorian heroic brass call
+    { 659.255f,  783.991f,  880.000f,  987.767f, 1108.731f, 1318.510f},  // 6: E Dorian heroic brass call
+    { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f}   // 7: D Dorian jazz-funk vibes
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f
 };
 
 // ============================================================================
@@ -460,6 +465,132 @@ constexpr int8_t kHaouArpMidi[4][4] = {
     {64, 71, 76, 83}   // Em power high
 };
 
+// ============================================================================
+// Theme 7: LUPIN_FUNK (Tokyo-Parlor Lupin Acid-Jazz / Funk Horn Big-Band Heist)
+// ============================================================================
+// D minor / D Dorian jazz-funk: 138 BPM Normal / 148 BPM Reach / 158 BPM FEVER & GOLD RUSH
+// Half-bar Rhodes electric piano jazz voicings [halfBar][3]
+constexpr int8_t kLupinIdleRhodesMidi[8][3] = {
+    {65, 69, 76},  // Dm9 (F4, A4, E5)
+    {65, 69, 76},  // Dm9
+    {65, 71, 76},  // G13 (F4, B4, E5)
+    {65, 71, 76},  // G13
+    {65, 69, 72},  // Dm7 (F4, A4, C5)
+    {65, 69, 72},  // Dm7
+    {68, 70, 74},  // Bb13 (Ab4, Bb4, D5)
+    {67, 73, 77}   // A7#9 (G4, C#5, F5)
+};
+constexpr int8_t kLupinBattleRhodesMidi[8][3] = {
+    {65, 69, 72},  // Dm7
+    {65, 69, 72},  // Dm7
+    {65, 70, 74},  // Gm7 (F4, Bb4, D5)
+    {65, 70, 74},  // Gm7
+    {68, 70, 74},  // Bb7 (Ab4, Bb4, D5)
+    {68, 70, 74},  // Bb7
+    {67, 73, 77},  // A7#9
+    {67, 73, 77}   // A7#9
+};
+constexpr int8_t kLupinBonusRhodesMidi[8][3] = {
+    {65, 69, 76},  // Dm9
+    {65, 69, 76},  // Dm9
+    {65, 71, 76},  // G13
+    {65, 71, 76},  // G13
+    {65, 69, 74},  // Bbmaj7 (F4, A4, D5)
+    {64, 70, 74},  // C9 (E4, Bb4, D5)
+    {67, 73, 77},  // A7#9
+    {67, 73, 77}   // A7#9
+};
+constexpr int8_t kLupinRushRhodesMidi[8][3] = {
+    {65, 72, 76},  // Dm9 bright (F4, C5, E5)
+    {65, 72, 76},  // Dm9 bright
+    {65, 71, 76},  // G13
+    {65, 71, 76},  // G13
+    {64, 69, 72},  // Fmaj7 (E4, A4, C5)
+    {64, 70, 74},  // C9 / Em7b5
+    {67, 73, 77},  // A7#9
+    {67, 73, 77}   // A7#9
+};
+
+// Mode 0 (138 BPM Normal heist groove): Sleek syncopated slap-bass + cool horn stabs
+constexpr int8_t kLupinIdleBassMidi[64] = {
+    38,  0,  0, 50,  0,  0, 38,  0, 41,  0, 43,  0, 45,  0, 48,  0,
+    43,  0,  0, 55,  0,  0, 43,  0, 47,  0, 45,  0, 43,  0, 41,  0,
+    38,  0,  0, 50,  0, 38,  0, 50, 45,  0, 48,  0, 50,  0, 45,  0,
+    34,  0, 46,  0, 34,  0, 44,  0, 33,  0, 45,  0, 33, 40, 43, 45
+};
+constexpr int8_t kLupinIdleLeadMidi[64] = {
+    74,  0,  0,  0,  0,  0, 77,  0,  0,  0,  0,  0,  0,  0, 81,  0,
+     0,  0, 83,  0,  0,  0,  0,  0,  0,  0, 81,  0, 79,  0,  0,  0,
+    74,  0,  0,  0,  0,  0, 77,  0,  0, 79,  0,  0, 81,  0,  0,  0,
+    82,  0,  0,  0,  0,  0, 81,  0,  0,  0, 77,  0,  0,  0, 76,  0
+};
+constexpr int8_t kLupinIdleHarmMidi[64] = {
+    69,  0,  0,  0,  0,  0, 72,  0,  0,  0,  0,  0,  0,  0, 77,  0,
+     0,  0, 77,  0,  0,  0,  0,  0,  0,  0, 76,  0, 71,  0,  0,  0,
+    69,  0,  0,  0,  0,  0, 72,  0,  0, 74,  0,  0, 77,  0,  0,  0,
+    74,  0,  0,  0,  0,  0, 72,  0,  0,  0, 73,  0,  0,  0, 67,  0
+};
+
+// Mode 1 (148 BPM Reach suspense): Urgent heist-chase bassline + tense m7/#9 horn stabs
+constexpr int8_t kLupinBattleBassMidi[64] = {
+    38,  0, 38, 50,  0, 38, 41,  0, 43,  0, 45, 50,  0, 48, 45,  0,
+    43,  0, 43, 55,  0, 43, 46,  0, 48,  0, 50, 55,  0, 53, 50,  0,
+    34,  0, 34, 46,  0, 34, 38,  0, 41,  0, 44, 46,  0, 44, 41,  0,
+    33,  0, 33, 45,  0, 33, 37,  0, 40,  0, 43, 45, 43, 40, 37, 45
+};
+constexpr int8_t kLupinBattleLeadMidi[64] = {
+    74,  0,  0, 77,  0,  0, 81,  0,  0,  0, 84,  0,  0,  0, 81,  0,
+    82,  0,  0, 81,  0,  0, 79,  0,  0,  0, 82,  0,  0,  0, 86,  0,
+    86,  0,  0, 84,  0,  0, 82,  0,  0,  0, 80,  0,  0,  0, 82,  0,
+    85,  0,  0, 88,  0,  0, 89,  0,  0,  0, 89,  0, 88,  0, 85,  0
+};
+constexpr int8_t kLupinBattleHarmMidi[64] = {
+    69,  0,  0, 72,  0,  0, 77,  0,  0,  0, 77,  0,  0,  0, 74,  0,
+    74,  0,  0, 74,  0,  0, 70,  0,  0,  0, 74,  0,  0,  0, 79,  0,
+    80,  0,  0, 77,  0,  0, 74,  0,  0,  0, 74,  0,  0,  0, 77,  0,
+    79,  0,  0, 81,  0,  0, 85,  0,  0,  0, 85,  0, 79,  0, 79,  0
+};
+
+// Mode 2 (158 BPM FEVER Big-Band): Iconic syncopated Lupin acid-jazz horn shout melody
+constexpr int8_t kLupinBonusBassMidi[64] = {
+    38,  0, 50,  0, 38,  0, 41, 43, 45,  0, 50,  0, 48,  0, 45, 43,
+    43,  0, 55,  0, 43,  0, 47, 45, 43,  0, 55,  0, 50,  0, 47, 45,
+    34,  0, 46,  0, 34, 38, 41,  0, 36,  0, 48,  0, 36, 40, 43, 48,
+    33,  0, 45,  0, 33, 37, 40,  0, 43,  0, 45,  0, 43, 45, 48, 45
+};
+constexpr int8_t kLupinBonusLeadMidi[64] = {
+    74,  0, 77,  0, 79, 81,  0, 79,  0, 77, 74,  0, 81,  0, 84,  0,
+    83,  0, 81,  0, 79, 77,  0, 74,  0, 77, 79,  0, 83,  0, 81,  0,
+    82,  0, 81,  0, 77,  0, 74,  0, 84,  0, 82,  0, 79,  0, 84,  0,
+    85,  0, 84, 81,  0, 84, 86,  0, 89,  0, 88,  0, 85,  0, 81,  0
+};
+constexpr int8_t kLupinBonusHarmMidi[64] = {
+    69,  0, 72,  0, 74, 77,  0, 74,  0, 72, 69,  0, 77,  0, 79,  0,
+    77,  0, 76,  0, 71, 71,  0, 69,  0, 71, 74,  0, 77,  0, 76,  0,
+    77,  0, 74,  0, 70,  0, 69,  0, 79,  0, 76,  0, 74,  0, 76,  0,
+    79,  0, 79, 76,  0, 79, 81,  0, 85,  0, 79,  0, 79,  0, 73,  0
+};
+
+// Mode 3 (158 BPM GOLD RUSH Climax): Blazing high-register big-band shout chorus explosion!
+constexpr int8_t kLupinRushBassMidi[64] = {
+    38, 38, 50,  0, 38, 50, 41, 43, 45,  0, 50, 48, 45, 43, 41, 45,
+    43, 43, 55,  0, 43, 55, 47, 45, 43,  0, 55, 53, 50, 47, 45, 43,
+    41, 41, 53,  0, 41, 45, 48,  0, 40, 40, 52,  0, 36, 40, 43, 48,
+    33, 33, 45,  0, 33, 37, 40, 43, 45,  0, 52, 50, 48, 45, 43, 45
+};
+constexpr int8_t kLupinRushLeadMidi[64] = {
+    86,  0, 84, 81, 86,  0, 89,  0, 88,  0, 86, 84, 81,  0, 84, 86,
+    88,  0, 86, 83, 88,  0, 91,  0, 89,  0, 88, 86, 83,  0, 86,  0,
+    89,  0, 88, 84, 81,  0, 84,  0, 88,  0, 86, 82, 79,  0, 86,  0,
+    89,  0, 88, 85,  0, 89, 91,  0, 93,  0, 91, 89, 88,  0, 85,  0
+};
+constexpr int8_t kLupinRushHarmMidi[64] = {
+    81,  0, 77, 74, 81,  0, 84,  0, 81,  0, 81, 77, 74,  0, 77, 81,
+    83,  0, 79, 77, 83,  0, 83,  0, 83,  0, 83, 79, 77,  0, 79,  0,
+    84,  0, 81, 77, 76,  0, 77,  0, 82,  0, 79, 76, 74,  0, 79,  0,
+    85,  0, 79, 79,  0, 85, 85,  0, 85,  0, 85, 85, 79,  0, 79,  0
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -486,6 +617,7 @@ inline float fastSin(float x) {
 
 // High-precision [5/4] Pade tanh approximation strictly bounded inside [-0.9995, +0.9995]
 inline float fastTanh(float x) {
+    if (!(x == x)) return 0.0f;
     if (x < -4.0f) return -0.9995f;
     if (x >  4.0f) return  0.9995f;
     float x2 = x * x;
@@ -580,6 +712,16 @@ void AudioEngine::BgmSynth::updateSampleRate(float sampleRate) {
     dRockIdleKick = expTau(0.130f);
     dRockIdleSnare = expTau(0.085f);
     dRockIdleChord = expTau(0.480f);
+    dFunkKick = expTau(0.070f);
+    dFunkSnare = expTau(0.052f);
+    dFunkSnareTone = expTau(0.022f);
+    dFunkRide = expMs60(92.0f);
+    dFunkBass = expTau(0.115f);
+    dFunkBassSlap = expTau(0.016f);
+    dFunkHorn = expTau(0.175f);
+    dFunkHornStab = expTau(0.110f);
+    dRhodesChord = expTau(0.250f);
+    dRhodesTine = expTau(0.042f);
 }
 
 void AudioEngine::BgmSynth::resetSequence() {
@@ -619,6 +761,19 @@ void AudioEngine::BgmSynth::resetSequence() {
     rockIdleSnareLp = 0.0f;
     rockIdleChordEnv = 0.0f;
     bassAccent = false;
+    funkSnareTonePhase = 0.0f;
+    funkSnareToneEnv = 0.0f;
+    funkRideEnv = 0.0f;
+    funkRidePhase1 = 0.0f;
+    funkRidePhase2 = 0.0f;
+    hornHarmonyFreq = 440.0f;
+    hornStabShort = false;
+    hornSvfLpL = 0.0f;
+    hornSvfBpL = 0.0f;
+    hornSvfLpR = 0.0f;
+    hornSvfBpR = 0.0f;
+    rhodesTineEnv = 0.0f;
+    rhodesTremPhase = 0.0f;
 }
 
 AudioEngine::AudioEngine() = default;
@@ -687,6 +842,23 @@ void AudioEngine::setBgmMuted(bool muted) {
 void AudioEngine::setMachineTheme(int32_t themeIndex) {
     int32_t clamped = std::max(0, std::min(kNumMachineThemes - 1, themeIndex));
     machineTheme_.store(clamped, std::memory_order_relaxed);
+}
+
+void AudioEngine::setBgmTheme(int32_t themeIndex) {
+    int32_t clamped = (themeIndex < 0)
+        ? -1
+        : std::min(kNumMachineThemes - 1, themeIndex);
+    bgmTheme_.store(clamped, std::memory_order_relaxed);
+}
+
+void AudioEngine::setBgmVolume(float volume) {
+    float clamped = std::isfinite(volume) ? clampf(volume, 0.0f, 1.5f) : 1.0f;
+    bgmVolume_.store(clamped, std::memory_order_relaxed);
+}
+
+void AudioEngine::setSfxVolume(float volume) {
+    float clamped = std::isfinite(volume) ? clampf(volume, 0.0f, 1.5f) : 1.0f;
+    sfxVolume_.store(clamped, std::memory_order_relaxed);
 }
 
 void AudioEngine::setKruunOrbitalSpeed(float speedMetersPerSec) {
@@ -881,6 +1053,7 @@ void AudioEngine::spawnIntoPool(
             // 4: NeonCyber — Laser-chord harmonic sweep
             // 5: HanemonoClassic — Mechanical brass parlor bell + silver-ball cascade ("チーン・ジャラジャラ!!")
             // 6: HaouFist — Heavy stadium thunder gong + blazing electric guitar harmonic dive-up
+            // 7: LupinFunk — Mechanical steel trigger-cock click + explosive gold brass horn stab!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -961,6 +1134,22 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(320.0f);
                 v.stereoSpread = 0.55f;
                 v.duration = 0.78f;
+            } else if (v.theme == 7) {
+                // LUPIN_FUNK: Mechanical steel trigger-cock double-click + explosive gold brass horn stab!
+                v.amp = 0.78f;
+                v.inc2 = 293.665f / sampleRate_;  // D4 trombone punch (0..1 phase)
+                v.inc3 = 523.251f / sampleRate_;  // C5 minor-7th alto/trumpet (0..1 phase)
+                v.inc4 = 698.456f / sampleRate_;  // F5 sharp-9th/minor-3rd lead brass (0..1 phase)
+                v.env1 = 1.0f;   // Brass stab chest-thump sub
+                v.env2 = 1.0f;   // Explosive gold brass horn sustain
+                v.env3 = 0.92f;  // Brass upper-harmonic sparkle
+                v.env4 = 1.0f;   // Brass formant bloom envelope
+                v.decay1 = decayForMs(290.0f);
+                v.decay2 = decayForMs(1650.0f);
+                v.decay3 = decayForMs(980.0f);
+                v.decay4 = decayForMs(340.0f);
+                v.stereoSpread = 0.54f;
+                v.duration = 0.72f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1108,6 +1297,24 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 7 && ev.pitchSeed < 0.0f) {
+                // LUPIN_FUNK: Heavy Bank Vault-Door Lock Slam preamble voice!
+                v.param = -1.0f;
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic steel vault sub-slam
+                v.env2 = 1.0f;   // Deadbolt steel tumbler pings
+                v.env3 = 0.80f;  // Vault chamber iron ring
+                v.env4 = 1.0f;   // Impact metallic burst
+                v.decay1 = decayForMs(300.0f);
+                v.decay2 = decayForMs(210.0f);
+                v.decay3 = decayForMs(280.0f);
+                v.decay4 = decayForMs(120.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.45f;
+                v.duration = 0.28f;
+                break;
+            }
             // Massive brass-like detuned supersaw chord fanfare!
             // pitchSeed encodes root Hz directly when > 20 Hz, or legacy 0..1 stage selector
             float rootF = 523.251f;
@@ -1123,15 +1330,15 @@ void AudioEngine::spawnIntoPool(
             v.inc2 = (rootF * 0.9978f) / sampleRate_;   // -4 cents  (Center-L)
             v.inc3 = (rootF * 1.0029f) / sampleRate_;   // +5 cents  (Center-R)
             v.inc4 = (rootF * 1.0072f) / sampleRate_;   // +12 cents (Right)
-            v.amp = 0.40f;
+            v.amp = (v.theme == 7) ? 0.38f : 0.40f;
             v.env1 = 1.0f;
             v.env2 = 1.0f;
-            v.decay1 = decayForMs(1100.0f);
-            v.decay2 = decayForMs(340.0f);  // Brass filter brightness envelope
+            v.decay1 = decayForMs((v.theme == 7) ? 1050.0f : 1100.0f);
+            v.decay2 = decayForMs((v.theme == 7) ? 280.0f : 340.0f);  // Brass filter brightness envelope
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.55f;
-            v.duration = 0.72f;
+            v.duration = (v.theme == 7) ? 0.68f : 0.72f;
             break;
         }
 
@@ -1151,6 +1358,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.52f;
                 v.duration = 0.72f;
+            } else if (v.theme == 7) {
+                // LUPIN_FUNK: Bank vault-door lock slam + triumphant rising big-band brass fanfare arpeggio!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic vault door lock sub-slam
+                v.env2 = 1.0f;   // Heavy steel deadbolt triple-tumbler lock slam
+                v.env3 = 0.96f;  // Rising big-band brass fanfare arpeggio sustain
+                v.env4 = 1.0f;   // Brass bell filter bloom
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(260.0f);
+                v.decay3 = decayForMs(1850.0f);
+                v.decay4 = decayForMs(520.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.56f;
+                v.duration = 0.88f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -1182,14 +1404,34 @@ void AudioEngine::spawnIntoPool(
             break;
 
         case MaterialPair::PushSlam:
-            // Heavy tactile PUSH button detonation slam + sub-bass shockwave
-            setFreq(74.0f, 440.0f, 2200.0f);
-            v.amp = 0.68f;
-            v.env1 = 1.0f; v.env2 = 0.82f; v.env3 = 0.65f;
-            v.decay1 = decayForMs(250.0f);
-            v.decay2 = decayForMs(145.0f);
-            v.decay3 = decayForMs(95.0f);
-            v.duration = 0.29f;
+            if (v.theme == 7) {
+                // LUPIN_FUNK: Crisp mechanical steel trigger-cock click + explosive gold brass horn stab!
+                v.amp = 0.76f;
+                v.inc2 = 293.665f / sampleRate_;  // D4 trombone punch (0..1 phase)
+                v.inc3 = 523.251f / sampleRate_;  // C5 minor-7th horn (0..1 phase)
+                v.inc4 = 698.456f / sampleRate_;  // F5 sharp-9th brass stab (0..1 phase)
+                v.env1 = 1.0f;   // Tight shockwave sub-punch
+                v.env2 = 1.0f;   // Explosive gold brass horn stab sustain
+                v.env3 = 0.90f;  // Brass high-harmonic sheen
+                v.env4 = 1.0f;   // Brass filter lip-buzz burst
+                v.decay1 = decayForMs(220.0f);
+                v.decay2 = decayForMs(920.0f);
+                v.decay3 = decayForMs(640.0f);
+                v.decay4 = decayForMs(220.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.50f;
+                v.duration = 0.48f;
+            } else {
+                // Heavy tactile PUSH button detonation slam + sub-bass shockwave
+                setFreq(74.0f, 440.0f, 2200.0f);
+                v.amp = 0.68f;
+                v.env1 = 1.0f; v.env2 = 0.82f; v.env3 = 0.65f;
+                v.decay1 = decayForMs(250.0f);
+                v.decay2 = decayForMs(145.0f);
+                v.decay3 = decayForMs(95.0f);
+                v.duration = 0.29f;
+            }
             break;
 
         case MaterialPair::KruunEnter:
@@ -1347,7 +1589,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float fm = 1.35f * v.env4 * fastSin(v.phase3);
                 float chirpL = fastSin(v.phase2 + fm) * v.env2 * chirpGate * 0.50f;
                 float chirpR = fastSin(v.phase2 - fm + 0.45f) * v.env2 * chirpGate * 0.50f;
-                float hibiscus = (fastSin(v.phase4) * 0.6f + fastSin(v.phase4 * 0.75f) * 0.4f) *
+                float hibiscusSubPhase = kTwoPi * (2093.005f * 0.75f) * v.elapsed;
+                float hibiscus = (fastSin(v.phase4) * 0.6f + fastSin(hibiscusSubPhase) * 0.4f) *
                                  v.env3 * (0.24f + 0.10f * fastSin(v.elapsed * 38.0f));
 
                 sampleL = (pop + chirpL + hibiscus) * envScale * v.panL;
@@ -1486,6 +1729,65 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + gongL + gtrL) * envScale * v.panL;
                 sampleR = (sub + gongR + gtrR) * envScale * v.panR;
+            } else if (v.theme == 7) {
+                // Theme 7 (LUPIN_FUNK): Mechanical steel trigger-cock click + explosive gold brass horn stab!
+                float clickL = 0.0f;
+                float clickR = 0.0f;
+                // 1. Trigger-cock double-click ("カチッ…ガチャッ!!") using continuous v.elapsed (zero wrap clicks!)
+                if (v.elapsed < 0.015f) {
+                    float u1 = 1.0f - (v.elapsed / 0.015f);
+                    float envC1 = u1 * u1;
+                    float steel1 = (fastSin(kTwoPi * 4120.0f * v.elapsed) * 0.44f +
+                                    fastSin(kTwoPi * 6840.0f * v.elapsed) * 0.30f +
+                                    fastNoise(v.noiseState) * 0.45f) * envC1 * 0.68f;
+                    clickL += steel1 * 1.08f;
+                    clickR += steel1 * 0.92f;
+                }
+                if (v.elapsed >= 0.026f && v.elapsed < 0.048f) {
+                    float t2 = v.elapsed - 0.026f;
+                    float u2 = 1.0f - (t2 / 0.022f);
+                    float envC2 = u2 * u2;
+                    float steel2 = (fastSin(kTwoPi * 185.0f * t2) * 0.42f +
+                                    fastSin(kTwoPi * 2460.0f * t2) * 0.40f +
+                                    fastSin(kTwoPi * 5180.0f * t2) * 0.26f +
+                                    fastNoise(v.noiseState) * 0.50f) * envC2 * 0.74f;
+                    clickL += steel2 * 0.92f;
+                    clickR += steel2 * 1.08f;
+                }
+
+                // 2. Explosive Gold Brass Horn Stab (D7#9 / Dm9 jazz-funk hit starting cleanly at 48 ms!)
+                float hornL = 0.0f;
+                float hornR = 0.0f;
+                if (v.elapsed >= 0.048f) {
+                    float tH = v.elapsed - 0.048f;
+                    float stabAttack = std::min(1.0f, tH / 0.009f);
+                    float fSub = 36.0f + 56.0f * std::exp(-tH / 0.036f);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                    float sub = fastTanh(1.65f * fastSin(v.phase1)) * v.env1 * stabAttack * 0.48f;
+
+                    float i2 = v.inc2;
+                    float i3 = v.inc3 * 1.0035f;
+                    float i4 = v.inc4 * 0.9965f;
+                    v.phase2 = wrap01(v.phase2 + i2);
+                    v.phase3 = wrap01(v.phase3 + i3);
+                    v.phase4 = wrap01(v.phase4 + i4);
+                    float s1 = blepSaw(v.phase2, i2);
+                    float s2 = blepSaw(v.phase3, i3);
+                    float s3 = blepSaw(v.phase4, i4);
+                    // High A5 trumpet sparkle via continuous elapsed time (zero phase discontinuity)
+                    float trumpTop = fastSin(kTwoPi * 880.0f * tH) * 0.22f * v.env3;
+
+                    float rawMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                    float rawSide = (s2 - s3) * 0.30f;
+                    float lpCoeff = 0.16f + 0.52f * v.env4;
+                    v.lpState = flushDenormal(v.lpState + lpCoeff * (rawMid - v.lpState));
+                    float brassBloom = v.env2 * stabAttack * 0.58f;
+                    hornL = sub + fastTanh((v.lpState + rawSide + trumpTop) * 1.55f) * brassBloom;
+                    hornR = sub + fastTanh((v.lpState - rawSide - trumpTop * 0.8f) * 1.55f) * brassBloom;
+                }
+
+                sampleL = (clickL + hornL) * envScale * v.panL;
+                sampleR = (clickR + hornR) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * std::exp(-v.elapsed / 0.036f);
@@ -1654,7 +1956,32 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
-            // Massive 4-oscillator detuned brass supersaw chord fanfare (phases normalized 0..1)
+            if (v.theme == 7 && v.param < 0.0f) {
+                // Theme 7 (LUPIN_FUNK): Heavy Bank Vault-Door Lock Slam preamble!
+                float fSub = 25.0f + 64.0f * std::exp(-v.elapsed / 0.055f);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                float sub = fastTanh(1.90f * fastSin(v.phase1)) * v.env1 * 0.62f;
+
+                float bolt = 0.0f;
+                // Deadbolt triple steel clack at 0 ms, 30 ms, 64 ms (continuous elapsed -> zero wrap clicks!)
+                const float boltTimes[3] = {0.0f, 0.030f, 0.064f};
+                const float boltFreqs[3] = {1840.0f, 2680.0f, 3420.0f};
+                for (int b = 0; b < 3; ++b) {
+                    float tb = v.elapsed - boltTimes[b];
+                    if (tb >= 0.0f && tb < 0.032f) {
+                        float ub = 1.0f - (tb / 0.032f);
+                        bolt += (fastSin(kTwoPi * boltFreqs[b] * tb) * 0.42f +
+                                 fastSin(kTwoPi * (boltFreqs[b] * 0.5f) * tb) * 0.30f +
+                                 fastNoise(v.noiseState) * 0.44f) * ub * ub * 0.58f;
+                    }
+                }
+                float vaultRing = (fastSin(kTwoPi * 312.0f * v.elapsed) * 0.24f +
+                                   fastSin(kTwoPi * 748.0f * v.elapsed) * 0.16f) * v.env3;
+                sampleL = (sub + bolt * 1.08f + vaultRing) * envScale * v.panL;
+                sampleR = (sub - bolt * 0.92f + vaultRing) * envScale * v.panR;
+                break;
+            }
+            // Massive brass-like detuned supersaw chord fanfare (with warm big-band horn bite for Theme 7)
             v.phase1 = wrap01(v.phase1 + v.inc1);
             v.phase2 = wrap01(v.phase2 + v.inc2);
             v.phase3 = wrap01(v.phase3 + v.inc3);
@@ -1669,14 +1996,18 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
             float rawR = (s4 * 0.34f + s3 * 0.28f + s2 * 0.20f + s1 * 0.18f);
 
             // Warm brass filter envelope (bright horn attack -> rich sustained brass)
-            float cutoff = 0.18f + 0.52f * v.env2;
-            v.lpState += cutoff * (((rawL + rawR) * 0.5f) - v.lpState);
+            float cutoff = (v.theme == 7) ? (0.14f + 0.48f * v.env2) : (0.18f + 0.52f * v.env2);
+            v.lpState = flushDenormal(v.lpState + cutoff * (((rawL + rawR) * 0.5f) - v.lpState));
             float side = (rawL - rawR) * 0.5f;
             float brassL = (v.lpState + side * (0.35f + 0.45f * v.env2)) * v.env1;
             float brassR = (v.lpState - side * (0.35f + 0.45f * v.env2)) * v.env1;
+            if (v.theme == 7) {
+                brassL = fastTanh(brassL * 1.45f);
+                brassR = fastTanh(brassR * 1.45f);
+            }
 
-            // Subtle brass attack swell (12 ms)
-            float hornAttack = std::min(1.0f, v.elapsed / 0.012f);
+            // Subtle brass attack swell (10-12 ms)
+            float hornAttack = std::min(1.0f, v.elapsed / ((v.theme == 7) ? 0.009f : 0.012f));
             sampleL = brassL * envScale * hornAttack * v.panL;
             sampleR = brassR * envScale * hornAttack * v.panR;
             break;
@@ -1746,6 +2077,81 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + ironBurst + brassL) * envScale * v.panL;
                 sampleR = (sub - ironBurst * 0.82f + brassR) * envScale * v.panR;
+            } else if (v.theme == 7) {
+                // Theme 7 (LUPIN_FUNK): Vault-door lock slam + triumphant rising big-band brass fanfare arpeggio!
+                float fSub = 24.0f + 60.0f * std::exp(-v.elapsed / 0.068f);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                float sub = fastTanh(1.90f * fastSin(v.phase1)) * v.env1 * 0.56f;
+
+                // Heavy vault-door deadbolt triple-tumbler lock slam (0..120 ms)
+                float vaultL = 0.0f;
+                float vaultR = 0.0f;
+                const float lockTimes[3] = {0.0f, 0.032f, 0.068f};
+                const float lockFreqs[3] = {1620.0f, 2480.0f, 3360.0f};
+                for (int k = 0; k < 3; ++k) {
+                    float tk = v.elapsed - lockTimes[k];
+                    if (tk >= 0.0f && tk < 0.036f) {
+                        float uk = 1.0f - (tk / 0.036f);
+                        float clack = (fastSin(kTwoPi * lockFreqs[k] * tk) * 0.40f +
+                                       fastSin(kTwoPi * (lockFreqs[k] * 0.5f) * tk) * 0.28f +
+                                       fastNoise(v.noiseState) * 0.48f) * uk * uk * 0.56f;
+                        vaultL += clack * ((k & 1) ? 0.85f : 1.15f);
+                        vaultR += clack * ((k & 1) ? 1.15f : 0.85f);
+                    }
+                }
+
+                // Triumphant 4-stage rising D-Dorian big-band brass fanfare arpeggio (0.115..0.880 s)
+                // Stage 0 (0.115..0.215): D5 + A4 + F4
+                // Stage 1 (0.215..0.315): F5 + C5 + A4
+                // Stage 2 (0.315..0.415): A5 + E5 + C5
+                // Stage 3 (0.415..0.880): D6 + B5 + F#5 (glorious big-band D13 brass climax!)
+                float brassL = 0.0f;
+                float brassR = 0.0f;
+                if (v.elapsed >= 0.115f) {
+                    int stage = 3;
+                    float noteStart = 0.415f;
+                    float noteEnd = 0.880f;
+                    if (v.elapsed < 0.215f) {
+                        stage = 0; noteStart = 0.115f; noteEnd = 0.215f;
+                    } else if (v.elapsed < 0.315f) {
+                        stage = 1; noteStart = 0.215f; noteEnd = 0.315f;
+                    } else if (v.elapsed < 0.415f) {
+                        stage = 2; noteStart = 0.315f; noteEnd = 0.415f;
+                    }
+                    static constexpr float kArpF1[4] = {349.228f, 440.000f, 523.251f, 739.989f};
+                    static constexpr float kArpF2[4] = {440.000f, 523.251f, 659.255f, 987.767f};
+                    static constexpr float kArpF3[4] = {587.330f, 698.456f, 880.000f, 1174.659f};
+
+                    float i1 = (kArpF1[stage] * 0.9965f) * dt;
+                    float i2 = (kArpF2[stage] * 1.0035f) * dt;
+                    float i3 = kArpF3[stage] * dt;
+                    v.phase2 = wrap01(v.phase2 + i1);
+                    v.phase3 = wrap01(v.phase3 + i2);
+                    v.phase4 = wrap01(v.phase4 + i3);
+
+                    float s1 = blepSaw(v.phase2, i1);
+                    float s2 = blepSaw(v.phase3, i2);
+                    float s3 = blepSaw(v.phase4, i3);
+                    float rawMid = s1 * 0.32f + s2 * 0.34f + s3 * 0.34f;
+                    float rawSide = (s1 - s2) * 0.28f;
+
+                    float noteAge = v.elapsed - noteStart;
+                    float noteRem = noteEnd - v.elapsed;
+                    float gate = std::min(1.0f, noteAge / 0.007f);
+                    if (stage < 3 && noteRem < 0.008f) {
+                        gate *= clampf(noteRem / 0.008f, 0.0f, 1.0f);
+                    }
+                    float stageGain = (stage == 3) ? 1.08f : (0.78f + static_cast<float>(stage) * 0.08f);
+                    float noteBloom = std::exp(-noteAge / 0.065f);
+                    float lpCoeff = 0.16f + 0.44f * (0.45f * v.env4 + 0.55f * noteBloom);
+                    v.lpState = flushDenormal(v.lpState + lpCoeff * (rawMid - v.lpState));
+                    float bGain = v.env3 * gate * stageGain * 0.48f;
+                    brassL = fastTanh((v.lpState + rawSide) * 1.52f) * bGain;
+                    brassR = fastTanh((v.lpState - rawSide) * 1.52f) * bGain;
+                }
+
+                sampleL = (sub + vaultL + brassL) * envScale * v.panL;
+                sampleR = (sub + vaultR + brassR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * std::exp(-v.elapsed / 0.065f);
@@ -1766,6 +2172,74 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + anvilL + burst) * envScale * v.panL;
                 sampleR = (sub + anvilR - burst * 0.82f) * envScale * v.panR;
+            }
+            break;
+        }
+
+        case MaterialPair::PushSlam: {
+            if (v.theme == 7) {
+                // Theme 7 (LUPIN_FUNK): Rapid mechanical steel trigger-cock click + explosive gold brass horn stab!
+                float clickL = 0.0f;
+                float clickR = 0.0f;
+                if (v.elapsed < 0.012f) {
+                    float u1 = 1.0f - (v.elapsed / 0.012f);
+                    float c1 = (fastSin(kTwoPi * 4350.0f * v.elapsed) * 0.46f +
+                                fastSin(kTwoPi * 7100.0f * v.elapsed) * 0.28f +
+                                fastNoise(v.noiseState) * 0.44f) * u1 * u1 * 0.72f;
+                    clickL += c1 * 1.08f;
+                    clickR += c1 * 0.92f;
+                }
+                if (v.elapsed >= 0.016f && v.elapsed < 0.032f) {
+                    float t2 = v.elapsed - 0.016f;
+                    float u2 = 1.0f - (t2 / 0.016f);
+                    float c2 = (fastSin(kTwoPi * 2620.0f * t2) * 0.44f +
+                                fastSin(kTwoPi * 5420.0f * t2) * 0.26f +
+                                fastNoise(v.noiseState) * 0.48f) * u2 * u2 * 0.74f;
+                    clickL += c2 * 0.92f;
+                    clickR += c2 * 1.08f;
+                }
+
+                float hornL = 0.0f;
+                float hornR = 0.0f;
+                if (v.elapsed >= 0.024f) {
+                    float tH = v.elapsed - 0.024f;
+                    float attack = std::min(1.0f, tH / 0.007f);
+                    float fSub = 44.0f + 78.0f * std::exp(-tH / 0.030f);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                    float sub = fastTanh(1.75f * fastSin(v.phase1)) * v.env1 * attack * 0.54f;
+
+                    float i2 = v.inc2;
+                    float i3 = v.inc3 * 1.0035f;
+                    float i4 = v.inc4 * 0.9965f;
+                    v.phase2 = wrap01(v.phase2 + i2);
+                    v.phase3 = wrap01(v.phase3 + i3);
+                    v.phase4 = wrap01(v.phase4 + i4);
+                    float s1 = blepSaw(v.phase2, i2);
+                    float s2 = blepSaw(v.phase3, i3);
+                    float s3 = blepSaw(v.phase4, i4);
+
+                    float rawMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                    float rawSide = (s2 - s3) * 0.30f;
+                    float lpCoeff = 0.18f + 0.54f * v.env4;
+                    v.lpState = flushDenormal(v.lpState + lpCoeff * (rawMid - v.lpState));
+                    float hornGain = v.env2 * attack * 0.56f;
+                    hornL = sub + fastTanh((v.lpState + rawSide) * 1.60f) * hornGain;
+                    hornR = sub + fastTanh((v.lpState - rawSide) * 1.60f) * hornGain;
+                }
+
+                sampleL = (clickL + hornL) * envScale * v.panL;
+                sampleR = (clickR + hornR) * envScale * v.panR;
+            } else {
+                v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
+                v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+                v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+                float sample = (
+                    fastSin(v.phase1) * v.env1 +
+                    fastSin(v.phase2) * v.env2 +
+                    fastSin(v.phase3) * v.env3
+                ) * 0.45f * envScale;
+                sampleL = sample * v.panL;
+                sampleR = sample * v.panR;
             }
             break;
         }
@@ -2504,6 +2978,112 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 7: LUPIN_FUNK (Tokyo-Parlor Lupin Acid-Jazz / Funk Horn Big-Band)
+    // ========================================================================
+    if (theme == 7) {
+        const int8_t* bassTbl = kLupinIdleBassMidi;
+        const int8_t* leadTbl = kLupinIdleLeadMidi;
+        const int8_t* harmTbl = kLupinIdleHarmMidi;
+        const int8_t (*rhodesTbl)[3] = kLupinIdleRhodesMidi;
+        if (mode == 1) {
+            bassTbl = kLupinBattleBassMidi;
+            leadTbl = kLupinBattleLeadMidi;
+            harmTbl = kLupinBattleHarmMidi;
+            rhodesTbl = kLupinBattleRhodesMidi;
+        } else if (mode == 2) {
+            bassTbl = kLupinBonusBassMidi;
+            leadTbl = kLupinBonusLeadMidi;
+            harmTbl = kLupinBonusHarmMidi;
+            rhodesTbl = kLupinBonusRhodesMidi;
+        } else if (mode == 3) {
+            bassTbl = kLupinRushBassMidi;
+            leadTbl = kLupinRushLeadMidi;
+            harmTbl = kLupinRushHarmMidi;
+            rhodesTbl = kLupinRushRhodesMidi;
+        }
+
+        // 1. Punchy syncopated funk kick
+        bool isKick = false;
+        if (mode == 0) {
+            isKick = (beatStep == 0 || beatStep == 6 || beatStep == 10 || (bar == 3 && beatStep == 14));
+        } else if (mode == 1) {
+            isKick = (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 10 || beatStep == 14);
+        } else if (mode == 2) {
+            isKick = (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 10 || beatStep == 14);
+        } else {
+            isKick = (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 10 || beatStep == 14);
+        }
+        if (isKick) {
+            const bool downbeat = (beatStep == 0 || beatStep == 8);
+            bgm_.kickEnv = downbeat ? ((mode == 0) ? 0.90f : 1.02f) : ((mode == 0) ? 0.68f : 0.80f);
+            bgm_.kickPitchEnv = 0.96f;
+            bgm_.kickPhase = 0.0f;
+            bgm_.sidechainEnv = downbeat ? 0.38f : 0.20f;
+        }
+
+        // 2. Cracking funk snare on 2 & 4 + crisp syncopated ghost notes + bar-3 big-band fill
+        const bool isBackbeat = (beatStep == 4 || beatStep == 12);
+        const bool isGhost = (beatStep == 7 || beatStep == 15);
+        const bool isFill = (bar == 3 && mode >= 2 && (beatStep == 14 || beatStep == 15));
+        if (isBackbeat || isGhost || isFill) {
+            float snareBase = (mode == 0) ? 0.72f : ((mode == 3) ? 0.96f : 0.86f);
+            bgm_.snareEnv = isBackbeat ? snareBase : (isFill ? (snareBase * 0.72f) : (snareBase * 0.34f));
+            bgm_.snareDecay = bgm_.dFunkSnare;
+            bgm_.funkSnareToneEnv = isBackbeat ? 0.82f : (isFill ? 0.56f : 0.24f);
+            bgm_.funkSnareTonePhase = 0.0f;
+        }
+
+        // 3. Crisp swung jazz-funk ride cymbal ("ting, ting-a-ting") + tight 16th hi-hat groove
+        const bool isRideHit = (beatStep == 0 || beatStep == 4 || beatStep == 6 ||
+                                beatStep == 8 || beatStep == 12 || beatStep == 14) ||
+                               (mode == 3 && (beatStep == 2 || beatStep == 10));
+        if (isRideHit) {
+            const bool isSkip = (beatStep == 6 || beatStep == 14);
+            const float rideScale = (mode == 0) ? 0.68f : ((mode == 3) ? 1.0f : 0.86f);
+            bgm_.funkRideEnv = (isSkip ? 0.56f : ((beatStep == 4 || beatStep == 12) ? 0.84f : 0.72f)) * rideScale;
+        }
+        // Tight 16th funk hi-hat pocket on every step
+        const bool isOpenHat = (beatStep == 2 || beatStep == 10) && (mode >= 1);
+        bgm_.hatEnv = isOpenHat ? 0.50f : (((beatStep & 1) == 0) ? 0.34f : 0.20f);
+        if (mode == 0) bgm_.hatEnv *= 0.78f;
+        bgm_.hatDecay = isOpenHat ? bgm_.dHatOpenFast : bgm_.dHatTight;
+
+        // 4. Punchy slap-bass syncopated funk line (warm fundamental + snappy 2nd/3rd slap pop!)
+        int8_t bassMidi = bassTbl[step64];
+        if (bassMidi > 0) {
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassAccent = (bassMidi >= 46 || beatStep == 3 || beatStep == 7 || beatStep == 11 || beatStep == 14);
+            bgm_.bassEnv = bgm_.bassAccent ? 1.0f : 0.88f;
+            bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.68f;
+        }
+
+        // 5. Iconic Lupin brass horn section stabs (syncopated minor-7th / sharp-9th horn riffs!)
+        int8_t leadMidi = leadTbl[step64];
+        if (leadMidi > 0) {
+            bgm_.leadFreq = midiToHz(leadMidi);
+            int8_t harmMidi = harmTbl[step64];
+            bgm_.hornHarmonyFreq = (harmMidi > 0) ? midiToHz(harmMidi) : (bgm_.leadFreq * 0.7491535f);
+            bgm_.leadEnv = (mode == 0) ? 0.78f : ((mode == 1) ? 0.92f : ((mode == 2) ? 1.0f : 1.06f));
+            bgm_.leadAttackEnv = 1.0f;
+            int8_t next1 = leadTbl[(step64 + 1) & 63];
+            int8_t next2 = leadTbl[(step64 + 2) & 63];
+            bgm_.hornStabShort = (next1 > 0 || next2 > 0 || (mode == 0 && beatStep != 0));
+        }
+
+        // 6. Shimmering Rhodes electric piano chord voicings on the off-beats!
+        const bool isRhodesOffbeat = (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14) ||
+                                     (mode >= 2 && bar >= 2 && beatStep == 3);
+        if (isRhodesOffbeat) {
+            bgm_.padFreq1 = midiToHz(rhodesTbl[halfBar][0]);
+            bgm_.padFreq2 = midiToHz(rhodesTbl[halfBar][1]);
+            bgm_.padFreq3 = midiToHz(rhodesTbl[halfBar][2]);
+            bgm_.padEnv = (beatStep == 2 || beatStep == 10) ? 0.90f : 0.74f;
+            bgm_.rhodesTineEnv = 1.0f;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Big-Band Brass / Swing!)
     // ========================================================================
     const int32_t walkBeatIdx = (bar << 2) | (beatStep >> 2);
@@ -2655,14 +3235,14 @@ void AudioEngine::renderBgmSample(
         bgm_.activeTheme = bgm_.pendingTheme;
         bgm_.pendingTheme = -1;
         bgm_.activeMode = targetMode;
-        if (targetMode >= 1 && targetMode <= 3) {
+        if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && bgm_.activeTheme == 7)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
         }
     } else if (!switchingTheme && targetMode != bgm_.activeMode) {
         if (targetMode != static_cast<int32_t>(BgmMode::SilenceFreeze)) {
             bgm_.resetSequence();
-            if (targetMode >= 1 && targetMode <= 3) {
+            if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && bgm_.activeTheme == 7)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
             }
@@ -2673,11 +3253,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH, 0.0 FREEZE/MUTE/SWITCH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin normal groove, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = 0.095f; break;
+            case 0: targetGain = (theme == 7) ? 0.15f : 0.095f; break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -2710,8 +3290,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer
-    if (targetMode == 0) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Theme 7 runs its 138 BPM heist groove below)
+    if (targetMode == 0 && theme != 7) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -2898,15 +3478,20 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH)
+    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 138 BPM Normal Groove for Theme 7)
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
-    const float bpm = kThemeBpm[theme][modeIdx];
+    const float bpm = (targetMode == 0 && theme == 7) ? kLupinIdleBpm : kThemeBpm[theme][modeIdx];
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
-    // Authentic jazz swing feel on Theme 5 (62/38 swung 8th division, exact mean BPM preserved!)
+    // Authentic swing grooves preserving exact mean BPM:
+    // - Theme 5: 62/38 swung 8th division
+    // - Theme 7: 56/44 swung 16th Tokyo acid-jazz funk pocket
     float stepDuration = samplesPer16th;
     if (theme == 5) {
         const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
         stepDuration = samplesPer16th * ((prevStep & 2) ? 0.76f : 1.24f);
+    } else if (theme == 7) {
+        const int32_t prevStep = (bgm_.stepIndex - 1) & 1;
+        stepDuration = samplesPer16th * (prevStep ? 0.88f : 1.12f);
     }
 
     bgm_.stepSamplePos += 1.0f;
@@ -2956,12 +3541,18 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dRockKick;
             pitchDecay = bgm_.dKickPitchTight;
             drive = 1.85f;
+        } else if (theme == 7) {
+            baseKick = 46.0f;
+            sweepKick = 118.0f;
+            kickDecay = bgm_.dFunkKick;
+            pitchDecay = bgm_.dKickPitchTight;
+            drive = 1.52f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : 0.35f));
+        float clickAmt = (theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : 0.35f)));
         kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
         bgm_.kickEnv *= kickDecay;
         bgm_.kickPitchEnv *= pitchDecay;
@@ -2969,41 +3560,70 @@ void AudioEngine::renderBgmSample(
         bgm_.kickEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, gentle/acoustic on Ocean Samba & Hanemono Swing)
-    float sidechainDepth = (theme == 6) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3) ? 0.22f : 0.42f)));
+    // Sidechain pump factor (deepest on Neon Cyber, gentle/acoustic on Ocean Samba, Hanemono & Lupin Funk)
+    float sidechainDepth = (theme == 6) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
     bgm_.sidechainEnv *= (theme == 4 || theme == 6) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed Jazz Ride & Snare / Industrial Clap / Brush
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride & Snare Crack
     float percL = 0.0f;
     float percR = 0.0f;
-    if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f) {
+    if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f || (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f))) {
         float n = fastNoise(bgm_.noiseState);
-        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5) ? 0.26f : 0.32f);
+        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : 0.32f);
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : 0.24f);
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7) ? 0.22f : 0.24f));
         float hat = hpHat * bgm_.hatEnv * hatGain;
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : 0.18f));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : 0.35f);
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : 0.36f);
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7) ? 0.28f : 0.35f));
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         if (theme == 1) {
             snare = fastTanh(snare * 1.5f);  // Industrial metallic crack!
         } else if (theme == 6) {
             snare = fastTanh(snare * 1.65f) * 1.12f;  // Punchy 80s gated arena rock snare!
+        } else if (theme == 7) {
+            // Crisp brass-shell piccolo funk snare: tonal shell ping + snappy snare wire crack!
+            float snareTone = 0.0f;
+            if (bgm_.funkSnareToneEnv > 0.001f) {
+                bgm_.funkSnareTonePhase = wrapTwoPi(bgm_.funkSnareTonePhase + kTwoPi * 198.0f * dt);
+                snareTone = fastSin(bgm_.funkSnareTonePhase) * bgm_.funkSnareToneEnv * 0.24f;
+                bgm_.funkSnareToneEnv *= bgm_.dFunkSnareTone;
+            } else {
+                bgm_.funkSnareToneEnv = 0.0f;
+            }
+            snare = fastTanh((snare + snareTone) * 1.38f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
-        percL = hat * 0.85f + snare * 1.05f;
-        percR = hat * 1.15f + snare * 0.95f;
+        float rideL = 0.0f;
+        float rideR = 0.0f;
+        if (theme == 7 && bgm_.funkRideEnv > 0.001f) {
+            // Swung jazz-funk ride cymbal: dual independent metallic shimmer oscillators + crisp high sizzle
+            bgm_.funkRidePhase1 = wrapTwoPi(bgm_.funkRidePhase1 + kTwoPi * 3120.0f * dt);
+            bgm_.funkRidePhase2 = wrapTwoPi(bgm_.funkRidePhase2 + kTwoPi * 4690.0f * dt);
+            float rideBell = (fastSin(bgm_.funkRidePhase1) * 0.20f +
+                              fastSin(bgm_.funkRidePhase2) * 0.16f +
+                              hpHat * 0.68f) * bgm_.funkRideEnv * 0.24f;
+            rideL = rideBell * 0.78f;
+            rideR = rideBell * 1.22f;
+            bgm_.funkRideEnv *= bgm_.dFunkRide;
+        } else if (theme == 7) {
+            bgm_.funkRideEnv = 0.0f;
+        }
+
+        percL = hat * 0.85f + snare * 1.05f + rideL;
+        percR = hat * 1.15f + snare * 0.95f + rideR;
     } else {
         bgm_.hatEnv = 0.0f;
         bgm_.snareEnv = 0.0f;
+        bgm_.funkRideEnv = 0.0f;
+        bgm_.funkSnareToneEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -3035,6 +3655,20 @@ void AudioEngine::renderBgmSample(
             bassSide = (fifthSaw - octSaw) * bgm_.bassFilterEnv * bgm_.bassEnv * 0.06f;
             bgm_.bassEnv *= bgm_.dRockChug;
             bgm_.bassFilterEnv *= bgm_.bassAccent ? bgm_.dBassFilt : bgm_.dBassFiltTight;
+        } else if (theme == 7) {
+            // LUPIN_FUNK: Punchy slap-bass (warm fundamental + snappy 2nd/3rd integer harmonic transient!)
+            float h2 = fastSin(bgm_.bassSubPhase * 2.0f);
+            float h3 = fastSin(bgm_.bassSubPhase * 3.0f);
+            float slapEnv = bgm_.bassFilterEnv;
+            float popBoost = bgm_.bassAccent ? 1.28f : 0.85f;
+            float slapHarm = (h2 * 0.34f + h3 * 0.24f) * (0.28f + 0.72f * slapEnv) * popBoost;
+            float stringSnap = saw * (bgm_.bassAccent ? 0.46f : 0.22f) * slapEnv;
+            float rawBass = sub * 0.62f + slapHarm + stringSnap;
+            float cutoff = 0.09f + (bgm_.bassAccent ? 0.44f : 0.26f) * slapEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + cutoff * (rawBass - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.32f) * bgm_.bassEnv * pump * 0.54f;
+            bgm_.bassEnv *= bgm_.dFunkBass;
+            bgm_.bassFilterEnv *= bgm_.dFunkBassSlap;
         } else if (theme == 3) {
             float tri = 1.0f - 4.0f * std::fabs(bgm_.bassPhase - 0.5f);
             float rawBass = sub * 0.68f + tri * 0.36f;
@@ -3088,12 +3722,54 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
-    const bool allowLead = (targetMode == 2 || targetMode == 3 || ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1));
+    const bool allowLead = (targetMode == 2 || targetMode == 3 ||
+                            ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
+                            theme == 7);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 6) {
+        if (theme == 7) {
+            // LUPIN_FUNK: Iconic brass horn section stabs (detuned warm saw + trombone sub +
+            // minor-7th/sharp-9th harmonized horn voice + 2-pole mellow SVF brass formant filter!)
+            float incL = (bgm_.leadFreq * 0.9960f) * dt;
+            float incR = (bgm_.leadFreq * 1.0040f) * dt;
+            float incSub = (bgm_.leadFreq * 0.5f) * dt;
+            float incHarm = bgm_.hornHarmonyFreq * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incSub);
+            bgm_.leadPhaseFifth = wrap01(bgm_.leadPhaseFifth + incHarm);
+
+            float sTrumpL = blepSaw(bgm_.leadPhaseL, incL);
+            float sTrumpR = blepSaw(bgm_.leadPhaseR, incR);
+            float sTrombone = blepSaw(bgm_.leadPhaseSub, incSub);
+            float sHarmHorn = blepSaw(bgm_.leadPhaseFifth, incHarm);
+
+            float rawL = sTrumpL * 0.44f + sTrombone * 0.24f + sHarmHorn * 0.34f;
+            float rawR = sTrumpR * 0.44f + sTrombone * 0.24f + sHarmHorn * 0.30f;
+
+            // Unconditionally stable 2-pole Chamberlin SVF mellow brass formant filter
+            float formantHz = 1020.0f + 1380.0f * bgm_.leadAttackEnv;
+            float svfF = clampf(kTwoPi * formantHz * dt, 0.04f, 0.50f);
+            constexpr float svfDamp = 0.68f;
+
+            float hpL = rawL - bgm_.hornSvfLpL - svfDamp * bgm_.hornSvfBpL;
+            bgm_.hornSvfBpL = flushDenormal(bgm_.hornSvfBpL + svfF * hpL);
+            bgm_.hornSvfLpL = flushDenormal(bgm_.hornSvfLpL + svfF * bgm_.hornSvfBpL);
+
+            float hpR = rawR - bgm_.hornSvfLpR - svfDamp * bgm_.hornSvfBpR;
+            bgm_.hornSvfBpR = flushDenormal(bgm_.hornSvfBpR + svfF * hpR);
+            bgm_.hornSvfLpR = flushDenormal(bgm_.hornSvfLpR + svfF * bgm_.hornSvfBpR);
+
+            float hornL = fastTanh((bgm_.hornSvfLpL * 0.72f + bgm_.hornSvfBpL * 0.42f) * 1.38f);
+            float hornR = fastTanh((bgm_.hornSvfLpR * 0.72f + bgm_.hornSvfBpR * 0.42f) * 1.38f);
+            float leadGain = bgm_.leadEnv * (0.40f + 0.04f * pump);
+            leadL = hornL * leadGain;
+            leadR = hornR * leadGain;
+            bgm_.leadEnv *= bgm_.hornStabShort ? bgm_.dFunkHornStab : bgm_.dFunkHorn;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+        } else if (theme == 6) {
             // HAOU_FIST: Soaring heroic synth-brass / arena twin-lead guitar with tasteful vibrato!
             bgm_.rockVibPhase = wrapTwoPi(bgm_.rockVibPhase + kTwoPi * 5.8f * dt);
             float vibDepth = 0.0085f * (1.0f - 0.72f * bgm_.leadAttackEnv);
@@ -3266,32 +3942,64 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad (Mode 1, plus Garo/Haou in Modes 2/3)
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Shimmering Rhodes
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        float barProgress = static_cast<float>(bgm_.stepIndex) / 64.0f;
-        float i1 = bgm_.padFreq1 * dt;
-        float i2 = bgm_.padFreq2 * dt;
-        float i3 = bgm_.padFreq3 * dt;
-        bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1);
-        bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2 * 1.003f);
-        bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3 * 0.997f);
+        if (theme == 7) {
+            // LUPIN_FUNK: Shimmering Rhodes electric piano off-beat chord voicings
+            // Pure integer harmonics (1x, 2x, 3x on wrapped 0..1 phase -> zero wrap discontinuity!)
+            // + warm suitcase stereo auto-pan tremolo!
+            float i1 = bgm_.padFreq1 * dt;
+            float i2 = bgm_.padFreq2 * dt;
+            float i3 = bgm_.padFreq3 * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3);
+            bgm_.rhodesTremPhase = wrapTwoPi(bgm_.rhodesTremPhase + kTwoPi * 4.8f * dt);
 
-        float rawL = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase2, i2) * 0.85f) * 0.35f;
-        float rawR = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase3, i3) * 0.85f) * 0.35f;
-        float riserCutoff = (theme == 5)
-            ? 0.11f
-            : ((targetMode == 1) ? (0.05f + 0.22f * barProgress) : 0.12f);
-        bgm_.padLpL = flushDenormal(bgm_.padLpL + riserCutoff * (rawL - bgm_.padLpL));
-        bgm_.padLpR = flushDenormal(bgm_.padLpR + riserCutoff * (rawR - bgm_.padLpR));
+            float tine = bgm_.rhodesTineEnv;
+            auto rhodesVoice = [tine](float p01) {
+                float rad = kTwoPi * p01;
+                return fastSin(rad) * 0.72f +
+                       fastSin(rad * 2.0f) * (0.18f + 0.16f * tine) +
+                       fastSin(rad * 3.0f) * (0.14f * tine);
+            };
+            float chord = (rhodesVoice(bgm_.padPhase1) +
+                           rhodesVoice(bgm_.padPhase2) +
+                           rhodesVoice(bgm_.padPhase3)) * 0.34f;
+            float trem = fastSin(bgm_.rhodesTremPhase);
+            float rhodesGain = bgm_.padEnv * (0.34f + 0.04f * pump);
+            padL = chord * (0.82f + 0.18f * trem) * rhodesGain;
+            padR = chord * (0.82f - 0.18f * trem) * rhodesGain;
+            bgm_.padEnv *= bgm_.dRhodesChord;
+            bgm_.rhodesTineEnv *= bgm_.dRhodesTine;
+            if (bgm_.padEnv < 1e-4f) bgm_.padEnv = 0.0f;
+            if (bgm_.rhodesTineEnv < 1e-4f) bgm_.rhodesTineEnv = 0.0f;
+        } else {
+            float barProgress = static_cast<float>(bgm_.stepIndex) / 64.0f;
+            float i1 = bgm_.padFreq1 * dt;
+            float i2 = bgm_.padFreq2 * dt;
+            float i3 = bgm_.padFreq3 * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2 * 1.003f);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3 * 0.997f);
 
-        float padGain = (theme == 5)
-            ? 0.34f
-            : ((targetMode == 1) ? 0.42f : 0.26f);
-        padL = bgm_.padLpL * bgm_.padEnv * pump * padGain;
-        padR = bgm_.padLpR * bgm_.padEnv * pump * padGain;
+            float rawL = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase2, i2) * 0.85f) * 0.35f;
+            float rawR = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase3, i3) * 0.85f) * 0.35f;
+            float riserCutoff = (theme == 5)
+                ? 0.11f
+                : ((targetMode == 1) ? (0.05f + 0.22f * barProgress) : 0.12f);
+            bgm_.padLpL = flushDenormal(bgm_.padLpL + riserCutoff * (rawL - bgm_.padLpL));
+            bgm_.padLpR = flushDenormal(bgm_.padLpR + riserCutoff * (rawR - bgm_.padLpR));
+
+            float padGain = (theme == 5)
+                ? 0.34f
+                : ((targetMode == 1) ? 0.42f : 0.26f);
+            padL = bgm_.padLpL * bgm_.padEnv * pump * padGain;
+            padR = bgm_.padLpR * bgm_.padEnv * pump * padGain;
+        }
     }
 
     // 6. Sparkling 16th-Note Arpeggio / Parlor Vibraphone Comping (all active modes)
@@ -3332,6 +4040,8 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     auto* out = static_cast<float*>(audioData);
     const bool muted = muted_.load(std::memory_order_relaxed);
 
+    const int32_t activeMachineTheme = std::max(0, std::min(kNumMachineThemes - 1, machineTheme_.load(std::memory_order_relaxed)));
+
     // 1. Drain Signature FX queue (dedicated 16-voice bank: NEVER stolen by pins or balls!)
     {
         uint32_t r = sigRead_.load(std::memory_order_relaxed);
@@ -3340,16 +4050,36 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             if (!muted) {
                 const auto& ev = signatureQueue_[r];
                 if (ev.pair == MaterialPair::FeverFanfare) {
-                    // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
-                    const float roots[6] = {523.251f, 659.255f, 783.991f, 1046.502f, 1318.510f, 1567.982f};
-                    const float delaysMs[6] = {0.0f, 105.0f, 210.0f, 320.0f, 320.0f, 320.0f};
-                    const float pansX[6] = {0.0f, -0.05f, +0.05f, 0.0f, -0.10f, +0.10f};
-                    for (int i = 0; i < 6; ++i) {
-                        CollisionEvent note = ev;
-                        note.pitchSeed = roots[i];
-                        note.x = pansX[i];
-                        int32_t dFrames = static_cast<int32_t>(sampleRate_ * delaysMs[i] * 0.001f);
-                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, note, dFrames);
+                    if (activeMachineTheme == 7) {
+                        // LUPIN_FUNK: Bank vault-door lock slam (0 ms) + triumphant rising big-band brass
+                        // fanfare arpeggio (D5 -> F5 -> A5 -> C6 -> blazing D6/9 big-band chord!)
+                        CollisionEvent vaultSlam = ev;
+                        vaultSlam.pitchSeed = -1.0f;
+                        vaultSlam.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, vaultSlam, 0);
+
+                        const float roots[7] = {587.330f, 698.456f, 880.000f, 1046.502f, 1174.659f, 987.767f, 1318.510f};
+                        const float delaysMs[7] = {105.0f, 185.0f, 265.0f, 345.0f, 435.0f, 435.0f, 435.0f};
+                        const float pansX[7] = {-0.08f, -0.03f, +0.03f, +0.08f, 0.0f, -0.11f, +0.11f};
+                        for (int i = 0; i < 7; ++i) {
+                            CollisionEvent note = ev;
+                            note.pitchSeed = roots[i];
+                            note.x = pansX[i];
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * delaysMs[i] * 0.001f);
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, note, dFrames);
+                        }
+                    } else {
+                        // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
+                        const float roots[6] = {523.251f, 659.255f, 783.991f, 1046.502f, 1318.510f, 1567.982f};
+                        const float delaysMs[6] = {0.0f, 105.0f, 210.0f, 320.0f, 320.0f, 320.0f};
+                        const float pansX[6] = {0.0f, -0.05f, +0.05f, 0.0f, -0.10f, +0.10f};
+                        for (int i = 0; i < 6; ++i) {
+                            CollisionEvent note = ev;
+                            note.pitchSeed = roots[i];
+                            note.x = pansX[i];
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * delaysMs[i] * 0.001f);
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, note, dFrames);
+                        }
                     }
                 } else if (ev.pair == MaterialPair::RainbowUpgrade) {
                     // 7-note sparkling arcade arpeggio (C6-E6-G6-B6-C7-E7-G7) sweeping L -> R
@@ -3412,8 +4142,15 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     const float dt = 1.0f / sampleRate_;
     const float targetOrbital = kruunSpeedTarget_.load(std::memory_order_relaxed);
     const int32_t targetBgmMode = bgmMode_.load(std::memory_order_relaxed);
-    const int32_t targetTheme = machineTheme_.load(std::memory_order_relaxed);
+    // Decoupled Jukebox override: bgmTheme_ >= 0 overrides BGM only; machine SFX always reads machineTheme_
+    const int32_t bgmThemeOverride = bgmTheme_.load(std::memory_order_relaxed);
+    const int32_t effectiveBgmTheme = (bgmThemeOverride >= 0)
+        ? std::min(kNumMachineThemes - 1, bgmThemeOverride)
+        : activeMachineTheme;
     const bool bgmMuted = bgmMuted_.load(std::memory_order_relaxed);
+    const float targetBgmVol = clampf(bgmVolume_.load(std::memory_order_relaxed), 0.0f, 1.5f);
+    const float targetSfxVol = clampf(sfxVolume_.load(std::memory_order_relaxed), 0.0f, 1.5f);
+    const float volSlewCoeff = clampf(dt / 0.004f, 0.001f, 1.0f);
 
     // Compact active voice indices once per block (zero heap alloc, skips inactive slots per sample!)
     int activeCol[kCollisionVoices];
@@ -3437,31 +4174,34 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             }
         }
     }
+    const bool duckBgmForSignature = signatureActive && (targetSfxVol > 0.001f);
 
     for (int32_t frame = 0; frame < numFrames; ++frame) {
         ++samplesSinceAttacker_;
-        float sumL = 0.0f;
-        float sumR = 0.0f;
+        float bgmL = 0.0f;
+        float bgmR = 0.0f;
+        float sfxL = 0.0f;
+        float sfxR = 0.0f;
 
-        // Layer A: Real-time 7-Theme Pachinko BGM Synth
-        renderBgmSample(targetBgmMode, targetTheme, bgmMuted, signatureActive, dt, sumL, sumR);
+        // Layer A: Real-time 8-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
         for (int i = 0; i < activeColCount; ++i) {
             auto& v = collisionVoices_[activeCol[i]];
-            if (v.active) renderVoiceSample(v, dt, sumL, sumR);
+            if (v.active) renderVoiceSample(v, dt, sfxL, sfxR);
         }
 
         // Layer C: Spatialized kinetic & scoring events (Through-Gate, Denchu, Attacker Ladder, Solenoid)
         for (int i = 0; i < activeScoCount; ++i) {
             auto& v = scoringVoices_[activeSco[i]];
-            if (v.active) renderVoiceSample(v, dt, sumL, sumR);
+            if (v.active) renderVoiceSample(v, dt, sfxL, sfxR);
         }
 
         // Layer D: Dedicated high-priority Signature FX Bank (Saki-bare, Blackout, Rainbow, Shutter, Fanfare)
         for (int i = 0; i < activeSigCount; ++i) {
             auto& v = signatureVoices_[activeSig[i]];
-            if (v.active) renderVoiceSample(v, dt, sumL, sumR);
+            if (v.active) renderVoiceSample(v, dt, sfxL, sfxR);
         }
 
         // Layer E: Continuous physical Kruun saucer orbital rolling resonance ("whirrrr...")
@@ -3474,11 +4214,20 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             kruunRollPhase2_ = wrapTwoPi(kruunRollPhase2_ + kTwoPi * f2 * dt);
             float tex = 0.65f + 0.35f * fastNoise(kruunNoiseState_);
             float roll = (fastSin(kruunRollPhase1_) * 0.6f + fastSin(kruunRollPhase2_) * 0.4f) * tex * gain;
-            sumL += roll * 0.72f;
-            sumR += roll * 0.72f;
+            sfxL += roll * 0.72f;
+            sfxR += roll * 0.72f;
         } else if (kruunSpeedSmoothed_ < 1e-6f) {
             kruunSpeedSmoothed_ = 0.0f;
         }
+
+        // Lock-free independent BGM & SFX volume mixer (click-free 4 ms glide)
+        bgmVolSmoothed_ += (targetBgmVol - bgmVolSmoothed_) * volSlewCoeff;
+        sfxVolSmoothed_ += (targetSfxVol - sfxVolSmoothed_) * volSlewCoeff;
+        if (std::fabs(targetBgmVol - bgmVolSmoothed_) < 1e-5f) bgmVolSmoothed_ = targetBgmVol;
+        if (std::fabs(targetSfxVol - sfxVolSmoothed_) < 1e-5f) sfxVolSmoothed_ = targetSfxVol;
+
+        float sumL = sfxL * sfxVolSmoothed_ + bgmL * bgmVolSmoothed_;
+        float sumR = sfxR * sfxVolSmoothed_ + bgmR * bgmVolSmoothed_;
 
         // Master 1-pole stereo DC blocker (zero DC offset, denormal-safe) + warm tanh soft clipper
         float dcL = flushDenormal(sumL - dcPrevInL_ + 0.995f * dcPrevOutL_);
