@@ -28,15 +28,19 @@ import com.vzone.pachinko.game.DataLampTracker
 import com.vzone.pachinko.game.GameCustomSettings
 import com.vzone.pachinko.game.GameLoopState
 import com.vzone.pachinko.game.GameStateEngine
+import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.NailLabState
+import com.vzone.pachinko.game.PachinkoMachineCatalog
 import com.vzone.pachinko.haptics.HapticsController
 import com.vzone.pachinko.nativebridge.BoardGeometry
 import com.vzone.pachinko.nativebridge.SimulationTelemetry
 import com.vzone.pachinko.nativebridge.VZoneNative
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
+import kotlin.random.Random
 
 enum class CameraViewMode(val label: String) {
     PARLOR_3D("実機3D"),
@@ -57,18 +61,27 @@ data class RenderFrameUiSnapshot(
     val pushOnScreen: Boolean = true,
     val handleScreenX: Float = 0.83f,
     val handleScreenY: Float = 0.75f,
-    val handleOnScreen: Boolean = true
+    val handleOnScreen: Boolean = true,
+    val attackerScreenX: Float = 0.72f,
+    val attackerScreenY: Float = 0.50f
 )
 
+private class SparkParticle {
+    var active = false
+    var x = 0f; var y = 0f; var z = 0f
+    var vx = 0f; var vy = 0f; var vz = 0f
+    var life = 0f
+    var maxLife = 0.35f
+    var scale = 1f
+}
+
 /**
- * Full-Body 3D Google Filament PBR Renderer for VZone ("e Re:Zero Onigakari 2 / GRAPHICA" inspired cabinet).
- * Renders the complete 520 x 810 x 208 mm 3D cabinet directly in Filament:
- * - Sculpted pearl-white & matte-black lower armor, twin diagonal LED wings, chrome left hinges
- * - Gigantic protruding 148 mm 3D Crystal PUSH / Saki-bare Tower (physically depresses & 落ちブル vibrates!)
- * - Protruding 3D Bottom-Right GRAPHICA Rotary Handle (physically twists in 3D with player input!)
- * - Recessed 60 FPS Center Anime LCD + Dual 3D Sliding Shutters (ゼロからシャッター) + Giant Drop-Down Crest
- * - Dedicated 3D Right-Shooting Highway: Neon Through-Gate -> Motorized Denchu -> Giant 58 mm Attacker -> Star V-Lamp
- * - Interactive 3D perspective camera (PARLOR_3D / PLAYFIELD_ZOOM / RIGHT_HIGHWAY / SIDE_3D + touch orbit!)
+ * Full-Body 3D Google Filament PBR Renderer for VZone Multi-Machine Parlor:
+ * - 3 live-switchable 208 mm deep 3D cabinets mounted in a Tokyo parlor island
+ * - 96-segment CNC-smooth electroplated gold portal + 7 chain links + pearl-white/violet/24K-gold armor
+ * - 48 pooled real-time 3D GPU spark shards bursting from pin hits, Through-Gate, Attacker, PUSH & Gimmick
+ * - 172 BPM Oboe BGM + stereo spatial collision audio + signature dopamine FX
+ * - Live 3D-to-2D screen projection for 3D PUSH Tower, 3D Rotary Handle, and 3D 58 mm Right Attacker!
  */
 class PachinkoSceneRenderer(
     private val surfaceView: SurfaceView,
@@ -76,6 +89,10 @@ class PachinkoSceneRenderer(
     private val haptics: HapticsController,
     private val onUiSnapshot: (RenderFrameUiSnapshot) -> Unit
 ) {
+    companion object {
+        private const val MAX_SPARKS = 48
+    }
+
     private val choreographer = Choreographer.getInstance()
     private val displayHelper = DisplayHelper(surfaceView.context)
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
@@ -90,7 +107,7 @@ class PachinkoSceneRenderer(
 
     private lateinit var materials: PbrMaterialLibrary
     private lateinit var envHandle: ProceduralIblBuilder.EnvironmentHandle
-    private lateinit var boardTexture: Texture
+    private val boardTextures = arrayOfNulls<Texture>(MachineId.entries.size)
     private lateinit var lcdRenderer: OnigakariLcdRenderer
     private lateinit var colorGrading: ColorGrading
 
@@ -103,6 +120,24 @@ class PachinkoSceneRenderer(
     private val ballEntities = IntArray(VZoneNative.MAX_ACTIVE_BALLS)
     private val ballInScene = BooleanArray(VZoneNative.MAX_ACTIVE_BALLS)
 
+    // 28 Pooled 3D Chrome Steel Balls resting visibly inside the 3D Upper Ball Tray (上皿)!
+    private val trayBallEntities = IntArray(28)
+    private val trayBallInScene = BooleanArray(28)
+
+    // 16 Pooled Real-Time 3D Comet Speed Trails behind fast-moving steel balls!
+    private val ballTrailEntities = IntArray(16)
+    private val ballTrailInScene = BooleanArray(16)
+    private val prevBallX = FloatArray(VZoneNative.MAX_ACTIVE_BALLS)
+    private val prevBallY = FloatArray(VZoneNative.MAX_ACTIVE_BALLS)
+    private var prevActiveBallCount = 0
+
+    // 48 Pooled Real-Time 3D GPU Spark Particles!
+    private val sparkEntities = IntArray(MAX_SPARKS)
+    private val sparkInScene = BooleanArray(MAX_SPARKS)
+    private val sparks = Array(MAX_SPARKS) { SparkParticle() }
+    private var sparkCursor = 0
+    private val sparkRng = Random(0x7777)
+
     // Dynamic 3D Hardware Entities
     @Entity private var leftWindmillEntity: Int = 0
     @Entity private var rightWindmillEntity: Int = 0
@@ -110,7 +145,8 @@ class PachinkoSceneRenderer(
     @Entity private var attackerFlapEntity: Int = 0
     @Entity private var leftShutterEntity: Int = 0
     @Entity private var rightShutterEntity: Int = 0
-    @Entity private var giantGimmickEntity: Int = 0
+    private val machineGimmickEntities = IntArray(MachineId.entries.size)
+    private var activeGimmickIndex: Int = -1
     @Entity private var crystalPushCapEntity: Int = 0
     @Entity private var handleKnobEntity: Int = 0
     private var shuttersInScene = false
@@ -130,18 +166,20 @@ class PachinkoSceneRenderer(
     private val pushCapBase = floatArrayOf(0.0f, -0.064f, 0.126f)
     private val handleKnobPivot = floatArrayOf(0.184f, -0.146f, 0.094f)
 
-    // Interactive 3D Camera State (smoothly damped!)
+    // Interactive 3D Camera State
     @Volatile private var cameraMode: CameraViewMode = CameraViewMode.PARLOR_3D
     @Volatile private var userOrbitYawDeg: Float = 0f
     @Volatile private var userOrbitPitchDeg: Float = 0f
+    @Volatile private var gyroYawDeg: Float = 0f
+    @Volatile private var gyroPitchDeg: Float = 0f
     @Volatile private var visualHandlePower: Float = 0.50f
     @Volatile private var pushCapPhysicallyPressed: Boolean = false
-    private var smoothYawDeg = -13f
-    private var smoothPitchDeg = 10f
+    private var smoothYawDeg = -2.0f
+    private var smoothPitchDeg = 6.2f
     private var smoothTargetX = 0f
-    private var smoothTargetY = 0.132f
-    private var smoothTargetZ = 0.035f
-    private var smoothDist = 1.18f
+    private var smoothTargetY = 0.042f
+    private var smoothTargetZ = 0.036f
+    private var smoothDist = 1.72f
     private var viewportWidth = 1080
     private var viewportHeight = 2400
     private val projMatrixD = DoubleArray(16)
@@ -157,6 +195,8 @@ class PachinkoSceneRenderer(
     private var projectedHandleX = 0.83f
     private var projectedHandleY = 0.75f
     private var projectedHandleVisible = true
+    private var projectedAttackerX = 0.72f
+    private var projectedAttackerY = 0.50f
 
     private val ballBuffer = FloatArray(VZoneNative.MAX_ACTIVE_BALLS * VZoneNative.FLOATS_PER_BALL)
     private val tempMat = FloatArray(16)
@@ -176,6 +216,7 @@ class PachinkoSceneRenderer(
     private var impactFlashY = 0.27f
     private var lastAttackerOpenSent = false
     private var lastDenchuOpenSent = false
+    private var lastBgmModeSent = -1
     private var smoothDenchuAngle = 0f
     private var smoothAttackerAngle = 0f
     private var smoothPushDepth = 0f
@@ -201,36 +242,32 @@ class PachinkoSceneRenderer(
         view.camera = camera
         view.scene = scene
 
-        // Cinema-grade ACES filmic tone mapping + tight HDR Bloom for LED wings & Crystal PUSH Tower
         val aces = ToneMapper.ACES()
         colorGrading = ColorGrading.Builder()
             .toneMapper(aces)
             .exposure(-0.18f)
-            .contrast(1.12f)
-            .saturation(1.15f)
+            .contrast(1.13f)
+            .saturation(1.18f)
             .build(engine)
         view.colorGrading = colorGrading
         view.antiAliasing = View.AntiAliasing.FXAA
         view.isShadowingEnabled = true
         view.bloomOptions = View.BloomOptions().apply {
             enabled = true
-            strength = 0.24f
+            strength = 0.26f
             resolution = 360
             levels = 5
             threshold = true
-            highlight = 1800f
+            highlight = 1750f
             blendMode = View.BloomOptions.BlendMode.ADD
         }
 
-        // Studio/Parlor HDR IBL environment
         envHandle = ProceduralIblBuilder.buildParlorEnvironment(engine)
         scene.indirectLight = envHandle.indirectLight
         scene.skybox = envHandle.skybox
 
-        // Compile PBR materials, generate ornate Re:Zero-style playfield artwork & live Center LCD
         materials = PbrMaterialLibrary(engine)
-        boardTexture = BoardArtworkGenerator.createBoardTexture(engine)
-        materials.bindBoardTexture(boardTexture)
+        bindMachineBoardTexture(gameEngine.settings.machineId)
         lcdRenderer = OnigakariLcdRenderer(surfaceView.context, engine)
         materials.bindLcdTexture(lcdRenderer.texture)
 
@@ -238,6 +275,9 @@ class PachinkoSceneRenderer(
         buildLights()
         buildStaticScene(geometry)
         buildDynamicPool(geometry)
+
+        materials.applyMachineTheme(PachinkoMachineCatalog.byId(gameEngine.settings.machineId).theme)
+        nativeSim.setMachineTheme(gameEngine.settings.machineId.themeIndex)
 
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
@@ -292,12 +332,69 @@ class PachinkoSceneRenderer(
         userOrbitPitchDeg = (userOrbitPitchDeg + deltaPitchDeg).coerceIn(-18f, 18f)
     }
 
+    fun setGyroTilt(yawDeg: Float, pitchDeg: Float) {
+        gyroYawDeg = yawDeg.coerceIn(-6f, 6f)
+        gyroPitchDeg = pitchDeg.coerceIn(-4f, 4f)
+    }
+
+    private fun bindMachineBoardTexture(machineId: MachineId) {
+        if (!::engine.isInitialized || !::materials.isInitialized) return
+        val idx = machineId.themeIndex.coerceIn(0, boardTextures.lastIndex)
+        val tex = boardTextures[idx] ?: BoardArtworkGenerator.createBoardTexture(engine, machineId).also {
+            boardTextures[idx] = it
+        }
+        materials.bindBoardTexture(tex)
+    }
+
+    private fun attachMachineGimmick(themeIndex: Int) {
+        if (!::scene.isInitialized) return
+        val targetIdx = themeIndex.coerceIn(0, machineGimmickEntities.lastIndex)
+        if (activeGimmickIndex == targetIdx) return
+        if (activeGimmickIndex in machineGimmickEntities.indices) {
+            val prev = machineGimmickEntities[activeGimmickIndex]
+            if (prev != 0) scene.remove(prev)
+        }
+        val next = machineGimmickEntities[targetIdx]
+        if (next != 0) {
+            scene.addEntity(next)
+            activeGimmickIndex = targetIdx
+        }
+    }
+
     fun setHandleVisualPower(power: Float) {
         visualHandlePower = power.coerceIn(0f, 1f)
     }
 
     fun setPushCapPressed(pressed: Boolean) {
         pushCapPhysicallyPressed = pressed
+    }
+
+    fun selectMachine(machineId: MachineId) {
+        gameEngine.selectMachine(machineId)
+        nativeSim.reset()
+        nativeSim.setAttackerOpen(false)
+        nativeSim.setDenchuOpen(false)
+        lastAttackerOpenSent = false
+        lastDenchuOpenSent = false
+        dataLamp.reset()
+        if (::materials.isInitialized) {
+            materials.applyMachineTheme(PachinkoMachineCatalog.byId(machineId).theme)
+            bindMachineBoardTexture(machineId)
+            attachMachineGimmick(machineId.themeIndex)
+        }
+        nativeSim.setMachineTheme(machineId.themeIndex)
+        spawnSparkBurst(0f, 0.27f, 0.03f, count = 24, speed = 0.85f)
+    }
+
+    fun triggerPracticeHotShowcase() {
+        val trig = gameEngine.triggerPracticeHotShowcase()
+        if (trig.sakiBareTriggered) {
+            nativeSim.triggerSakiBareAudio()
+            haptics.onSakiBareAlert()
+        }
+        if (trig.shutterSlammed) nativeSim.triggerShutterSlamAudio()
+        if (trig.glassShattered) nativeSim.triggerGlassShatterAudio()
+        spawnSparkBurst(0f, -0.064f, 0.145f, count = 20, speed = 0.95f)
     }
 
     fun resetGame() {
@@ -311,21 +408,35 @@ class PachinkoSceneRenderer(
         syncPinsAndHighlights(NailLabState())
     }
 
-    /** Player physically pressed the 3D Crystal PUSH Tower on the lower GRAPHICA cabinet! */
     fun pressPushButton() {
         nativeSim.triggerPushSlamAudio()
+        spawnSparkBurst(pushCapBase[0], pushCapBase[1], pushCapBase[2] + 0.022f, count = 16, speed = 0.80f)
         val trig = gameEngine.onPushButtonPressed()
-        if (trig.gimmickCrashed) {
+        if (trig.pushMashProgress >= 0f) {
+            nativeSim.triggerPushMashAudio(trig.pushMashProgress)
+            haptics.onHesoEntry()
+        } else if (trig.blackoutTriggered) {
+            nativeSim.triggerBlackoutPuchunAudio()
+            haptics.onSakiBareAlert()
+        } else if (trig.gimmickCrashed) {
             nativeSim.triggerGimmickCrashAudio()
             nativeSim.triggerFeverFanfareAudio()
             haptics.onVZoneFever()
+            spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
         } else {
             haptics.onHesoEntry()
         }
     }
 
     fun updateCustomSettings(custom: GameCustomSettings) {
+        val machineChanged = gameEngine.settings.machineId != custom.machineId
         gameEngine.settings = custom
+        nativeSim.setBgmMuted(!custom.bgmEnabled)
+        if (machineChanged) {
+            selectMachine(custom.machineId)
+        } else if (::materials.isInitialized) {
+            materials.applyMachineTheme(custom.machine.theme)
+        }
     }
 
     fun applyNailLabState(lab: NailLabState) {
@@ -336,6 +447,25 @@ class PachinkoSceneRenderer(
             rightWarpDeltaMm = lab.rightWarpDeltaMm
         )
         syncPinsAndHighlights(lab)
+    }
+
+    private fun spawnSparkBurst(x: Float, y: Float, z: Float, count: Int, speed: Float) {
+        repeat(count) {
+            val s = sparks[sparkCursor]
+            sparkCursor = (sparkCursor + 1) % MAX_SPARKS
+            val ang = sparkRng.nextFloat() * (2f * PI.toFloat())
+            val spd = speed * (0.45f + 0.85f * sparkRng.nextFloat())
+            s.active = true
+            s.x = x
+            s.y = y
+            s.z = z
+            s.vx = cos(ang) * spd
+            s.vy = sin(ang) * spd + 0.22f
+            s.vz = 0.12f + 0.25f * sparkRng.nextFloat()
+            s.maxLife = 0.22f + 0.24f * sparkRng.nextFloat()
+            s.life = s.maxLife
+            s.scale = 0.85f + 0.95f * sparkRng.nextFloat()
+        }
     }
 
     private fun syncPinsAndHighlights(lab: NailLabState) {
@@ -400,15 +530,59 @@ class PachinkoSceneRenderer(
             }
         }
 
+        for (i in trayBallEntities.indices) {
+            val e = trayBallEntities[i]
+            if (e != 0) {
+                if (trayBallInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                trayBallEntities[i] = 0
+                trayBallInScene[i] = false
+            }
+        }
+
+        for (i in ballTrailEntities.indices) {
+            val e = ballTrailEntities[i]
+            if (e != 0) {
+                if (ballTrailInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                ballTrailEntities[i] = 0
+                ballTrailInScene[i] = false
+            }
+        }
+
+        for (i in sparkEntities.indices) {
+            val e = sparkEntities[i]
+            if (e != 0) {
+                if (sparkInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                sparkEntities[i] = 0
+                sparkInScene[i] = false
+            }
+        }
+
         if (shuttersInScene) {
             if (leftShutterEntity != 0) scene.remove(leftShutterEntity)
             if (rightShutterEntity != 0) scene.remove(rightShutterEntity)
             shuttersInScene = false
         }
 
+        for (i in machineGimmickEntities.indices) {
+            val e = machineGimmickEntities[i]
+            if (e != 0) {
+                if (i == activeGimmickIndex) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                machineGimmickEntities[i] = 0
+            }
+        }
+        activeGimmickIndex = -1
+
         listOf(
             leftWindmillEntity, rightWindmillEntity, denchuFlapEntity, attackerFlapEntity,
-            leftShutterEntity, rightShutterEntity, giantGimmickEntity,
+            leftShutterEntity, rightShutterEntity,
             crystalPushCapEntity, handleKnobEntity,
             keyLightEntity, frontRightFillLightEntity, pushTowerLightEntity,
             rightHighwayLightEntity, hesoLightEntity, impactLightEntity
@@ -425,7 +599,10 @@ class PachinkoSceneRenderer(
 
         if (::lcdRenderer.isInitialized) lcdRenderer.destroy()
         materials.destroy()
-        engine.destroyTexture(boardTexture)
+        for (i in boardTextures.indices) {
+            boardTextures[i]?.let { engine.destroyTexture(it) }
+            boardTextures[i] = null
+        }
         envHandle.destroy(engine)
         engine.destroyColorGrading(colorGrading)
 
@@ -437,12 +614,11 @@ class PachinkoSceneRenderer(
         engine.destroy()
     }
 
-    private fun applyCameraTransform(dt: Float, shakeAmp: Double) {
+    private fun applyCameraTransform(dt: Float, shakeAmp: Double, climaxPunch: Float = 0f) {
         val aspect = viewportWidth.toDouble() / viewportHeight.coerceAtLeast(1).toDouble()
         val fovDeg = 38.0
         val halfTanV = tan(Math.toRadians(fovDeg * 0.5))
 
-        // Dynamic target & distance per 3D camera preset so the full 208 mm cabinet fits cleanly on any screen!
         val desiredYaw: Float
         val desiredPitch: Float
         val desiredTx: Float
@@ -452,31 +628,29 @@ class PachinkoSceneRenderer(
 
         when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
-                // Tight full-bleed seated parlor 3D perspective showing the entire 810 x 520 x 208 mm GRAPHICA cabinet!
-                desiredYaw = -11f + userOrbitYawDeg
-                desiredPitch = 8.5f + userOrbitPitchDeg
+                // P0-3 & P2: Clean clearance below BiGMO + continuous 3D Lower Tray down to Torque Handle Deck!
+                desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
+                desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
                 desiredTx = 0.0f
-                desiredTy = 0.130f
-                desiredTz = 0.035f
+                desiredTy = 0.044f
+                desiredTz = 0.036f
                 val distW = 0.264 / (aspect * halfTanV)
-                val distH = 0.432 / halfTanV
-                desiredDist = maxOf(distW, distH).toFloat()
+                val distH = 0.505 / halfTanV
+                desiredDist = (maxOf(distW, distH) * (1.0 - climaxPunch * 0.055)).toFloat()
             }
             CameraViewMode.PLAYFIELD_ZOOM -> {
-                // Close playfield inspection (nails, center LCD, curved 3D stage & right highway)
-                desiredYaw = -5f + userOrbitYawDeg
-                desiredPitch = 6f + userOrbitPitchDeg
+                desiredYaw = -1.5f + userOrbitYawDeg + gyroYawDeg * 0.6f
+                desiredPitch = 5.0f + userOrbitPitchDeg + gyroPitchDeg * 0.6f
                 desiredTx = 0.0f
                 desiredTy = 0.265f
                 desiredTz = 0.014f
                 val distW = 0.228 / (aspect * halfTanV)
                 val distH = 0.280 / halfTanV
-                desiredDist = maxOf(distW, distH).toFloat()
+                desiredDist = (maxOf(distW, distH) * (1.0 - climaxPunch * 0.05)).toFloat()
             }
             CameraViewMode.RIGHT_HIGHWAY -> {
-                // Angled 3D camera looking right into the dedicated Right-Shooting Highway (Through -> Denchu -> Giant 58 mm Attacker!)
-                desiredYaw = -24f + userOrbitYawDeg
-                desiredPitch = 7f + userOrbitPitchDeg
+                desiredYaw = -20f + userOrbitYawDeg + gyroYawDeg * 0.5f
+                desiredPitch = 6.5f + userOrbitPitchDeg + gyroPitchDeg * 0.5f
                 desiredTx = 0.105f
                 desiredTy = 0.235f
                 desiredTz = 0.015f
@@ -485,14 +659,13 @@ class PachinkoSceneRenderer(
                 desiredDist = maxOf(distW, distH).toFloat()
             }
             CameraViewMode.SIDE_3D -> {
-                // Dramatic 3/4 industrial 3D showcase highlighting the 208 mm depth, hinges, crystal PUSH tower & rotary handle!
-                desiredYaw = -28f + userOrbitYawDeg
-                desiredPitch = 11f + userOrbitPitchDeg
+                desiredYaw = -24f + userOrbitYawDeg + gyroYawDeg
+                desiredPitch = 10f + userOrbitPitchDeg + gyroPitchDeg
                 desiredTx = 0.0f
-                desiredTy = 0.118f
+                desiredTy = 0.095f
                 desiredTz = 0.042f
-                val distW = 0.286 / (aspect * halfTanV)
-                val distH = 0.448 / halfTanV
+                val distW = 0.290 / (aspect * halfTanV)
+                val distH = 0.455 / halfTanV
                 desiredDist = maxOf(distW, distH).toFloat()
             }
         }
@@ -521,8 +694,6 @@ class PachinkoSceneRenderer(
             0.0, 1.0, 0.0
         )
 
-        // Project 3D Crystal PUSH Tower & 3D Rotary Handle into normalized [0..1] screen coords
-        // so Compose touch zones lock pixel-perfectly onto the real 3D hardware at ANY camera angle!
         camera.getProjectionMatrix(projMatrixD)
         camera.getViewMatrix(viewMatrixD)
         for (i in 0..15) {
@@ -540,6 +711,10 @@ class PachinkoSceneRenderer(
             projectedHandleX = nx
             projectedHandleY = ny
             projectedHandleVisible = vis
+        }
+        projectWorldToNorm(attackerPivot[0], attackerPivot[1] + 0.012f, 0.022f)?.let { (nx, ny, _) ->
+            projectedAttackerX = nx
+            projectedAttackerY = ny
         }
     }
 
@@ -562,11 +737,10 @@ class PachinkoSceneRenderer(
     private fun buildLights() {
         val em = EntityManager.get()
 
-        // 1. Primary overhead-front-left studio key light casting real 3D shadows across cabinet & brass nails
         keyLightEntity = em.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(1.0f, 0.97f, 0.94f)
-            .intensity(92_000f)
+            .intensity(94_000f)
             .direction(-0.28f, -0.44f, -0.85f)
             .castShadows(true)
             .shadowOptions(
@@ -580,47 +754,42 @@ class PachinkoSceneRenderer(
             .build(engine, keyLightEntity)
         scene.addEntity(keyLightEntity)
 
-        // 2. Warm-white front-right parlor fill light illuminating pearl-white GRAPHICA armor facets & 3D handle
         frontRightFillLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(0.92f, 0.96f, 1.0f)
-            .intensity(165f)
+            .intensity(175f)
             .position(0.45f, 0.08f, 0.58f)
             .falloff(1.8f)
             .build(engine, frontRightFillLightEntity)
         scene.addEntity(frontRightFillLightEntity)
 
-        // 3. HERO Crystal PUSH Tower Internal Light (bathes the pearl-white lower armor in BLINDING CRIMSON on 先バレ!)
         pushTowerLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(0.75f, 0.86f, 1.0f)
-            .intensity(24f)
+            .intensity(26f)
             .position(0.0f, -0.064f, 0.145f)
             .falloff(0.42f)
             .build(engine, pushTowerLightEntity)
         scene.addEntity(pushTowerLightEntity)
 
-        // 4. Dedicated Right-Shooting Highway Runway Light (illuminates Through -> Denchu -> Giant 58 mm Attacker!)
         rightHighwayLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.78f, 0.36f)
-            .intensity(28f)
+            .intensity(32f)
             .position(0.148f, 0.235f, 0.055f)
             .falloff(0.32f)
             .build(engine, rightHighwayLightEntity)
         scene.addEntity(rightHighwayLightEntity)
 
-        // 5. Heso start-chucker crimson accent light
         hesoLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.18f, 0.38f)
-            .intensity(16f)
+            .intensity(18f)
             .position(0.0f, 0.132f, 0.026f)
             .falloff(0.18f)
             .build(engine, hesoLightEntity)
         scene.addEntity(hesoLightEntity)
 
-        // 6. Local steel-on-brass collision spark point light (45 ms flash at exact impact XY)
         impactLightEntity = em.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.95f, 0.80f)
@@ -632,16 +801,20 @@ class PachinkoSceneRenderer(
     }
 
     private fun buildStaticScene(geometry: BoardGeometry) {
-        // 1. Bright Ornate Re:Zero-Style Playfield Backplate + Massive Unobstructed Recessed Center LCD!
+        // 0. Tokyo Parlor Island Side Dividers & Overhead Beam flanking the cabinet!
+        val islandMesh = registerMesh(GraphicaCabinetMeshes.buildParlorIslandFrameMesh(engine))
+        addStaticRenderable(islandMesh, materials.parlorIslandFrame, castShadows = true, receiveShadows = true)
+
+        // 1. Sparkling Ornate Playfield Backplate + Unobstructed Recessed Center LCD!
         val boardMesh = registerMesh(ProceduralMeshes.buildBoardPlateMesh(engine))
         addStaticRenderable(boardMesh, materials.boardPlate, castShadows = false, receiveShadows = true)
 
         val centerLcdMesh = registerMesh(ProceduralMeshes.buildCenterLcdMesh(engine))
         addStaticRenderable(centerLcdMesh, materials.lcdScreen, castShadows = false, receiveShadows = false)
 
-        // 2. FULL-BODY 208 mm DEEP 3D GRAPHICA CABINET!
+        // 2. FULL-BODY 96-SEGMENT CNC-SMOOTH 208 mm 3D GRAPHICA CABINET!
         val chassisMesh = registerMesh(GraphicaCabinetMeshes.buildCabinetChassisMesh(engine))
-        addStaticRenderable(chassisMesh, materials.graphicaMatteBlack, castShadows = true, receiveShadows = true)
+        addStaticRenderable(chassisMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
 
         val hingesMesh = registerMesh(GraphicaCabinetMeshes.buildChromeHingesAndHardwareMesh(engine))
         addStaticRenderable(hingesMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
@@ -661,14 +834,24 @@ class PachinkoSceneRenderer(
         val handleBaseMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleBaseMesh(engine))
         addStaticRenderable(handleBaseMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
 
-        // 3. HERO 3D CRYSTAL PUSH / SAKI-BARE TOWER (Internal Glowing Core + Clear Translucent Acrylic Housing!)
+        // 2b. REAL 3D PHYSICAL UPPER BALL TRAY (上皿) + SMOKED CRYSTAL CLEAR GUARD + LOWER BALL TRAY & SPEAKERS (下皿)!
+        val upperTrayMesh = registerMesh(GraphicaCabinetMeshes.buildUpperBallTrayMesh(engine))
+        addStaticRenderable(upperTrayMesh, materials.upperBallTrayMetal, castShadows = true, receiveShadows = true)
+
+        val upperTrayGuardMesh = registerMesh(GraphicaCabinetMeshes.buildUpperTrayClearGuardMesh(engine))
+        addTransparentRenderable(upperTrayGuardMesh, materials.upperTrayClearGuard, priority = 6)
+
+        val lowerTrayFasciaMesh = registerMesh(GraphicaCabinetMeshes.buildLowerBallTrayAndFasciaMesh(engine))
+        addStaticRenderable(lowerTrayFasciaMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
+
+        // 3. HERO 3D CRYSTAL PUSH / SAKI-BARE TOWER
         val pushCoreMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushCoreLedMesh(engine))
         addStaticRenderable(pushCoreMesh, materials.crystalPushCoreLed, castShadows = false, receiveShadows = false)
 
         val pushHousingMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushHousingMesh(engine))
         addTransparentRenderable(pushHousingMesh, materials.crystalPushHousing, priority = 6)
 
-        // 4. 3D PLAYFIELD STAGE, RECESSED LCD BEZEL, RIGHT-SHOOTING HIGHWAY, THROUGH-GATE ARCH & STAR V-LAMP!
+        // 4. 3D PLAYFIELD STAGE, RIGHT-SHOOTING HIGHWAY, THROUGH-GATE ARCH & STAR V-LAMP
         val stageHighwayMesh = registerMesh(GraphicaCabinetMeshes.buildStageAndRightHighwayMesh(engine))
         addStaticRenderable(stageHighwayMesh, materials.graphicaUpperGold, castShadows = true, receiveShadows = true)
 
@@ -677,12 +860,11 @@ class PachinkoSceneRenderer(
 
         val starVLampMesh = registerMesh(GraphicaCabinetMeshes.buildStarVLampMesh(engine))
         val starEntity = addStaticRenderable(starVLampMesh, materials.starVLamp, castShadows = false, receiveShadows = false)
-        // Position Star V-Lamp cleanly inside the lower-right glass portal between Denchu & Attacker (+0.162, +0.180)
         Matrix.setIdentityM(tempMat, 0)
         Matrix.translateM(tempMat, 0, 0.006f, 0.082f, 0f)
         engine.transformManager.setTransform(engine.transformManager.getInstance(starEntity), tempMat)
 
-        // 5. Extruded 3D C++ Rails (Outer chrome launch rail, inner gunmetal rail, smoked acrylic dividers)
+        // 5. Extruded 3D C++ Rails
         val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
         val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
         val yakumonoRails = geometry.rails.filter { it.kind == 2 }
@@ -727,7 +909,6 @@ class PachinkoSceneRenderer(
         }
 
         // 7. 3D Pocket Receiver Cups for Heso (0), LeftSide (2), Out (4)
-        // (ThroughGate=6, RightDenchu=7, RightAttacker=5 use dedicated custom sculpted 3D hardware!)
         val hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
         val sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
         val outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
@@ -745,7 +926,7 @@ class PachinkoSceneRenderer(
             engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
         }
 
-        // 8. Circular Tempered Front Glass Door Portal (rendered last with transparent priority 7)
+        // 8. 96-Segment Circular Tempered Front Glass Door Portal
         val glassMesh = registerMesh(GraphicaCabinetMeshes.buildCircularFrontGlassMesh(engine))
         addTransparentRenderable(glassMesh, materials.frontGlass, priority = 7)
     }
@@ -753,7 +934,7 @@ class PachinkoSceneRenderer(
     private fun buildDynamicPool(geometry: BoardGeometry) {
         val em = EntityManager.get()
 
-        // 1. Pooled mirror-chrome steel balls (up to 64 active concurrently)
+        // 1. Pooled mirror-chrome steel balls
         val ballMesh = registerMesh(ProceduralMeshes.buildSphereMesh(engine))
         for (i in 0 until VZoneNative.MAX_ACTIVE_BALLS) {
             val e = em.create()
@@ -769,7 +950,54 @@ class PachinkoSceneRenderer(
             ballInScene[i] = false
         }
 
-        // 2. Rotating Left Windmill & Right Guide Spinner
+        // 1b. Pooled 28 Chrome Steel Balls sitting visibly inside the 3D Upper Ball Tray (上皿)!
+        for (i in trayBallEntities.indices) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(ballMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, ballMesh.vertexBuffer, ballMesh.indexBuffer, 0, ballMesh.indexCount)
+                .material(0, materials.chromeBall)
+                .culling(false)
+                .castShadows(true)
+                .receiveShadows(true)
+                .build(engine, e)
+            trayBallEntities[i] = e
+            trayBallInScene[i] = false
+        }
+
+        // 1c. Pooled 16 Luminous 3D Motion Speed Trails behind fast-moving steel balls (P1-1)!
+        val trailMesh = registerMesh(ProceduralMeshes.buildBallTrailMesh(engine))
+        for (i in ballTrailEntities.indices) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(trailMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, trailMesh.vertexBuffer, trailMesh.indexBuffer, 0, trailMesh.indexCount)
+                .material(0, materials.ballTrail)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+                .build(engine, e)
+            ballTrailEntities[i] = e
+            ballTrailInScene[i] = false
+        }
+
+        // 2. Pooled 48 Real-Time 3D GPU Spark Shards!
+        val sparkMesh = registerMesh(GraphicaCabinetMeshes.buildSparkShardMesh(engine))
+        for (i in 0 until MAX_SPARKS) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(sparkMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, sparkMesh.vertexBuffer, sparkMesh.indexBuffer, 0, sparkMesh.indexCount)
+                .material(0, materials.sparkShard)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+                .build(engine, e)
+            sparkEntities[i] = e
+            sparkInScene[i] = false
+        }
+
+        // 3. Rotating Left Windmill & Right Guide Spinner
         val windmillMesh = registerMesh(ProceduralMeshes.buildWindmillMesh(engine))
         if (geometry.windmills.isNotEmpty()) {
             leftWindmillPos = floatArrayOf(geometry.windmills[0].x, geometry.windmills[0].y)
@@ -780,28 +1008,36 @@ class PachinkoSceneRenderer(
             rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
         }
 
-        // 3. Motorized Right-Highway Denchu Flap & Giant 58 mm Right Attacker Flap!
+        // 4. Motorized Right-Highway Denchu Flap & Giant 58 mm Right Attacker Flap
         val denchuMesh = registerMesh(GraphicaCabinetMeshes.buildMotorizedDenchuFlapMesh(engine))
         denchuFlapEntity = createDynamicRenderable(denchuMesh, materials.denchuWing)
 
         val attackerMesh = registerMesh(GraphicaCabinetMeshes.buildGiantAttackerFlapMesh(engine))
         attackerFlapEntity = createDynamicRenderable(attackerMesh, materials.attackerFlap)
 
-        // 4. Dual 3D Mechanical Sliding Shutters (ゼロからシャッター — added to scene dynamically while slamming!)
+        // 5. Dual 3D Mechanical Sliding Shutters
         val leftShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = false))
         leftShutterEntity = createUnattachedRenderable(leftShutterMesh, materials.dualShutter)
         val rightShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = true))
         rightShutterEntity = createUnattachedRenderable(rightShutterMesh, materials.dualShutter)
 
-        // 5. Giant 3D Drop-Down Oni-V Title Crest Gimmick
-        val titleGimmickMesh = registerMesh(GraphicaCabinetMeshes.buildTitleDropGimmickMesh(engine))
-        giantGimmickEntity = createDynamicRenderable(titleGimmickMesh, materials.giantGimmick)
+        // 6. All 5 Machine-Specific Sculpted 3D Drop-Down Center Gimmicks!
+        val gimmickMeshes = arrayOf(
+            registerMesh(GraphicaCabinetMeshes.buildTitleDropGimmickMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildEvaCoreGimmickMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildGaroSwordGimmickMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine))
+        )
+        for (i in machineGimmickEntities.indices) {
+            machineGimmickEntities[i] = createUnattachedRenderable(gimmickMeshes[i], materials.giantGimmick)
+        }
+        attachMachineGimmick(gameEngine.settings.machineId.themeIndex)
 
-        // 6. Protruding 3D Crystal PUSH Cap (depresses -11 mm on tap & vibrates on 落ちブル!)
+        // 7. Protruding 3D Crystal PUSH Cap & Bottom-Right GRAPHICA Rotary Handle Knob
         val pushCapMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushCapMesh(engine))
         crystalPushCapEntity = createDynamicRenderable(pushCapMesh, materials.crystalPushCap)
 
-        // 7. Protruding 3D Bottom-Right GRAPHICA Rotary Handle Knob (physically rotates with handlePower!)
         val handleKnobMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleKnobMesh(engine))
         handleKnobEntity = createDynamicRenderable(handleKnobMesh, materials.graphicaHandleKnob)
     }
@@ -875,19 +1111,20 @@ class PachinkoSceneRenderer(
         lastFrameNanos = frameTimeNanos
         elapsedSec += dt
 
-        // 1. Step 480 Hz C++20 physics & read ball transforms + 34-float telemetry
+        // 1. Step 480 Hz C++20 physics & read 34-float telemetry
         val (activeBalls, telemetry) = nativeSim.stepAndRead(dt, ballBuffer)
 
-        if (telemetry.frameMaxPinImpact > 1.35f) {
+        if (telemetry.frameMaxPinImpact > 1.45f) {
             impactFlashTimer = 0.048f
-            impactFlashStrength = ((telemetry.frameMaxPinImpact - 1.1f) * 22f).coerceIn(10f, 48f)
+            impactFlashStrength = ((telemetry.frameMaxPinImpact - 1.15f) * 24f).coerceIn(10f, 50f)
             impactFlashX = telemetry.frameMaxPinImpactX
             impactFlashY = telemetry.frameMaxPinImpactY
+            spawnSparkBurst(impactFlashX, impactFlashY, 0.014f, count = 5, speed = 0.55f)
         } else {
             impactFlashTimer = (impactFlashTimer - dt).coerceAtLeast(0f)
         }
 
-        // 2. Drive authentic Onigakari game loop from Left Route + Right Highway events
+        // 2. Drive multi-machine dopamine loop, 3D spark bursts, Oboe SFX & haptics
         if (telemetry.frameLaunches > 0) {
             haptics.onSolenoidLaunch(telemetry.handlePower)
         }
@@ -896,25 +1133,34 @@ class PachinkoSceneRenderer(
         }
         if (telemetry.frameThroughEntries > 0) {
             gameEngine.onThroughGatePass(telemetry.frameThroughEntries)
+            nativeSim.triggerThroughZipAudio()
+            spawnSparkBurst(0.148f, 0.352f, 0.018f, count = 8, speed = 0.65f)
         }
         if (telemetry.frameDenchuEntries > 0) {
             val dTrig = gameEngine.onDenchuEntry(telemetry.frameDenchuEntries)
+            spawnSparkBurst(denchuPivot[0], denchuPivot[1], 0.018f, count = 12, speed = 0.75f)
             if (dTrig.sakiBareTriggered) {
                 nativeSim.triggerSakiBareAudio()
+                haptics.onSakiBareAlert()
+            } else if (dTrig.blackoutTriggered) {
+                nativeSim.triggerBlackoutPuchunAudio()
                 haptics.onSakiBareAlert()
             } else if (dTrig.gimmickCrashed) {
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
                 haptics.onVZoneFever()
+                spawnSparkBurst(0f, 0.328f, 0.028f, count = 28, speed = 1.1f)
             } else {
                 haptics.onHesoEntry()
             }
         }
         repeat(telemetry.frameHesoEntries) {
             val trig = gameEngine.onHesoEntry()
+            spawnSparkBurst(0f, 0.132f, 0.018f, count = 10, speed = 0.72f)
             if (trig.sakiBareTriggered) {
                 nativeSim.triggerSakiBareAudio()
                 haptics.onSakiBareAlert()
+                spawnSparkBurst(pushCapBase[0], pushCapBase[1], pushCapBase[2] + 0.022f, count = 18, speed = 0.90f)
             } else {
                 haptics.onHesoEntry()
             }
@@ -925,12 +1171,20 @@ class PachinkoSceneRenderer(
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
                 haptics.onVZoneFever()
+                spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
             } else if (trig.attackerRoundBonus > 0) {
                 haptics.onSidePocketEntry()
             }
         }
         if (telemetry.frameAttackerEntries > 0) {
             val attTrig = gameEngine.onAttackerEntry(telemetry.frameAttackerEntries)
+            if (attTrig.creditPayoutBalls > 0) {
+                nativeSim.addCredits(attTrig.creditPayoutBalls)
+            }
+            spawnSparkBurst(attackerPivot[0], attackerPivot[1] + 0.010f, 0.020f, count = 14, speed = 0.85f)
+            if (attTrig.attackerComboStep >= 0) {
+                nativeSim.triggerAttackerComboAudio(attTrig.attackerComboStep)
+            }
             if (attTrig.gimmickCrashed) {
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
@@ -941,6 +1195,12 @@ class PachinkoSceneRenderer(
         }
 
         val loopTriggers = gameEngine.update(dt)
+        if (loopTriggers.creditPayoutBalls > 0) {
+            nativeSim.addCredits(loopTriggers.creditPayoutBalls)
+        }
+        if (loopTriggers.shutterSlammed) {
+            nativeSim.triggerShutterSlamAudio()
+        }
         if (loopTriggers.glassShattered) {
             nativeSim.triggerGlassShatterAudio()
             haptics.onHesoEntry()
@@ -952,9 +1212,20 @@ class PachinkoSceneRenderer(
         if (loopTriggers.pushPromptStarted) {
             nativeSim.triggerSakiBareAudio()
             haptics.onSakiBareAlert()
+            spawnSparkBurst(pushCapBase[0], pushCapBase[1], pushCapBase[2] + 0.022f, count = 18, speed = 0.95f)
+        }
+        if (loopTriggers.blackoutTriggered) {
+            nativeSim.triggerBlackoutPuchunAudio()
+            haptics.onSakiBareAlert()
+        }
+        if (loopTriggers.rainbowUpgradeStep) {
+            nativeSim.triggerRainbowUpgradeAudio()
+            haptics.onVZoneFever()
+            spawnSparkBurst(0f, 0.328f, 0.028f, count = 24, speed = 1.10f)
         }
         if (loopTriggers.gimmickCrashed) {
             nativeSim.triggerGimmickCrashAudio()
+            spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
         }
         if (loopTriggers.jackpotWon) {
             nativeSim.triggerFeverFanfareAudio()
@@ -962,7 +1233,7 @@ class PachinkoSceneRenderer(
         }
         val loopState = gameEngine.state
 
-        // Synchronize motorized Right-Highway Denchu & Giant 58 mm Attacker gates with C++20 physics
+        // Synchronize motorized Right-Highway gates & Oboe 172 BPM BGM mode
         if (loopState.denchuOpen != lastDenchuOpenSent) {
             lastDenchuOpenSent = loopState.denchuOpen
             nativeSim.setDenchuOpen(loopState.denchuOpen)
@@ -971,12 +1242,22 @@ class PachinkoSceneRenderer(
             lastAttackerOpenSent = loopState.attackerOpen
             nativeSim.setAttackerOpen(loopState.attackerOpen)
         }
+        if (loopState.bgmMode != lastBgmModeSent) {
+            lastBgmModeSent = loopState.bgmMode
+            nativeSim.setBgmMode(loopState.bgmMode)
+        }
 
         // Update embedded 3D Center Anime LCD texture
         lcdRenderer.render(loopState, elapsedSec)
 
-        // Update 3D perspective camera (smooth preset transitions + orbit + visceral impact shake!)
-        applyCameraTransform(dt, shakeAmp = loopState.cameraShake * 0.0085)
+        // Update 3D perspective camera (with kinetic zoom-in punch on 先バレ / 巨大役物落下!)
+        val climaxPunch = when {
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> 1.0f
+            loopState.sakiBareFlash > 0.25f -> loopState.sakiBareFlash
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE -> 0.55f
+            else -> 0f
+        }
+        applyCameraTransform(dt, shakeAmp = loopState.cameraShake * 0.0085, climaxPunch = climaxPunch)
 
         dataLamp.record(
             credits = telemetry.credits,
@@ -987,26 +1268,121 @@ class PachinkoSceneRenderer(
             currentRushChain = loopState.feverCombo
         )
 
-        // 3. Update GPU transforms for all active steel balls + ALL 3D MOVING CABINET HARDWARE!
+        // 3. Update GPU transforms for all steel balls, 48 3D spark shards, and ALL 3D moving cabinet hardware!
         val tm = engine.transformManager
         tm.openLocalTransformTransaction()
 
+        var trailIdx = 0
         for (i in 0 until VZoneNative.MAX_ACTIVE_BALLS) {
             if (i < activeBalls) {
                 val base = i * VZoneNative.FLOATS_PER_BALL
+                val bx = ballBuffer[base + 0]
+                val by = ballBuffer[base + 1]
+                val bz = ballBuffer[base + 2]
                 if (!ballInScene[i]) {
                     scene.addEntity(ballEntities[i])
                     ballInScene[i] = true
                 }
                 quatAndTranslationToMat4(
                     ballBuffer[base + 3], ballBuffer[base + 4], ballBuffer[base + 5], ballBuffer[base + 6],
-                    ballBuffer[base + 0], ballBuffer[base + 1], ballBuffer[base + 2],
+                    bx, by, bz,
                     tempMat
                 )
                 tm.setTransform(tm.getInstance(ballEntities[i]), tempMat)
+
+                // P1-1: Spawn luminous 3D comet motion trail behind fast-moving balls (especially right-shooting highway!)
+                if (i < prevActiveBallCount && trailIdx < ballTrailEntities.size) {
+                    val dx = bx - prevBallX[i]
+                    val dy = by - prevBallY[i]
+                    val spd = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat() / dt.coerceAtLeast(0.005f)
+                    if (spd in 0.45f..7.5f) {
+                        val te = ballTrailEntities[trailIdx]
+                        if (!ballTrailInScene[trailIdx]) {
+                            scene.addEntity(te)
+                            ballTrailInScene[trailIdx] = true
+                        }
+                        val angDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
+                        val lenScale = (spd / 2.2f).coerceIn(0.45f, 1.85f)
+                        Matrix.setIdentityM(tempMat, 0)
+                        Matrix.translateM(tempMat, 0, bx, by, bz - 0.002f)
+                        Matrix.rotateM(tempMat, 0, angDeg, 0f, 0f, 1f)
+                        Matrix.scaleM(tempMat, 0, lenScale, 0.95f, 1f)
+                        tm.setTransform(tm.getInstance(te), tempMat)
+                        trailIdx++
+                    }
+                }
+                prevBallX[i] = bx
+                prevBallY[i] = by
             } else if (ballInScene[i]) {
                 scene.remove(ballEntities[i])
                 ballInScene[i] = false
+            }
+        }
+        prevActiveBallCount = activeBalls
+        for (ti in trailIdx until ballTrailEntities.size) {
+            if (ballTrailInScene[ti]) {
+                scene.remove(ballTrailEntities[ti])
+                ballTrailInScene[ti] = false
+            }
+        }
+
+        // Update 28 physical 3D chrome steel balls pooled inside the Upper Ball Tray (上皿)!
+        // Exact verified zero-collision coordinates from GraphicaCabinetMeshes (+1.255 mm min clearance):
+        // Dynamically scales 0 -> 14 (250 credits) -> 28 full gleaming 2-row pile (500+ credits)!
+        val visibleTrayBalls = ((telemetry.credits + 17) / 18).coerceIn(0, trayBallEntities.size)
+        val trayJiggle = if (telemetry.frameLaunches > 0) 0.0008f else 0f
+        for (i in trayBallEntities.indices) {
+            if (i < visibleTrayBalls) {
+                if (!trayBallInScene[i]) {
+                    scene.addEntity(trayBallEntities[i])
+                    trayBallInScene[i] = true
+                }
+                val row = i / 14
+                val col = i % 14
+                val tx = -0.1600f + col * 0.0218f + row * 0.0109f
+                val tSlope = ((tx + 0.175f) / 0.330f).coerceIn(0f, 1f)
+                val ty = -0.2186f - 0.0024f * tSlope + (if (trayJiggle > 0f) sin(elapsedSec * 55f + i) * trayJiggle else 0f)
+                val tz = if (row == 0) 0.0935f else 0.1065f
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, tx, ty, tz)
+                tm.setTransform(tm.getInstance(trayBallEntities[i]), tempMat)
+            } else if (trayBallInScene[i]) {
+                scene.remove(trayBallEntities[i])
+                trayBallInScene[i] = false
+            }
+        }
+
+        // Integrate & render 48 pooled real-time 3D GPU spark shards!
+        for (i in 0 until MAX_SPARKS) {
+            val s = sparks[i]
+            if (s.active) {
+                s.life -= dt
+                if (s.life <= 0f) {
+                    s.active = false
+                    if (sparkInScene[i]) {
+                        scene.remove(sparkEntities[i])
+                        sparkInScene[i] = false
+                    }
+                } else {
+                    s.x += s.vx * dt
+                    s.y += s.vy * dt
+                    s.z += s.vz * dt
+                    s.vy -= 2.4f * dt
+                    s.vx *= 0.94f
+                    s.vz *= 0.92f
+                    val frac = (s.life / s.maxLife).coerceIn(0f, 1f)
+                    val sc = s.scale * (0.35f + 0.95f * frac)
+                    val angDeg = (atan2(s.vy.toDouble(), s.vx.toDouble()) * 180.0 / PI).toFloat()
+                    if (!sparkInScene[i]) {
+                        scene.addEntity(sparkEntities[i])
+                        sparkInScene[i] = true
+                    }
+                    Matrix.setIdentityM(tempMat, 0)
+                    Matrix.translateM(tempMat, 0, s.x, s.y, s.z)
+                    Matrix.rotateM(tempMat, 0, angDeg, 0f, 0f, 1f)
+                    Matrix.scaleM(tempMat, 0, sc, sc, sc)
+                    tm.setTransform(tm.getInstance(sparkEntities[i]), tempMat)
+                }
             }
         }
 
@@ -1020,7 +1396,7 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(rightWindmillEntity), tempMat)
         }
 
-        // Motorized Right-Highway Denchu Flap (smooth 46-degree swing!)
+        // Motorized Right-Highway Denchu Flap & Giant 58 mm Attacker Flap
         val targetDenchu = if (loopState.denchuOpen) 46f else 0f
         smoothDenchuAngle += (targetDenchu - smoothDenchuAngle) * (dt * 18f).coerceAtMost(1f)
         if (denchuFlapEntity != 0) {
@@ -1030,7 +1406,6 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(denchuFlapEntity), tempMat)
         }
 
-        // Giant 58 mm Motorized Right-Highway Attacker Flap (smooth 58-degree scoop!)
         val targetAttacker = if (loopState.attackerOpen) 58f else 0f
         smoothAttackerAngle += (targetAttacker - smoothAttackerAngle) * (dt * 18f).coerceAtMost(1f)
         if (attackerFlapEntity != 0) {
@@ -1040,20 +1415,27 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(attackerFlapEntity), tempMat)
         }
 
-        // Dual 3D Sliding Shutters (ゼロからシャッター)
-        val scProg = loopState.shutterCloseProgress.coerceIn(0f, 1f)
-        if (scProg > 0.02f) {
+        // P0-2: Dual 3D Forged Sliding Shutters strictly confined inside the LCD opening & only during PSEUDO slam!
+        val allowShutters = loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3
+        val scProg = if (allowShutters) loopState.shutterCloseProgress.coerceIn(0f, 1f) else 0f
+        if (scProg > 0.08f) {
             if (!shuttersInScene) {
                 scene.addEntity(leftShutterEntity)
                 scene.addEntity(rightShutterEntity)
                 shuttersInScene = true
             }
-            val slideOut = (1f - scProg) * 0.082f
+            // Scale smoothly along X inside the LCD bezel so closed doors meet cleanly & retract inside frame!
+            val sx = scProg.coerceIn(0.08f, 1.0f)
+            val leftX = -0.084f + 0.042f * sx
+            val rightX = 0.080f - 0.042f * sx
             Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, -0.043f - slideOut, 0.328f, 0f)
+            Matrix.translateM(tempMat, 0, leftX, 0.328f, 0f)
+            Matrix.scaleM(tempMat, 0, sx, 1f, 1f)
             tm.setTransform(tm.getInstance(leftShutterEntity), tempMat)
             Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, 0.039f + slideOut, 0.328f, 0f)
+            Matrix.translateM(tempMat, 0, rightX, 0.328f, 0f)
+            Matrix.scaleM(tempMat, 0, sx, 1f, 1f)
             tm.setTransform(tm.getInstance(rightShutterEntity), tempMat)
         } else if (shuttersInScene) {
             scene.remove(leftShutterEntity)
@@ -1061,19 +1443,23 @@ class PachinkoSceneRenderer(
             shuttersInScene = false
         }
 
-        // Giant 3D Drop-Down Oni-V Title Crest Gimmick
-        if (giantGimmickEntity != 0) {
+        // P0-1: Active Machine's Sculpted 3D Drop-Down Gimmick:
+        // Slams dramatically on GIMMICK_CRASH, vibrates, then RETRACTS CLEANLY to top crown so 12000/1500 digits are 100% CLEAR!
+        val activeGimmickEntity = if (activeGimmickIndex in machineGimmickEntities.indices) {
+            machineGimmickEntities[activeGimmickIndex]
+        } else 0
+        if (activeGimmickEntity != 0) {
             val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
             val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
             val gy = 0.448f - slamEase * 0.120f
-            val gScale = 0.84f + p * 0.24f
+            val gScale = 0.86f + p * 0.24f
             Matrix.setIdentityM(tempMat, 0)
             Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
             Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
-            tm.setTransform(tm.getInstance(giantGimmickEntity), tempMat)
+            tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
         }
 
-        // HERO 3D Crystal PUSH Cap: physical -11 mm press travel + 落ちブル 3D drop & tremor!
+        // HERO 3D Crystal PUSH Cap (physical -11 mm press & 落ちブル drop/vibration)
         val targetPushDepth = when {
             pushCapPhysicallyPressed -> 0.011f
             loopState.ochiburuDrop > 0.1f -> 0.0055f + 0.0022f * sin(elapsedSec * 75f)
@@ -1093,7 +1479,7 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(crystalPushCapEntity), tempMat)
         }
 
-        // HERO 3D Bottom-Right GRAPHICA Rotary Handle Knob: rotates smoothly in 3D with handlePower!
+        // HERO 3D Bottom-Right GRAPHICA Rotary Handle Knob
         if (handleKnobEntity != 0) {
             val handleDeg = 125f - visualHandlePower * 255f
             Matrix.setIdentityM(tempMat, 0)
@@ -1119,7 +1505,8 @@ class PachinkoSceneRenderer(
             denchuGlow = telemetry.denchuGlow,
             pushPromptActive = loopState.pushPromptActive,
             vLampLit = loopState.vLampLit,
-            rightShootGuided = loopState.rightShootGuided
+            rightShootGuided = loopState.rightShootGuided,
+            rainbowStrobe = loopState.rainbowStrobe
         )
 
         val lm = engine.lightManager
@@ -1128,31 +1515,41 @@ class PachinkoSceneRenderer(
             when {
                 loopState.sakiBareFlash > 0.05f -> {
                     lm.setColor(pushLightInst, 1.0f, 0.05f, 0.16f)
-                    lm.setIntensity(pushLightInst, 65f + loopState.sakiBareFlash * 190f)
+                    lm.setIntensity(pushLightInst, 75f + loopState.sakiBareFlash * 210f)
+                }
+                loopState.rainbowStrobe -> {
+                    lm.setColor(
+                        pushLightInst,
+                        0.55f + 0.45f * sin(elapsedSec * 9f),
+                        0.55f + 0.45f * sin(elapsedSec * 9f + 2.094f),
+                        0.55f + 0.45f * sin(elapsedSec * 9f + 4.188f)
+                    )
+                    lm.setIntensity(pushLightInst, 135f)
                 }
                 loopState.pushPromptActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.24f, 0.16f)
-                    lm.setIntensity(pushLightInst, 95f + 55f * sin(elapsedSec * 16f))
+                    lm.setIntensity(pushLightInst, 98f + 58f * sin(elapsedSec * 16f))
                 }
                 loopState.isFeverActive -> {
                     lm.setColor(pushLightInst, 1.0f, 0.72f, 0.18f)
-                    lm.setIntensity(pushLightInst, 72f + 32f * sin(elapsedSec * 12f))
+                    lm.setIntensity(pushLightInst, 74f + 34f * sin(elapsedSec * 12f))
                 }
                 else -> {
-                    lm.setColor(pushLightInst, 0.72f, 0.84f, 1.0f)
-                    lm.setIntensity(pushLightInst, 26f)
+                    val idle = gameEngine.settings.machine.theme.pushCoreIdle
+                    lm.setColor(pushLightInst, idle[0], idle[1], idle[2])
+                    lm.setIntensity(pushLightInst, 28f)
                 }
             }
         }
         val rHwyInst = lm.getInstance(rightHighwayLightEntity)
         if (rHwyInst != 0) {
             val pulse = 0.5f + 0.5f * sin(elapsedSec * 12f)
-            val base = if (loopState.rightShootGuided) 62f + 34f * pulse else 28f
-            lm.setIntensity(rHwyInst, base + telemetry.throughGlow * 70f + telemetry.attackerGlow * 85f)
+            val base = if (loopState.rightShootGuided) 68f + 36f * pulse else 32f
+            lm.setIntensity(rHwyInst, base + telemetry.throughGlow * 75f + telemetry.attackerGlow * 95f)
         }
         val hLightInst = lm.getInstance(hesoLightEntity)
         if (hLightInst != 0) {
-            lm.setIntensity(hLightInst, 16f + telemetry.hesoGlow * 55f + loopState.sakiBareFlash * 75f)
+            lm.setIntensity(hLightInst, 18f + telemetry.hesoGlow * 55f + loopState.sakiBareFlash * 75f)
         }
         val impactInst = lm.getInstance(impactLightEntity)
         if (impactInst != 0) {
@@ -1187,7 +1584,8 @@ class PachinkoSceneRenderer(
         val hasEvent = telemetry.frameHesoEntries > 0 || telemetry.frameVZoneEntries > 0 ||
             telemetry.frameThroughEntries > 0 || telemetry.frameDenchuEntries > 0 ||
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
-            loopTriggers.pushPromptStarted || loopTriggers.gimmickCrashed || loopTriggers.jackpotWon
+            loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
+            loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon
         if (uiThrottleAccum >= 0.05f || hasEvent) {
             uiThrottleAccum = 0f
             onUiSnapshot(
@@ -1201,51 +1599,27 @@ class PachinkoSceneRenderer(
                     pushOnScreen = projectedPushVisible,
                     handleScreenX = projectedHandleX,
                     handleScreenY = projectedHandleY,
-                    handleOnScreen = projectedHandleVisible
+                    handleOnScreen = projectedHandleVisible,
+                    attackerScreenX = projectedAttackerX,
+                    attackerScreenY = projectedAttackerY
                 )
             )
         }
     }
 
     private fun quatAndTranslationToMat4(
-        qx: Float,
-        qy: Float,
-        qz: Float,
-        qw: Float,
-        tx: Float,
-        ty: Float,
-        tz: Float,
+        qx: Float, qy: Float, qz: Float, qw: Float,
+        tx: Float, ty: Float, tz: Float,
         out: FloatArray
     ) {
-        val xx = qx * qx
-        val yy = qy * qy
-        val zz = qz * qz
-        val xy = qx * qy
-        val xz = qx * qz
-        val yz = qy * qz
-        val wx = qw * qx
-        val wy = qw * qy
-        val wz = qw * qz
+        val xx = qx * qx; val yy = qy * qy; val zz = qz * qz
+        val xy = qx * qy; val xz = qx * qz; val yz = qy * qz
+        val wx = qw * qx; val wy = qw * qy; val wz = qw * qz
 
-        out[0] = 1f - 2f * (yy + zz)
-        out[1] = 2f * (xy + wz)
-        out[2] = 2f * (xz - wy)
-        out[3] = 0f
-
-        out[4] = 2f * (xy - wz)
-        out[5] = 1f - 2f * (xx + zz)
-        out[6] = 2f * (yz + wx)
-        out[7] = 0f
-
-        out[8] = 2f * (xz + wy)
-        out[9] = 2f * (yz - wx)
-        out[10] = 1f - 2f * (xx + yy)
-        out[11] = 0f
-
-        out[12] = tx
-        out[13] = ty
-        out[14] = tz
-        out[15] = 1f
+        out[0] = 1f - 2f * (yy + zz); out[1] = 2f * (xy + wz); out[2] = 2f * (xz - wy); out[3] = 0f
+        out[4] = 2f * (xy - wz); out[5] = 1f - 2f * (xx + zz); out[6] = 2f * (yz + wx); out[7] = 0f
+        out[8] = 2f * (xz + wy); out[9] = 2f * (yz - wx); out[10] = 1f - 2f * (xx + yy); out[11] = 0f
+        out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1f
     }
 
     private fun zRotAndTranslationToMat4(angleRad: Float, tx: Float, ty: Float, tz: Float, out: FloatArray) {
