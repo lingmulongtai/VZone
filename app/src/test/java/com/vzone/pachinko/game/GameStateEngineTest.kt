@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(7, PachinkoMachineCatalog.machines.size)
+        assertEquals(8, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 7 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 8 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(7, cutIns.size)
+        assertEquals(8, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -128,6 +128,12 @@ class GameStateEngineTest {
         engine.selectMachine(MachineId.HAOU_FIST)
         assertEquals(MachineId.HAOU_FIST, engine.state.machineId)
         assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(4500, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.LUPIN_TRIGGER)
+        assertEquals(MachineId.LUPIN_TRIGGER, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(100, engine.settings.machine.stSpins)
         assertEquals(4500, engine.settings.machine.bonusTiers.last())
     }
 
@@ -283,5 +289,89 @@ class GameStateEngineTest {
         if (engine.state.phase == SpinPhase.IDLE) {
             assertEquals(0, engine.state.feverCombo)
         }
+    }
+
+    @Test
+    fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
+        assertEquals(8, PachinkoMachineCatalog.machines.size)
+        val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
+        assertEquals(7, lupin.id.themeIndex)
+        val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
+        val contRate = 1.0 - Math.pow(pMiss, lupin.stSpins.toDouble())
+        assertTrue("LUPIN_TRIGGER ST100 continuation rate must be ~81% (got $contRate)", contRate in 0.80..0.825)
+
+        // Verify all 8 machines have unique theme indices 0..7 and positive specs
+        val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
+        assertEquals((0..7).toSet(), indices)
+        PachinkoMachineCatalog.machines.forEach { m ->
+            assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
+            assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
+            assertTrue("${m.id} bonusTiers non-empty", m.bonusTiers.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun reserveSpinsPreserveAuthenticProbSt100EvaluatesPerBallAndLupin4500LabelIsExact() {
+        // 1. Codex P0-2: Lupin 4500 bonus must show Lupin-specific label (NOT "覇王 4500 BONUS!!")
+        val lupinEngine = GameStateEngine(Random(77))
+        lupinEngine.selectMachine(MachineId.LUPIN_TRIGGER)
+        lupinEngine.onVZoneDirectEntry()
+        repeat(300) {
+            if (lupinEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            lupinEngine.update(0.05f)
+        }
+        assertEquals(SpinPhase.RUSH_ST, lupinEngine.state.phase)
+        lupinEngine.onVZoneDirectEntry()
+        assertEquals(4500, lupinEngine.state.bonusTargetBalls)
+        assertEquals("怪盗 4500 GOLD BONUS!!", lupinEngine.state.bonusTypeLabel)
+
+        // 2. Codex P0-3: Reserve queue MUST preserve exact authentic 1/319.7 probability (~0.31%, NOT inflated ~8%!)
+        val probEngine = GameStateEngine(Random(202606))
+        probEngine.selectMachine(MachineId.LUPIN_TRIGGER)
+        probEngine.settings = probEngine.settings.copy(
+            specMode = MachineSpecMode.ONIGAKARI_349,
+            sakiBareEnabled = true
+        )
+        val totalTrials = 4000
+        var hits = 0
+        repeat(totalTrials) {
+            // Queue 1 spin while idle, then 1 buffered reserve while spinning
+            probEngine.onHesoEntry()
+            probEngine.onHesoEntry()
+            var guard = 0
+            while ((probEngine.state.phase != SpinPhase.IDLE || probEngine.state.reserveCount > 0) && guard++ < 600) {
+                val trig = probEngine.update(0.05f)
+                if (probEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    probEngine.onPushButtonPressed()
+                }
+                if (trig.jackpotWon || probEngine.state.phase == SpinPhase.GIMMICK_CRASH || probEngine.state.phase == SpinPhase.BONUS_PAYOUT) {
+                    hits++
+                    probEngine.reset()
+                    break
+                }
+            }
+        }
+        val empRate = hits.toDouble() / (totalTrials * 2.0)
+        // True rate = 1/319.7 = 0.00313; old broken re-roll gave ~0.0804 (8.04% -> ~643 hits!)
+        assertTrue("Reserve spins must preserve ~0.31% authentic prob (got $empRate from $hits hits)", empRate < 0.012)
+
+        // 3. Codex P0-4: Multi-ball onDenchuEntry(100) evaluates all 100 individual ST trials (~81% win rate!)
+        var stWins = 0
+        val stSamples = 200
+        for (seed in 1..stSamples) {
+            val stEng = GameStateEngine(Random(seed * 997))
+            stEng.selectMachine(MachineId.LUPIN_TRIGGER)
+            stEng.settings = stEng.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349)
+            stEng.onVZoneDirectEntry()
+            repeat(300) {
+                if (stEng.state.phase == SpinPhase.RUSH_ST) return@repeat
+                stEng.update(0.05f)
+            }
+            assertEquals(100, stEng.state.rushSpinsLeft)
+            stEng.onDenchuEntry(100)
+            if (stEng.state.phase != SpinPhase.IDLE) stWins++
+        }
+        val stRate = stWins.toDouble() / stSamples.toDouble()
+        assertTrue("Batched onDenchuEntry(100) must evaluate 100 trials (~81%, got $stRate)", stRate in 0.72..0.90)
     }
 }

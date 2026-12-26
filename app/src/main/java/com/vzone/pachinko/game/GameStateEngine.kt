@@ -154,9 +154,12 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     private var reelTickAccum = 0f
     private var rushSpinAccum = 0f
     private var bonusAutoTickAccum = 0f
+    // Codex P0-3: Store exact pre-rolled win outcome per reserve orb so authentic probabilities NEVER inflate!
+    private val reserveOutcomes = ArrayDeque<Boolean>()
 
     fun reset() {
         state = GameLoopState(machineId = settings.machineId)
+        reserveOutcomes.clear()
         currentWillWin = false
         currentWillBlackout = false
         currentMaxPseudo = 1
@@ -186,6 +189,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         currentEntersRush = true
         targetDigit = 7
         reelTickAccum = 0f
+        reserveOutcomes.clear()
+        repeat(4) { reserveOutcomes.addLast(rng.nextFloat() < settings.normalWinProb) }
         state = state.copy(
             machineId = m.id,
             phase = SpinPhase.PSEUDO_3,
@@ -243,6 +248,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         if (state.phase == SpinPhase.IDLE) {
             beginSpin(grade, preRolledWin = willWin, isHot = isSakiBare)
         } else if (state.reserveCount < MAX_RESERVES) {
+            reserveOutcomes.addLast(willWin)
             val nextGrades = state.reserveGrades + grade
             state = state.copy(
                 reserveCount = nextGrades.size,
@@ -347,45 +353,55 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         if (count <= 0) return GameLoopTriggers()
         val m = settings.machine
         if (state.phase == SpinPhase.RUSH_ST) {
-            val won = rng.nextFloat() < settings.rushWinProb
-            if (won) {
-                val roll = rng.nextFloat()
-                val balls = when {
-                    roll < 0.14f -> m.bonusTiers.last()
-                    roll < 0.42f -> m.bonusTiers[(m.bonusTiers.size - 2).coerceAtLeast(0)]
-                    else -> m.bonusTiers.first()
+            // Codex P0-4: Evaluate each Denchu entry individually so ST100 guarantees 100 exact lotteries!
+            var spinsConsumed = 0
+            var left = state.rushSpinsLeft
+            repeat(count) {
+                if (left <= 0) return@repeat
+                spinsConsumed++
+                left--
+                if (rng.nextFloat() < settings.rushWinProb) {
+                    state = state.copy(
+                        rushSpinsLeft = left,
+                        totalSpins = state.totalSpins + spinsConsumed
+                    )
+                    val roll = rng.nextFloat()
+                    val balls = when {
+                        roll < 0.14f -> m.bonusTiers.last()
+                        roll < 0.42f -> m.bonusTiers[(m.bonusTiers.size - 2).coerceAtLeast(0)]
+                        else -> m.bonusTiers.first()
+                    }
+                    val useBlackout = balls >= 6000 && rng.nextFloat() < 0.55f
+                    return if (useBlackout) {
+                        beginBlackoutFreeze(balls = balls, entersRush = true, digit = 7)
+                    } else {
+                        triggerGimmickCrashAndBonus(balls = balls, entersRush = true, digit = if (balls >= 3000) 7 else 3)
+                    }
                 }
-                val useBlackout = balls >= 6000 && rng.nextFloat() < 0.55f
-                return if (useBlackout) {
-                    beginBlackoutFreeze(balls = balls, entersRush = true, digit = 7)
-                } else {
-                    triggerGimmickCrashAndBonus(balls = balls, entersRush = true, digit = if (balls >= 3000) 7 else 3)
-                }
+            }
+            if (left <= 0) {
+                state = state.copy(
+                    phase = SpinPhase.IDLE,
+                    feverCombo = 0,
+                    rushSpinsLeft = 0,
+                    totalSpins = state.totalSpins + spinsConsumed,
+                    denchuOpen = false,
+                    denchuOpenTimer = 0f,
+                    attackerOpen = false,
+                    vLampLit = false,
+                    rainbowStrobe = false,
+                    rightShootGuided = false,
+                    bgmMode = BGM_IDLE,
+                    headlineText = "${m.rushTitle} 終了",
+                    sublineText = "左打ちに戻してください",
+                    bannerText = "RUSH 終了 · 左打ちへ",
+                    bannerTimer = 2.0f
+                )
             } else {
-                val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
-                if (nextLeft <= 0) {
-                    state = state.copy(
-                        phase = SpinPhase.IDLE,
-                        feverCombo = 0,
-                        rushSpinsLeft = 0,
-                        denchuOpen = false,
-                        denchuOpenTimer = 0f,
-                        attackerOpen = false,
-                        vLampLit = false,
-                        rainbowStrobe = false,
-                        rightShootGuided = false,
-                        bgmMode = BGM_IDLE,
-                        headlineText = "${m.rushTitle} 終了",
-                        sublineText = "左打ちに戻してください",
-                        bannerText = "RUSH 終了 · 左打ちへ",
-                        bannerTimer = 2.0f
-                    )
-                } else {
-                    state = state.copy(
-                        rushSpinsLeft = nextLeft,
-                        totalSpins = state.totalSpins + count
-                    )
-                }
+                state = state.copy(
+                    rushSpinsLeft = left,
+                    totalSpins = state.totalSpins + spinsConsumed
+                )
             }
             return GameLoopTriggers()
         }
@@ -481,15 +497,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 if (state.reserveCount > 0) {
                     val nextGrade = state.reserveGrades.first()
                     val rem = state.reserveGrades.drop(1)
+                    val preRolled = reserveOutcomes.removeFirstOrNull() ?: (rng.nextFloat() < settings.normalWinProb)
                     state = state.copy(reserveCount = rem.size, reserveGrades = rem)
                     val isHot = nextGrade == ReserveGrade.RED || nextGrade == ReserveGrade.GOLD_ONI
-                    val winChance = when (nextGrade) {
-                        ReserveGrade.GOLD_ONI -> 0.88f
-                        ReserveGrade.RED -> 0.52f
-                        ReserveGrade.GREEN -> 0.18f
-                        ReserveGrade.BLUE -> settings.normalWinProb
-                    }
-                    beginSpin(nextGrade, preRolledWin = rng.nextFloat() < winChance, isHot = isHot)
+                    beginSpin(nextGrade, preRolledWin = preRolled, isHot = isHot)
                     return GameLoopTriggers()
                 }
             }
@@ -890,7 +901,12 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             balls >= 9000 -> "極限 9000 BONUS!!"
             balls >= 6000 -> "超 6000 BONUS!!"
             balls >= 4800 -> "16R 4800 BONUS!!"
-            balls >= 4500 -> "覇王 4500 BONUS!!"
+            balls >= 4500 -> when (m.id) {
+                MachineId.LUPIN_TRIGGER -> "怪盗 4500 GOLD BONUS!!"
+                MachineId.HAOU_FIST -> "覇王 4500 BONUS!!"
+                MachineId.EVA_IMPACT -> "IMPACT 4500 BONUS!!"
+                else -> "超 4500 BONUS!!"
+            }
             balls >= 3000 -> "3000 BONUS!!"
             else -> "${balls} BONUS!!"
         }

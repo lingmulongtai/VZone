@@ -7,7 +7,8 @@ enum class MachineId(val themeIndex: Int) {
     OCEAN_PARADISE(3),
     NEON_CYBER(4),
     HANEMONO_CLASSIC(5),
-    HAOU_FIST(6)
+    HAOU_FIST(6),
+    LUPIN_TRIGGER(7)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -307,6 +308,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(1.0f, 0.34f, 0.10f),
                 accentHex = 0xFFFF3D24,
                 secondaryHex = 0xFFFFB020
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.LUPIN_TRIGGER,
+            title = "P 怪盗ルパン・トリガー GOLD",
+            shortTitle = "怪盗ルパン",
+            subtitle = "ミッドナイト翠玉×24K金庫枠 · トリガー81%",
+            typeTag = "TRIGGER 81%",
+            specBadge = "1/319 · ST100 · 最大4500発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 11f,
+            // 1 - (1 - 1/60.5)^100 = 81.1% exact ST100 continuation rate!
+            authenticRushProb = 1f / 60.5f,
+            practiceRushProb = 1f / 3.4f,
+            stSpins = 100,
+            rushEntryRate = 0.72f,
+            sakiBareCallout = "TRIGGER FLASH!! 黄金の金庫解錠!!",
+            cutInCallout = "お宝は頂戴したぜ!!",
+            spReachTitle = "モンテカルロ大金庫 · 脱出 SP",
+            rushTitle = "GOLDEN HEIST RUSH 81%",
+            bonusTiers = listOf(1500, 3000, 4500),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.06f, 0.24f, 0.18f),
+                armorAccent = floatArrayOf(0.98f, 0.80f, 0.24f),
+                upperFrame = floatArrayOf(0.10f, 0.36f, 0.26f),
+                gimmickMetal = floatArrayOf(0.18f, 0.94f, 0.58f),
+                handleKnob = floatArrayOf(0.98f, 0.80f, 0.22f),
+                ledIdleA = floatArrayOf(0.14f, 0.96f, 0.58f),
+                ledIdleB = floatArrayOf(1.0f, 0.82f, 0.20f),
+                pushCoreIdle = floatArrayOf(0.20f, 0.98f, 0.62f),
+                throughColor = floatArrayOf(0.18f, 0.96f, 0.62f),
+                denchuColor = floatArrayOf(1.0f, 0.78f, 0.18f),
+                hesoColor = floatArrayOf(1.0f, 0.24f, 0.34f),
+                accentHex = 0xFF1CE896,
+                secondaryHex = 0xFFFFD046
             )
         )
     )
