@@ -620,15 +620,16 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("StageAndRightHighway", stats)
 
         // Preserve exact outer playfield & LCD surround envelope
-        assertTrue("Stage/Highway xMin >= -0.098 (was ${stats.minX})", stats.minX >= -0.098f)
-        assertTrue("Stage/Highway xMax <= +0.198 (was ${stats.maxX})", stats.maxX <= 0.198f)
-        assertTrue("Stage/Highway yMin >= +0.086 (was ${stats.minY})", stats.minY >= 0.086f)
-        assertTrue("Stage/Highway yMax <= +0.436 (was ${stats.maxY})", stats.maxY <= 0.436f)
-        assertTrue("Stage/Highway zMin >= -0.0025 (was ${stats.minZ})", stats.minZ >= -0.0025f)
-        assertTrue("Stage/Highway zMax <= +0.0190 (was ${stats.maxZ})", stats.maxZ <= 0.0190f)
+        assertEquals("Stage/Highway minX preserved", -0.09520f, stats.minX, 1e-5f)
+        assertEquals("Stage/Highway maxX preserved", 0.19600f, stats.maxX, 1e-5f)
+        assertEquals("Stage/Highway minY preserved", 0.09028f, stats.minY, 1e-5f)
+        assertEquals("Stage/Highway maxY preserved", 0.43300f, stats.maxY, 1e-5f)
+        assertEquals("Stage/Highway minZ preserved", -0.00200f, stats.minZ, 1e-5f)
+        assertEquals("Stage/Highway maxZ preserved", 0.01820f, stats.maxZ, 1e-5f)
 
-        // Verify smooth 28+ segment stage cradle density & clean central ball spillway clearance (x in [-0.011, +0.011], y in [0.188, 0.1935])
+        // Verify smooth 48+ segment stage cradle & curved lower rim density + clean central ball spillway clearance
         val stageUniqueX = HashSet<Int>()
+        val lowerRimUniqueX = HashSet<Int>()
         var spillwayCollisionVerts = 0
         val v = raw.vertices
         for (i in 0 until raw.vertexCount) {
@@ -637,11 +638,15 @@ class GraphicaCabinetMeshesTest {
             if (abs(px) <= 0.0745f && py in 0.193f..0.228f) {
                 stageUniqueX.add(kotlin.math.round(px * 2000f).toInt())
             }
+            if (abs(px) <= 0.0745f && py in 0.193f..0.207f) {
+                lowerRimUniqueX.add(kotlin.math.round(px * 2000f).toInt())
+            }
             if (abs(px) < 0.0112f && py in 0.184f..0.1925f && pz > 0.001f) {
                 spillwayCollisionVerts++
             }
         }
-        assertTrue("Expected smooth >= 28-segment stage sweep (unique X bands=${stageUniqueX.size})", stageUniqueX.size >= 28)
+        assertTrue("Expected smooth >= 48-segment stage sweep (unique X bands=${stageUniqueX.size})", stageUniqueX.size >= 48)
+        assertTrue("Expected smooth >= 48-segment stage lower rim (unique X bands=${lowerRimUniqueX.size})", lowerRimUniqueX.size >= 48)
         assertEquals("Central ball spillway throat (|x| < 0.0112, y in [0.184, 0.1925]) must stay clear", 0, spillwayCollisionVerts)
     }
 
@@ -1055,6 +1060,99 @@ class GraphicaCabinetMeshesTest {
             }
             assertTrue("Expected domed chrome corner rivet apex at ($rx, $ry, $expectedPeakZ)", foundApex)
         }
+
+        // 4. Verify CNC mirror-chrome dispenser hood lip trim bar clears LowerTrayWellDetail hood brow without z-fighting,
+        //    stays strictly inside x in [-0.047, +0.047], clears dispenser mouth & upper visor, and sits strictly behind
+        //    both the lower tray front catching lip and the existing lower chrome front lip rail!
+        val wellDetail = GraphicaCabinetMeshes.buildLowerTrayWellDetailRaw()
+        val lowerFascia = GraphicaCabinetMeshes.buildLowerBallTrayAndFasciaRaw()
+        var browVerts = 0
+        var browMinX = Float.POSITIVE_INFINITY
+        var browMaxX = Float.NEGATIVE_INFINITY
+        var browMinY = Float.POSITIVE_INFINITY
+        var browMaxY = Float.NEGATIVE_INFINITY
+        var browMinZ = Float.POSITIVE_INFINITY
+        var browMaxZ = Float.NEGATIVE_INFINITY
+        var minBrowProud = Float.POSITIVE_INFINITY
+        var maxBrowProud = Float.NEGATIVE_INFINITY
+        var minBrowRearOffset = Float.POSITIVE_INFINITY
+        var maxBrowRearOffset = Float.NEGATIVE_INFINITY
+        var browFrontFaceVerts = 0
+        var browRearSkirtVerts = 0
+
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            if (abs(px) <= 0.055f && py in -0.298f..-0.275f) {
+                browVerts++
+                browMinX = min(browMinX, px)
+                browMaxX = max(browMaxX, px)
+                browMinY = min(browMinY, py)
+                browMaxY = max(browMaxY, py)
+                browMinZ = min(browMinZ, pz)
+                browMaxZ = max(browMaxZ, pz)
+
+                val zSill = sampleMeshFrontZ(wellDetail, px, py, zFilterMin = 0.050f, zFilterMax = 0.056f)
+                assertTrue("Dispenser sill vertex ($px, $py, $pz) must overlap LowerTrayWellDetail lower spill sill", zSill != null)
+                val dz = pz - zSill!!
+                // Front flat mirror face corners sit at y = -0.29555 and -0.29465 inside the flat 3c spill sill face
+                if (py in -0.29560f..-0.29460f) {
+                    if (dz > 0.0005f) {
+                        browFrontFaceVerts++
+                        minBrowProud = min(minBrowProud, dz)
+                        maxBrowProud = max(maxBrowProud, dz)
+                    } else if (dz < -0.0005f) {
+                        browRearSkirtVerts++
+                        minBrowRearOffset = min(minBrowRearOffset, dz)
+                        maxBrowRearOffset = max(maxBrowRearOffset, dz)
+                    }
+                }
+            }
+        }
+        assertTrue("Expected CNC dispenser sill chrome bar geometry (got $browVerts verts)", browVerts >= 60)
+        assertTrue("Dispenser sill bar must stay strictly inside x in [-0.047, +0.047] (got [$browMinX, $browMaxX])", browMinX >= -0.047f && browMaxX <= 0.047f)
+        assertTrue("Dispenser sill bar must be symmetric in X", abs(browMinX + browMaxX) < 1e-5f)
+        assertTrue("Dispenser sill bar must stay inside 3c spill sill [-0.2970, -0.2932] and >10mm below SIDE_3D visor sightline (-0.2839) (got [$browMinY, $browMaxY])", browMinY > -0.2970f && browMaxY < -0.2932f)
+        assertTrue("Expected proud front mirror face vertices on dispenser sill bar (got $browFrontFaceVerts)", browFrontFaceVerts >= 18)
+        assertTrue("Expected tucked rear skirt vertices on dispenser sill bar (got $browRearSkirtVerts)", browRearSkirtVerts >= 18)
+        assertTrue(
+            "Dispenser sill bar front face must sit +0.8..1.25mm proud of spill sill (got [${minBrowProud * 1000f}, ${maxBrowProud * 1000f}] mm)",
+            minBrowProud >= 0.00080f - 1e-5f && maxBrowProud <= 0.00125f + 1e-5f
+        )
+        assertTrue(
+            "Dispenser sill bar rear skirt must tuck ~-1.0mm into spill sill (got [${minBrowRearOffset * 1000f}, ${maxBrowRearOffset * 1000f}] mm)",
+            minBrowRearOffset >= -0.00110f && maxBrowRearOffset <= -0.00085f
+        )
+        assertEquals("Dispenser sill bar center peak Z (+1.15mm proud of sillMaxZ 0.0534)", 0.05455f, browMaxZ, 1e-5f)
+
+        // Confirm dispenser brow stays strictly behind both the lower tray front lip and existing lower chrome lip rail
+        var minFrontLipRailZ = Float.POSITIVE_INFINITY
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            if (abs(v[b]) <= 0.125f && v[b + 1] <= -0.305f) {
+                minFrontLipRailZ = min(minFrontLipRailZ, v[b + 2])
+            }
+        }
+        var minTrayFrontLipZ = Float.POSITIVE_INFINITY
+        val fv = lowerFascia.vertices
+        for (i in 0 until lowerFascia.vertexCount) {
+            val b = i * 9
+            if (abs(fv[b]) <= 0.125f && fv[b + 1] in -0.335f..-0.312f && fv[b + 2] >= 0.080f) {
+                minTrayFrontLipZ = min(minTrayFrontLipZ, fv[b + 2])
+            }
+        }
+        val browToChromeRailGap = minFrontLipRailZ - browMaxZ
+        val browToTrayLipGap = minTrayFrontLipZ - browMaxZ
+        assertTrue("Dispenser brow must stay strictly behind lower chrome lip rail (gap=$browToChromeRailGap)", browToChromeRailGap >= 0.030f)
+        assertTrue("Dispenser brow must stay strictly behind lower tray front lip (gap=$browToTrayLipGap)", browToTrayLipGap >= 0.025f)
+
+        println(
+            "LOWER_CHROME_DISPENSER_BROW x=[${"%.5f".format(browMinX)},${"%.5f".format(browMaxX)}] " +
+                "y=[${"%.5f".format(browMinY)},${"%.5f".format(browMaxY)}] z=[${"%.5f".format(browMinZ)},${"%.5f".format(browMaxZ)}] " +
+                "proud=[${"%.2f".format(minBrowProud * 1000f)},${"%.2f".format(maxBrowProud * 1000f)}]mm " +
+                "tuck=[${"%.2f".format(minBrowRearOffset * 1000f)},${"%.2f".format(maxBrowRearOffset * 1000f)}]mm " +
+                "trayLipGap=${"%.2f".format(browToTrayLipGap * 1000f)}mm chromeRailGap=${"%.2f".format(browToChromeRailGap * 1000f)}mm"
+        )
     }
 
     @Test
@@ -1342,12 +1440,12 @@ class GraphicaCabinetMeshesTest {
         assertTrue("Well detail maxY strictly clears upper visor brow (-0.276), got ${stats.maxY}", stats.maxY <= -0.2775f)
         assertTrue("Well detail minZ stays strictly in front of tray rear bulkhead (0.0350), got ${stats.minZ}", stats.minZ >= 0.0390f)
 
-        // 2. Strict clearance strictly BEHIND both the lower tray front catching lip & lower chrome trim rail!
+        // 2. Strict clearance strictly BEHIND both the lower tray front catching lip & lower chrome front lip rail!
         var minLipRailZ = Float.POSITIVE_INFINITY
         val cv = lowerChrome.vertices
         for (i in 0 until lowerChrome.vertexCount) {
             val b = i * 9
-            if (abs(cv[b]) <= 0.125f) {
+            if (abs(cv[b]) <= 0.125f && cv[b + 1] <= -0.305f) {
                 minLipRailZ = min(minLipRailZ, cv[b + 2])
             }
         }

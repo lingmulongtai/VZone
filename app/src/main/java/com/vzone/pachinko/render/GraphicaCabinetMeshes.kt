@@ -3367,18 +3367,18 @@ object GraphicaCabinetMeshes {
             boss(V3(c.x, c.y, 0f), 0.0072f, 0.011f, 0.0182f, sides = 8, bevel = 0.28f)
         }
 
-        // 11b. High-Craft 28-Segment Beveled Curved Center Stage Cradle & Gracefully Tapered Ball-Guide Deflectors
+        // 11b. High-Craft 48-Segment Beveled Curved Center Stage Cradle & Gracefully Tapered Ball-Guide Deflectors
         //      (x in [-0.0785, +0.0785], y in [0.1875, 0.2275], z in [0.0002, 0.0178])
         //      Recessed curved backplate stays cleanly behind dropping balls (z <= 0.0022m at center throat) while
         //      twin curved retaining lips & tapered central funnel deflectors frame an OPEN [-0.0115, +0.0115] chute!
-        val stageSteps = 28
+        val stageSteps = 48
         fun stageYBot(t: Float): Float = 0.1945f + 0.0102f * t * t
         fun stageYTop(t: Float): Float = stageYBot(t) + 0.0182f + 0.0046f * t * t
 
-        // 1. Smooth 28-segment bullnose-beveled curved stage cradle shell with 4-station softly rounded entry cheeks
+        // 1. Smooth 48-segment bullnose-beveled curved stage cradle shell with 6-station softly rounded entry cheeks
         sculptedStageCradle(
             centerSteps = stageSteps,
-            cheekSteps = 4,
+            cheekSteps = 6,
             halfSpanCore = 0.0740f,
             cheekExtend = 0.0042f,
             yBotFn = ::stageYBot,
@@ -3387,7 +3387,7 @@ object GraphicaCabinetMeshes {
             zDeckFn = { t -> 0.0018f + 0.0026f * smoothstep(0.10f, 0.55f, abs(t)) }
         )
 
-        // 2. Smooth 28-segment (14 per side) chamfered lower retaining guard lips + stepped lower outer bevel sills
+        // 2. Smooth 48-segment (24 per side) chamfered lower retaining guard lips + stepped lower outer bevel sills
         //    Sweeping symmetrically inward from rounded entry cheeks & tapering gracefully at the open center chute
         val wingLipSteps = stageSteps / 2
         for (sign in listOf(-1f, 1f)) {
@@ -3416,7 +3416,7 @@ object GraphicaCabinetMeshes {
             sweep(sillWing, low = 0.0016f, high = 0.0086f, bevel = 0.48f)
         }
 
-        // 3. Smooth 28-segment chamfered upper horizon cowl lip tucked beneath the recessed LCD bezel
+        // 3. Smooth 48-segment chamfered upper horizon cowl lip tucked beneath the recessed LCD bezel
         val upperLipPath = List(stageSteps + 1) { i ->
             val t = -1f + 2f * i / stageSteps
             val x = t * 0.0746f
@@ -3428,7 +3428,7 @@ object GraphicaCabinetMeshes {
 
         // 4. Softly rounded left & right entry cheek fairings wrapping smoothly from lower guard lip to upper cowl
         for (sign in listOf(-1f, 1f)) {
-            val cheekArcSteps = 10
+            val cheekArcSteps = 16
             val yLowEnd = stageYBot(1f) + 0.0006f
             val yHighEnd = stageYTop(1f) - 0.0015f
             val yMid = (yLowEnd + yHighEnd) * 0.5f
@@ -3449,9 +3449,9 @@ object GraphicaCabinetMeshes {
         //    transitioning into softly tapered teardrop guide noses flanking x = ±0.0115m — ZERO boxy L-tabs!)
         for (sign in listOf(-1f, 1f)) {
             val funnelPts = buildList {
-                // Smooth outer-to-inner curved wing approach (9 stations)
-                for (k in 0..8) {
-                    val u = k / 8f
+                // Smooth outer-to-inner curved wing approach (17 stations)
+                for (k in 0..16) {
+                    val u = k / 16f
                     val x = sign * (0.0665f - 0.0500f * u)
                     val y = 0.2000f + 0.0138f * (1f - u).pow(1.62f)
                     val w = 0.00115f + 0.00105f * sin(u * PI.toFloat() * 0.72f)
@@ -3470,8 +3470,8 @@ object GraphicaCabinetMeshes {
             sweep(funnelPts, low = 0.0032f, high = 0.0144f, bevel = 0.48f)
         }
 
-        // 6. Smooth 10-station curved Left Warp Tunnel Roof & sculpted upper cheek fairing
-        val warpSteps = 10
+        // 6. Smooth 16-station curved Left Warp Tunnel Roof & sculpted upper cheek fairing
+        val warpSteps = 16
         val warpRoofSections = List(warpSteps + 1) { i ->
             val u = i.toFloat() / warpSteps
             val x = -0.0940f + 0.0360f * u
@@ -4862,9 +4862,9 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 16d. CNC Mirror-Chrome Lower Deck Trim Assembly (下皿リップ・スピーカー枠・四隅リベット)
+    // 16d. CNC Mirror-Chrome Lower Deck Trim Assembly (下皿リップ・スピーカー枠・四隅リベット・払出口フードリップ)
     //      Rendered in `materials.graphicaChromeHardware` at identity transform,
-    //      hugging buildLowerBallTrayAndFasciaRaw() cleanly with zero z-fighting!
+    //      hugging buildLowerBallTrayAndFasciaRaw() & buildLowerTrayWellDetailRaw() cleanly with zero z-fighting!
     //      x in [-0.2544, +0.2544], y in [-0.3854, -0.2586], z in [+0.0495, +0.1040]
     // -------------------------------------------------------------------------
 
@@ -5017,6 +5017,52 @@ object GraphicaCabinetMeshes {
             }
             lathe(segments = 20, rings = rings, center = V3(rx, ry, 0f))
         }
+
+        // 4. Micro CNC mirror-chrome lower spill-sill accent bar crowning the ball-dispenser outlet lip!
+        //    Mounted on buildLowerTrayWellDetailRaw() 3c lower beveled spill sill (x in [-0.048, +0.048],
+        //    y in [-0.2970, -0.2932], piecewise-linear front face peaking at z = 0.0534 at center and
+        //    0.0526 at x = ±0.0480). Sitting at y in [-0.2961, -0.2941] puts it >10 mm BELOW the upper
+        //    overflow visor sightline (-0.2839 even at 10-deg SIDE_3D pitch), so it gleams 100% unoccluded
+        //    from BOTH PARLOR_3D and SIDE_3D while staying >31 mm behind the front tray lip!
+        fun zDispenserSillFront(x: Float): Float {
+            val ax = abs(x).coerceAtMost(0.0480f)
+            return 0.0534f - (0.0534f - 0.0526f) * (ax / 0.0480f)
+        }
+        fun sillSection(x: Float, isEndCap: Boolean): CabXSection {
+            val zSill = zDispenserSillFront(x)
+            return if (isEndCap) {
+                CabXSection(
+                    x = x,
+                    yMin = -0.29580f,
+                    yMax = -0.29440f,
+                    zMin = zSill - 0.00095f,
+                    zMax = zSill + 0.00088f,
+                    bevel = 0.00038f
+                )
+            } else {
+                CabXSection(
+                    x = x,
+                    yMin = -0.29610f,
+                    yMax = -0.29410f,
+                    zMin = zSill - 0.00100f,
+                    zMax = zSill + 0.00115f,
+                    bevel = 0.00055f
+                )
+            }
+        }
+        loftX(
+            listOf(
+                sillSection(-0.0402f, isEndCap = true),
+                sillSection(-0.0392f, isEndCap = false),
+                sillSection(-0.0300f, isEndCap = false),
+                sillSection(-0.0150f, isEndCap = false),
+                sillSection(0.0000f, isEndCap = false),
+                sillSection(0.0150f, isEndCap = false),
+                sillSection(0.0300f, isEndCap = false),
+                sillSection(0.0392f, isEndCap = false),
+                sillSection(0.0402f, isEndCap = true)
+            )
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -10856,7 +10902,7 @@ private class CabinetMeshBuilder {
             val zD = zBack + (zDeckEnd - zBack) * zScale
             stations.add(CradleStation(x, yB, yT, zD))
         }
-        // Smooth parabolic 28-segment curved cradle body
+        // Smooth parabolic curved cradle body
         for (i in 0..centerSteps) {
             val t = -1f + 2f * i / centerSteps
             stations.add(CradleStation(t * halfSpanCore, yBotFn(t), yTopFn(t), zDeckFn(t)))
