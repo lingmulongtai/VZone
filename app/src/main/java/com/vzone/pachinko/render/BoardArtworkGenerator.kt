@@ -37,10 +37,10 @@ object BoardArtworkGenerator {
         bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         bitmap.recycle()
 
-        // Flip Y for OpenGL/Filament UV (v=0 bottom -> v=1 top) and pack RGBA8
+        // Filament SAMPLER_2D uploads top-to-bottom matching Canvas bitmap rows directly
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
         for (row in 0 until TEX_H) {
-            val srcRow = (TEX_H - 1 - row) * TEX_W
+            val srcRow = row * TEX_W
             for (col in 0 until TEX_W) {
                 val c = argb[srcRow + col]
                 buffer.put(((c ushr 16) and 0xFF).toByte())
@@ -57,6 +57,7 @@ object BoardArtworkGenerator {
             .levels(4)
             .sampler(Texture.Sampler.SAMPLER_2D)
             .format(Texture.InternalFormat.SRGB8_A8)
+            .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
             .build(engine)
 
         texture.setImage(

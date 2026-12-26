@@ -133,26 +133,26 @@ fun SteplessPachinkoHandle(
                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Active glowing power arc
+            // Active glowing power arc (rotated to start at 135 deg so sweep gradient has zero seam)
             if (animatedPower > 0.01f) {
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            Color(0xFF39C6FF),
-                            Color(0xFF3AE8B0),
-                            Color(0xFFFFC145),
-                            Color(0xFFFF3A68),
-                            Color(0xFF39C6FF)
+                rotate(degrees = startAngle, pivot = Offset(cx, cy)) {
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            0.0f to Color(0xFF39C6FF),
+                            0.38f to Color(0xFF3AE8B0),
+                            0.56f to Color(0xFFFFC145),
+                            0.76f to Color(0xFFFF3A68),
+                            1.0f to Color(0xFFFF3A68),
+                            center = Offset(cx, cy)
                         ),
-                        center = Offset(cx, cy)
-                    ),
-                    startAngle = startAngle,
-                    sweepAngle = sweepTotal * animatedPower,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-                )
+                        startAngle = 0f,
+                        sweepAngle = sweepTotal * animatedPower,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
             }
 
             // Zone calibration ticks along perimeter (25%, 50%, 72%, 90%)

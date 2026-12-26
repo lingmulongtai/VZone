@@ -54,13 +54,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
 
         // 1. Mirror-polished hardened chrome steel pachinko ball
         chromeBall = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.94f, 0.96f, 0.99f)
+            setParameter("baseColor", 0.96f, 0.97f, 1.0f)
             setParameter("metallic", 1.0f)
-            setParameter("roughness", 0.042f)
+            setParameter("roughness", 0.035f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.45f)
-            setParameter("clearCoatRoughness", 0.03f)
-            setParameter("emissiveColor", 0f, 0f, 0f, 0f)
+            setParameter("clearCoat", 0.55f)
+            setParameter("clearCoatRoughness", 0.025f)
+            setParameter("emissiveColor", 0.04f, 0.05f, 0.07f, 0.25f)
         }
 
         // 2. Machined brass nail (warm golden metallic sheen)
@@ -200,18 +200,18 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 12. Textured dark acrylic playfield backplate
+        // 12. Textured dark acrylic playfield backplate (deep velvet-obsidian so chrome & brass pop)
         boardPlate = boardTexturedMaterial.createInstance().apply {
-            setParameter("roughness", 0.24f)
-            setParameter("metallic", 0.18f)
-            setParameter("clearCoat", 0.95f)
-            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("roughness", 0.48f)
+            setParameter("metallic", 0.08f)
+            setParameter("clearCoat", 0.28f)
+            setParameter("clearCoatRoughness", 0.18f)
         }
 
-        // 13. Front tempered glass pane
+        // 13. Front tempered glass pane (crisp subtle specular reflection streaks, zero milky haze)
         frontGlass = glassMaterial.createInstance().apply {
-            setParameter("glassTint", 0.86f, 0.94f, 1.0f)
-            setParameter("baseOpacity", 0.045f)
+            setParameter("glassTint", 0.82f, 0.92f, 1.0f)
+            setParameter("baseOpacity", 0.014f)
         }
 
         // 14. Dynamic HDR emissive LED light bars
@@ -357,7 +357,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         val pkg = MaterialBuilder()
             .platform(MaterialBuilder.Platform.MOBILE)
             .name("VZoneFrontGlass")
-            .shading(MaterialBuilder.Shading.LIT)
+            .shading(MaterialBuilder.Shading.UNLIT)
             .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
             .require(VertexAttributeUv0())
             .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "glassTint")
@@ -367,21 +367,17 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
                     float2 uv = getUV0();
-                    // Subtle diagonal studio window reflection across front tempered glass
-                    float diag = abs((uv.x * 0.85 + uv.y * 0.52) - 0.86);
-                    float streak = smoothstep(0.16, 0.0, diag) * 0.09;
-                    float diag2 = abs((uv.x * 0.85 + uv.y * 0.52) - 0.58);
-                    float streak2 = smoothstep(0.06, 0.0, diag2) * 0.05;
-                    // Subtle glass edge rim thickness reflection
-                    float edgeX = smoothstep(0.45, 0.50, abs(uv.x - 0.5));
-                    float edgeY = smoothstep(0.46, 0.50, abs(uv.y - 0.5));
-                    float edgeRim = max(edgeX, edgeY) * 0.14;
-                    float alpha = clamp(materialParams.baseOpacity + streak + streak2 + edgeRim, 0.0, 0.30);
+                    // Razor-clean diagonal studio glass reflection bands (no flat milky IBL washout)
+                    float d1 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.96);
+                    float streak1 = smoothstep(0.085, 0.0, d1) * 0.075;
+                    float d2 = abs((uv.x * 0.78 + uv.y * 0.56) - 0.83);
+                    float streak2 = smoothstep(0.022, 0.0, d2) * 0.055;
+                    // Subtle beveled glass perimeter edge glint
+                    float edgeX = smoothstep(0.465, 0.50, abs(uv.x - 0.5));
+                    float edgeY = smoothstep(0.470, 0.50, abs(uv.y - 0.5));
+                    float edgeRim = max(edgeX, edgeY) * 0.11;
+                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + edgeRim, 0.0, 0.16);
                     material.baseColor = float4(materialParams.glassTint * alpha, alpha);
-                    material.roughness = 0.04;
-                    material.metallic = 0.0;
-                    material.reflectance = 0.9;
-                    material.emissive = float4(materialParams.glassTint * (streak * 0.65 + edgeRim * 0.4), 0.0);
                 }
                 """.trimIndent()
             )

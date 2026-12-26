@@ -21,6 +21,7 @@ import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
+import com.google.android.filament.utils.Utils
 import com.vzone.pachinko.game.GameLoopState
 import com.vzone.pachinko.game.GameStateEngine
 import com.vzone.pachinko.haptics.HapticsController
@@ -107,6 +108,7 @@ class PachinkoSceneRenderer(
 
     fun initialize() {
         Filament.init()
+        Utils.init()
         engine = Engine.create()
         renderer = engine.createRenderer()
         scene = engine.createScene()
@@ -117,23 +119,23 @@ class PachinkoSceneRenderer(
         view.camera = camera
         view.scene = scene
 
-        // High-craft post-processing: ACES filmic tone mapping + subtle HDR LED Bloom + anti-aliasing
+        // High-craft cinema post-processing: ACES filmic tone mapping + tight HDR LED Bloom
         colorGrading = ColorGrading.Builder()
             .toneMapping(ColorGrading.ToneMapping.ACES)
-            .exposure(0.15f)
-            .contrast(1.08f)
-            .saturation(1.12f)
+            .exposure(-0.28f)
+            .contrast(1.16f)
+            .saturation(1.18f)
             .build(engine)
         view.colorGrading = colorGrading
         view.antiAliasing = View.AntiAliasing.FXAA
         view.isShadowingEnabled = true
         view.bloomOptions = View.BloomOptions().apply {
             enabled = true
-            strength = 0.32f
+            strength = 0.22f
             resolution = 360
             levels = 5
             threshold = true
-            highlight = 1200f
+            highlight = 1800f
             blendMode = View.BloomOptions.BlendMode.ADD
         }
 
@@ -251,15 +253,19 @@ class PachinkoSceneRenderer(
 
     private fun updateCameraProjection(width: Int, height: Int) {
         val aspect = width.toDouble() / height.coerceAtLeast(1).toDouble()
-        // Compute camera distance so the entire 0.47m x 0.58m cabinet fits with comfortable margins
-        // while keeping a subtle realistic 3D parlor viewpoint looking slightly down from above.
-        val fovDeg = 36.0
-        val targetY = 0.258
-        val dist = if (aspect < 0.62) 0.96 else 0.88
-        camera.setProjection(fovDeg, aspect, 0.05, 4.0, Camera.Fov.VERTICAL)
+        // Fit the full 0.484m cabinet width (outer bezel + LED arch + launch lane + right rail)
+        // cleanly inside any portrait/tablet aspect ratio while keeping dramatic 3D parlor depth.
+        val fovDeg = 35.0
+        val halfTanV = kotlin.math.tan(Math.toRadians(fovDeg * 0.5))
+        val halfCabinetWidth = 0.246
+        val distForWidth = halfCabinetWidth / (aspect * halfTanV)
+        val distForHeight = 0.365 / halfTanV
+        val dist = maxOf(distForWidth, distForHeight)
+        val targetY = 0.265
+        camera.setProjection(fovDeg, aspect, 0.05, 5.0, Camera.Fov.VERTICAL)
         camera.lookAt(
-            0.0, targetY - 0.048, dist,   // Eye slightly below center-front for dramatic brass-nail depth
-            0.0, targetY, 0.005,          // Look at playfield center
+            0.0, targetY - 0.042, dist,   // Subtle upward-angled parlor eye for 3D nail & bezel depth
+            0.0, targetY, 0.006,          // Playfield center
             0.0, 1.0, 0.0
         )
     }

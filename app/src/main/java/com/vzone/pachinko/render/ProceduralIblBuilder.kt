@@ -75,11 +75,11 @@ object ProceduralIblBuilder {
         val indirectLight = IndirectLight.Builder()
             .reflections(reflections)
             .irradiance(3, irradianceSh)
-            .intensity(42_000f)
+            .intensity(24_000f)
             .build(engine)
 
         val skybox = Skybox.Builder()
-            .color(0.012f, 0.015f, 0.026f, 1.0f)
+            .color(0.008f, 0.011f, 0.020f, 1.0f)
             .build(engine)
 
         return EnvironmentHandle(
@@ -111,41 +111,41 @@ object ProceduralIblBuilder {
                 var g = 0.08f + 0.09f * max(0f, dy)
                 var b = 0.14f + 0.13f * max(0f, dy)
 
-                // 1. Primary bright overhead studio/parlor ceiling LED strip (gives crisp white catchlights on chrome steel balls!)
-                val overheadStrip = exp(-14f * (dy - 0.72f) * (dy - 0.72f)) *
-                    exp(-3.5f * (dz - 0.55f) * (dz - 0.55f))
-                r += 7.5f * overheadStrip
-                g += 7.8f * overheadStrip
-                b += 8.6f * overheadStrip
+                // 1. Overhead studio LED strip angled high (highlights curved balls & brass pins, avoids washing out flat board)
+                val overheadStrip = exp(-20f * (dy - 0.84f) * (dy - 0.84f)) *
+                    exp(-4.5f * (dz - 0.35f) * (dz - 0.35f))
+                r += 8.5f * overheadStrip
+                g += 8.8f * overheadStrip
+                b += 9.5f * overheadStrip
 
                 // 2. Front-left warm champagne-gold cabinet strip light (makes brass pins gleam!)
-                val leftGold = exp(-18f * (dx + 0.62f) * (dx + 0.62f)) *
-                    exp(-6f * (dz - 0.62f) * (dz - 0.62f)) *
-                    exp(-2.5f * dy * dy)
-                r += 6.2f * leftGold
-                g += 4.5f * leftGold
-                b += 1.9f * leftGold
+                val leftGold = exp(-22f * (dx + 0.72f) * (dx + 0.72f)) *
+                    exp(-8f * (dz - 0.58f) * (dz - 0.58f)) *
+                    exp(-2.8f * dy * dy)
+                r += 7.0f * leftGold
+                g += 5.0f * leftGold
+                b += 2.0f * leftGold
 
                 // 3. Front-right electric cyan accent strip (luxury contrast on opposite side of chrome spheres)
-                val rightCyan = exp(-18f * (dx - 0.62f) * (dx - 0.62f)) *
-                    exp(-6f * (dz - 0.62f) * (dz - 0.62f)) *
-                    exp(-2.5f * dy * dy)
+                val rightCyan = exp(-22f * (dx - 0.72f) * (dx - 0.72f)) *
+                    exp(-8f * (dz - 0.58f) * (dz - 0.58f)) *
+                    exp(-2.8f * dy * dy)
                 r += 1.4f * rightCyan
-                g += 4.8f * rightCyan
-                b += 6.8f * rightCyan
+                g += 5.4f * rightCyan
+                b += 7.8f * rightCyan
 
                 // 4. Lower-front ruby/magenta parlor neon bounce (warm-crimson lower reflection rim)
-                val lowerNeon = exp(-16f * (dy + 0.45f) * (dy + 0.45f)) *
-                    exp(-4f * (dz - 0.72f) * (dz - 0.72f))
-                r += 3.6f * lowerNeon
-                g += 0.65f * lowerNeon
-                b += 1.45f * lowerNeon
+                val lowerNeon = exp(-18f * (dy + 0.58f) * (dy + 0.58f)) *
+                    exp(-6f * (dz - 0.65f) * (dz - 0.65f))
+                r += 3.8f * lowerNeon
+                g += 0.55f * lowerNeon
+                b += 1.40f * lowerNeon
 
-                // 5. Crisp upper-front key specular dot right behind viewer's shoulder
-                val keySpot = exp(-28f * ((dx - 0.12f) * (dx - 0.12f) + (dy - 0.34f) * (dy - 0.34f) + (dz - 0.93f) * (dz - 0.93f)))
-                r += 10.0f * keySpot
-                g += 9.8f * keySpot
-                b += 9.5f * keySpot
+                // 5. Crisp angled key specular dot (catches curved ball tops & nail domes cleanly)
+                val keySpot = exp(-42f * ((dx - 0.32f) * (dx - 0.32f) + (dy - 0.58f) * (dy - 0.58f) + (dz - 0.74f) * (dz - 0.74f)))
+                r += 12.0f * keySpot
+                g += 11.6f * keySpot
+                b += 11.0f * keySpot
 
                 // Subtle horizon grid bands so spherical reflections show dramatic depth
                 val horizonGlow = exp(-35f * abs(dy)) * max(0f, dz)
@@ -164,9 +164,10 @@ object ProceduralIblBuilder {
         val tex = Texture.Builder()
             .width(width)
             .height(height)
-            .levels(1)
+            .levels(0xFF)
             .sampler(Texture.Sampler.SAMPLER_2D)
             .format(Texture.InternalFormat.RGBA16F)
+            .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
             .build(engine)
 
         tex.setImage(
@@ -178,6 +179,7 @@ object ProceduralIblBuilder {
                 Texture.Type.HALF
             )
         )
+        tex.generateMipmaps(engine)
         return tex
     }
 
