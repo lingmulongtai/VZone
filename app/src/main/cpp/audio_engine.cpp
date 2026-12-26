@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 11;
+constexpr int32_t kNumMachineThemes = 12;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -53,13 +53,15 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {148.0f, 158.0f, 158.0f},  // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
     {156.0f, 166.0f, 172.0f},  // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
     {150.0f, 162.0f, 168.0f},  // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
-    {156.0f, 170.0f, 178.0f}   // 10: RAIJIN_GOD (雷神EDM; Idle=142, Thunder Duel=156, Zeus FEVER=170, THUNDERBOLT GOD LT RUSH=178)
+    {156.0f, 170.0f, 178.0f},  // 10: RAIJIN_GOD (雷神EDM; Idle=142, Thunder Duel=156, Zeus FEVER=170, THUNDERBOLT GOD LT RUSH=178)
+    {158.0f, 172.0f, 182.0f}   // 11: DRAGON_PHOENIX (龍凰交響; Idle=144, Dragon vs Phoenix Duel=158, Millennium FEVER=172, 90% LT RUSH=182)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
 constexpr float kSengokuIdleBpm = 144.0f;
 constexpr float kStellarIdleBpm = 136.0f;
 constexpr float kRaijinIdleBpm = 142.0f;
+constexpr float kDragonIdleBpm = 144.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -73,7 +75,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {293.665f, 349.228f, 523.251f},  // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
     {293.665f, 349.228f, 440.000f},  // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
     {329.628f, 415.305f, 739.989f},  // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
-    {293.665f, 349.228f, 440.000f}   // 10: Dm (D4, F4, A4) — Raijin storm gathering cloud
+    {293.665f, 349.228f, 440.000f},  // 10: Dm (D4, F4, A4) — Raijin storm gathering cloud
+    {329.628f, 391.995f, 493.883f}   // 11: Em (E4, G4, B4) — Dragon-Phoenix imperial jade palace
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -88,11 +91,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f},  // 7: D Dorian jazz-funk vibes
     { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f},  // 8: D Hirajoshi (D, E, F, A, Bb, D)
     { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f},  // 9: E Major9 celestial harp
-    { 587.330f,  698.456f,  880.000f, 1046.502f, 1174.659f, 1396.913f}   // 10: Dm7 high-voltage lightning chime
+    { 587.330f,  698.456f,  880.000f, 1046.502f, 1174.659f, 1396.913f},  // 10: Dm7 high-voltage lightning chime
+    { 659.255f,  783.991f,  880.000f,  987.767f, 1174.659f, 1318.510f}   // 11: E Minor Pentatonic jade palace koto
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f
 };
 
 // ============================================================================
@@ -926,6 +930,156 @@ constexpr float kRaijinLightningArp7Hz[7] = {
     1760.000f   // A6
 };
 
+// ============================================================================
+// Theme 11: DRAGON_PHOENIX (龍凰交響 / Imperial Dragon & Phoenix Symphonic-Metal Grand Finale!)
+// ============================================================================
+// Tempo: 144 BPM (Mode 0 Imperial Jade Palace Koto & Erhu Meditation in E Minor Pentatonic) /
+//        158 BPM (Mode 1 Dragon vs Phoenix Duel in E Harmonic Minor) /
+//        172 BPM (Mode 2 Millennium Imperial FEVER Symphonic Brass-Metal in E Minor / G Major) /
+//        182 BPM (Mode 3 DRAGON PHOENIX 90% LT RUSH Grand Finale Symphony!)
+
+// Mode 0 (144 BPM Imperial Jade Palace Koto & Erhu Meditation in E Minor Pentatonic: Em -> D5 -> G -> A/B)
+constexpr int8_t kDragonIdleBassMidi[8] = {40, 40, 38, 38, 43, 43, 45, 35};  // E2, D2, G2, A2->B1
+constexpr int8_t kDragonIdleChordMidi[8][3] = {
+    {64, 67, 71},  // Em  (E4, G4, B4)
+    {64, 71, 74},  // Em7 (E4, B4, D5)
+    {62, 69, 74},  // D5  (D4, A4, D5)
+    {62, 67, 69},  // Dsus4 (D4, G4, A4)
+    {67, 71, 74},  // G   (G4, B4, D5)
+    {67, 71, 76},  // G6  (G4, B4, E5)
+    {69, 71, 76},  // Asus2 (A4, B4, E5)
+    {59, 62, 69}   // Bm7 (B3, D4, A4)
+};
+constexpr int8_t kDragonIdleKotoMidi[4][8] = {
+    {64, 67, 71, 74, 76, 74, 71, 67},  // Em pentatonic jade wave
+    {62, 67, 69, 71, 74, 71, 69, 67},  // D5 pentatonic jade wave
+    {67, 71, 74, 76, 79, 76, 74, 71},  // G  pentatonic jade wave
+    {69, 71, 74, 76, 79, 76, 74, 71}   // A/B pentatonic cadence
+};
+constexpr int8_t kDragonIdleErhuMidi[64] = {
+    76,  0,  0,  0, 79,  0,  0,  0, 83,  0,  0, 81, 79,  0, 76,  0,
+    74,  0,  0,  0, 76,  0,  0,  0, 81,  0,  0, 79, 76,  0, 74,  0,
+    79,  0,  0,  0, 83,  0,  0,  0, 86,  0,  0, 83, 81,  0, 79,  0,
+    81,  0,  0,  0, 83,  0,  0,  0, 86,  0,  0, 83, 79,  0, 76,  0
+};
+
+// Mode 1 (158 BPM Dragon vs Phoenix Duel in E Harmonic Minor: Em -> C -> Am -> B7)
+constexpr int8_t kDragonBattleBassMidi[8] = {40, 40, 36, 36, 45, 45, 35, 35};  // E2, C2, A2, B1
+constexpr int8_t kDragonBattleChordMidi[8][3] = {
+    {64, 67, 71},  // Em (E4, G4, B4)
+    {67, 71, 76},  // Em upper
+    {60, 64, 67},  // C  (C4, E4, G4)
+    {64, 67, 72},  // C upper
+    {57, 60, 64},  // Am (A3, C4, E4)
+    {60, 64, 69},  // Am upper
+    {59, 63, 66},  // B7 (B3, D#4, F#4 — Harmonic Minor V!)
+    {63, 66, 71}   // B7 upper
+};
+constexpr int8_t kDragonBattleKotoMidi[8][4] = {
+    {76, 79, 83, 88},  // Em
+    {76, 78, 83, 88},  // Em(add9)
+    {72, 76, 79, 84},  // C
+    {76, 79, 84, 88},  // C upper
+    {69, 72, 76, 81},  // Am
+    {72, 76, 81, 84},  // Am upper
+    {71, 75, 78, 83},  // B7 (D#5 harmonic minor!)
+    {75, 78, 83, 87}   // B7 climb (D#6!)
+};
+constexpr int8_t kDragonBattleErhuMidi[64] = {
+    76,  0, 78,  0, 79,  0, 83,  0, 84,  0, 83,  0, 79,  0, 78, 76,
+    84,  0, 83,  0, 79,  0, 76,  0, 79,  0, 84,  0, 88,  0, 84,  0,
+    81,  0, 84,  0, 88,  0, 84,  0, 83,  0, 81,  0, 79,  0, 78,  0,
+    83,  0, 87,  0, 90,  0, 87,  0, 83,  0, 87,  0, 91,  0, 87,  0
+};
+
+// Mode 2 (172 BPM Millennium Imperial FEVER Symphonic Brass-Metal in E Minor / G Major: Em -> C -> G -> D/B7)
+constexpr int8_t kDragonBonusBassMidi[8] = {40, 40, 36, 36, 43, 43, 38, 35};  // E2, C2, G2, D2->B1
+constexpr int8_t kDragonBonusChordMidi[8][3] = {
+    {64, 67, 71},  // Em
+    {67, 71, 76},  // Em upper
+    {60, 64, 67},  // C
+    {64, 67, 72},  // C upper
+    {67, 71, 74},  // G Major imperial lift!
+    {71, 74, 79},  // G Major radiant upper
+    {62, 66, 69},  // D Major
+    {59, 63, 66}   // B7 dramatic return
+};
+constexpr int8_t kDragonBonusKotoMidi[8][4] = {
+    {76, 79, 83, 88},  // Em
+    {79, 83, 88, 91},  // Em high
+    {72, 76, 79, 84},  // C
+    {76, 79, 84, 88},  // C high
+    {79, 83, 86, 91},  // G
+    {83, 86, 91, 95},  // G high
+    {74, 78, 81, 86},  // D
+    {75, 78, 83, 87}   // B7 turn
+};
+constexpr int8_t kDragonBonusErhuMidi[64] = {
+    83,  0, 88,  0, 91,  0, 90,  0, 88,  0, 86,  0, 83,  0, 86, 88,
+    84,  0, 88,  0, 91,  0, 96,  0, 95,  0, 91,  0, 88,  0, 84,  0,
+    86,  0, 91,  0, 95,  0, 95,  0, 93,  0, 91,  0, 86,  0, 91, 93,
+    90,  0, 93,  0, 90,  0, 86,  0, 87,  0, 90,  0, 95,  0, 90,  0
+};
+
+// Mode 3 (182 BPM DRAGON PHOENIX 90% LT RUSH Grand Finale Symphony: Em -> C -> G -> D)
+constexpr int8_t kDragonRushBassMidi[8] = {40, 40, 36, 36, 43, 43, 38, 38};  // E2, C2, G2, D2
+constexpr int8_t kDragonRushChordMidi[8][3] = {
+    {64, 67, 71},  // Em
+    {67, 71, 76},  // Em upper
+    {60, 64, 67},  // C
+    {64, 67, 72},  // C upper
+    {67, 71, 74},  // G
+    {71, 74, 79},  // G upper
+    {62, 66, 69},  // D
+    {66, 69, 74}   // D upper
+};
+constexpr int8_t kDragonRushKotoMidi[8][4] = {
+    {76, 79, 83, 88},  // Em
+    {79, 83, 88, 91},  // Em high
+    {72, 76, 79, 84},  // C
+    {76, 79, 84, 88},  // C high
+    {79, 83, 86, 91},  // G
+    {83, 86, 91, 95},  // G high
+    {74, 78, 81, 86},  // D
+    {78, 81, 86, 90}   // D high
+};
+constexpr int8_t kDragonRushErhuMidi[64] = {
+    88,  0, 91, 88, 95,  0, 93,  0, 91,  0, 88, 86, 88,  0, 91,  0,
+    91,  0, 96, 91, 95,  0, 91,  0, 88,  0, 91, 95, 96,  0, 95,  0,
+    95,  0, 91, 95, 98,  0, 98,  0, 95,  0, 93, 91, 95,  0, 98,  0,
+    93,  0, 90, 93, 98,  0, 97,  0, 95,  0, 93, 90, 93,  0, 98,  0
+};
+
+// Shimmering Phoenix crystal chime cascade (E-minor pentatonic -> G-major ascent) for Theme 11 SFX
+constexpr float kDragonPhoenixChime8Hz[8] = {
+    659.255f,   // E5
+    783.991f,   // G5
+    880.000f,   // A5
+    987.767f,   // B5
+    1174.659f,  // D6
+    1318.510f,  // E6
+    1567.982f,  // G6
+    1975.533f   // B6
+};
+// Soaring 5-note pentatonic Koto/Erhu sweep for 12-voice Millennium Symphony Fanfare
+constexpr float kDragonKotoSweep5Hz[5] = {
+    659.255f,   // E5
+    783.991f,   // G5
+    880.000f,   // A5
+    987.767f,   // B5
+    1174.659f   // D6
+};
+// Soaring 7-note pentatonic Koto/Erhu sweep for Theme 11 GimmickCrash
+constexpr float kDragonKotoSweep7Hz[7] = {
+    659.255f,   // E5
+    783.991f,   // G5
+    880.000f,   // A5
+    987.767f,   // B5
+    1174.659f,  // D6
+    1318.510f,  // E6
+    1567.982f   // G6
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -1135,6 +1289,25 @@ void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     bgm_.dRaijinArp = expTau(0.072f);
     bgm_.dRaijinArpFast = expTau(0.050f);
     bgm_.dRaijinArpBright = expTau(0.024f);
+    bgm_.dDragonKick = expTau(0.078f);
+    bgm_.dDragonKickTaiko = expTau(0.150f);
+    bgm_.dDragonKickPitch = expTau(0.015f);
+    bgm_.dDragonTaikoHit = expTau(0.011f);
+    bgm_.dDragonSnare = expTau(0.070f);
+    bgm_.dDragonSnareBody = expTau(0.028f);
+    bgm_.dDragonSnareBodyPitch = expTau(0.013f);
+    bgm_.dDragonGong = expTau(0.460f);
+    bgm_.dDragonBass = expTau(0.140f);
+    bgm_.dDragonBassFast = expTau(0.088f);
+    bgm_.dDragonErhu = expTau(0.300f);
+    bgm_.dDragonErhuFast = expTau(0.210f);
+    bgm_.dDragonErhuAttack = expTau(0.036f);
+    bgm_.dDragonErhuScoop = expTau(0.030f);
+    bgm_.dDragonKoto = expTau(0.165f);
+    bgm_.dDragonKotoFast = expTau(0.092f);
+    bgm_.dDragonKotoBright = expTau(0.034f);
+    bgm_.dDragonKotoPluck = expTau(0.008f);
+    bgm_.dDragonBrassAttack = expTau(0.048f);
 }
 
 float AudioEngine::lookupDecayForMs(float ms) const {
@@ -1254,6 +1427,29 @@ void AudioEngine::BgmSynth::resetSequence() {
     raijinArpLpL = 0.0f;
     raijinArpLpR = 0.0f;
     raijinArpPanStep = 0;
+    dragonTaikoHitEnv = 0.0f;
+    dragonTaikoHitLp = 0.0f;
+    dragonSnareBodyPhase = 0.0f;
+    dragonSnareBodyEnv = 0.0f;
+    dragonSnareBodyPitch = 0.0f;
+    dragonGongPhase1 = 0.0f;
+    dragonGongPhase2 = 0.0f;
+    dragonGongEnv = 0.0f;
+    dragonErhuVibPhase = 0.0f;
+    dragonErhuScoopEnv = 0.0f;
+    dragonErhuScoopDir = -1.0f;
+    dragonErhuBowLp = 0.0f;
+    dragonErhuSvfLpL = 0.0f;
+    dragonErhuSvfBpL = 0.0f;
+    dragonErhuSvfLpR = 0.0f;
+    dragonErhuSvfBpR = 0.0f;
+    dragonKotoPhase = 0.0f;
+    dragonKotoBrightEnv = 0.0f;
+    dragonKotoPluckEnv = 0.0f;
+    dragonKotoLpL = 0.0f;
+    dragonKotoLpR = 0.0f;
+    dragonKotoPanStep = 0;
+    dragonBrassAttackEnv = 0.0f;
 }
 
 AudioEngine::AudioEngine() {
@@ -1575,6 +1771,7 @@ void AudioEngine::spawnIntoPool(
             // 8: SengokuZan — Kabuki Hyoshigi double-crack + razor Katana unsheathing sweep + O-Daiko war drum boom!
             // 9: StellarAngel — Shimmering Golden Harp upward glissando + resonant Cathedral Bell chime + warm celestial sub-swell!
             // 10: RaijinGod — Sub-bass thunder thump + crackling electric Tesla-coil plasma arc sweep + high-voltage chime!
+            // 11: DragonPhoenix — Seismic Dragon Roar sub-brass rumble + shimmering rising Phoenix crystal chime cascade + imperial gong!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -1710,6 +1907,21 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(260.0f);
                 v.stereoSpread = 0.58f;
                 v.duration = 0.78f;
+            } else if (v.theme == 11) {
+                // DRAGON_PHOENIX: Seismic Dragon Roar sub-brass rumble + shimmering rising Phoenix crystal chime cascade + imperial gong!
+                v.amp = 0.78f;
+                v.inc2 = 41.203f / sampleRate_;   // E1 Dragon sub-brass growl saw (0..1 phase)
+                v.inc3 = 61.735f / sampleRate_;   // B1 Dragon fifth sub-brass growl saw (0..1 phase)
+                v.env1 = 1.0f;   // Seismic Dragon Roar sub-brass chest rumble
+                v.env2 = 1.0f;   // Imperial Temple Gong bronze resonance sustain
+                v.env3 = 0.96f;  // Shimmering rising Phoenix crystal chime cascade & halo
+                v.env4 = 1.0f;   // Gong strike & Dragon brass filter bloom
+                v.decay1 = decayForMs(680.0f);
+                v.decay2 = decayForMs(1650.0f);
+                v.decay3 = decayForMs(1550.0f);
+                v.decay4 = decayForMs(340.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = 0.80f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1857,6 +2069,59 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 11 && ev.pitchSeed < -20.0f) {
+                // DRAGON_PHOENIX: Soaring pentatonic Koto/Guzheng & Erhu upward sweep voice (pure integer harmonics!)
+                float kotoF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = kotoF / sampleRate_;
+                v.amp = 0.38f;
+                v.env1 = 1.0f;   // Resonant silk-string Koto/Erhu sustain
+                v.env2 = 1.0f;   // Fast ivory-plectrum brightness decay
+                v.decay1 = decayForMs(460.0f);
+                v.decay2 = decayForMs(75.0f);
+                v.duration = 0.46f;
+                break;
+            }
+            if (v.theme == 11 && ev.pitchSeed < 0.0f) {
+                // DRAGON_PHOENIX: Massive Imperial Temple Gong + Seismic Dragon Roar sub-shockwave preamble!
+                v.param = -1.0f;
+                v.inc2 = 41.203f / sampleRate_;  // E1 Dragon sub-brass growl
+                v.inc3 = 61.735f / sampleRate_;  // B1 Dragon fifth growl
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic Dragon sub-roar shockwave
+                v.env2 = 1.0f;   // Massive bronze Imperial Temple Gong sustain
+                v.env3 = 0.92f;  // Shimmering imperial bronze halo
+                v.env4 = 1.0f;   // Mallet strike & brass roar onset
+                v.decay1 = decayForMs(1150.0f);
+                v.decay2 = decayForMs(1650.0f);
+                v.decay3 = decayForMs(1250.0f);
+                v.decay4 = decayForMs(260.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.78f;
+                break;
+            }
+            if (v.theme == 11) {
+                // DRAGON_PHOENIX: Triumphant E-minor -> G-major Millennium Symphony Fanfare brass + string chord voice!
+                float symphF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 391.995f;
+                const bool isEmPickup = (ev.impactSpeed < 2.0f);
+                v.param = symphF;
+                v.inc1 = (symphF * 0.9942f) / sampleRate_;
+                v.inc2 = (symphF * 0.9984f) / sampleRate_;
+                v.inc3 = (symphF * 1.0018f) / sampleRate_;
+                v.inc4 = (symphF * 1.0062f) / sampleRate_;
+                v.amp = isEmPickup ? 0.34f : 0.36f;
+                v.env1 = 1.0f;   // Majestic imperial brass & Erhu-string sustain
+                v.env2 = 1.0f;   // Brass bell filter bloom
+                v.env3 = 0.88f;  // Soaring octave string shimmer
+                v.decay1 = decayForMs(isEmPickup ? 240.0f : 1520.0f);
+                v.decay2 = decayForMs(isEmPickup ? 120.0f : 380.0f);
+                v.decay3 = decayForMs(isEmPickup ? 180.0f : 1120.0f);
+                v.stereoSpread = 0.58f;
+                v.duration = isEmPickup ? 0.165f : 0.88f;
+                break;
+            }
             if (v.theme == 10 && ev.pitchSeed < -20.0f) {
                 // RAIJIN_GOD: Rapid electric lightning arpeggio bolt voice (pure integer FM harmonics!)
                 float boltF = -ev.pitchSeed;
@@ -2132,6 +2397,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.60f;
                 v.duration = 0.96f;
+            } else if (v.theme == 11) {
+                // DRAGON_PHOENIX: Massive imperial temple gong + soaring pentatonic Koto/Erhu sweep +
+                // triumphant E-minor -> G-major Millennium Symphony Fanfare!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic Dragon sub-roar & gong fundamental shockwave
+                v.env2 = 1.0f;   // Massive Imperial Temple Gong bronze shimmer sustain
+                v.env3 = 0.96f;  // Triumphant E-minor -> G-major Millennium Symphony Fanfare
+                v.env4 = 1.0f;   // Imperial brass bell & Erhu-string brilliance bloom
+                v.decay1 = decayForMs(1500.0f);
+                v.decay2 = decayForMs(1200.0f);
+                v.decay3 = decayForMs(1950.0f);
+                v.decay4 = decayForMs(460.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -2226,6 +2507,24 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.56f;
                 v.duration = 0.56f;
+            } else if (v.theme == 11) {
+                // DRAGON_PHOENIX: Immediate seismic Dragon Roar sub-brass rumble + Imperial Temple Gong +
+                // shimmering rising Phoenix crystal chime cascade!
+                v.amp = 0.78f;
+                v.inc2 = 41.203f / sampleRate_;   // E1 Dragon sub-brass growl saw
+                v.inc3 = 61.735f / sampleRate_;   // B1 Dragon fifth sub-brass growl saw
+                v.env1 = 1.0f;   // Instant Dragon Roar sub-brass shockwave
+                v.env2 = 1.0f;   // Imperial Temple Gong bronze ring
+                v.env3 = 0.96f;  // Shimmering rising Phoenix crystal chime cascade
+                v.env4 = 1.0f;   // Gong strike & brass roar bite
+                v.decay1 = decayForMs(480.0f);
+                v.decay2 = decayForMs(980.0f);
+                v.decay3 = decayForMs(980.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.58f;
             } else {
                 // Heavy tactile PUSH button detonation slam + sub-bass shockwave
                 setFreq(74.0f, 440.0f, 2200.0f);
@@ -2768,6 +3067,79 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + arcL + crackle + chimeL) * envScale * v.panL;
                 sampleR = (sub + arcR - crackle * 0.85f + chimeR) * envScale * v.panR;
+            } else if (v.theme == 11) {
+                // Theme 11 (DRAGON_PHOENIX): Seismic Dragon Roar sub-brass rumble + Imperial Temple Gong +
+                // shimmering rising Phoenix crystal chime cascade! (zero std::exp, zero wrap clicks!)
+                // 1. Seismic Dragon Roar sub-brass rumble (32 Hz + 76 Hz pitch drop + E1/B1 growling low brass!)
+                float fRoar = 32.0f + 76.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau060_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fRoar * dt);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                float roarBrassRaw = blepSaw(v.phase2, v.inc2) * 0.48f + blepSaw(v.phase3, v.inc3) * 0.36f;
+                float roarCut = 0.09f + 0.24f * v.env4;
+                v.lpState = flushDenormal(v.lpState + roarCut * (roarBrassRaw - v.lpState));
+                float roarAtk = std::min(1.0f, v.elapsed / 0.005f);
+                float dragonSub = fastTanh(1.75f * (fastSin(v.phase1) * 0.72f +
+                                                    fastSin(v.phase1 * 2.0f) * 0.16f +
+                                                    v.lpState * 0.65f)) * v.env1 * roarAtk * 0.52f;
+
+                // 2. Resonant Bronze Imperial Temple Gong (continuous t -> exact inharmonic bronze partials, zero clicks!)
+                float gongL = 0.0f;
+                float gongR = 0.0f;
+                if (v.elapsed >= 0.010f) {
+                    float tG = v.elapsed - 0.010f;
+                    float gAtk = std::min(1.0f, tG / 0.006f);
+                    float gBloom = 0.72f + 0.28f * fastSin(kTwoPi * 3.4f * tG);
+                    float gBr = 1.0f / (1.0f + tG * 8.5f);
+                    float gMallet = (tG < 0.022f)
+                        ? (1.0f - tG / 0.022f) * fastNoise(v.noiseState) * 0.26f
+                        : 0.0f;
+                    float gCore = fastSin(kTwoPi * 82.407f * tG) * 0.34f +
+                                  fastSin(kTwoPi * 123.471f * tG) * 0.24f +
+                                  fastSin(kTwoPi * 191.20f * tG) * 0.20f;
+                    float gShim = fastSin(kTwoPi * 314.80f * tG) * (0.18f * gBr) +
+                                  fastSin(kTwoPi * 489.60f * tG) * (0.14f * gBr) +
+                                  fastSin(kTwoPi * 728.50f * tG) * (0.10f * gBr);
+                    gongL = fastTanh((gCore + gShim * 1.15f + gMallet) * 1.32f) * v.env2 * gAtk * gBloom * 0.44f;
+                    gongR = fastTanh((gCore - gShim * 0.92f + gMallet * 0.85f) * 1.32f) * v.env2 * gAtk * gBloom * 0.44f;
+                }
+
+                // 3. Shimmering rising 8-note Phoenix crystal chime cascade (55..360 ms, E5 -> B6 sweeping L -> R!)
+                float phxL = 0.0f;
+                float phxR = 0.0f;
+                for (int pIdx = 0; pIdx < 8; ++pIdx) {
+                    float tP = v.elapsed - (0.055f + static_cast<float>(pIdx) * 0.036f);
+                    if (tP >= 0.0f && tP < 0.380f) {
+                        float pAtk = std::min(1.0f, tP / 0.0025f);
+                        float pDec = 1.0f / (1.0f + tP * 10.5f);
+                        float pBr = 1.0f / (1.0f + tP * 28.0f);
+                        float fP = kDragonPhoenixChime8Hz[pIdx];
+                        float pFm = (1.35f * pBr) * fastSin(kTwoPi * (fP * 2.0f) * tP);
+                        float pSig = (fastSin(kTwoPi * fP * tP + pFm) * 0.60f +
+                                      fastSin(kTwoPi * (fP * 2.0f) * tP) * (0.24f * pBr + 0.10f) +
+                                      fastSin(kTwoPi * (fP * 3.0f) * tP) * (0.14f * pBr)) *
+                                     pAtk * pDec * pDec * 0.34f;
+                        float pPan = 0.16f + (static_cast<float>(pIdx) / 7.0f) * 0.68f;
+                        phxL += pSig * (1.0f - pPan) * 1.40f;
+                        phxR += pSig * pPan * 1.40f;
+                    }
+                }
+                // Radiant Phoenix crystalline E6+B6 high-altitude halo tail landing at 280 ms
+                if (v.elapsed >= 0.280f) {
+                    float tHalo = v.elapsed - 0.280f;
+                    float hAtk = std::min(1.0f, tHalo / 0.014f);
+                    float hVib = 1.0f + 0.005f * fastSin(kTwoPi * 6.2f * tHalo);
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * (1318.510f * hVib) * dt);  // E6
+                    float hChor = 0.55f * fastSin(kTwoPi * 4.6f * tHalo);
+                    float haloL = (fastSin(v.phase4 + hChor) * 0.44f + fastSin(v.phase4 * 2.0f) * 0.16f) * v.env3 * hAtk * 0.34f;
+                    float haloR = (fastSin(v.phase4 - hChor + 0.45f) * 0.44f + fastSin(v.phase4 * 2.0f + 0.5f) * 0.16f) * v.env3 * hAtk * 0.34f;
+                    phxL += haloL;
+                    phxR += haloR;
+                }
+
+                sampleL = (dragonSub + gongL + phxL * v.env3) * envScale * v.panL;
+                sampleR = (dragonSub + gongR + phxR * v.env3) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * v.pitchEnv1;
@@ -2945,6 +3317,80 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 11 && v.param < -20.0f) {
+                // Theme 11 (DRAGON_PHOENIX): Soaring pentatonic Koto/Guzheng & Erhu upward sweep voice (pure integer harmonics!)
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                float radK = kTwoPi * v.phase1;
+                float kAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                float kBody = fastSin(radK) * 0.54f +
+                              fastSin(radK * 2.0f) * (0.24f + 0.16f * v.env2) +
+                              fastSin(radK * 3.0f) * (0.14f + 0.10f * v.env2) +
+                              fastSin(radK * 4.0f) * (0.10f * v.env2) +
+                              blepSaw(v.phase1, v.inc1) * (0.22f * v.env2);
+                float kSig = fastTanh(kBody * 1.28f) * v.env1 * kAtk * envScale;
+                sampleL = kSig * v.panL;
+                sampleR = kSig * v.panR;
+                break;
+            }
+            if (v.theme == 11 && v.param < 0.0f) {
+                // Theme 11 (DRAGON_PHOENIX): Massive Imperial Temple Gong + Seismic Dragon Roar sub-shockwave!
+                float fDrg = 30.0f + 72.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau068_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrg * dt);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                float subRaw = blepSaw(v.phase2, v.inc2) * 0.44f + blepSaw(v.phase3, v.inc3) * 0.34f;
+                v.lpState = flushDenormal(v.lpState + (0.10f + 0.20f * v.env4) * (subRaw - v.lpState));
+                float dAtk = std::min(1.0f, v.elapsed / 0.005f);
+                float subRoar = fastTanh(1.80f * (fastSin(v.phase1) * 0.74f +
+                                                  fastSin(v.phase1 * 2.0f) * 0.18f +
+                                                  v.lpState * 0.58f)) * v.env1 * dAtk * 0.54f;
+
+                // Massive bronze temple gong partials (continuous elapsed -> zero wrap clicks!)
+                float tG = v.elapsed;
+                float gBr = 1.0f / (1.0f + tG * 7.5f);
+                float gWave = 0.76f + 0.24f * fastSin(kTwoPi * 3.1f * tG);
+                float gHit = (tG < 0.024f) ? (1.0f - tG / 0.024f) * fastNoise(v.noiseState) * 0.28f : 0.0f;
+                float gCore = fastSin(kTwoPi * 82.407f * tG) * 0.34f +
+                              fastSin(kTwoPi * 123.471f * tG) * 0.26f +
+                              fastSin(kTwoPi * 189.60f * tG) * 0.20f;
+                float gRing = fastSin(kTwoPi * 316.40f * tG) * (0.20f * gBr) +
+                              fastSin(kTwoPi * 494.20f * tG) * (0.16f * gBr) +
+                              fastSin(kTwoPi * 741.80f * tG) * (0.12f * gBr);
+                float gongL = fastTanh((gCore + gRing * 1.16f + gHit) * 1.36f) * v.env2 * dAtk * gWave * 0.48f;
+                float gongR = fastTanh((gCore - gRing * 0.94f + gHit * 0.85f) * 1.36f) * v.env2 * dAtk * gWave * 0.48f;
+                sampleL = (subRoar + gongL) * envScale * v.panL;
+                sampleR = (subRoar + gongR) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 11) {
+                // Theme 11 (DRAGON_PHOENIX): Triumphant E-minor -> G-major Millennium Symphony Brass + Erhu-String Fanfare!
+                float vibS = 1.0f + 0.0038f * fastSin(kTwoPi * 5.6f * v.elapsed);
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3 * vibS);
+                v.phase4 = wrap01(v.phase4 + v.inc4 * vibS);
+
+                float b1 = blepSaw(v.phase1, v.inc1);
+                float b2 = blepSaw(v.phase2, v.inc2);
+                float b3 = blepSaw(v.phase3, v.inc3);
+                float b4 = blepSaw(v.phase4, v.inc4);
+                float hornWarm = fastSin(kTwoPi * v.phase1) * 0.26f + fastSin(kTwoPi * v.phase2 * 2.0f) * 0.14f;
+                float erhuTop = (fastSin(kTwoPi * v.phase3 * 2.0f) * 0.18f +
+                                 fastSin(kTwoPi * v.phase4 * 3.0f) * 0.10f) * v.env3;
+
+                float mRawL = b1 * 0.34f + b2 * 0.24f + b3 * 0.20f + b4 * 0.16f + hornWarm + erhuTop;
+                float mRawR = b4 * 0.34f + b3 * 0.24f + b2 * 0.20f + b1 * 0.16f + hornWarm - erhuTop * 0.80f;
+                float mCut = 0.15f + 0.46f * v.env2;
+                v.lpState = flushDenormal(v.lpState + mCut * (((mRawL + mRawR) * 0.5f) - v.lpState));
+                float mSide = (mRawL - mRawR) * 0.5f;
+                float mAtk = std::min(1.0f, v.elapsed / 0.012f);
+                sampleL = fastTanh((v.lpState + mSide * (0.44f + 0.38f * v.env2)) * 1.40f) *
+                          v.env1 * mAtk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - mSide * (0.44f + 0.38f * v.env2)) * 1.40f) *
+                          v.env1 * mAtk * envScale * v.panR;
+                break;
+            }
             if (v.theme == 10 && v.param < -20.0f) {
                 // Theme 10 (RAIJIN_GOD): Rapid electric lightning arpeggio bolt voice (pure integer harmonics!)
                 v.phase1 = wrap01(v.phase1 + v.inc1);
@@ -3682,6 +4128,84 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + thL * v.env2 + arpBoltL + zeusL) * envScale * v.panL;
                 sampleR = (sub + thR * v.env2 + arpBoltR + zeusR) * envScale * v.panR;
+            } else if (v.theme == 11) {
+                // Theme 11 (DRAGON_PHOENIX): Massive imperial temple gong + soaring pentatonic Koto/Erhu sweep +
+                // triumphant E-minor -> G-major Millennium Symphony Fanfare! (zero std::exp, zero wrap clicks!)
+                // 1. Massive Imperial Temple Gong + Dragon sub-roar shockwave (0..380 ms)
+                float fDrg = 30.0f + 70.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau068_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrg * dt);
+                float gAtk = std::min(1.0f, v.elapsed / 0.005f);
+                float sub = fastTanh(1.82f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * gAtk * 0.50f;
+
+                float tG = v.elapsed;
+                float gBr = 1.0f / (1.0f + tG * 8.0f);
+                float gWave = 0.74f + 0.26f * fastSin(kTwoPi * 3.2f * tG);
+                float gStrike = (tG < 0.026f) ? (1.0f - tG / 0.026f) * fastNoise(v.noiseState) * 0.28f : 0.0f;
+                float gCore = fastSin(kTwoPi * 82.407f * tG) * 0.34f +
+                              fastSin(kTwoPi * 123.471f * tG) * 0.24f +
+                              fastSin(kTwoPi * 191.40f * tG) * 0.20f;
+                float gShim = fastSin(kTwoPi * 318.20f * tG) * (0.20f * gBr) +
+                              fastSin(kTwoPi * 496.50f * tG) * (0.16f * gBr) +
+                              fastSin(kTwoPi * 744.00f * tG) * (0.11f * gBr);
+                float gongL = fastTanh((gCore + gShim * 1.15f + gStrike) * 1.36f) * v.env2 * gAtk * gWave * 0.44f;
+                float gongR = fastTanh((gCore - gShim * 0.92f + gStrike * 0.85f) * 1.36f) * v.env2 * gAtk * gWave * 0.44f;
+
+                // 2. Soaring 7-note E-minor pentatonic Koto/Guzheng & Erhu upward sweep (75..345 ms, E5 -> G6 L -> R!)
+                float sweepL = 0.0f;
+                float sweepR = 0.0f;
+                for (int kIdx = 0; kIdx < 7; ++kIdx) {
+                    float tK = v.elapsed - (0.075f + static_cast<float>(kIdx) * 0.036f);
+                    if (tK >= 0.0f && tK < 0.280f) {
+                        float kAtk = std::min(1.0f, tK / 0.0025f);
+                        float kDec = 1.0f / (1.0f + tK * 11.0f);
+                        float kBr = 1.0f / (1.0f + tK * 28.0f);
+                        float fK = kDragonKotoSweep7Hz[kIdx];
+                        float kSig = fastTanh((fastSin(kTwoPi * fK * tK) * 0.58f +
+                                               fastSin(kTwoPi * (fK * 2.0f) * tK) * (0.24f + 0.16f * kBr) +
+                                               fastSin(kTwoPi * (fK * 3.0f) * tK) * (0.16f * kBr)) * 1.30f) *
+                                     kAtk * kDec * kDec * 0.36f;
+                        float kPan = 0.16f + (static_cast<float>(kIdx) / 6.0f) * 0.68f;
+                        sweepL += kSig * (1.0f - kPan) * 1.40f;
+                        sweepR += kSig * kPan * 1.40f;
+                    }
+                }
+
+                // 3. Triumphant E-minor -> G-major Millennium Symphony Fanfare (340..960 ms)
+                //    Stage 0 (340..480 ms): E-minor (E4, G4, B4) -> Stage 1 (480..960 ms): G-Major (G4, B4, D5)!
+                float symL = 0.0f;
+                float symR = 0.0f;
+                if (v.elapsed >= 0.340f) {
+                    const bool isGMajor = (v.elapsed >= 0.480f);
+                    float tS = v.elapsed - (isGMajor ? 0.480f : 0.340f);
+                    float sGate = std::min(1.0f, tS / 0.012f);
+                    if (!isGMajor && v.elapsed > 0.468f) {
+                        sGate *= clampf((0.480f - v.elapsed) / 0.012f, 0.0f, 1.0f);
+                    }
+                    float fS1 = isGMajor ? 391.995f : 329.628f;  // G4 / E4
+                    float fS2 = isGMajor ? 493.883f : 391.995f;  // B4 / G4
+                    float fS3 = isGMajor ? 587.330f : 493.883f;  // D5 / B4
+                    float iS1 = (fS1 * 0.9962f) * dt;
+                    float iS2 = (fS2 * 1.0038f) * dt;
+                    float iS3 = fS3 * dt;
+                    v.phase2 = wrap01(v.phase2 + iS1);
+                    v.phase3 = wrap01(v.phase3 + iS2);
+                    v.phase4 = wrap01(v.phase4 + iS3);
+
+                    float ss1 = blepSaw(v.phase2, iS1);
+                    float ss2 = blepSaw(v.phase3, iS2);
+                    float ss3 = blepSaw(v.phase4, iS3);
+                    float erhuHalo = fastSin(kTwoPi * v.phase4 * 2.0f) * (0.22f / (1.0f + tS * 6.5f));
+                    float sMid = ss1 * 0.36f + ss2 * 0.34f + ss3 * 0.30f;
+                    float sSide = (ss1 - ss2) * 0.30f + erhuHalo;
+                    float sGain = v.env3 * sGate * (isGMajor ? 0.56f : 0.44f);
+                    symL = fastTanh((sMid + sSide) * 1.46f) * sGain;
+                    symR = fastTanh((sMid - sSide) * 1.46f) * sGain;
+                }
+
+                sampleL = (sub + gongL + sweepL + symL) * envScale * v.panL;
+                sampleR = (sub + gongR + sweepR + symR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * v.pitchEnv1;
@@ -3910,6 +4434,64 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + arcL + crackle + chimeL) * envScale * v.panL;
                 sampleR = (sub + arcR - crackle * 0.85f + chimeR) * envScale * v.panR;
+            } else if (v.theme == 11) {
+                // Theme 11 (DRAGON_PHOENIX): Immediate Seismic Dragon Roar sub-brass rumble +
+                // Imperial Temple Gong + rapid shimmering rising Phoenix crystal chime cascade! (zero std::exp!)
+                float fRoar = 36.0f + 84.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau032_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fRoar * dt);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                float roarBrassRaw = blepSaw(v.phase2, v.inc2) * 0.48f + blepSaw(v.phase3, v.inc3) * 0.34f;
+                v.lpState = flushDenormal(v.lpState + (0.12f + 0.24f * v.env4) * (roarBrassRaw - v.lpState));
+                float roarAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float subRoar = fastTanh(1.82f * (fastSin(v.phase1) * 0.76f +
+                                                  fastSin(v.phase1 * 2.0f) * 0.18f +
+                                                  v.lpState * 0.56f)) * v.env1 * roarAtk * 0.54f;
+
+                // Instant Imperial Temple Gong bronze strike
+                float tG = v.elapsed;
+                float gBr = 1.0f / (1.0f + tG * 10.5f);
+                float gHit = (tG < 0.016f) ? (1.0f - tG / 0.016f) * fastNoise(v.noiseState) * 0.26f : 0.0f;
+                float gCore = fastSin(kTwoPi * 82.407f * tG) * 0.32f +
+                              fastSin(kTwoPi * 123.471f * tG) * 0.24f +
+                              fastSin(kTwoPi * 191.20f * tG) * 0.18f;
+                float gShim = fastSin(kTwoPi * 316.00f * tG) * (0.18f * gBr) +
+                              fastSin(kTwoPi * 492.00f * tG) * (0.14f * gBr);
+                float gongL = fastTanh((gCore + gShim * 1.15f + gHit) * 1.32f) * v.env2 * roarAtk * 0.42f;
+                float gongR = fastTanh((gCore - gShim * 0.90f + gHit * 0.85f) * 1.32f) * v.env2 * roarAtk * 0.42f;
+
+                // Rapid 7-note shimmering rising Phoenix crystal chime cascade (18..162 ms, G5 -> B6!)
+                float phxL = 0.0f;
+                float phxR = 0.0f;
+                for (int pIdx = 0; pIdx < 7; ++pIdx) {
+                    float tP = v.elapsed - (0.018f + static_cast<float>(pIdx) * 0.022f);
+                    if (tP >= 0.0f && tP < 0.300f) {
+                        float pAtk = std::min(1.0f, tP / 0.0022f);
+                        float pDec = 1.0f / (1.0f + tP * 11.5f);
+                        float pBr = 1.0f / (1.0f + tP * 32.0f);
+                        float fP = kDragonPhoenixChime8Hz[pIdx + 1];  // G5 -> B6 bright Phoenix burst!
+                        float pFm = (1.30f * pBr) * fastSin(kTwoPi * (fP * 2.0f) * tP);
+                        float pSig = (fastSin(kTwoPi * fP * tP + pFm) * 0.62f +
+                                      fastSin(kTwoPi * (fP * 2.0f) * tP) * (0.22f * pBr + 0.08f) +
+                                      fastSin(kTwoPi * (fP * 3.0f) * tP) * (0.12f * pBr)) *
+                                     pAtk * pDec * pDec * 0.34f;
+                        float pPan = 0.18f + (static_cast<float>(pIdx) / 6.0f) * 0.64f;
+                        phxL += pSig * (1.0f - pPan) * 1.40f;
+                        phxR += pSig * pPan * 1.40f;
+                    }
+                }
+                if (v.elapsed >= 0.032f) {
+                    float tHalo = v.elapsed - 0.032f;
+                    float hAtk = std::min(1.0f, tHalo / 0.004f);
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 1318.510f * dt);  // E6 Phoenix confirmation ring
+                    float hSig = (fastSin(v.phase4) * 0.44f + fastSin(v.phase4 * 2.0f) * 0.18f) * v.env3 * hAtk * 0.36f;
+                    phxL += hSig * 1.06f;
+                    phxR += hSig * 0.94f;
+                }
+
+                sampleL = (subRoar + gongL + phxL * v.env3) * envScale * v.panL;
+                sampleR = (subRoar + gongR + phxR * v.env3) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -5054,6 +5636,239 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 11: DRAGON_PHOENIX (龍凰交響 / Imperial Dragon & Phoenix Symphonic-Metal!)
+    // ========================================================================
+    if (theme == 11) {
+        if (mode == 0) {
+            // Mode 0: 144 BPM Imperial Jade Palace Koto & Erhu Meditation in E Minor Pentatonic (Em -> D5 -> G -> A/B)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || (bar == 3 && beatStep == 14)) {
+                const bool strong = (beatStep == 0 || beatStep == 8);
+                bgm_.kickEnv = strong ? 0.88f : 0.64f;
+                bgm_.kickPitchEnv = 0.88f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.dragonTaikoHitEnv = strong ? 0.78f : 0.50f;
+                bgm_.sidechainEnv = strong ? 0.34f : 0.18f;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.snareEnv = 0.46f;
+                bgm_.snareDecay = bgm_.dDragonSnare;
+                bgm_.dragonSnareBodyEnv = 0.52f;
+                bgm_.dragonSnareBodyPitch = 0.85f;
+                bgm_.dragonSnareBodyPhase = 0.0f;
+            }
+            if (beatStep == 0 && (bar == 0 || bar == 2)) {
+                bgm_.dragonGongEnv = 0.42f;
+            }
+            if ((beatStep & 1) == 0) {
+                bgm_.hatEnv = ((beatStep & 2) != 0) ? 0.28f : 0.16f;
+                bgm_.hatDecay = ((beatStep & 2) != 0) ? bgm_.dHatShaker : bgm_.dHatTight;
+            }
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.bassFreq = midiToHz(kDragonIdleBassMidi[halfBar]);
+                bgm_.bassEnv = 0.92f;
+                bgm_.bassFilterEnv = 0.78f;
+                bgm_.bassAccent = (beatStep == 0);
+                bgm_.padFreq1 = midiToHz(kDragonIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kDragonIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kDragonIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.78f;
+                bgm_.dragonBrassAttackEnv = 0.85f;
+            }
+            int8_t erhuMidi = kDragonIdleErhuMidi[step64];
+            if (erhuMidi > 0) {
+                bgm_.leadFreq = midiToHz(erhuMidi);
+                bgm_.leadEnv = 0.90f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.dragonErhuScoopEnv = 1.0f;
+                bgm_.dragonErhuScoopDir = ((step64 & 8) == 0) ? -1.0f : 1.0f;
+            }
+            // Flowing 8th-note Imperial Jade Palace Koto / Guzheng arpeggio
+            if ((beatStep & 1) == 0) {
+                int32_t kIdx = (beatStep >> 1) & 7;
+                bgm_.arpFreq = midiToHz(kDragonIdleKotoMidi[bar][kIdx]);
+                bgm_.arpEnv = ((kIdx & 3) == 0) ? 0.76f : 0.58f;
+                bgm_.dragonKotoBrightEnv = 1.0f;
+                bgm_.dragonKotoPluckEnv = 0.92f;
+                bgm_.dragonKotoPanStep = kIdx;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 158 BPM Dragon vs Phoenix Duel in E Harmonic Minor (Em -> C -> Am -> B7)
+            const bool duelKick = (beatStep == 0 || beatStep == 2 || beatStep == 4 || beatStep == 8 ||
+                                   beatStep == 10 || beatStep == 12 || beatStep == 14 || (bar == 3 && beatStep == 15));
+            if (duelKick) {
+                const bool down = (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 12);
+                bgm_.kickEnv = down ? 1.02f : 0.78f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                if (beatStep == 0 || beatStep == 8) bgm_.dragonTaikoHitEnv = 0.88f;
+                bgm_.sidechainEnv = down ? 0.68f : 0.34f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.88f : 0.62f;
+                bgm_.snareDecay = bgm_.dDragonSnare;
+                bgm_.dragonSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.92f : 0.60f;
+                bgm_.dragonSnareBodyPitch = 1.0f;
+                bgm_.dragonSnareBodyPhase = 0.0f;
+            }
+            if (beatStep == 0 && (bar == 0 || bar == 3)) {
+                bgm_.dragonGongEnv = 0.52f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.52f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 0) ? 0.24f : 0.30f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Driving symphonic-metal galloping bass & power fifths
+            if ((beatStep & 1) == 0 || beatStep == 15) {
+                int32_t bassMidi = kDragonBattleBassMidi[halfBar] + ((beatStep == 6 || beatStep == 14) ? 12 : 0);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep % 4 == 0) ? 0.96f : 0.82f;
+                bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 1.0f : 0.76f;
+                bgm_.bassAccent = (beatStep == 0 || beatStep == 8);
+            }
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kDragonBattleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kDragonBattleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kDragonBattleChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.86f;
+                bgm_.dragonBrassAttackEnv = 1.0f;
+            }
+            int8_t erhuMidi = kDragonBattleErhuMidi[step64];
+            if (erhuMidi > 0) {
+                bgm_.leadFreq = midiToHz(erhuMidi);
+                bgm_.leadEnv = 0.98f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.dragonErhuScoopEnv = 1.0f;
+                bgm_.dragonErhuScoopDir = ((beatStep & 4) == 0) ? -1.0f : 1.0f;
+            }
+            // Rapid 16th-note E Harmonic Minor Koto/Guzheng duel flurry
+            bgm_.arpFreq = midiToHz(kDragonBattleKotoMidi[halfBar][beatStep & 3]);
+            bgm_.arpEnv = ((beatStep & 3) == 0) ? 0.72f : 0.56f;
+            bgm_.dragonKotoBrightEnv = 1.0f;
+            bgm_.dragonKotoPluckEnv = 0.95f;
+            bgm_.dragonKotoPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 172 BPM Millennium Imperial FEVER Symphonic Brass-Metal in E Minor / G Major (Em -> C -> G -> D/B7)
+            const bool feverDoubleKick = ((beatStep & 1) == 0) ||
+                                         ((bar == 1 || bar == 3) && (beatStep == 13 || beatStep == 15));
+            if (feverDoubleKick) {
+                const bool down = ((beatStep & 3) == 0);
+                bgm_.kickEnv = down ? 1.06f : 0.80f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                if (beatStep == 0 || beatStep == 8) bgm_.dragonTaikoHitEnv = 0.94f;
+                bgm_.sidechainEnv = down ? 0.84f : 0.36f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+                bgm_.snareEnv = 0.94f;
+                bgm_.snareDecay = bgm_.dDragonSnare;
+                bgm_.dragonSnareBodyEnv = 0.96f;
+                bgm_.dragonSnareBodyPitch = 1.0f;
+                bgm_.dragonSnareBodyPhase = 0.0f;
+            }
+            if (beatStep == 0 && (bar == 0 || bar == 2)) {
+                bgm_.dragonGongEnv = 0.56f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.58f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.32f : 0.24f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Thundering symphonic brass-metal bassline
+            int32_t bassMidi = kDragonBonusBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.86f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.88f : 1.0f;
+            bgm_.bassAccent = (beatStep == 0 || beatStep == 8);
+
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kDragonBonusChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kDragonBonusChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kDragonBonusChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.92f;
+                bgm_.dragonBrassAttackEnv = 1.0f;
+            }
+            int8_t erhuMidi = kDragonBonusErhuMidi[step64];
+            if (erhuMidi > 0) {
+                bgm_.leadFreq = midiToHz(erhuMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.dragonErhuScoopEnv = 0.95f;
+                bgm_.dragonErhuScoopDir = -1.0f;
+            }
+            // Sparkling 16th-note Imperial Guzheng arpeggio
+            bgm_.arpFreq = midiToHz(kDragonBonusKotoMidi[halfBar][beatStep & 3]);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.72f : 0.58f;
+            bgm_.dragonKotoBrightEnv = 1.0f;
+            bgm_.dragonKotoPluckEnv = 0.96f;
+            bgm_.dragonKotoPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 182 BPM DRAGON PHOENIX 90% LT RUSH Grand Finale Symphony! (Em -> C -> G -> D)
+            // Blistering symphonic power-metal double-kick assault + seismic Imperial Taiko downbeats!
+            const bool rushDoubleKick = ((beatStep & 1) == 0) ||
+                                        (beatStep == 3 || beatStep == 11 || (bar == 3 && beatStep >= 13));
+            if (rushDoubleKick) {
+                const bool down = ((beatStep & 3) == 0);
+                bgm_.kickEnv = down ? 1.08f : 0.84f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                if (beatStep == 0) bgm_.dragonTaikoHitEnv = 1.0f;
+                bgm_.sidechainEnv = down ? 0.92f : 0.42f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = 0.98f;
+                bgm_.snareDecay = bgm_.dDragonSnare;
+                bgm_.dragonSnareBodyEnv = 1.0f;
+                bgm_.dragonSnareBodyPitch = 1.0f;
+                bgm_.dragonSnareBodyPhase = 0.0f;
+            }
+            if (beatStep == 0 && (bar == 0 || bar == 2)) {
+                bgm_.dragonGongEnv = 0.62f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.62f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.34f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int32_t bassMidi = kDragonRushBassMidi[halfBar] + ((beatStep % 4 == 1 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.82f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.84f : 1.0f;
+            bgm_.bassAccent = ((beatStep & 3) == 0);
+
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kDragonRushChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kDragonRushChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kDragonRushChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.96f;
+                bgm_.dragonBrassAttackEnv = 1.0f;
+            }
+            int8_t erhuMidi = kDragonRushErhuMidi[step64];
+            if (erhuMidi > 0) {
+                bgm_.leadFreq = midiToHz(erhuMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.dragonErhuScoopEnv = 0.90f;
+                bgm_.dragonErhuScoopDir = -1.0f;
+            }
+            // High-altitude golden Guzheng / Koto 16th cascade!
+            int dragonKotoOct = (beatStep & 2) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kDragonRushKotoMidi[halfBar][beatStep & 3] + dragonKotoOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.74f : 0.60f;
+            bgm_.dragonKotoBrightEnv = 1.0f;
+            bgm_.dragonKotoPluckEnv = 1.0f;
+            bgm_.dragonKotoPanStep = beatStep & 7;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 10: RAIJIN_GOD (雷神EDM / Thunderbolt Electro-Taiko & Hyper-EDM!)
     // ========================================================================
     if (theme == 10) {
@@ -5408,7 +6223,8 @@ void AudioEngine::renderBgmSample(
         bgm_.pendingTheme = -1;
         bgm_.activeMode = targetMode;
         const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
-                                    bgm_.activeTheme == 9 || bgm_.activeTheme == 10);
+                                    bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
+                                    bgm_.activeTheme == 11);
         if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
@@ -5417,7 +6233,8 @@ void AudioEngine::renderBgmSample(
         if (targetMode != static_cast<int32_t>(BgmMode::SilenceFreeze)) {
             bgm_.resetSequence();
             const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
-                                        bgm_.activeTheme == 9 || bgm_.activeTheme == 10);
+                                        bgm_.activeTheme == 9 || bgm_.activeTheme == 10 ||
+                                        bgm_.activeTheme == 11);
             if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
@@ -5433,7 +6250,7 @@ void AudioEngine::renderBgmSample(
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 10) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
+            case 0: targetGain = (theme == 10 || theme == 11) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -5466,8 +6283,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7, 8, 9 & 10 run rhythmic sequences below)
-    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7..11 run rhythmic sequences below)
+    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10 && theme != 11) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -5654,7 +6471,7 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 sequences for Themes 7, 8, 9 & 10)
+    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 sequences for Themes 7..11)
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
     float bpm = kThemeBpm[theme][modeIdx];
     if (targetMode == 0 && theme == 7) {
@@ -5665,6 +6482,8 @@ void AudioEngine::renderBgmSample(
         bpm = kStellarIdleBpm;
     } else if (targetMode == 0 && theme == 10) {
         bpm = kRaijinIdleBpm;
+    } else if (targetMode == 0 && theme == 11) {
+        bpm = kDragonIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
@@ -5761,12 +6580,19 @@ void AudioEngine::renderBgmSample(
             kickDecay = (targetMode == 0) ? bgm_.dKickSlow : bgm_.dRaijinKick;
             pitchDecay = bgm_.dRaijinKickPitch;
             drive = 1.78f;
+        } else if (theme == 11) {
+            // DRAGON_PHOENIX: Thundering Double-Kick & Imperial Palace Taiko Hybrid!
+            baseKick = (targetMode == 0) ? 50.0f : 44.0f;
+            sweepKick = (targetMode == 0) ? 94.0f : 148.0f;
+            kickDecay = (targetMode == 0) ? bgm_.dDragonKickTaiko : bgm_.dDragonKick;
+            pitchDecay = bgm_.dDragonKickPitch;
+            drive = (targetMode == 0) ? 1.56f : 1.80f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f)))));
+        float clickAmt = (theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))))));
         if (theme == 8) {
             float taikoHit = 0.0f;
             if (bgm_.sengokuTaikoHitEnv > 0.001f) {
@@ -5782,6 +6608,18 @@ void AudioEngine::renderBgmSample(
         } else if (theme == 10) {
             float electroTaikoBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.18f;
             kick = fastTanh(drive * (electroTaikoBody + click * clickAmt)) * bgm_.kickEnv * 0.58f;
+        } else if (theme == 11) {
+            float imperialHit = 0.0f;
+            if (bgm_.dragonTaikoHitEnv > 0.001f) {
+                float rawTaiko = fastNoise(bgm_.noiseState);
+                bgm_.dragonTaikoHitLp = flushDenormal(bgm_.dragonTaikoHitLp + 0.18f * (rawTaiko - bgm_.dragonTaikoHitLp));
+                imperialHit = bgm_.dragonTaikoHitLp * bgm_.dragonTaikoHitEnv * 0.38f;
+                bgm_.dragonTaikoHitEnv *= bgm_.dDragonTaikoHit;
+            } else {
+                bgm_.dragonTaikoHitEnv = 0.0f;
+            }
+            float dragonBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.20f;
+            kick = fastTanh(drive * (dragonBody + click * clickAmt + imperialHit)) * bgm_.kickEnv * 0.58f;
         } else {
             kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
         }
@@ -5790,38 +6628,42 @@ void AudioEngine::renderBgmSample(
     } else {
         bgm_.kickEnv = 0.0f;
         bgm_.sengokuTaikoHitEnv = 0.0f;
+        bgm_.dragonTaikoHitEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM & Stellar Trance FEVER/RUSH; gentle on acoustic themes)
-    float sidechainDepth = (theme == 10)
-        ? ((targetMode >= 2) ? 0.56f : 0.36f)
-        : ((theme == 9)
-            ? ((targetMode >= 2) ? 0.50f : 0.18f)
-            : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)))));
+    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM & Stellar Trance FEVER/RUSH; balanced on Symphonic Metal)
+    float sidechainDepth = (theme == 11)
+        ? ((targetMode >= 2) ? 0.44f : 0.28f)
+        : ((theme == 10)
+            ? ((targetMode >= 2) ? 0.56f : 0.36f)
+            : ((theme == 9)
+                ? ((targetMode >= 2) ? 0.50f : 0.18f)
+                : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
-    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
+    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Thunder-Crack Snare
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Snare / Dragon Imperial Kit
     float percL = 0.0f;
     float percR = 0.0f;
     const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
     const bool raijinPercActive = (theme == 10 && bgm_.raijinSnareBodyEnv > 0.001f);
+    const bool dragonPercActive = (theme == 11 && (bgm_.dragonSnareBodyEnv > 0.001f || bgm_.dragonGongEnv > 0.001f));
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
         (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
-        sengokuPercActive || raijinPercActive) {
+        sengokuPercActive || raijinPercActive || dragonPercActive) {
         float n = fastNoise(bgm_.noiseState);
         float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : 0.32f);
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8) ? 0.22f : 0.24f));
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11) ? 0.22f : 0.24f));
         float hat = hpHat * bgm_.hatEnv * hatGain;
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10) ? 0.30f : 0.18f)));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10) ? 0.26f : 0.35f));
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10) ? 0.38f : 0.36f));
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10 || theme == 11) ? 0.26f : 0.35f));
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10 || theme == 11) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         float raijinCrackL = 0.0f;
         float raijinCrackR = 0.0f;
@@ -5872,6 +6714,20 @@ void AudioEngine::renderBgmSample(
             raijinCrackL = fastTanh((bgm_.raijinCrackLpL - bgm_.hatLp * 0.35f) * 1.45f) * bgm_.snareEnv * 0.22f;
             raijinCrackR = fastTanh((bgm_.raijinCrackLpR - bgm_.hatLp * 0.35f) * 1.45f) * bgm_.snareEnv * 0.22f;
             snare = fastTanh((snare * 0.85f + bodyHit) * 1.52f);
+        } else if (theme == 11) {
+            // DRAGON_PHOENIX: Heavy Imperial Symphonic-Metal Snare & Tanggu Tom Body!
+            float dBodyHit = 0.0f;
+            if (bgm_.dragonSnareBodyEnv > 0.001f) {
+                float fDBody = 186.0f + 132.0f * bgm_.dragonSnareBodyPitch;
+                bgm_.dragonSnareBodyPhase = wrapTwoPi(bgm_.dragonSnareBodyPhase + kTwoPi * fDBody * dt);
+                dBodyHit = (fastSin(bgm_.dragonSnareBodyPhase) * 0.80f +
+                            fastSin(bgm_.dragonSnareBodyPhase * 2.0f) * 0.20f) * bgm_.dragonSnareBodyEnv * 0.34f;
+                bgm_.dragonSnareBodyEnv *= bgm_.dDragonSnareBody;
+                bgm_.dragonSnareBodyPitch *= bgm_.dDragonSnareBodyPitch;
+            } else {
+                bgm_.dragonSnareBodyEnv = 0.0f;
+            }
+            snare = fastTanh((snare * 0.90f + dBodyHit) * 1.50f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -5901,6 +6757,18 @@ void AudioEngine::renderBgmSample(
             bgm_.sengokuRimEnv *= bgm_.dSengokuRim;
         } else if (theme == 8) {
             bgm_.sengokuRimEnv = 0.0f;
+        } else if (theme == 11 && bgm_.dragonGongEnv > 0.001f) {
+            // DRAGON_PHOENIX: Imperial bronze temple gong / cymbal shimmer accent (dual independent phases!)
+            bgm_.dragonGongPhase1 = wrapTwoPi(bgm_.dragonGongPhase1 + kTwoPi * 164.814f * dt);  // E3 bronze core
+            bgm_.dragonGongPhase2 = wrapTwoPi(bgm_.dragonGongPhase2 + kTwoPi * 387.50f * dt);   // Inharmonic bronze shimmer
+            float gongAccent = (fastSin(bgm_.dragonGongPhase1) * 0.36f +
+                                fastSin(bgm_.dragonGongPhase2) * 0.24f +
+                                hpHat * 0.34f) * bgm_.dragonGongEnv * 0.24f;
+            rideL = gongAccent * 1.12f;
+            rideR = gongAccent * 0.88f;
+            bgm_.dragonGongEnv *= bgm_.dDragonGong;
+        } else if (theme == 11) {
+            bgm_.dragonGongEnv = 0.0f;
         }
 
         percL = hat * 0.85f + snare * 1.05f + rideL + raijinCrackL;
@@ -5913,6 +6781,8 @@ void AudioEngine::renderBgmSample(
         bgm_.sengokuShimeEnv = 0.0f;
         bgm_.sengokuRimEnv = 0.0f;
         bgm_.raijinSnareBodyEnv = 0.0f;
+        bgm_.dragonSnareBodyEnv = 0.0f;
+        bgm_.dragonGongEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -6048,6 +6918,30 @@ void AudioEngine::renderBgmSample(
             bassSide = (saw - sawReeseR) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.11f;
             bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dRaijinReeseFast : bgm_.dRaijinReese;
             bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+        } else if (theme == 11) {
+            // DRAGON_PHOENIX: Mode 0 Imperial bowed cello/tuba sub-pedal / Modes 1..3 symphonic-metal power-fifth & sub drive!
+            if (targetMode == 0) {
+                float celloBody = sub * 0.62f + saw * 0.28f + fastSin(bgm_.bassSubPhase * 2.0f) * 0.16f;
+                bgm_.bassLp = flushDenormal(bgm_.bassLp + (0.09f + 0.14f * bgm_.bassFilterEnv) * (celloBody - bgm_.bassLp));
+                bass = fastTanh(bgm_.bassLp * 1.24f) * bgm_.bassEnv * pump * 0.48f;
+                bgm_.bassEnv *= bgm_.dDragonBass;
+                bgm_.bassFilterEnv *= bgm_.dBassFilt;
+            } else {
+                float dFifthInc = (bgm_.bassFreq * 1.498307f) * dt;
+                float dOctInc = (bgm_.bassFreq * 2.0f) * dt;
+                bgm_.bassFifthPhase = wrap01(bgm_.bassFifthPhase + dFifthInc);
+                bgm_.bassOctPhase = wrap01(bgm_.bassOctPhase + dOctInc);
+                float dFifthSaw = blepSaw(bgm_.bassFifthPhase, dFifthInc);
+                float dOctSaw = blepSaw(bgm_.bassOctPhase, dOctInc);
+                float metalStack = saw * 0.48f + dFifthSaw * 0.34f + dOctSaw * 0.20f;
+                float drivenMetal = fastTanh(metalStack * (bgm_.bassAccent ? 2.35f : 1.90f));
+                float metalCut = 0.10f + (bgm_.bassAccent ? 0.32f : 0.22f) * bgm_.bassFilterEnv;
+                bgm_.bassLp = flushDenormal(bgm_.bassLp + metalCut * (drivenMetal - bgm_.bassLp));
+                bass = (sub * 0.42f + bgm_.bassLp * 0.62f) * bgm_.bassEnv * pump * 0.50f;
+                bassSide = (dFifthSaw - dOctSaw) * bgm_.bassFilterEnv * bgm_.bassEnv * 0.06f;
+                bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dDragonBassFast : bgm_.dDragonBass;
+                bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+            }
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -6062,14 +6956,75 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku/Stellar/Raijin all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..11 all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7 || theme == 8 || theme == 9 || theme == 10);
+                            theme == 7 || theme == 8 || theme == 9 || theme == 10 || theme == 11);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 10) {
+        if (theme == 11) {
+            // DRAGON_PHOENIX: Expressive Vibrato Erhu / Symphonic String Lead!
+            // Singing bowed-string timbre (pure integer harmonics + bowed PolyBLEP saw + rosin bow chiff +
+            // delayed expressive 5.8 Hz Erhu vibrato + graceful hua-yin scoop + stereo wooden soundbox SVF!)
+            bgm_.dragonErhuVibPhase = wrapTwoPi(bgm_.dragonErhuVibPhase + kTwoPi * 5.8f * dt);
+            float vibOnset = 1.0f - 0.80f * bgm_.leadAttackEnv;
+            float erhuVib = 1.0f + (0.0115f * vibOnset) * fastSin(bgm_.dragonErhuVibPhase);
+            float erhuScoop = 1.0f + (bgm_.dragonErhuScoopDir * 0.028f * bgm_.dragonErhuScoopEnv);
+            float fErhu = bgm_.leadFreq * erhuScoop * erhuVib;
+
+            float incEL = (fErhu * 0.9978f) * dt;
+            float incER = (fErhu * 1.0022f) * dt;
+            float incESub = (fErhu * 0.5f) * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incEL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incER);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incESub);
+
+            float radEL = kTwoPi * bgm_.leadPhaseL;
+            float radER = kTwoPi * bgm_.leadPhaseR;
+            float bowBloom = 1.0f - 0.58f * bgm_.leadAttackEnv;
+            float erhuVoiceL = fastSin(radEL) * 0.42f +
+                               fastSin(radEL * 2.0f) * 0.24f +
+                               fastSin(radEL * 3.0f) * 0.14f +
+                               blepSaw(bgm_.leadPhaseL, incEL) * (0.34f + 0.12f * bowBloom);
+            float erhuVoiceR = fastSin(radER) * 0.42f +
+                               fastSin(radER * 2.0f) * 0.24f +
+                               fastSin(radER * 3.0f) * 0.14f +
+                               blepSaw(bgm_.leadPhaseR, incER) * (0.34f + 0.12f * bowBloom);
+            // Symphonic string octave-below ensemble reinforcement in FEVER & RUSH
+            float symphSub = (targetMode >= 2) ? (blepSaw(bgm_.leadPhaseSub, incESub) * 0.20f) : 0.0f;
+
+            // Delicate rosin bow-hair onset chiff
+            float nBow = fastNoise(bgm_.noiseState);
+            bgm_.dragonErhuBowLp = flushDenormal(bgm_.dragonErhuBowLp + 0.28f * (nBow - bgm_.dragonErhuBowLp));
+            float rosin = (bgm_.dragonErhuBowLp - nBow * 0.35f) * (0.04f + 0.18f * bgm_.leadAttackEnv);
+
+            // Unconditionally stable Chamberlin SVF python-skin wooden soundbox resonance (~1.55 kHz)
+            float svfF = clampf(kTwoPi * (1420.0f + 420.0f * bowBloom) * dt, 0.06f, 0.40f);
+            constexpr float qErhu = 0.66f;
+            float inEL = erhuVoiceL + symphSub + rosin;
+            float inER = erhuVoiceR + symphSub - rosin * 0.75f;
+
+            float hpEL = inEL - bgm_.dragonErhuSvfLpL - qErhu * bgm_.dragonErhuSvfBpL;
+            bgm_.dragonErhuSvfBpL = flushDenormal(bgm_.dragonErhuSvfBpL + svfF * hpEL);
+            bgm_.dragonErhuSvfLpL = flushDenormal(bgm_.dragonErhuSvfLpL + svfF * bgm_.dragonErhuSvfBpL);
+
+            float hpER = inER - bgm_.dragonErhuSvfLpR - qErhu * bgm_.dragonErhuSvfBpR;
+            bgm_.dragonErhuSvfBpR = flushDenormal(bgm_.dragonErhuSvfBpR + svfF * hpER);
+            bgm_.dragonErhuSvfLpR = flushDenormal(bgm_.dragonErhuSvfLpR + svfF * bgm_.dragonErhuSvfBpR);
+
+            float outEL = bgm_.dragonErhuSvfLpL * 0.56f + bgm_.dragonErhuSvfBpL * 0.52f;
+            float outER = bgm_.dragonErhuSvfLpR * 0.56f + bgm_.dragonErhuSvfBpR * 0.52f;
+            float erhuGain = bgm_.leadEnv * (0.55f + 0.45f * bowBloom) *
+                             ((targetMode == 0) ? 0.36f : (0.38f + 0.08f * pump));
+            leadL = fastTanh(outEL * 1.32f) * erhuGain;
+            leadR = fastTanh(outER * 1.32f) * erhuGain;
+
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dDragonErhuFast : bgm_.dDragonErhu;
+            bgm_.leadAttackEnv *= bgm_.dDragonErhuAttack;
+            bgm_.dragonErhuScoopEnv *= bgm_.dDragonErhuScoop;
+            if (bgm_.dragonErhuScoopEnv < 1e-4f) bgm_.dragonErhuScoopEnv = 0.0f;
+        } else if (theme == 10) {
             // RAIJIN_GOD: High-Voltage Saw-FM Tesla Lead!
             // Stereo detuned PolyBLEP supersaw + pure-integer 2x/3x FM plasma spark + stadium sub reinforcement!
             float incL = (bgm_.leadFreq * 0.9946f) * dt;
@@ -6388,12 +7343,41 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm Pad
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10 || theme == 11);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        if (theme == 9) {
+        if (theme == 11) {
+            // DRAGON_PHOENIX: Majestic Imperial Brass & Symphonic String Chord Pads!
+            // 3-voice stereo brass stack (PolyBLEP brass saws + warm French horn fundamentals) with heroic brass bell bloom!
+            float iB1 = (bgm_.padFreq1 * 0.9975f) * dt;
+            float iB2 = (bgm_.padFreq2 * 1.0025f) * dt;
+            float iB3 = bgm_.padFreq3 * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + iB1);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + iB2);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + iB3);
+
+            float br1 = blepSaw(bgm_.padPhase1, iB1) * 0.56f + fastSin(kTwoPi * bgm_.padPhase1) * 0.44f;
+            float br2 = blepSaw(bgm_.padPhase2, iB2) * 0.56f + fastSin(kTwoPi * bgm_.padPhase2) * 0.44f;
+            float br3 = blepSaw(bgm_.padPhase3, iB3) * 0.56f + fastSin(kTwoPi * bgm_.padPhase3) * 0.44f;
+            float rawBrassL = (br1 * 0.38f + br2 * 0.42f + br3 * 0.24f);
+            float rawBrassR = (br1 * 0.38f + br2 * 0.24f + br3 * 0.42f);
+
+            float brassBloom = 1.0f - 0.65f * bgm_.dragonBrassAttackEnv;
+            float brassCut = (targetMode == 0)
+                ? (0.08f + 0.08f * brassBloom)
+                : (0.11f + 0.20f * brassBloom);
+            bgm_.padLpL = flushDenormal(bgm_.padLpL + brassCut * (rawBrassL - bgm_.padLpL));
+            bgm_.padLpR = flushDenormal(bgm_.padLpR + brassCut * (rawBrassR - bgm_.padLpR));
+
+            float brassPump = (targetMode >= 2) ? (0.64f + 0.36f * pump) : 1.0f;
+            float brassGain = bgm_.padEnv * brassPump * ((targetMode == 0) ? 0.30f : 0.36f);
+            padL = fastTanh(bgm_.padLpL * 1.32f) * brassGain;
+            padR = fastTanh(bgm_.padLpR * 1.32f) * brassGain;
+            bgm_.dragonBrassAttackEnv *= bgm_.dDragonBrassAttack;
+            if (bgm_.dragonBrassAttackEnv < 1e-4f) bgm_.dragonBrassAttackEnv = 0.0f;
+        } else if (theme == 9) {
             // STELLAR_ANGEL: Angelic Ethereal Choir Pad (3-voice pure integer harmonic vocal stack ->
             // stereo dual-formant Chamberlin SVF breathing "Ah / Ooh" cathedral vowels!)
             bgm_.stellarChoirVibPhase = wrapTwoPi(bgm_.stellarChoirVibPhase + kTwoPi * 4.9f * dt);
@@ -6506,10 +7490,46 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp
+    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 10 && bgm_.arpEnv > 0.001f) {
+    if (theme == 11 && bgm_.arpEnv > 0.001f) {
+        // DRAGON_PHOENIX: Plucked Resonant Koto / Guzheng Arpeggios!
+        // Silk/nylon string integer harmonics (1x..5x) + crisp ivory plectrum transient + soundboard stereo sweep!
+        float incK = bgm_.arpFreq * dt;
+        bgm_.dragonKotoPhase = wrap01(bgm_.dragonKotoPhase + incK);
+        float radK = kTwoPi * bgm_.dragonKotoPhase;
+        float kBr = bgm_.dragonKotoBrightEnv;
+
+        float kotoString = fastSin(radK) * 0.50f +
+                           fastSin(radK * 2.0f) * (0.24f + 0.14f * kBr) +
+                           fastSin(radK * 3.0f) * (0.14f + 0.10f * kBr) +
+                           fastSin(radK * 4.0f) * (0.10f * kBr) +
+                           fastSin(radK * 5.0f) * (0.06f * kBr) +
+                           blepSaw(bgm_.dragonKotoPhase, incK) * (0.20f * kBr);
+        float ivoryPluck = 0.0f;
+        if (bgm_.dragonKotoPluckEnv > 0.001f) {
+            ivoryPluck = fastNoise(bgm_.noiseState) * bgm_.dragonKotoPluckEnv * 0.18f;
+            bgm_.dragonKotoPluckEnv *= bgm_.dDragonKotoPluck;
+        } else {
+            bgm_.dragonKotoPluckEnv = 0.0f;
+        }
+
+        float kLp = 0.16f + 0.44f * kBr;
+        bgm_.dragonKotoLpL = flushDenormal(bgm_.dragonKotoLpL + kLp * ((kotoString + ivoryPluck) - bgm_.dragonKotoLpL));
+        bgm_.dragonKotoLpR = flushDenormal(bgm_.dragonKotoLpR + (kLp * 0.92f) * ((kotoString - ivoryPluck * 0.7f) - bgm_.dragonKotoLpR));
+
+        float kPan = 0.18f + (static_cast<float>(bgm_.dragonKotoPanStep & 7) / 7.0f) * 0.64f;
+        float kotoPump = (targetMode >= 2) ? (0.74f + 0.26f * pump) : 1.0f;
+        float kotoGain = bgm_.arpEnv * kotoPump * ((targetMode == 0) ? 0.36f : 0.34f);
+        arpL = fastTanh(bgm_.dragonKotoLpL * 1.24f) * (1.0f - kPan) * 1.40f * kotoGain;
+        arpR = fastTanh(bgm_.dragonKotoLpR * 1.24f) * kPan * 1.40f * kotoGain;
+
+        bgm_.arpEnv *= (targetMode >= 2) ? bgm_.dDragonKotoFast : bgm_.dDragonKoto;
+        bgm_.dragonKotoBrightEnv *= bgm_.dDragonKotoBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.dragonKotoBrightEnv < 1e-4f) bgm_.dragonKotoBrightEnv = 0.0f;
+    } else if (theme == 10 && bgm_.arpEnv > 0.001f) {
         // RAIJIN_GOD: Shimmering 16th-Note Electric Arpeggio (pure integer FM bell/saw pluck + stereo ping-pong!)
         float incA = bgm_.arpFreq * dt;
         bgm_.raijinArpPhase = wrap01(bgm_.raijinArpPhase + incA);
@@ -6773,6 +7793,48 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
                             fNote.impactSpeed = 3.0f;
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fNote, fMajDelay);
                         }
+                    } else if (activeMachineTheme == 11) {
+                        // DRAGON_PHOENIX: Massive Imperial Temple Gong + Dragon Roar (1 voice) +
+                        // soaring 5-note pentatonic Koto/Erhu sweep (5 voices) +
+                        // triumphant E-minor -> G-major Millennium Symphony Fanfare (2+4 voices)
+                        // = 12 voices total (strictly inside 24-voice Signature FX bank!)
+                        CollisionEvent imperialGong = ev;
+                        imperialGong.pitchSeed = -1.0f;
+                        imperialGong.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, imperialGong, 0);
+
+                        // 5 soaring E-minor pentatonic Koto/Erhu upward sweep voices (65..265 ms, L -> R)
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent sweepNote = ev;
+                            sweepNote.pitchSeed = -kDragonKotoSweep5Hz[i];
+                            sweepNote.x = -0.14f + (static_cast<float>(i) / 4.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.065f + static_cast<float>(i) * 0.050f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, sweepNote, dFrames);
+                        }
+
+                        // 2 dramatic E-minor Imperial Brass-String pickup voices (295 ms; impactSpeed=1.0f selects short pickup)
+                        const float emPickupHz[2] = {329.628f, 493.883f};  // E4, B4
+                        const float emPickupPan[2] = {-0.08f, +0.08f};
+                        int32_t emDelay = static_cast<int32_t>(sampleRate_ * 0.295f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent emNote = ev;
+                            emNote.pitchSeed = emPickupHz[i];
+                            emNote.x = emPickupPan[i];
+                            emNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, emNote, emDelay);
+                        }
+
+                        // 4 triumphant G-major Millennium Symphony Fanfare resolve voices (425 ms)
+                        const float gMajMillenniumHz[4] = {391.995f, 493.883f, 587.330f, 783.991f};  // G4, B4, D5, G5
+                        const float gMajMillenniumPan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t gMajDelay = static_cast<int32_t>(sampleRate_ * 0.425f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent gNote = ev;
+                            gNote.pitchSeed = gMajMillenniumHz[i];
+                            gNote.x = gMajMillenniumPan[i];
+                            gNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, gNote, gMajDelay);
+                        }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
                         const float roots[6] = {523.251f, 659.255f, 783.991f, 1046.502f, 1318.510f, 1567.982f};
@@ -6936,7 +7998,7 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 11-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 12-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions

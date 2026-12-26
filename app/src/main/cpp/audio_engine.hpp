@@ -31,18 +31,20 @@ enum class MachineTheme : int32_t {
     LupinFunk = 7,
     SengokuZan = 8,
     StellarAngel = 9,
-    RaijinGod = 10
+    RaijinGod = 10,
+    DragonPhoenix = 11
 };
 
-// Low-latency procedural pachinko sound & real-time 11-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 12-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 11-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus / Dragon-Phoenix
+//     Millennium Symphony Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 12-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -137,7 +139,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..10 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..11 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -368,6 +370,33 @@ private:
         float raijinArpLpR = 0.0f;
         int32_t raijinArpPanStep = 0;
 
+        // Theme 11 (DRAGON_PHOENIX) Imperial Dragon & Phoenix Symphonic-Metal state:
+        // Expressive Vibrato Erhu/String Lead, Plucked Resonant Koto/Guzheng Arpeggios,
+        // Majestic Imperial Brass Chord Pads, and Thundering Double-Kick & Imperial Taiko Percussion
+        float dragonTaikoHitEnv = 0.0f;
+        float dragonTaikoHitLp = 0.0f;
+        float dragonSnareBodyPhase = 0.0f;
+        float dragonSnareBodyEnv = 0.0f;
+        float dragonSnareBodyPitch = 0.0f;
+        float dragonGongPhase1 = 0.0f;
+        float dragonGongPhase2 = 0.0f;
+        float dragonGongEnv = 0.0f;
+        float dragonErhuVibPhase = 0.0f;
+        float dragonErhuScoopEnv = 0.0f;
+        float dragonErhuScoopDir = -1.0f;
+        float dragonErhuBowLp = 0.0f;
+        float dragonErhuSvfLpL = 0.0f;
+        float dragonErhuSvfBpL = 0.0f;
+        float dragonErhuSvfLpR = 0.0f;
+        float dragonErhuSvfBpR = 0.0f;
+        float dragonKotoPhase = 0.0f;
+        float dragonKotoBrightEnv = 0.0f;
+        float dragonKotoPluckEnv = 0.0f;
+        float dragonKotoLpL = 0.0f;
+        float dragonKotoLpR = 0.0f;
+        int32_t dragonKotoPanStep = 0;
+        float dragonBrassAttackEnv = 0.0f;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -462,6 +491,25 @@ private:
         float dRaijinArp = 0.9997f;
         float dRaijinArpFast = 0.9995f;
         float dRaijinArpBright = 0.9991f;
+        float dDragonKick = 0.9997f;
+        float dDragonKickTaiko = 0.9998f;
+        float dDragonKickPitch = 0.9985f;
+        float dDragonTaikoHit = 0.9980f;
+        float dDragonSnare = 0.9996f;
+        float dDragonSnareBody = 0.9992f;
+        float dDragonSnareBodyPitch = 0.9983f;
+        float dDragonGong = 0.9999f;
+        float dDragonBass = 0.9998f;
+        float dDragonBassFast = 0.9997f;
+        float dDragonErhu = 0.9999f;
+        float dDragonErhuFast = 0.9999f;
+        float dDragonErhuAttack = 0.9994f;
+        float dDragonErhuScoop = 0.9992f;
+        float dDragonKoto = 0.9998f;
+        float dDragonKotoFast = 0.9996f;
+        float dDragonKotoBright = 0.9992f;
+        float dDragonKotoPluck = 0.9974f;
+        float dDragonBrassAttack = 0.9995f;
 
         void resetSequence();
     };
