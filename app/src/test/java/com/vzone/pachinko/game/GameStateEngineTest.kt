@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(5, PachinkoMachineCatalog.machines.size)
+        assertEquals(6, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,12 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 5 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 6 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(5, cutIns.size)
+        assertEquals(6, cutIns.size)
+        engine.selectMachine(MachineId.HANEMONO_CLASSIC)
+        assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
+        assertEquals(4800, engine.settings.machine.bonusTiers.last())
     }
 
     @Test

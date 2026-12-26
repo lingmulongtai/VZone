@@ -5,7 +5,8 @@ enum class MachineId(val themeIndex: Int) {
     EVA_IMPACT(1),
     GARO_GOLD(2),
     OCEAN_PARADISE(3),
-    NEON_CYBER(4)
+    NEON_CYBER(4),
+    HANEMONO_CLASSIC(5)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -234,6 +235,41 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(1.0f, 0.18f, 0.62f),
                 accentHex = 0xFF00F0FF,
                 secondaryHex = 0xFFFF2496
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.HANEMONO_CLASSIC,
+            title = "P 羽根モノ・V-ZONE クラシック",
+            shortTitle = "羽根Vクラ",
+            subtitle = "マホガニー×アンティーク真鍮枠 · 16R物理V役物",
+            typeTag = "羽根モノ V",
+            specBadge = "1/28 物理V · 16R連チャン · 4800発",
+            authenticNormalProb = 1f / 28.0f,
+            practiceNormalProb = 1f / 8f,
+            authenticRushProb = 1f / 12.0f,
+            practiceRushProb = 1f / 2.8f,
+            stSpins = 32,
+            rushEntryRate = 0.80f,
+            sakiBareCallout = "チーン!! V役物全開!!",
+            cutInCallout = "Vゾーン入賞大チャンス!!",
+            spReachTitle = "黄金羽根・3穴クルーン決戦",
+            rushTitle = "レトロ豪華 16R 連チャン!!",
+            bonusTiers = listOf(1200, 2400, 4800),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.46f, 0.14f, 0.16f),
+                armorAccent = floatArrayOf(0.92f, 0.72f, 0.26f),
+                upperFrame = floatArrayOf(0.88f, 0.66f, 0.24f),
+                gimmickMetal = floatArrayOf(0.96f, 0.76f, 0.28f),
+                handleKnob = floatArrayOf(0.92f, 0.74f, 0.30f),
+                ledIdleA = floatArrayOf(1.0f, 0.78f, 0.28f),
+                ledIdleB = floatArrayOf(0.18f, 0.88f, 0.56f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.82f, 0.36f),
+                throughColor = floatArrayOf(0.24f, 0.92f, 0.60f),
+                denchuColor = floatArrayOf(1.0f, 0.72f, 0.22f),
+                hesoColor = floatArrayOf(0.94f, 0.22f, 0.24f),
+                accentHex = 0xFFFFC247,
+                secondaryHex = 0xFF2BE88A
             )
         )
     )
