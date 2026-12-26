@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 8;
+constexpr int32_t kNumMachineThemes = 9;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -50,10 +50,12 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {156.0f, 178.0f, 188.0f},  // 4: NEON_CYBER (Hyper-Fast Vocaloid / Cyber-Synth Trance)
     {138.0f, 158.0f, 168.0f},  // 5: HANEMONO_CLASSIC (Showa-Modern Tokyo Big-Band Brass / Parlor Swing)
     {164.0f, 168.0f, 178.0f},  // 6: HAOU_FIST (Classic 80s Japanese Arena Hard-Rock / Heavy Metal Battle)
-    {148.0f, 158.0f, 158.0f}   // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
+    {148.0f, 158.0f, 158.0f},  // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
+    {156.0f, 166.0f, 172.0f}   // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
+constexpr float kSengokuIdleBpm = 144.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -64,7 +66,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {369.994f, 554.365f, 830.609f},  // 4: F#m9 (F#4, C#5, G#5) — Neon cyber skyline
     {349.228f, 659.255f, 783.991f},  // 5: Fmaj9 (F4, E5, G5) — Hanemono warm Showa parlor lounge
     {164.814f, 246.942f, 329.628f},  // 6: E5 power drone (E3, B3, E4) — Haou arena stadium tension
-    {293.665f, 349.228f, 523.251f}   // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
+    {293.665f, 349.228f, 523.251f},  // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
+    {293.665f, 349.228f, 440.000f}   // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -76,11 +79,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     {1479.978f, 1760.000f, 1975.533f, 2217.461f, 2637.020f, 2959.955f},  // 4: F#m9 cyber glass
     {1046.502f, 1174.659f, 1318.510f, 1396.913f, 1567.982f, 1760.000f},  // 5: Fmaj9 vintage parlor vibraphone chime
     { 659.255f,  783.991f,  880.000f,  987.767f, 1108.731f, 1318.510f},  // 6: E Dorian heroic brass call
-    { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f}   // 7: D Dorian jazz-funk vibes
+    { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f},  // 7: D Dorian jazz-funk vibes
+    { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f}   // 8: D Hirajoshi (D, E, F, A, Bb, D)
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f
 };
 
 // ============================================================================
@@ -591,6 +595,93 @@ constexpr int8_t kLupinRushHarmMidi[64] = {
     85,  0, 79, 79,  0, 85, 85,  0, 85,  0, 85, 85, 79,  0, 79,  0
 };
 
+// ============================================================================
+// Theme 8: SENGOKU_ZAN (戦国和ロック / Sengoku Shamisen + O-Daiko + Shakuhachi Metal-Rock)
+// ============================================================================
+// Scale: D Hirajoshi Japanese pentatonic (D, E, F, A, Bb) over heavy D5 -> Bb5 -> C5 -> A5 power chords!
+// Tempo: 144 BPM (Normal Moonlit Castle Stride) / 156 BPM (SP Samurai Duel) /
+//        166 BPM (FEVER Battle Triumph) / 172 BPM (天下無双 RUSH Climax)
+
+// Mode 0 (144 BPM Normal Moonlit Castle Stride)
+constexpr int8_t kSengokuIdleBassMidi[64] = {
+    38,  0,  0, 38,  0,  0, 38,  0, 38,  0,  0, 50,  0,  0, 38,  0,
+    34,  0,  0, 34,  0,  0, 34,  0, 34,  0,  0, 46,  0,  0, 34,  0,
+    36,  0,  0, 36,  0,  0, 36,  0, 36,  0,  0, 48,  0,  0, 36,  0,
+    33,  0,  0, 33,  0,  0, 33,  0, 33,  0, 45,  0, 33,  0, 34, 33
+};
+constexpr int8_t kSengokuIdleShamMidi[64] = {
+    62,  0, 69,  0, 70,  0, 69, 65, 62,  0, 65,  0, 69,  0, 74,  0,
+    70,  0, 65,  0, 62,  0, 65, 69, 70,  0, 74,  0, 77,  0, 74,  0,
+    64,  0, 69,  0, 74,  0, 76, 74, 69,  0, 65,  0, 64,  0, 69,  0,
+    69,  0, 70,  0, 69,  0, 65, 64, 62,  0, 64, 65, 69,  0, 70, 69
+};
+constexpr int8_t kSengokuIdleFluteMidi[64] = {
+    74,  0,  0,  0,  0,  0, 77,  0,  0,  0, 81,  0,  0,  0,  0,  0,
+    82,  0,  0,  0,  0,  0, 81,  0, 77,  0,  0,  0, 74,  0,  0,  0,
+    76,  0,  0,  0,  0,  0, 74,  0,  0,  0, 81,  0,  0,  0, 86,  0,
+    81,  0,  0,  0, 82,  0,  0,  0, 81,  0, 77,  0, 76,  0,  0,  0
+};
+
+// Mode 1 (156 BPM SP Samurai Duel)
+constexpr int8_t kSengokuBattleBassMidi[64] = {
+    38, 38, 38, 38, 38, 38, 38, 50, 38, 38, 38, 38, 38, 38, 41, 40,
+    34, 34, 34, 34, 34, 34, 34, 46, 34, 34, 34, 34, 34, 34, 36, 34,
+    36, 36, 36, 36, 36, 36, 36, 48, 36, 36, 36, 36, 36, 36, 38, 36,
+    33, 33, 33, 33, 33, 33, 33, 45, 33, 33, 34, 33, 33, 45, 46, 45
+};
+constexpr int8_t kSengokuBattleShamMidi[64] = {
+    74, 69, 70, 69, 74, 76, 77, 74, 81, 77, 76, 74, 77, 76, 74, 69,
+    70, 65, 70, 74, 77, 74, 70, 74, 82, 81, 77, 74, 77, 74, 70, 65,
+    76, 74, 69, 74, 76, 81, 76, 74, 86, 81, 76, 74, 76, 74, 69, 64,
+    81, 76, 77, 81, 82, 81, 77, 76, 74, 76, 77, 81, 82, 81, 77, 76
+};
+constexpr int8_t kSengokuBattleFluteMidi[64] = {
+    81,  0,  0, 82, 81,  0, 77,  0, 74,  0,  0, 76, 77,  0, 81,  0,
+    82,  0,  0, 86, 82,  0, 81,  0, 77,  0,  0, 74, 77,  0, 81,  0,
+    88,  0,  0, 86, 81,  0, 76,  0, 74,  0, 76,  0, 81,  0, 86,  0,
+    81,  0, 82,  0, 81,  0, 77,  0, 76,  0, 77,  0, 81,  0, 82,  0
+};
+
+// Mode 2 (166 BPM FEVER Battle Triumph)
+constexpr int8_t kSengokuBonusBassMidi[64] = {
+    38, 38, 50, 38, 38, 38, 50, 38, 38, 38, 50, 38, 38, 41, 45, 38,
+    34, 34, 46, 34, 34, 34, 46, 34, 34, 34, 46, 34, 34, 38, 41, 34,
+    36, 36, 48, 36, 36, 36, 48, 36, 36, 36, 48, 36, 36, 40, 43, 36,
+    33, 33, 45, 33, 33, 33, 45, 33, 33, 34, 33, 45, 46, 45, 41, 40
+};
+constexpr int8_t kSengokuBonusShamMidi[64] = {
+    74, 77, 81, 86, 81, 77, 74, 76, 77, 81, 82, 81, 77, 76, 74, 81,
+    82, 77, 74, 70, 74, 77, 82, 86, 89, 86, 82, 81, 77, 74, 77, 81,
+    76, 81, 86, 88, 86, 81, 76, 74, 76, 81, 86, 88, 89, 88, 86, 81,
+    81, 82, 81, 77, 76, 74, 76, 77, 81, 82, 86, 88, 89, 88, 86, 81
+};
+constexpr int8_t kSengokuBonusFluteMidi[64] = {
+    86,  0, 81,  0, 82,  0, 81,  0, 77,  0, 76,  0, 74,  0, 81,  0,
+    82,  0, 86,  0, 89,  0, 86,  0, 82,  0, 81,  0, 77,  0, 81,  0,
+    88,  0, 86,  0, 81,  0, 76,  0, 81,  0, 86,  0, 88,  0, 89,  0,
+    88,  0, 86,  0, 82,  0, 81,  0, 82,  0, 81,  0, 77,  0, 81,  0
+};
+
+// Mode 3 (172 BPM 天下無双 RUSH Blazing War-Drum Climax)
+constexpr int8_t kSengokuRushBassMidi[64] = {
+    38, 38, 38, 50, 38, 38, 50, 38, 38, 50, 38, 38, 41, 45, 50, 45,
+    34, 34, 34, 46, 34, 34, 46, 34, 34, 46, 34, 34, 38, 41, 46, 41,
+    36, 36, 36, 48, 36, 36, 48, 36, 36, 48, 36, 36, 40, 43, 48, 43,
+    33, 33, 33, 45, 33, 34, 33, 45, 33, 45, 46, 45, 41, 40, 38, 33
+};
+constexpr int8_t kSengokuRushShamMidi[64] = {
+    86, 81, 77, 74, 77, 81, 86, 89, 93, 89, 86, 82, 81, 77, 81, 86,
+    82, 86, 89, 94, 93, 89, 86, 82, 81, 82, 86, 89, 93, 89, 86, 82,
+    88, 86, 81, 76, 81, 86, 88, 93, 88, 86, 81, 86, 88, 89, 88, 86,
+    81, 82, 86, 88, 89, 88, 86, 82, 81, 86, 88, 89, 93, 94, 93, 88
+};
+constexpr int8_t kSengokuRushFluteMidi[64] = {
+    86,  0, 88,  0, 89,  0, 93,  0, 93,  0, 89,  0, 86,  0, 88,  0,
+    94,  0, 93,  0, 89,  0, 86,  0, 89,  0, 93,  0, 94,  0, 89,  0,
+    88,  0, 86,  0, 81,  0, 86,  0, 88,  0, 93,  0, 89,  0, 88,  0,
+    93,  0, 94,  0, 93,  0, 89,  0, 88,  0, 89,  0, 93,  0, 98,  0
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -722,6 +813,20 @@ void AudioEngine::BgmSynth::updateSampleRate(float sampleRate) {
     dFunkHornStab = expTau(0.110f);
     dRhodesChord = expTau(0.250f);
     dRhodesTine = expTau(0.042f);
+    dSengokuOdaiko = expTau(0.145f);
+    dSengokuOdaikoPitch = expTau(0.022f);
+    dSengokuTaikoHit = expTau(0.010f);
+    dSengokuShime = expTau(0.055f);
+    dSengokuShimePitch = expTau(0.014f);
+    dSengokuRim = expTau(0.018f);
+    dSengokuSham = expTau(0.095f);
+    dSengokuShamFast = expTau(0.068f);
+    dSengokuBachi = expTau(0.006f);
+    dSengokuShamBend = expTau(0.026f);
+    dSengokuChug = expTau(0.088f);
+    dSengokuFlute = expTau(0.320f);
+    dSengokuFluteFast = expTau(0.220f);
+    dSengokuFluteAttack = expTau(0.042f);
 }
 
 void AudioEngine::BgmSynth::resetSequence() {
@@ -774,18 +879,44 @@ void AudioEngine::BgmSynth::resetSequence() {
     hornSvfBpR = 0.0f;
     rhodesTineEnv = 0.0f;
     rhodesTremPhase = 0.0f;
+    sengokuTaikoHitEnv = 0.0f;
+    sengokuTaikoHitLp = 0.0f;
+    sengokuShimePhase = 0.0f;
+    sengokuShimeEnv = 0.0f;
+    sengokuShimePitchEnv = 0.0f;
+    sengokuRimPhase1 = 0.0f;
+    sengokuRimPhase2 = 0.0f;
+    sengokuRimEnv = 0.0f;
+    sengokuRimFlip = false;
+    sengokuShamPhase = 0.0f;
+    sengokuShamFreq = 293.665f;
+    sengokuShamEnv = 0.0f;
+    sengokuShamBendEnv = 0.0f;
+    sengokuShamBendRatio = 0.0f;
+    sengokuBachiEnv = 0.0f;
+    sengokuBachiPhase = 0.0f;
+    sengokuShamLp = 0.0f;
+    sengokuBreathLpL = 0.0f;
+    sengokuBreathLpR = 0.0f;
+    sengokuFluteVibPhase = 0.0f;
 }
 
 AudioEngine::AudioEngine() = default;
 
 AudioEngine::~AudioEngine() {
-    stop();
+    shuttingDown_.store(true, std::memory_order_release);
+    std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
+    destroyed_ = true;
+    running_.store(false, std::memory_order_release);
+    if (stream_) {
+        stream_->requestStop();
+        stream_->close();
+        stream_.reset();
+    }
 }
 
-bool AudioEngine::start() {
-    std::lock_guard<std::mutex> lock(lifecycleMutex_);
-    if (running_.load(std::memory_order_acquire) && stream_) return true;
-
+bool AudioEngine::openAndStartStreamLocked() {
+    auto callbackProxy = std::make_shared<CallbackProxy>(weak_from_this(), this);
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output)
         ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
@@ -793,22 +924,25 @@ bool AudioEngine::start() {
         ->setFormat(oboe::AudioFormat::Float)
         ->setChannelCount(oboe::ChannelCount::Stereo)
         ->setSampleRate(48000)
-        ->setDataCallback(this)
-        ->setErrorCallback(this);
+        ->setDataCallback(callbackProxy)
+        ->setErrorCallback(callbackProxy);
 
-    oboe::Result result = builder.openStream(stream_);
-    if (result != oboe::Result::OK || !stream_) {
-        stream_.reset();
+    std::shared_ptr<oboe::AudioStream> newStream;
+    oboe::Result result = builder.openStream(newStream);
+    if (result != oboe::Result::OK || !newStream) {
         return false;
     }
 
-    sampleRate_ = static_cast<float>(stream_->getSampleRate());
+    sampleRate_ = static_cast<float>(newStream->getSampleRate());
     if (sampleRate_ < 8000.0f) sampleRate_ = 48000.0f;
+    bgm_.updateSampleRate(sampleRate_);
 
+    stream_ = std::move(newStream);
     result = stream_->requestStart();
     if (result != oboe::Result::OK) {
         stream_->close();
         stream_.reset();
+        running_.store(false, std::memory_order_release);
         return false;
     }
 
@@ -816,8 +950,17 @@ bool AudioEngine::start() {
     return true;
 }
 
+bool AudioEngine::start() {
+    std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
+    if (destroyed_) return false;
+    shuttingDown_.store(false, std::memory_order_release);
+    if (running_.load(std::memory_order_acquire) && stream_) return true;
+    return openAndStartStreamLocked();
+}
+
 void AudioEngine::stop() {
-    std::lock_guard<std::mutex> lock(lifecycleMutex_);
+    shuttingDown_.store(true, std::memory_order_release);
+    std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
     running_.store(false, std::memory_order_release);
     if (stream_) {
         stream_->requestStop();
@@ -827,7 +970,11 @@ void AudioEngine::stop() {
 }
 
 void AudioEngine::setMuted(bool muted) {
-    muted_.store(muted, std::memory_order_relaxed);
+    muted_.store(muted, std::memory_order_release);
+    if (muted) {
+        // Codex P1: Advance epoch so even a rapid mute->unmute between two callbacks clears stale voices!
+        muteEpoch_.fetch_add(1u, std::memory_order_release);
+    }
 }
 
 void AudioEngine::setBgmMode(int32_t mode) {
@@ -1054,6 +1201,7 @@ void AudioEngine::spawnIntoPool(
             // 5: HanemonoClassic — Mechanical brass parlor bell + silver-ball cascade ("チーン・ジャラジャラ!!")
             // 6: HaouFist — Heavy stadium thunder gong + blazing electric guitar harmonic dive-up
             // 7: LupinFunk — Mechanical steel trigger-cock click + explosive gold brass horn stab!
+            // 8: SengokuZan — Kabuki Hyoshigi double-crack + razor Katana unsheathing sweep + O-Daiko war drum boom!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -1150,6 +1298,19 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(340.0f);
                 v.stereoSpread = 0.54f;
                 v.duration = 0.72f;
+            } else if (v.theme == 8) {
+                // SENGOKU_ZAN: Kabuki Hyoshigi double-crack ("カァッ!!") + Katana steel sweep ("シャキーン!!") + O-Daiko boom!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Thunderous 52 Hz O-Daiko war drum body
+                v.env2 = 1.0f;   // Razor Katana steel sweep & tempered blade ring
+                v.env3 = 0.92f;  // High forged-steel shimmer halo
+                v.env4 = 1.0f;   // Scabbard draw hiss envelope
+                v.decay1 = decayForMs(1350.0f);
+                v.decay2 = decayForMs(950.0f);
+                v.decay3 = decayForMs(780.0f);
+                v.decay4 = decayForMs(280.0f);
+                v.stereoSpread = 0.56f;
+                v.duration = 0.78f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1297,6 +1458,58 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 8 && ev.pitchSeed < -20.0f) {
+                // SENGOKU_ZAN: Rapid ascending D-Hirajoshi Tsugaru Shamisen battle victory pluck!
+                float shamF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = shamF / sampleRate_;
+                v.inc2 = kTwoPi * 680.0f / sampleRate_;
+                v.amp = 0.42f;
+                v.env1 = 1.0f;   // Twangy shamisen string decay
+                v.env2 = 1.0f;   // Sharp bachi plectrum skin-slap transient
+                v.env3 = 1.0f;   // Subtle expressive upward suri pitch bend
+                v.decay1 = decayForMs(340.0f);
+                v.decay2 = decayForMs(14.0f);
+                v.decay3 = decayForMs(42.0f);
+                v.duration = 0.36f;
+                break;
+            }
+            if (v.theme == 8 && ev.pitchSeed < 0.0f) {
+                // SENGOKU_ZAN: Crossed-katana steel clash + booming accelerating Taiko war-drum roll!
+                v.param = -1.0f;
+                v.amp = 0.74f;
+                v.env1 = 1.0f;   // Final seismic 52 Hz O-Daiko slam sustain
+                v.env2 = 1.0f;   // Crossed-katana steel ring decay
+                v.env3 = 0.88f;  // High steel clash overtone shimmer
+                v.env4 = 1.0f;   // Impact metallic burst
+                v.decay1 = decayForMs(1150.0f);
+                v.decay2 = decayForMs(420.0f);
+                v.decay3 = decayForMs(340.0f);
+                v.decay4 = decayForMs(140.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.58f;
+                break;
+            }
+            if (v.theme == 8) {
+                // SENGOKU_ZAN: Soaring breathy Shakuhachi + Wa-Rock battle victory chord sustain!
+                float fluteF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 587.330f;
+                v.param = fluteF;
+                v.inc1 = kTwoPi * fluteF / sampleRate_;
+                v.inc2 = (fluteF * 0.9960f) / sampleRate_;
+                v.inc3 = (fluteF * 1.0040f) / sampleRate_;
+                v.amp = 0.35f;
+                v.env1 = 1.0f;   // Singing Shakuhachi sustain
+                v.env2 = 1.0f;   // Breathy chiff & meri scoop onset
+                v.env3 = 0.72f;  // Warm Wa-Rock power-chord harmonic backing
+                v.decay1 = decayForMs(1200.0f);
+                v.decay2 = decayForMs(140.0f);
+                v.decay3 = decayForMs(950.0f);
+                v.stereoSpread = 0.50f;
+                v.duration = 0.82f;
+                break;
+            }
             if (v.theme == 7 && ev.pitchSeed < 0.0f) {
                 // LUPIN_FUNK: Heavy Bank Vault-Door Lock Slam preamble voice!
                 v.param = -1.0f;
@@ -1373,6 +1586,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.56f;
                 v.duration = 0.88f;
+            } else if (v.theme == 8) {
+                // SENGOKU_ZAN: Crossed-katana steel clash + booming Taiko roll + rising Hirajoshi Shamisen/Shakuhachi flourish!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Seismic O-Daiko slam sustain
+                v.env2 = 1.0f;   // Crossed-katana steel ring
+                v.env3 = 0.96f;  // Rising Hirajoshi Shamisen & Shakuhachi battle victory flourish
+                v.env4 = 1.0f;   // Blade spark / bachi attack brilliance
+                v.decay1 = decayForMs(1450.0f);
+                v.decay2 = decayForMs(420.0f);
+                v.decay3 = decayForMs(1850.0f);
+                v.decay4 = decayForMs(360.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.56f;
+                v.duration = 0.94f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -1422,6 +1650,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.50f;
                 v.duration = 0.48f;
+            } else if (v.theme == 8) {
+                // SENGOKU_ZAN: Kabuki Hyoshigi double-crack + fast Katana unsheathing slash + O-Daiko war drum boom!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Chest-slamming 52 Hz O-Daiko boom
+                v.env2 = 1.0f;   // Fast Katana unsheathing steel slash
+                v.env3 = 0.90f;  // Tempered blade high shimmer
+                v.env4 = 1.0f;   // Metallic draw hiss
+                v.decay1 = decayForMs(920.0f);
+                v.decay2 = decayForMs(540.0f);
+                v.decay3 = decayForMs(440.0f);
+                v.decay4 = decayForMs(190.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.52f;
+                v.duration = 0.56f;
             } else {
                 // Heavy tactile PUSH button detonation slam + sub-bass shockwave
                 setFreq(74.0f, 440.0f, 2200.0f);
@@ -1788,6 +2031,73 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (clickL + hornL) * envScale * v.panL;
                 sampleR = (clickR + hornR) * envScale * v.panR;
+            } else if (v.theme == 8) {
+                // Theme 8 (SENGOKU_ZAN): Kabuki Hyoshigi double-crack ("カァッ!!") +
+                // Razor-sharp Katana steel unsheathing sweep ("シャキーン!!") + Thunderous 52 Hz O-Daiko boom!
+                float hyoL = 0.0f;
+                float hyoR = 0.0f;
+                // 1. Kabuki Hyoshigi hardwood clapper double-crack (0..22 ms & 34..58 ms, continuous elapsed -> zero clicks!)
+                if (v.elapsed < 0.022f) {
+                    float uH1 = 1.0f - (v.elapsed / 0.022f);
+                    float cH1 = (fastSin(kTwoPi * 1420.0f * v.elapsed) * 0.44f +
+                                 fastSin(kTwoPi * 2890.0f * v.elapsed) * 0.34f +
+                                 fastSin(kTwoPi * 4360.0f * v.elapsed) * 0.22f +
+                                 fastNoise(v.noiseState) * 0.36f) * uH1 * uH1 * 0.72f;
+                    hyoL += cH1 * 1.12f;
+                    hyoR += cH1 * 0.88f;
+                }
+                if (v.elapsed >= 0.034f && v.elapsed < 0.058f) {
+                    float tH2 = v.elapsed - 0.034f;
+                    float uH2 = 1.0f - (tH2 / 0.024f);
+                    float cH2 = (fastSin(kTwoPi * 1510.0f * tH2) * 0.44f +
+                                 fastSin(kTwoPi * 3040.0f * tH2) * 0.34f +
+                                 fastSin(kTwoPi * 4580.0f * tH2) * 0.24f +
+                                 fastNoise(v.noiseState) * 0.40f) * uH2 * uH2 * 0.80f;
+                    hyoL += cH2 * 0.88f;
+                    hyoR += cH2 * 1.14f;
+                }
+
+                // 2. Razor-sharp Katana steel unsheathing sweep ("シャキーン!!") starting at 52 ms
+                float katL = 0.0f;
+                float katR = 0.0f;
+                if (v.elapsed >= 0.052f) {
+                    float tK = v.elapsed - 0.052f;
+                    float kAttack = std::min(1.0f, tK / 0.008f);
+                    float uK = clampf(tK / 0.140f, 0.0f, 1.0f);
+                    float fBlade = 1650.0f + 3650.0f * uK * (2.0f - uK);  // 1650 -> 5300 Hz razor draw!
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fBlade * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fBlade * 1.4142135f) * dt);
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 3520.0f * dt);
+
+                    float rawScrape = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.36f * (rawScrape - v.lpState));
+                    float steelScrape = (rawScrape - v.lpState) * (1.0f / (1.0f + tK * 15.0f)) * v.env4 * 0.46f;
+                    float bladeRing = (fastSin(v.phase2) * 0.40f +
+                                       fastSin(v.phase3) * 0.28f +
+                                       fastSin(v.phase4) * 0.22f * v.env3) * v.env2 * kAttack * 0.46f;
+                    float bladeSide = (fastSin(v.phase3) * 0.18f + steelScrape * 0.45f) * v.env2 * kAttack;
+                    katL = bladeRing + steelScrape * 0.75f + bladeSide;
+                    katR = bladeRing + steelScrape * 0.75f - bladeSide;
+                }
+
+                // 3. Thunderous 52 Hz O-Daiko war drum boom ("ドォォン!!") landing at 105 ms (zero std::exp!)
+                float taiko = 0.0f;
+                if (v.elapsed >= 0.105f) {
+                    float tD = v.elapsed - 0.105f;
+                    float dAttack = std::min(1.0f, tD / 0.004f);
+                    float pDenom = 1.0f + tD * 28.0f;
+                    float fOdaiko = 52.0f + 98.0f / (pDenom * pDenom);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fOdaiko * dt);
+                    float bachiThump = (tD < 0.016f)
+                        ? (1.0f - tD / 0.016f) * (1.0f - tD / 0.016f) *
+                          (fastSin(kTwoPi * 195.0f * tD) * 0.42f + fastNoise(v.noiseState) * 0.28f)
+                        : 0.0f;
+                    float hideBody = fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.20f;
+                    taiko = fastTanh(1.72f * (hideBody + bachiThump)) * v.env1 * dAttack * 0.62f;
+                }
+
+                sampleL = (hyoL + katL + taiko) * envScale * v.panL;
+                sampleR = (hyoR + katR + taiko) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * std::exp(-v.elapsed / 0.036f);
@@ -1956,6 +2266,99 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 8 && v.param < -20.0f) {
+                // Theme 8 (SENGOKU_ZAN): Virtuosic D-Hirajoshi Tsugaru Shamisen battle victory pluck!
+                float bendMul = 1.0f - 0.045f * v.env3;
+                float incS = v.inc1 * bendMul;
+                v.phase1 = wrap01(v.phase1 + incS);
+                v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+                float sawS = blepSaw(v.phase1, incS);
+                float triS = 1.0f - 4.0f * std::fabs(v.phase1 - 0.5f);
+                float radS = kTwoPi * v.phase1;
+                float stringRaw = sawS * 0.44f + triS * 0.30f +
+                                  fastSin(radS * 2.0f) * 0.16f + fastSin(radS * 3.0f) * 0.10f;
+                float bachiSlap = (fastSin(v.phase2) * 0.40f + fastNoise(v.noiseState) * 0.44f) * v.env2 * 0.52f;
+                float lpC = 0.16f + 0.42f * (0.45f * v.env1 + 0.55f * v.env2);
+                v.lpState = flushDenormal(v.lpState + lpC * (stringRaw - v.lpState));
+                float shamSig = fastTanh((v.lpState + bachiSlap) * 1.45f) * v.env1 * envScale;
+                sampleL = shamSig * v.panL;
+                sampleR = shamSig * v.panR;
+                break;
+            }
+            if (v.theme == 8 && v.param < 0.0f) {
+                // Theme 8 (SENGOKU_ZAN): Crossed-Katana Steel Clash + Booming Accelerating Taiko Roll!
+                float clashL = 0.0f;
+                float clashR = 0.0f;
+                // Twin colliding tempered-steel katana blade impacts at 0 ms & 30 ms
+                const float clashTimes[2] = {0.0f, 0.030f};
+                for (int cIdx = 0; cIdx < 2; ++cIdx) {
+                    float tC = v.elapsed - clashTimes[cIdx];
+                    if (tC >= 0.0f && tC < 0.180f) {
+                        float envC = 1.0f / ((1.0f + tC * 18.0f) * (1.0f + tC * 18.0f));
+                        float spark = (tC < 0.018f)
+                            ? (1.0f - tC / 0.018f) * fastNoise(v.noiseState) * 0.55f
+                            : 0.0f;
+                        float steel = (fastSin(kTwoPi * 2180.0f * tC) * 0.34f +
+                                       fastSin(kTwoPi * 3690.0f * tC) * 0.28f +
+                                       fastSin(kTwoPi * 5480.0f * tC) * 0.20f +
+                                       fastSin(kTwoPi * 7120.0f * tC) * 0.14f) * envC * 0.72f;
+                        clashL += (steel + spark) * ((cIdx == 0) ? 1.15f : 0.85f);
+                        clashR += (steel - spark * 0.85f) * ((cIdx == 0) ? 0.85f : 1.15f);
+                    }
+                }
+                // Accelerating 5-hit Shime/O-Daiko roll (55, 115, 170, 220, 265 ms) + seismic 52 Hz O-Daiko slam (310 ms)!
+                float rollSum = 0.0f;
+                const float hitTimes[5] = {0.055f, 0.115f, 0.170f, 0.220f, 0.265f};
+                const float hitBaseHz[5] = {86.0f, 94.0f, 102.0f, 112.0f, 124.0f};
+                for (int hIdx = 0; hIdx < 5; ++hIdx) {
+                    float tH = v.elapsed - hitTimes[hIdx];
+                    if (tH >= 0.0f && tH < 0.090f) {
+                        float uH = 1.0f - (tH / 0.090f);
+                        float gainH = 0.32f + static_cast<float>(hIdx) * 0.07f;
+                        float skin = fastSin(kTwoPi * (hitBaseHz[hIdx] * tH + 38.0f * tH * uH)) * 0.80f +
+                                     fastNoise(v.noiseState) * ((tH < 0.010f) ? (1.0f - tH / 0.010f) * 0.35f : 0.0f);
+                        rollSum += fastTanh(skin * 1.55f) * uH * uH * gainH;
+                    }
+                }
+                float slam = 0.0f;
+                if (v.elapsed >= 0.310f) {
+                    float tSlam = v.elapsed - 0.310f;
+                    float sAttack = std::min(1.0f, tSlam / 0.004f);
+                    float sDen = 1.0f + tSlam * 28.0f;
+                    float fSlam = 52.0f + 104.0f / (sDen * sDen);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSlam * dt);
+                    slam = fastTanh(1.80f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                           v.env1 * sAttack * 0.66f;
+                }
+                sampleL = (clashL + rollSum * 0.96f + slam) * envScale * v.panL;
+                sampleR = (clashR + rollSum * 1.04f + slam) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 8) {
+                // Theme 8 (SENGOKU_ZAN): Soaring Breathy Shakuhachi Flute + Wa-Rock Battle Victory Chord!
+                float vibDepth = 0.011f * (1.0f - 0.75f * v.env2);
+                float scoop = 1.0f - 0.030f * v.env2;
+                float pitchMul = scoop * (1.0f + vibDepth * fastSin(kTwoPi * 5.6f * v.elapsed));
+                v.phase1 = wrapTwoPi(v.phase1 + v.inc1 * pitchMul);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+
+                float fluteCore = (fastSin(v.phase1) * 0.68f +
+                                   fastSin(v.phase1 * 2.0f) * (0.22f + 0.12f * v.env2) +
+                                   fastSin(v.phase1 * 3.0f) * 0.08f);
+                float rawAir = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.28f * (rawAir - v.lpState));
+                float chiff = (v.lpState - rawAir * 0.25f) * (0.10f + 0.30f * v.env2);
+
+                float rockL = blepSaw(v.phase2, v.inc2) * 0.26f * v.env3;
+                float rockR = blepSaw(v.phase3, v.inc3) * 0.26f * v.env3;
+                float swell = std::min(1.0f, v.elapsed / 0.022f);
+                float sigL = fastTanh((fluteCore + chiff + rockL) * 1.25f) * v.env1 * swell;
+                float sigR = fastTanh((fluteCore - chiff * 0.75f + rockR) * 1.25f) * v.env1 * swell;
+                sampleL = sigL * envScale * v.panL;
+                sampleR = sigR * envScale * v.panR;
+                break;
+            }
             if (v.theme == 7 && v.param < 0.0f) {
                 // Theme 7 (LUPIN_FUNK): Heavy Bank Vault-Door Lock Slam preamble!
                 float fSub = 25.0f + 64.0f * std::exp(-v.elapsed / 0.055f);
@@ -2152,6 +2555,116 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + vaultL + brassL) * envScale * v.panL;
                 sampleR = (sub + vaultR + brassR) * envScale * v.panR;
+            } else if (v.theme == 8) {
+                // Theme 8 (SENGOKU_ZAN): Crossed-Katana Steel Clash + Booming Taiko Roll +
+                // Triumphant Rising D-Hirajoshi Shamisen & Shakuhachi Battle Victory Flourish!
+                float clashL = 0.0f;
+                float clashR = 0.0f;
+                // 1. Twin crossed-katana forged steel impacts at 0 ms & 28 ms
+                const float kTimes[2] = {0.0f, 0.028f};
+                for (int cIdx = 0; cIdx < 2; ++cIdx) {
+                    float tC = v.elapsed - kTimes[cIdx];
+                    if (tC >= 0.0f && tC < 0.175f) {
+                        float envC = 1.0f / ((1.0f + tC * 17.0f) * (1.0f + tC * 17.0f));
+                        float spark = (tC < 0.018f)
+                            ? (1.0f - tC / 0.018f) * fastNoise(v.noiseState) * 0.56f
+                            : 0.0f;
+                        float steel = (fastSin(kTwoPi * 2180.0f * tC) * 0.34f +
+                                       fastSin(kTwoPi * 3690.0f * tC) * 0.28f +
+                                       fastSin(kTwoPi * 5480.0f * tC) * 0.20f +
+                                       fastSin(kTwoPi * 7120.0f * tC) * 0.14f) * envC * 0.72f;
+                        clashL += (steel + spark) * ((cIdx == 0) ? 1.16f : 0.84f);
+                        clashR += (steel - spark * 0.85f) * ((cIdx == 0) ? 0.84f : 1.16f);
+                    }
+                }
+
+                // 2. Booming 5-hit accelerating Taiko roll (55..270 ms) + seismic 52 Hz O-Daiko slam (315 ms)!
+                float taikoMix = 0.0f;
+                const float rTimes[5] = {0.055f, 0.120f, 0.175f, 0.225f, 0.270f};
+                const float rHz[5] = {84.0f, 92.0f, 102.0f, 112.0f, 124.0f};
+                for (int rIdx = 0; rIdx < 5; ++rIdx) {
+                    float tR = v.elapsed - rTimes[rIdx];
+                    if (tR >= 0.0f && tR < 0.085f) {
+                        float uR = 1.0f - (tR / 0.085f);
+                        float hitG = 0.30f + static_cast<float>(rIdx) * 0.07f;
+                        float skin = fastSin(kTwoPi * (rHz[rIdx] * tR + 36.0f * tR * uR)) * 0.80f +
+                                     fastNoise(v.noiseState) * ((tR < 0.010f) ? (1.0f - tR / 0.010f) * 0.34f : 0.0f);
+                        taikoMix += fastTanh(skin * 1.55f) * uR * uR * hitG;
+                    }
+                }
+                if (v.elapsed >= 0.315f) {
+                    float tS = v.elapsed - 0.315f;
+                    float sAtk = std::min(1.0f, tS / 0.004f);
+                    float sDen = 1.0f + tS * 28.0f;
+                    float fSlam = 52.0f + 100.0f / (sDen * sDen);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSlam * dt);
+                    taikoMix += fastTanh(1.76f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                                v.env1 * sAtk * 0.56f;
+                }
+
+                // 3. Triumphant Rising D-Hirajoshi Shamisen & Shakuhachi Battle Victory Flourish (315..940 ms)
+                //    Stages 0..3 (70 ms each): D5 -> E5 -> F5 -> A5 rapid Tsugaru Shamisen plucks
+                //    Stage 4 (595..940 ms): Soaring D6 + A5 Breathy Shakuhachi + Shamisen victory sustain!
+                float vicL = 0.0f;
+                float vicR = 0.0f;
+                if (v.elapsed >= 0.315f) {
+                    static constexpr float kVicShamHz[5] = {587.330f, 659.255f, 698.456f, 880.000f, 1174.659f};
+                    int vStage = 4;
+                    float vNoteStart = 0.595f;
+                    float vNoteEnd = 0.940f;
+                    if (v.elapsed < 0.385f) {
+                        vStage = 0; vNoteStart = 0.315f; vNoteEnd = 0.385f;
+                    } else if (v.elapsed < 0.455f) {
+                        vStage = 1; vNoteStart = 0.385f; vNoteEnd = 0.455f;
+                    } else if (v.elapsed < 0.525f) {
+                        vStage = 2; vNoteStart = 0.455f; vNoteEnd = 0.525f;
+                    } else if (v.elapsed < 0.595f) {
+                        vStage = 3; vNoteStart = 0.525f; vNoteEnd = 0.595f;
+                    }
+                    float vAge = v.elapsed - vNoteStart;
+                    float vRem = vNoteEnd - v.elapsed;
+                    float vGate = std::min(1.0f, vAge / 0.005f);
+                    if (vStage < 4 && vRem < 0.007f) {
+                        vGate *= clampf(vRem / 0.007f, 0.0f, 1.0f);
+                    }
+
+                    // Tsugaru Shamisen pluck on every ascending stage
+                    float incSham = kVicShamHz[vStage] * dt;
+                    v.phase2 = wrap01(v.phase2 + incSham);
+                    float sawSham = blepSaw(v.phase2, incSham);
+                    float triSham = 1.0f - 4.0f * std::fabs(v.phase2 - 0.5f);
+                    float shamEnv = 1.0f / (1.0f + vAge * 10.5f);
+                    float bachi = (vAge < 0.009f)
+                        ? (1.0f - vAge / 0.009f) * (fastNoise(v.noiseState) * 0.42f + fastSin(kTwoPi * 680.0f * vAge) * 0.38f)
+                        : 0.0f;
+                    float shamSig = fastTanh((sawSham * 0.46f + triSham * 0.32f +
+                                              fastSin(kTwoPi * v.phase2 * 2.0f) * 0.16f + bachi) * 1.45f) *
+                                    shamEnv * vGate * v.env3 * 0.46f;
+                    float sPan = (vStage & 1) ? 0.62f : 0.38f;
+                    vicL += shamSig * (1.0f - sPan) * 1.4f;
+                    vicR += shamSig * sPan * 1.4f;
+
+                    // Stage 4: Soaring Breathy Shakuhachi D6 + A5 climax victory cry!
+                    if (vStage == 4) {
+                        float fAtk = std::min(1.0f, vAge / 0.022f);
+                        float vib = 1.0f + 0.011f * fastSin(kTwoPi * 5.8f * vAge);
+                        float scoop = 1.0f - 0.028f / (1.0f + vAge * 36.0f);
+                        v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (1174.659f * scoop * vib) * dt);
+                        v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * (880.000f * vib) * dt);
+                        float rawBreath = fastNoise(v.noiseState);
+                        v.lpState = flushDenormal(v.lpState + 0.28f * (rawBreath - v.lpState));
+                        float chiff = (v.lpState - rawBreath * 0.25f) * (0.12f + 0.28f / (1.0f + vAge * 24.0f));
+                        float fluteD6 = fastSin(v.phase3) * 0.66f + fastSin(v.phase3 * 2.0f) * 0.24f +
+                                        fastSin(v.phase3 * 3.0f) * 0.08f;
+                        float fluteA5 = fastSin(v.phase4) * 0.42f + fastSin(v.phase4 * 2.0f) * 0.14f;
+                        float fluteGain = v.env3 * fAtk * 0.50f;
+                        vicL += fastTanh((fluteD6 + fluteA5 * 0.85f + chiff) * 1.25f) * fluteGain;
+                        vicR += fastTanh((fluteD6 + fluteA5 * 0.65f - chiff * 0.75f) * 1.25f) * fluteGain;
+                    }
+                }
+
+                sampleL = (clashL + taikoMix + vicL) * envScale * v.panL;
+                sampleR = (clashR + taikoMix + vicR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * std::exp(-v.elapsed / 0.065f);
@@ -2229,6 +2742,70 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (clickL + hornL) * envScale * v.panL;
                 sampleR = (clickR + hornR) * envScale * v.panR;
+            } else if (v.theme == 8) {
+                // Theme 8 (SENGOKU_ZAN): Rapid Kabuki Hyoshigi double-crack ("カァッ!!") +
+                // Blazing Katana steel slash sweep ("シャキーン!!") + Immediate 52 Hz O-Daiko war drum boom!
+                float hyoL = 0.0f;
+                float hyoR = 0.0f;
+                if (v.elapsed < 0.016f) {
+                    float uP1 = 1.0f - (v.elapsed / 0.016f);
+                    float cP1 = (fastSin(kTwoPi * 1460.0f * v.elapsed) * 0.44f +
+                                 fastSin(kTwoPi * 2960.0f * v.elapsed) * 0.34f +
+                                 fastSin(kTwoPi * 4480.0f * v.elapsed) * 0.22f +
+                                 fastNoise(v.noiseState) * 0.38f) * uP1 * uP1 * 0.74f;
+                    hyoL += cP1 * 1.10f;
+                    hyoR += cP1 * 0.90f;
+                }
+                if (v.elapsed >= 0.018f && v.elapsed < 0.036f) {
+                    float tP2 = v.elapsed - 0.018f;
+                    float uP2 = 1.0f - (tP2 / 0.018f);
+                    float cP2 = (fastSin(kTwoPi * 1560.0f * tP2) * 0.44f +
+                                 fastSin(kTwoPi * 3140.0f * tP2) * 0.34f +
+                                 fastSin(kTwoPi * 4720.0f * tP2) * 0.24f +
+                                 fastNoise(v.noiseState) * 0.42f) * uP2 * uP2 * 0.82f;
+                    hyoL += cP2 * 0.90f;
+                    hyoR += cP2 * 1.12f;
+                }
+
+                float katL = 0.0f;
+                float katR = 0.0f;
+                if (v.elapsed >= 0.022f) {
+                    float tK = v.elapsed - 0.022f;
+                    float kAtk = std::min(1.0f, tK / 0.006f);
+                    float uK = clampf(tK / 0.090f, 0.0f, 1.0f);
+                    float fBlade = 1850.0f + 3750.0f * uK * (2.0f - uK);  // 1850 -> 5600 Hz swift slash!
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fBlade * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fBlade * 1.4142135f) * dt);
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 3951.0f * dt);
+
+                    float rawScrape = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.38f * (rawScrape - v.lpState));
+                    float scrape = (rawScrape - v.lpState) * (1.0f / (1.0f + tK * 18.0f)) * v.env4 * 0.46f;
+                    float ring = (fastSin(v.phase2) * 0.40f +
+                                  fastSin(v.phase3) * 0.28f +
+                                  fastSin(v.phase4) * 0.22f * v.env3) * v.env2 * kAtk * 0.46f;
+                    float side = (fastSin(v.phase3) * 0.18f + scrape * 0.45f) * v.env2 * kAtk;
+                    katL = ring + scrape * 0.72f + side;
+                    katR = ring + scrape * 0.72f - side;
+                }
+
+                float taiko = 0.0f;
+                if (v.elapsed >= 0.040f) {
+                    float tD = v.elapsed - 0.040f;
+                    float dAtk = std::min(1.0f, tD / 0.004f);
+                    float pDen = 1.0f + tD * 30.0f;
+                    float fOdaiko = 52.0f + 104.0f / (pDen * pDen);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fOdaiko * dt);
+                    float hit = (tD < 0.014f)
+                        ? (1.0f - tD / 0.014f) * (1.0f - tD / 0.014f) *
+                          (fastSin(kTwoPi * 205.0f * tD) * 0.42f + fastNoise(v.noiseState) * 0.28f)
+                        : 0.0f;
+                    float hide = fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.20f;
+                    taiko = fastTanh(1.76f * (hide + hit)) * v.env1 * dAtk * 0.64f;
+                }
+
+                sampleL = (hyoL + katL + taiko) * envScale * v.panL;
+                sampleR = (hyoR + katR + taiko) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -3084,6 +3661,128 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 8: SENGOKU_ZAN (戦国和ロック / Shamisen + O-Daiko + Shakuhachi Metal-Rock)
+    // ========================================================================
+    if (theme == 8) {
+        const int8_t* bassTbl = kSengokuIdleBassMidi;
+        const int8_t* shamTbl = kSengokuIdleShamMidi;
+        const int8_t* fluteTbl = kSengokuIdleFluteMidi;
+        if (mode == 1) {
+            bassTbl = kSengokuBattleBassMidi;
+            shamTbl = kSengokuBattleShamMidi;
+            fluteTbl = kSengokuBattleFluteMidi;
+        } else if (mode == 2) {
+            bassTbl = kSengokuBonusBassMidi;
+            shamTbl = kSengokuBonusShamMidi;
+            fluteTbl = kSengokuBonusFluteMidi;
+        } else if (mode == 3) {
+            bassTbl = kSengokuRushBassMidi;
+            shamTbl = kSengokuRushShamMidi;
+            fluteTbl = kSengokuRushFluteMidi;
+        }
+
+        // 1. Thunderous 52 Hz O-Daiko War Drum (大太鼓)
+        bool isOdaiko = false;
+        if (mode == 0) {
+            // Moonlit festival stride: "ド・ドン… ド・ドン…"
+            isOdaiko = (beatStep == 0 || beatStep == 3 || beatStep == 8 || beatStep == 11 ||
+                        (bar == 3 && beatStep == 14));
+        } else if (mode == 1) {
+            // Samurai duel war-drum march
+            isOdaiko = (beatStep == 0 || beatStep == 2 || beatStep == 3 || beatStep == 8 ||
+                        beatStep == 10 || beatStep == 11 || (bar == 3 && beatStep >= 13));
+        } else if (mode == 2) {
+            // Heroic FEVER battle drum drive
+            isOdaiko = (beatStep == 0 || beatStep == 2 || beatStep == 3 || beatStep == 6 ||
+                        beatStep == 8 || beatStep == 10 || beatStep == 11 || beatStep == 14 ||
+                        (bar == 3 && beatStep >= 12));
+        } else {
+            // 天下無双 RUSH blazing double-strike war-drum barrage!
+            isOdaiko = (beatStep != 4 && beatStep != 5 && beatStep != 12 && beatStep != 13) ||
+                       (bar == 3 && beatStep >= 13);
+        }
+        if (isOdaiko) {
+            const bool strongBeat = (beatStep == 0 || beatStep == 8);
+            bgm_.kickEnv = strongBeat ? ((mode == 0) ? 0.96f : 1.08f) : ((mode == 0) ? 0.74f : 0.84f);
+            bgm_.kickPitchEnv = 1.0f;
+            bgm_.kickPhase = 0.0f;
+            bgm_.sengokuTaikoHitEnv = strongBeat ? 1.0f : 0.72f;
+            bgm_.sidechainEnv = strongBeat ? ((mode == 0) ? 0.28f : 0.44f) : 0.20f;
+        }
+
+        // 2. Crisp Shime-Daiko (締太鼓) backbeat & bar-3 festival roll
+        const bool isShimeMain = (beatStep == 4 || beatStep == 12);
+        const bool isShimeRoll = (bar == 3 && mode >= 1 && (beatStep == 14 || beatStep == 15)) ||
+                                 (mode == 3 && (beatStep == 7 || beatStep == 15));
+        if (isShimeMain || isShimeRoll) {
+            float shimeScale = (mode == 0) ? 0.68f : ((mode == 3) ? 1.0f : 0.88f);
+            bgm_.sengokuShimeEnv = isShimeMain ? shimeScale : (shimeScale * 0.72f);
+            bgm_.sengokuShimePitchEnv = 1.0f;
+            bgm_.sengokuShimePhase = 0.0f;
+            bgm_.snareEnv = isShimeMain ? (shimeScale * 0.82f) : (shimeScale * 0.56f);
+            bgm_.snareDecay = bgm_.dSengokuShime;
+        }
+
+        // 3. Crisp high-pitched wooden rim "ka-ka!" (縁打ち) accents
+        bool isRim = false;
+        if (mode == 0) {
+            isRim = (beatStep == 6 || beatStep == 7 || beatStep == 14 || beatStep == 15);
+        } else if (mode == 1) {
+            isRim = (beatStep == 5 || beatStep == 6 || beatStep == 13 || beatStep == 14);
+        } else {
+            isRim = (beatStep == 2 || beatStep == 6 || beatStep == 7 || beatStep == 10 || beatStep == 14 || beatStep == 15);
+        }
+        if (isRim) {
+            bgm_.sengokuRimEnv = (beatStep == 6 || beatStep == 14) ? 0.92f : 0.74f;
+            bgm_.sengokuRimFlip = !bgm_.sengokuRimFlip;
+        }
+        // Subtle crisp metal-rock hi-hat shimmer in SP/FEVER/RUSH
+        if (mode >= 1 && ((beatStep & 1) == 0)) {
+            const bool offHat = ((beatStep & 2) != 0);
+            bgm_.hatEnv = offHat ? ((mode == 3) ? 0.42f : 0.34f) : 0.22f;
+            bgm_.hatDecay = offHat ? bgm_.dHatOpenFast : bgm_.dHatTight;
+        }
+
+        // 4. Heavy Wa-Rock D5 / Bb5 / C5 / A5 Distorted Power-Chord Chug
+        int8_t bassMidi = bassTbl[step64];
+        if (bassMidi > 0) {
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassAccent = (beatStep == 0 || beatStep == 8 || bassMidi >= 45 ||
+                               (mode == 0 && (beatStep == 3 || beatStep == 11)));
+            bgm_.bassEnv = bgm_.bassAccent ? ((mode == 0) ? 0.88f : 1.02f) : 0.80f;
+            bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.46f;
+        }
+
+        // 5. Tsugaru Shamisen (津軽三味線) Rapid Driving D-Hirajoshi Arpeggios & Suri Bends!
+        int8_t shamMidi = shamTbl[step64];
+        if (shamMidi > 0) {
+            bgm_.sengokuShamFreq = midiToHz(shamMidi);
+            const bool accentedPluck = ((beatStep & 3) == 0 || beatStep == 6 || beatStep == 14);
+            bgm_.sengokuShamEnv = accentedPluck ? 1.0f : 0.82f;
+            bgm_.sengokuBachiEnv = accentedPluck ? 1.0f : 0.72f;
+            bgm_.sengokuBachiPhase = 0.0f;
+            // Classic Tsugaru Shamisen upward half-step suri bend into F (65/77/89) or Bb (70/82/94)
+            const int32_t pc = shamMidi % 12;
+            if ((pc == 5 || pc == 10) && ((beatStep & 1) == 0)) {
+                bgm_.sengokuShamBendEnv = 1.0f;
+                bgm_.sengokuShamBendRatio = -0.0561f;  // ~1 semitone upward slide
+            } else {
+                bgm_.sengokuShamBendEnv = 0.0f;
+                bgm_.sengokuShamBendRatio = 0.0f;
+            }
+        }
+
+        // 6. Breathy Shakuhachi Flute (尺八) Soaring D-Hirajoshi Lead!
+        int8_t fluteMidi = fluteTbl[step64];
+        if (fluteMidi > 0) {
+            bgm_.leadFreq = midiToHz(fluteMidi);
+            bgm_.leadEnv = (mode == 0) ? 0.84f : ((mode == 1) ? 0.96f : ((mode == 2) ? 1.02f : 1.06f));
+            bgm_.leadAttackEnv = 1.0f;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Big-Band Brass / Swing!)
     // ========================================================================
     const int32_t walkBeatIdx = (bar << 2) | (beatStep >> 2);
@@ -3235,14 +3934,16 @@ void AudioEngine::renderBgmSample(
         bgm_.activeTheme = bgm_.pendingTheme;
         bgm_.pendingTheme = -1;
         bgm_.activeMode = targetMode;
-        if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && bgm_.activeTheme == 7)) {
+        const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8);
+        if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
         }
     } else if (!switchingTheme && targetMode != bgm_.activeMode) {
         if (targetMode != static_cast<int32_t>(BgmMode::SilenceFreeze)) {
             bgm_.resetSequence();
-            if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && bgm_.activeTheme == 7)) {
+            const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8);
+            if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
             }
@@ -3253,11 +3954,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE / 0.15 Lupin normal groove, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku normal stride, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 7) ? 0.15f : 0.095f; break;
+            case 0: targetGain = (theme == 7) ? 0.15f : ((theme == 8) ? 0.155f : 0.095f); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -3290,8 +3991,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Theme 7 runs its 138 BPM heist groove below)
-    if (targetMode == 0 && theme != 7) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7 & 8 run rhythmic grooves below)
+    if (targetMode == 0 && theme != 7 && theme != 8) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -3478,9 +4179,14 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 138 BPM Normal Groove for Theme 7)
+    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 grooves for Themes 7 & 8)
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
-    const float bpm = (targetMode == 0 && theme == 7) ? kLupinIdleBpm : kThemeBpm[theme][modeIdx];
+    float bpm = kThemeBpm[theme][modeIdx];
+    if (targetMode == 0 && theme == 7) {
+        bpm = kLupinIdleBpm;
+    } else if (targetMode == 0 && theme == 8) {
+        bpm = kSengokuIdleBpm;
+    }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
     // - Theme 5: 62/38 swung 8th division
@@ -3547,40 +4253,65 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dFunkKick;
             pitchDecay = bgm_.dKickPitchTight;
             drive = 1.52f;
+        } else if (theme == 8) {
+            // SENGOKU_ZAN: Deep thunderous 52 Hz chest-shaking O-Daiko festival war drum!
+            baseKick = 52.0f;
+            sweepKick = 88.0f;
+            kickDecay = bgm_.dSengokuOdaiko;
+            pitchDecay = bgm_.dSengokuOdaikoPitch;
+            drive = 1.62f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : 0.35f)));
-        kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
+        float clickAmt = (theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))));
+        if (theme == 8) {
+            float taikoHit = 0.0f;
+            if (bgm_.sengokuTaikoHitEnv > 0.001f) {
+                float rawHit = fastNoise(bgm_.noiseState);
+                bgm_.sengokuTaikoHitLp = flushDenormal(bgm_.sengokuTaikoHitLp + 0.18f * (rawHit - bgm_.sengokuTaikoHitLp));
+                taikoHit = bgm_.sengokuTaikoHitLp * bgm_.sengokuTaikoHitEnv * 0.42f;
+                bgm_.sengokuTaikoHitEnv *= bgm_.dSengokuTaikoHit;
+            } else {
+                bgm_.sengokuTaikoHitEnv = 0.0f;
+            }
+            float hideBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.20f;
+            kick = fastTanh(drive * (hideBody + click * clickAmt + taikoHit)) * bgm_.kickEnv * 0.58f;
+        } else {
+            kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
+        }
         bgm_.kickEnv *= kickDecay;
         bgm_.kickPitchEnv *= pitchDecay;
     } else {
         bgm_.kickEnv = 0.0f;
+        bgm_.sengokuTaikoHitEnv = 0.0f;
     }
 
     // Sidechain pump factor (deepest on Neon Cyber, gentle/acoustic on Ocean Samba, Hanemono & Lupin Funk)
-    float sidechainDepth = (theme == 6) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)));
+    float sidechainDepth = (theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
     bgm_.sidechainEnv *= (theme == 4 || theme == 6) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride & Snare Crack
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko & Wooden Rim "ka-ka!"
     float percL = 0.0f;
     float percR = 0.0f;
-    if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f || (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f))) {
+    const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
+    if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
+        (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
+        sengokuPercActive) {
         float n = fastNoise(bgm_.noiseState);
         float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : 0.32f);
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7) ? 0.22f : 0.24f));
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8) ? 0.22f : 0.24f));
         float hat = hpHat * bgm_.hatEnv * hatGain;
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7) ? 0.30f : 0.18f)));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7) ? 0.28f : 0.35f));
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8) ? 0.28f : 0.35f));
         float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         if (theme == 1) {
@@ -3598,6 +4329,20 @@ void AudioEngine::renderBgmSample(
                 bgm_.funkSnareToneEnv = 0.0f;
             }
             snare = fastTanh((snare + snareTone) * 1.38f);
+        } else if (theme == 8) {
+            // SENGOKU_ZAN: Taut high-pitched Shime-Daiko (締太鼓) skin crack!
+            float shimeTone = 0.0f;
+            if (bgm_.sengokuShimeEnv > 0.001f) {
+                float fShime = 215.0f + 115.0f * bgm_.sengokuShimePitchEnv;
+                bgm_.sengokuShimePhase = wrapTwoPi(bgm_.sengokuShimePhase + kTwoPi * fShime * dt);
+                shimeTone = (fastSin(bgm_.sengokuShimePhase) * 0.78f +
+                             fastSin(bgm_.sengokuShimePhase * 2.0f) * 0.22f) * bgm_.sengokuShimeEnv * 0.32f;
+                bgm_.sengokuShimeEnv *= bgm_.dSengokuShime;
+                bgm_.sengokuShimePitchEnv *= bgm_.dSengokuShimePitch;
+            } else {
+                bgm_.sengokuShimeEnv = 0.0f;
+            }
+            snare = fastTanh((snare * 0.90f + shimeTone) * 1.48f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -3615,6 +4360,18 @@ void AudioEngine::renderBgmSample(
             bgm_.funkRideEnv *= bgm_.dFunkRide;
         } else if (theme == 7) {
             bgm_.funkRideEnv = 0.0f;
+        } else if (theme == 8 && bgm_.sengokuRimEnv > 0.001f) {
+            // SENGOKU_ZAN: Crisp oak-on-oak Taiko wooden rim "ka-ka!" (縁打ち) accents
+            bgm_.sengokuRimPhase1 = wrapTwoPi(bgm_.sengokuRimPhase1 + kTwoPi * 1240.0f * dt);
+            bgm_.sengokuRimPhase2 = wrapTwoPi(bgm_.sengokuRimPhase2 + kTwoPi * 2580.0f * dt);
+            float rimSig = (fastSin(bgm_.sengokuRimPhase1) * 0.44f +
+                            fastSin(bgm_.sengokuRimPhase2) * 0.32f +
+                            hpHat * 0.38f) * bgm_.sengokuRimEnv * 0.30f;
+            rideL = rimSig * (bgm_.sengokuRimFlip ? 1.18f : 0.82f);
+            rideR = rimSig * (bgm_.sengokuRimFlip ? 0.82f : 1.18f);
+            bgm_.sengokuRimEnv *= bgm_.dSengokuRim;
+        } else if (theme == 8) {
+            bgm_.sengokuRimEnv = 0.0f;
         }
 
         percL = hat * 0.85f + snare * 1.05f + rideL;
@@ -3624,6 +4381,8 @@ void AudioEngine::renderBgmSample(
         bgm_.snareEnv = 0.0f;
         bgm_.funkRideEnv = 0.0f;
         bgm_.funkSnareToneEnv = 0.0f;
+        bgm_.sengokuShimeEnv = 0.0f;
+        bgm_.sengokuRimEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -3636,8 +4395,8 @@ void AudioEngine::renderBgmSample(
         float saw = blepSaw(bgm_.bassPhase, inc);
         float sub = fastSin(bgm_.bassSubPhase);
 
-        if (theme == 6) {
-            // HAOU_FIST: Driving palm-muted distorted power-chord bass/guitar chug (root + P5 + octave!)
+        if (theme == 6 || theme == 8) {
+            // HAOU_FIST & SENGOKU_ZAN: Driving palm-muted distorted power-chord chug (root + P5 + octave!)
             float fifthInc = (bgm_.bassFreq * 1.498307f) * dt;
             float octInc = (bgm_.bassFreq * 2.0f) * dt;
             bgm_.bassFifthPhase = wrap01(bgm_.bassFifthPhase + fifthInc);
@@ -3646,14 +4405,18 @@ void AudioEngine::renderBgmSample(
             float fifthSaw = blepSaw(bgm_.bassFifthPhase, fifthInc);
             float octSaw = blepSaw(bgm_.bassOctPhase, octInc);
             float chord = saw * 0.48f + fifthSaw * 0.36f + octSaw * 0.22f;
-            float driven = fastTanh(chord * (bgm_.bassAccent ? 2.45f : 1.95f));
+            float distDrive = (theme == 8)
+                ? (bgm_.bassAccent ? 2.55f : 2.05f)
+                : (bgm_.bassAccent ? 2.45f : 1.95f);
+            float driven = fastTanh(chord * distDrive);
             float cabCutoff = bgm_.bassAccent
                 ? (0.14f + 0.34f * bgm_.bassFilterEnv)
                 : (0.08f + 0.20f * bgm_.bassFilterEnv);
             bgm_.bassLp = flushDenormal(bgm_.bassLp + cabCutoff * (driven - bgm_.bassLp));
-            bass = (sub * 0.36f + bgm_.bassLp * 0.66f) * bgm_.bassEnv * pump * 0.50f;
-            bassSide = (fifthSaw - octSaw) * bgm_.bassFilterEnv * bgm_.bassEnv * 0.06f;
-            bgm_.bassEnv *= bgm_.dRockChug;
+            float rockLevel = (theme == 8 && targetMode == 0) ? 0.38f : 0.48f;
+            bass = (sub * 0.36f + bgm_.bassLp * 0.66f) * bgm_.bassEnv * pump * rockLevel;
+            bassSide = (fifthSaw - octSaw) * bgm_.bassFilterEnv * bgm_.bassEnv * ((theme == 8) ? 0.07f : 0.06f);
+            bgm_.bassEnv *= (theme == 8) ? bgm_.dSengokuChug : bgm_.dRockChug;
             bgm_.bassFilterEnv *= bgm_.bassAccent ? bgm_.dBassFilt : bgm_.dBassFiltTight;
         } else if (theme == 7) {
             // LUPIN_FUNK: Punchy slap-bass (warm fundamental + snappy 2nd/3rd integer harmonic transient!)
@@ -3722,14 +4485,42 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7);
+                            theme == 7 || theme == 8);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 7) {
+        if (theme == 8) {
+            // SENGOKU_ZAN: Expressive Breathy Shakuhachi Flute (尺八)
+            // Warm singing sine + 2nd/3rd integer harmonics + filtered breath-noise chiff + meri scoop & vibrato!
+            bgm_.sengokuFluteVibPhase = wrapTwoPi(bgm_.sengokuFluteVibPhase + kTwoPi * 5.4f * dt);
+            float vibDepth = 0.011f * (1.0f - 0.78f * bgm_.leadAttackEnv);
+            float scoop = 1.0f - 0.032f * bgm_.leadAttackEnv;
+            float fFlute = bgm_.leadFreq * scoop * (1.0f + vibDepth * fastSin(bgm_.sengokuFluteVibPhase));
+            bgm_.leadPhaseL = wrapTwoPi(bgm_.leadPhaseL + kTwoPi * fFlute * dt);
+
+            float breathBloom = 1.0f - bgm_.leadAttackEnv;
+            float tone = fastSin(bgm_.leadPhaseL) * 0.72f +
+                         fastSin(bgm_.leadPhaseL * 2.0f) * (0.18f + 0.14f * breathBloom) +
+                         fastSin(bgm_.leadPhaseL * 3.0f) * 0.08f;
+
+            // Filtered stereo breath-noise chiff (onset air rush + delicate sustained breath stream)
+            float nAirL = fastNoise(bgm_.noiseState);
+            float nAirR = fastNoise(bgm_.noiseState);
+            bgm_.sengokuBreathLpL = flushDenormal(bgm_.sengokuBreathLpL + 0.24f * (nAirL - bgm_.sengokuBreathLpL));
+            bgm_.sengokuBreathLpR = flushDenormal(bgm_.sengokuBreathLpR + 0.24f * (nAirR - bgm_.sengokuBreathLpR));
+            float chiffAmt = 0.08f + 0.24f * bgm_.leadAttackEnv;
+            float airL = (bgm_.sengokuBreathLpL - nAirL * 0.22f) * chiffAmt;
+            float airR = (bgm_.sengokuBreathLpR - nAirR * 0.22f) * chiffAmt;
+
+            float fluteGain = bgm_.leadEnv * ((targetMode == 0) ? 0.36f : 0.42f);
+            leadL = fastTanh((tone + airL) * 1.22f) * fluteGain;
+            leadR = fastTanh((tone + airR) * 1.22f) * fluteGain;
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dSengokuFluteFast : bgm_.dSengokuFlute;
+            bgm_.leadAttackEnv *= bgm_.dSengokuFluteAttack;
+        } else if (theme == 7) {
             // LUPIN_FUNK: Iconic brass horn section stabs (detuned warm saw + trombone sub +
             // minor-7th/sharp-9th harmonized horn voice + 2-pole mellow SVF brass formant filter!)
             float incL = (bgm_.leadFreq * 0.9960f) * dt;
@@ -4002,10 +4793,43 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Parlor Vibraphone Comping (all active modes)
+    // 6. Sparkling 16th-Note Arpeggio / Parlor Vibraphone Comping / Theme 8 Tsugaru Shamisen (津軽三味線)
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (bgm_.arpEnv > 0.001f) {
+    if (theme == 8 && (bgm_.sengokuShamEnv > 0.001f || bgm_.sengokuBachiEnv > 0.001f)) {
+        // Tsugaru Shamisen: sharp bachi plectrum skin-slap transient + twangy saw/triangle sawari resonance + suri bends!
+        float fSham = bgm_.sengokuShamFreq * (1.0f + bgm_.sengokuShamBendRatio * bgm_.sengokuShamBendEnv);
+        float incSham = fSham * dt;
+        bgm_.sengokuShamPhase = wrap01(bgm_.sengokuShamPhase + incSham);
+        float sawSham = blepSaw(bgm_.sengokuShamPhase, incSham);
+        float triSham = 1.0f - 4.0f * std::fabs(bgm_.sengokuShamPhase - 0.5f);
+        float radSham = kTwoPi * bgm_.sengokuShamPhase;
+        float stringBody = sawSham * 0.44f + triSham * 0.30f +
+                           fastSin(radSham * 2.0f) * 0.16f + fastSin(radSham * 3.0f) * 0.10f;
+
+        float bachiSlap = 0.0f;
+        if (bgm_.sengokuBachiEnv > 0.001f) {
+            bgm_.sengokuBachiPhase = wrapTwoPi(bgm_.sengokuBachiPhase + kTwoPi * 680.0f * dt);
+            bachiSlap = (fastSin(bgm_.sengokuBachiPhase) * 0.40f +
+                         fastNoise(bgm_.noiseState) * 0.46f) * bgm_.sengokuBachiEnv * 0.56f;
+            bgm_.sengokuBachiEnv *= bgm_.dSengokuBachi;
+        } else {
+            bgm_.sengokuBachiEnv = 0.0f;
+        }
+
+        float shamCutoff = 0.18f + 0.46f * (0.45f * bgm_.sengokuShamEnv + 0.55f * bgm_.sengokuBachiEnv);
+        bgm_.sengokuShamLp = flushDenormal(bgm_.sengokuShamLp + shamCutoff * (stringBody - bgm_.sengokuShamLp));
+        float shamOut = fastTanh((bgm_.sengokuShamLp + bachiSlap) * 1.44f) * bgm_.sengokuShamEnv *
+                        ((targetMode == 0) ? 0.38f : 0.36f);
+        float shamPan = (bgm_.stepIndex & 1) ? 0.62f : 0.38f;
+        arpL = shamOut * (1.0f - shamPan) * 1.42f;
+        arpR = shamOut * shamPan * 1.42f;
+
+        bgm_.sengokuShamEnv *= (targetMode == 3) ? bgm_.dSengokuShamFast : bgm_.dSengokuSham;
+        bgm_.sengokuShamBendEnv *= bgm_.dSengokuShamBend;
+        if (bgm_.sengokuShamEnv < 1e-4f) bgm_.sengokuShamEnv = 0.0f;
+        if (bgm_.sengokuShamBendEnv < 1e-4f) bgm_.sengokuShamBendEnv = 0.0f;
+    } else if (bgm_.arpEnv > 0.001f) {
         bgm_.arpPhase = wrapTwoPi(bgm_.arpPhase + kTwoPi * bgm_.arpFreq * dt);
         float a = 0.0f;
         if (theme == 3) {
@@ -4038,7 +4862,24 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     int32_t numFrames
 ) {
     auto* out = static_cast<float*>(audioData);
-    const bool muted = muted_.load(std::memory_order_relaxed);
+    const bool muted = muted_.load(std::memory_order_acquire);
+    const uint32_t currentMuteEpoch = muteEpoch_.load(std::memory_order_acquire);
+    const bool epochAdvanced = (currentMuteEpoch != seenMuteEpoch_);
+    if (epochAdvanced) {
+        seenMuteEpoch_ = currentMuteEpoch;
+        // Clear all active one-shot voices immediately even if mute->unmute happened between callbacks!
+        for (auto& v : collisionVoices_) v.active = false;
+        for (auto& v : scoringVoices_) v.active = false;
+        for (auto& v : signatureVoices_) v.active = false;
+        kruunSpeedSmoothed_ = 0.0f;
+        autoAttackerCombo_ = 0;
+        bgm_.gainSmoothed = 0.0f;
+        bgm_.duckSmoothed = 1.0f;
+        bgm_.resetSequence();
+        bgm_.activeMode = -1;
+        unmuteRamp_ = 0.0f;
+    }
+    const bool suppressQueued = muted || epochAdvanced;
 
     const int32_t activeMachineTheme = std::max(0, std::min(kNumMachineThemes - 1, machineTheme_.load(std::memory_order_relaxed)));
 
@@ -4047,7 +4888,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         uint32_t r = sigRead_.load(std::memory_order_relaxed);
         uint32_t w = sigWrite_.load(std::memory_order_acquire);
         while (r != w) {
-            if (!muted) {
+            if (!suppressQueued) {
                 const auto& ev = signatureQueue_[r];
                 if (ev.pair == MaterialPair::FeverFanfare) {
                     if (activeMachineTheme == 7) {
@@ -4067,6 +4908,36 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
                             note.x = pansX[i];
                             int32_t dFrames = static_cast<int32_t>(sampleRate_ * delaysMs[i] * 0.001f);
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, note, dFrames);
+                        }
+                    } else if (activeMachineTheme == 8) {
+                        // SENGOKU_ZAN: Crossed-katana steel clash + booming Taiko roll (0 ms) +
+                        // rapid ascending D-Hirajoshi Tsugaru Shamisen run + soaring Shakuhachi battle victory chord!
+                        CollisionEvent katanaTaiko = ev;
+                        katanaTaiko.pitchSeed = -1.0f;
+                        katanaTaiko.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, katanaTaiko, 0);
+
+                        // 6 rapid ascending D-Hirajoshi Tsugaru Shamisen plucks (negative Hz selects Shamisen voice)
+                        const float shamHz[6] = {587.330f, 659.255f, 698.456f, 880.000f, 932.328f, 1174.659f};
+                        const float shamDelaysMs[6] = {135.0f, 190.0f, 245.0f, 300.0f, 355.0f, 410.0f};
+                        const float shamPansX[6] = {-0.10f, -0.06f, -0.02f, +0.02f, +0.06f, +0.10f};
+                        for (int i = 0; i < 6; ++i) {
+                            CollisionEvent pluck = ev;
+                            pluck.pitchSeed = -shamHz[i];
+                            pluck.x = shamPansX[i];
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * shamDelaysMs[i] * 0.001f);
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, pluck, dFrames);
+                        }
+
+                        // 4 soaring Breathy Shakuhachi + Wa-Rock D-Hirajoshi battle victory chord voices
+                        const float chordHz[4] = {1174.659f, 880.000f, 698.456f, 587.330f};
+                        const float chordPansX[4] = {0.0f, -0.09f, +0.09f, 0.0f};
+                        int32_t chordDelay = static_cast<int32_t>(sampleRate_ * 0.425f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent fluteNote = ev;
+                            fluteNote.pitchSeed = chordHz[i];
+                            fluteNote.x = chordPansX[i];
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fluteNote, chordDelay);
                         }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
@@ -4110,7 +4981,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         uint32_t w = scoWrite_.load(std::memory_order_acquire);
         int32_t stagger = 0;
         while (r != w) {
-            if (!muted) {
+            if (!suppressQueued) {
                 spawnIntoPool(scoringVoices_.data(), kScoringVoices, nextScoringIdx_, scoringQueue_[r], stagger);
                 stagger = std::min(numFrames / 2, stagger + 20);
             }
@@ -4125,7 +4996,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         uint32_t w = colWrite_.load(std::memory_order_acquire);
         int32_t stagger = 0;
         while (r != w) {
-            if (!muted) {
+            if (!suppressQueued) {
                 spawnIntoPool(collisionVoices_.data(), kCollisionVoices, nextCollisionIdx_, collisionQueue_[r], stagger);
                 stagger = std::min(std::max(0, numFrames - 1), stagger + 32);
             }
@@ -4135,8 +5006,55 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     }
 
     if (muted) {
-        std::fill(out, out + numFrames * 2, 0.0f);
+        if (!wasMuted_) {
+            // Clear all active one-shot SFX voices & queued delayed notes so unmuting never replays zombie fanfares!
+            for (auto& v : collisionVoices_) v.active = false;
+            for (auto& v : scoringVoices_) v.active = false;
+            for (auto& v : signatureVoices_) v.active = false;
+            kruunSpeedSmoothed_ = 0.0f;
+            autoAttackerCombo_ = 0;
+            bgm_.gainSmoothed = 0.0f;
+            bgm_.duckSmoothed = 1.0f;
+            bgm_.resetSequence();
+            bgm_.activeMode = -1;
+            dcPrevInL_ = 0.0f;
+            dcPrevOutL_ = 0.0f;
+            dcPrevInR_ = 0.0f;
+            dcPrevOutR_ = 0.0f;
+            muteFadeL_ = lastOutL_;
+            muteFadeR_ = lastOutR_;
+            muteFadeEnv_ = (std::fabs(lastOutL_) > 1e-6f || std::fabs(lastOutR_) > 1e-6f) ? 1.0f : 0.0f;
+            unmuteRamp_ = 0.0f;
+            wasMuted_ = true;
+        }
+        if (muteFadeEnv_ > 0.0f) {
+            const float fadeStep = 1.0f / std::max(1.0f, sampleRate_ * 0.002f);
+            for (int32_t frame = 0; frame < numFrames; ++frame) {
+                muteFadeEnv_ = std::max(0.0f, muteFadeEnv_ - fadeStep);
+                float l = muteFadeL_ * muteFadeEnv_;
+                float r = muteFadeR_ * muteFadeEnv_;
+                out[frame * 2 + 0] = l;
+                out[frame * 2 + 1] = r;
+                lastOutL_ = l;
+                lastOutR_ = r;
+            }
+            if (muteFadeEnv_ <= 0.0f) {
+                muteFadeL_ = 0.0f;
+                muteFadeR_ = 0.0f;
+            }
+        } else {
+            std::fill(out, out + numFrames * 2, 0.0f);
+            lastOutL_ = 0.0f;
+            lastOutR_ = 0.0f;
+        }
         return oboe::DataCallbackResult::Continue;
+    }
+
+    if (wasMuted_) {
+        wasMuted_ = false;
+        muteFadeEnv_ = 0.0f;
+        muteFadeL_ = 0.0f;
+        muteFadeR_ = 0.0f;
     }
 
     const float dt = 1.0f / sampleRate_;
@@ -4175,6 +5093,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         }
     }
     const bool duckBgmForSignature = signatureActive && (targetSfxVol > 0.001f);
+    const float unmuteStep = 1.0f / std::max(1.0f, sampleRate_ * 0.003f);
 
     for (int32_t frame = 0; frame < numFrames; ++frame) {
         ++samplesSinceAttacker_;
@@ -4183,7 +5102,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 8-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 9-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
@@ -4238,15 +5157,37 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         dcPrevInR_ = sumR;
         dcPrevOutR_ = dcR;
 
-        out[frame * 2 + 0] = fastTanh(dcL * 0.88f);
-        out[frame * 2 + 1] = fastTanh(dcR * 0.88f);
+        if (unmuteRamp_ < 1.0f) {
+            unmuteRamp_ = std::min(1.0f, unmuteRamp_ + unmuteStep);
+        }
+        float finalL = fastTanh(dcL * 0.88f) * unmuteRamp_;
+        float finalR = fastTanh(dcR * 0.88f) * unmuteRamp_;
+        out[frame * 2 + 0] = finalL;
+        out[frame * 2 + 1] = finalR;
+        lastOutL_ = finalL;
+        lastOutR_ = finalR;
     }
 
     return oboe::DataCallbackResult::Continue;
 }
 
-void AudioEngine::onErrorAfterClose(oboe::AudioStream* /*stream*/, oboe::Result /*error*/) {
-    running_.store(false, std::memory_order_release);
+void AudioEngine::onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) {
+    if (shuttingDown_.load(std::memory_order_acquire)) {
+        running_.store(false, std::memory_order_release);
+        return;
+    }
+    std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
+    if (destroyed_ || shuttingDown_.load(std::memory_order_acquire)) {
+        running_.store(false, std::memory_order_release);
+        return;
+    }
+    if (stream_ && stream_.get() == stream) {
+        running_.store(false, std::memory_order_release);
+        stream_.reset();
+        if (error == oboe::Result::ErrorDisconnected) {
+            openAndStartStreamLocked();
+        }
+    }
 }
 
 }  // namespace vzone

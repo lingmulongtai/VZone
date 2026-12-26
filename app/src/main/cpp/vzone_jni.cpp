@@ -23,16 +23,19 @@ constexpr jint kFxShutterSlam = 10;
 constexpr jint kFxPushMash = 11;
 constexpr jint kFxThroughZip = 12;
 constexpr jint kFxAttackerCombo = 13;
+constexpr jint kMaxMachineTheme = 8;
 
 struct NativeEngineState {
     std::mutex mutex;
     vzone::PhysicsWorld world;
-    vzone::AudioEngine audio;
+    // Codex P0-1: Shared ownership enables weak_ptr inside Oboe CallbackProxy (zero UAF on async disconnect!)
+    std::shared_ptr<vzone::AudioEngine> audio = std::make_shared<vzone::AudioEngine>();
     std::array<float, vzone::constants::kMaxActiveBalls * 7> ballScratch{};
 
     NativeEngineState() {
-        world.setEventCallback([this](const vzone::CollisionEvent& ev) {
-            audio.enqueueEvent(ev);
+        auto audioRef = audio;
+        world.setEventCallback([audioRef](const vzone::CollisionEvent& ev) {
+            audioRef->enqueueEvent(ev);
         });
     }
 };
@@ -55,7 +58,7 @@ JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeDestroy(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.stop();
+    state->audio->stop();
     delete state;
 }
 
@@ -63,63 +66,65 @@ JNIEXPORT jboolean JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStartAudio(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
     if (!state) return JNI_FALSE;
-    return state->audio.start() ? JNI_TRUE : JNI_FALSE;
+    return state->audio->start() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStopAudio(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.stop();
+    state->audio->stop();
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMuted(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jboolean muted) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setMuted(muted == JNI_TRUE);
+    state->audio->setMuted(muted == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmMode(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint mode) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setBgmMode(mode);
+    state->audio->setBgmMode(mode);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmMuted(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jboolean muted) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setBgmMuted(muted == JNI_TRUE);
+    state->audio->setBgmMuted(muted == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMachineTheme(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint themeIndex) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setMachineTheme(themeIndex);
+    jint clamped = std::max(static_cast<jint>(0), std::min(kMaxMachineTheme, themeIndex));
+    state->audio->setMachineTheme(clamped);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmTheme(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint themeIndex) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setBgmTheme(themeIndex);
+    jint clamped = (themeIndex < 0) ? -1 : std::min(kMaxMachineTheme, themeIndex);
+    state->audio->setBgmTheme(clamped);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBgmVolume(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jfloat volume) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setBgmVolume(volume);
+    state->audio->setBgmVolume(volume);
 }
 
 JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetSfxVolume(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jfloat volume) {
     auto* state = fromHandle(handle);
     if (!state) return;
-    state->audio.setSfxVolume(volume);
+    state->audio->setSfxVolume(volume);
 }
 
 JNIEXPORT void JNICALL
@@ -161,7 +166,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
             break;
         default: return;
     }
-    state->audio.enqueueEvent(ev);
+    state->audio->enqueueEvent(ev);
 }
 
 JNIEXPORT void JNICALL
@@ -175,7 +180,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetBoardMode(
     if (!state) return;
     std::lock_guard<std::mutex> lock(state->mutex);
     state->world.setBoardMode(static_cast<int32_t>(mode));
-    state->audio.setKruunOrbitalSpeed(0.0f);
+    state->audio->setKruunOrbitalSpeed(0.0f);
 }
 
 JNIEXPORT void JNICALL
@@ -237,8 +242,8 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeReset(JNIEnv* /*env*/, jc
     if (!state) return;
     std::lock_guard<std::mutex> lock(state->mutex);
     state->world.reset();
-    state->audio.setKruunOrbitalSpeed(0.0f);
-    state->audio.setBgmMode(0);
+    state->audio->setKruunOrbitalSpeed(0.0f);
+    state->audio->setBgmMode(0);
 }
 
 JNIEXPORT void JNICALL
@@ -307,7 +312,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         snap = state->world.telemetry();
         counts = state->world.drainFrameCounts();
         activeCount = state->world.writeActiveBallTransforms(state->ballScratch.data(), maxBalls);
-        state->audio.setKruunOrbitalSpeed(counts.maxKruunOrbitalSpeed);
+        state->audio->setKruunOrbitalSpeed(counts.maxKruunOrbitalSpeed);
     }
 
     if (activeCount > 0) {

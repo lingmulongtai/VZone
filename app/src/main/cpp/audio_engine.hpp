@@ -26,23 +26,53 @@ enum class MachineTheme : int32_t {
     NeonCyber = 4,
     HanemonoClassic = 5,
     HaouFist = 6,
-    LupinFunk = 7
+    LupinFunk = 7,
+    SengokuZan = 8
 };
 
-// Low-latency procedural pachinko sound & real-time 8-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 9-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
 //   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw / Big-Band Fever Fanfare, Gimmick Anvil/Vault Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 8-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Detuned Supersaw / Big-Band / Sengoku Victory Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 9-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
-//   DC blocking, denormal protection, and soft clipping.
-class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
+//   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
+class AudioEngine : public std::enable_shared_from_this<AudioEngine>,
+                    public oboe::AudioStreamDataCallback,
+                    public oboe::AudioStreamErrorCallback {
 public:
+    // Codex P0-1: Shared-ownership Oboe callback proxy holding weak_ptr<AudioEngine> so detached
+    // Oboe disconnect callbacks NEVER touch freed AudioEngine memory after nativeDestroy()!
+    class CallbackProxy final : public oboe::AudioStreamDataCallback,
+                                public oboe::AudioStreamErrorCallback {
+    public:
+        CallbackProxy(std::weak_ptr<AudioEngine> weak, AudioEngine* raw)
+            : weak_(std::move(weak)), raw_(raw) {}
+
+        oboe::DataCallbackResult onAudioReady(
+            oboe::AudioStream* audioStream,
+            void* audioData,
+            int32_t numFrames
+        ) override {
+            return raw_->onAudioReady(audioStream, audioData, numFrames);
+        }
+
+        void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) override {
+            if (auto eng = weak_.lock()) {
+                eng->onErrorAfterClose(stream, error);
+            }
+        }
+
+    private:
+        std::weak_ptr<AudioEngine> weak_;
+        AudioEngine* raw_;
+    };
+
     AudioEngine();
     ~AudioEngine() override;
 
@@ -57,7 +87,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..7 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..8 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -217,6 +247,28 @@ private:
         float rhodesTineEnv = 0.0f;
         float rhodesTremPhase = 0.0f;
 
+        // Theme 8 (SENGOKU_ZAN) Tsugaru Shamisen, O-Daiko/Shime-Daiko/Rim & Breathy Shakuhachi state
+        float sengokuTaikoHitEnv = 0.0f;
+        float sengokuTaikoHitLp = 0.0f;
+        float sengokuShimePhase = 0.0f;
+        float sengokuShimeEnv = 0.0f;
+        float sengokuShimePitchEnv = 0.0f;
+        float sengokuRimPhase1 = 0.0f;
+        float sengokuRimPhase2 = 0.0f;
+        float sengokuRimEnv = 0.0f;
+        bool sengokuRimFlip = false;
+        float sengokuShamPhase = 0.0f;
+        float sengokuShamFreq = 293.665f;
+        float sengokuShamEnv = 0.0f;
+        float sengokuShamBendEnv = 0.0f;
+        float sengokuShamBendRatio = 0.0f;
+        float sengokuBachiEnv = 0.0f;
+        float sengokuBachiPhase = 0.0f;
+        float sengokuShamLp = 0.0f;
+        float sengokuBreathLpL = 0.0f;
+        float sengokuBreathLpR = 0.0f;
+        float sengokuFluteVibPhase = 0.0f;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -272,11 +324,26 @@ private:
         float dFunkHornStab = 0.9998f;
         float dRhodesChord = 0.9999f;
         float dRhodesTine = 0.9995f;
+        float dSengokuOdaiko = 0.9998f;
+        float dSengokuOdaikoPitch = 0.9990f;
+        float dSengokuTaikoHit = 0.9979f;
+        float dSengokuShime = 0.9996f;
+        float dSengokuShimePitch = 0.9985f;
+        float dSengokuRim = 0.9988f;
+        float dSengokuSham = 0.9997f;
+        float dSengokuShamFast = 0.9996f;
+        float dSengokuBachi = 0.9965f;
+        float dSengokuShamBend = 0.9992f;
+        float dSengokuChug = 0.9997f;
+        float dSengokuFlute = 0.9999f;
+        float dSengokuFluteFast = 0.9999f;
+        float dSengokuFluteAttack = 0.9995f;
 
         void updateSampleRate(float sampleRate);
         void resetSequence();
     };
 
+    bool openAndStartStreamLocked();
     void spawnIntoPool(Voice* pool, int poolSize, int& cursor, const CollisionEvent& ev, int32_t delayFrames);
     void renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
     void renderBgmSample(
@@ -290,8 +357,12 @@ private:
     );
     void triggerBgmStep(int32_t mode, int32_t theme, int32_t step);
 
-    std::mutex lifecycleMutex_;
+    // Exclusively protects start(), stop(), ~AudioEngine(), and onErrorAfterClose()
+    // NEVER locked inside onAudioReady() (which remains 100% lock-free & zero-alloc).
+    std::mutex streamLifecycleMutex_;
     std::shared_ptr<oboe::AudioStream> stream_;
+    bool destroyed_ = false;
+    std::atomic<bool> shuttingDown_{false};
 
     std::array<Voice, kCollisionVoices> collisionVoices_{};
     std::array<Voice, kScoringVoices> scoringVoices_{};
@@ -333,6 +404,16 @@ private:
     float bgmVolSmoothed_ = 1.0f;
     float sfxVolSmoothed_ = 1.0f;
 
+    // Clean master mute state (audio thread only — epoch invalidates even brief inter-callback mute pulses!)
+    uint32_t seenMuteEpoch_ = 0;
+    bool wasMuted_ = false;
+    float muteFadeL_ = 0.0f;
+    float muteFadeR_ = 0.0f;
+    float muteFadeEnv_ = 0.0f;
+    float unmuteRamp_ = 1.0f;
+    float lastOutL_ = 0.0f;
+    float lastOutR_ = 0.0f;
+
     std::atomic<int32_t> bgmMode_{0};
     std::atomic<bool> bgmMuted_{false};
     std::atomic<int32_t> machineTheme_{0};
@@ -340,6 +421,7 @@ private:
     std::atomic<float> bgmVolume_{1.0f};
     std::atomic<float> sfxVolume_{1.0f};
     std::atomic<bool> muted_{false};
+    std::atomic<uint32_t> muteEpoch_{0};
     std::atomic<bool> running_{false};
     float sampleRate_ = 48000.0f;
 };
