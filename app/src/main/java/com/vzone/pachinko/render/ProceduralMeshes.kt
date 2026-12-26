@@ -1,0 +1,580 @@
+package com.vzone.pachinko.render
+
+import com.google.android.filament.Box
+import com.google.android.filament.Engine
+import com.google.android.filament.IndexBuffer
+import com.google.android.filament.VertexBuffer
+import com.google.android.filament.VertexBuffer.AttributeType
+import com.google.android.filament.VertexBuffer.VertexAttribute
+import com.vzone.pachinko.nativebridge.RailSpec
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+data class MeshData(
+    val vertexBuffer: VertexBuffer,
+    val indexBuffer: IndexBuffer,
+    val indexCount: Int,
+    val boundingBox: Box
+) {
+    fun destroy(engine: Engine) {
+        engine.destroyVertexBuffer(vertexBuffer)
+        engine.destroyIndexBuffer(indexBuffer)
+    }
+}
+
+/** Board geometry in metres. Moving parts are modelled about their physics pivots. */
+object ProceduralMeshes {
+    fun buildSphereMesh(
+        engine: Engine,
+        radius: Float = 0.0055f,
+        stacks: Int = 24,
+        slices: Int = 36
+    ): MeshData = mesh(engine) {
+        require(radius > 0f && stacks >= 2 && slices >= 3)
+        lathe(slices, buildList {
+            add(Ring(0f, -radius, 0f, -1f))
+            for (i in 1 until stacks) {
+                val latitude = PI * (i.toDouble() / stacks - 0.5)
+                val r = cos(latitude).toFloat()
+                val z = sin(latitude).toFloat()
+                add(Ring(radius * r, radius * z, r, z))
+            }
+            add(Ring(0f, radius, 0f, 1f))
+        })
+    }
+
+    fun buildBrassPinMesh(
+        engine: Engine,
+        shaftRadius: Float = 0.00095f,
+        headRadius: Float = 0.00150f,
+        height: Float = 0.0132f
+    ): MeshData = mesh(engine) {
+        val collar = shaftRadius * 1.45f
+        val scale = height / 0.0132f
+        val domeHeight = scale * 0.0015f
+        lathe(20, buildList {
+            add(Ring(0f, 0f, 0f, -1f))
+            add(Ring(collar * 0.90f, 0f, 0.4f, -1f))
+            add(Ring(collar, 0.00016f * scale))
+            add(Ring(collar, 0.00072f * scale))
+            add(Ring(collar * 0.87f, 0.00094f * scale, 0.45f, 1f))
+            add(Ring(shaftRadius, 0.0010f * scale, 1f, 0.25f))
+            add(Ring(shaftRadius * 0.97f, 0.0108f * scale, 1f, -0.12f))
+            add(Ring(headRadius * 0.91f, 0.0112f * scale, 0.65f, -1f))
+            add(Ring(headRadius, 0.0114f * scale))
+            for (i in 0 until 8) {
+                val angle = PI * i / 16
+                val r = cos(angle).toFloat()
+                val z = sin(angle).toFloat()
+                add(Ring(headRadius * r, height - domeHeight * (1f - z), r, z * headRadius / domeHeight))
+            }
+            add(Ring(0f, height, 0f, 1f))
+        })
+    }
+
+    fun buildExtrudedRailsMesh(
+        engine: Engine,
+        rails: List<RailSpec>,
+        zMin: Float = 0.0f,
+        zMax: Float = 0.0138f
+    ): MeshData = mesh(engine) {
+        // Arc endpoints are shared. Give each joint just one turned end cap.
+        val joints = mutableMapOf<Vec, Float>()
+        for (rail in rails) {
+            val a = Vec(rail.ax, rail.ay)
+            val b = Vec(rail.bx, rail.by)
+            val r = rail.halfThickness
+            joints[a] = maxOf(joints[a] ?: 0f, r)
+            joints[b] = maxOf(joints[b] ?: 0f, r)
+            if ((b - a).length() > 0f) {
+                sweep(listOf(Cut(a, r), Cut(b, r)), zMin, zMax, bevel = 0.29f)
+            }
+        }
+        for ((center, r) in joints) {
+            boss(center, r, zMin, zMax, 8, 0.29f)
+        }
+    }
+
+    fun buildWindmillMesh(
+        engine: Engine,
+        radius: Float = 0.0145f,
+        hubRadius: Float = 0.0032f,
+        zMin: Float = 0.0015f,
+        zMax: Float = 0.0125f
+    ): MeshData = mesh(engine) {
+        val depth = zMax - zMin
+        val w = radius * 0.097f
+        repeat(4) { blade ->
+            val angle = blade * PI / 2
+            val axis = Vec(cos(angle).toFloat(), sin(angle).toFloat())
+            fun bladeCut(distance: Float, sweep: Float, width: Float, height: Float) =
+                Cut(axis * distance + axis.left() * (w * sweep), w * width, height)
+
+            sweep(
+                listOf(
+                    bladeCut(hubRadius * 0.62f, 0f, 0.78f, 0.88f),
+                    bladeCut(radius * 0.55f, -0.24f, 1.04f, 1f),
+                    bladeCut(radius * 0.89f, 0.18f, 0.94f, 0.94f),
+                    bladeCut(radius * 0.987f, 0.46f, 0.48f, 0.76f)
+                ),
+                zMin + depth * 0.05f, zMax - depth * 0.09f, bevel = 0.67f
+            )
+        }
+        boss(ORIGIN, hubRadius, zMin, zMin + depth * 0.93f, 16)
+        // Alternating crest and valley radii create real flutes around the screw.
+        val cap = hubRadius * 0.64f
+        val shoulder = zMax - depth * 0.085f
+        lathe(40, listOf(
+            Ring(0f, shoulder, 0f, -1f),
+            Ring(cap * 0.80f, shoulder, 0.3f, -1f),
+            Ring(cap, shoulder + depth * 0.02f),
+            Ring(cap, zMax - depth * 0.025f),
+            Ring(cap * 0.78f, zMax, 0.3f, 1f),
+            Ring(0f, zMax, 0f, 1f)
+        ), knurl = 0.13f)
+    }
+
+    fun buildVGateMesh(
+        engine: Engine,
+        armLength: Float = 0.022f,
+        halfThickness: Float = 0.0020f,
+        zMin: Float = 0.002f,
+        zMax: Float = 0.0128f
+    ): MeshData = mesh(engine) {
+        val depth = zMax - zMin
+        fun wing(t: Float, width: Float, height: Float) =
+            Cut(Vec(0f, -armLength * t), halfThickness * width, height)
+
+        sweep(
+            listOf(wing(0f, 0.81f, 0.84f), wing(0.26f, 1f, 1f),
+                wing(0.91f, 0.84f, 0.93f), wing(1f, 0.51f, 0.75f)),
+            zMin, zMax - depth * 0.1f, bevel = 0.81f
+        )
+        boss(ORIGIN, halfThickness * 1.32f, zMin, zMax - depth * 0.15f, 24)
+        boss(ORIGIN, halfThickness * 1.6f, zMax - depth * 0.19f, zMax - depth * 0.055f, 24)
+        boss(ORIGIN, halfThickness * 0.85f, zMax - depth * 0.08f, zMax, 12)
+    }
+
+    fun buildPocketCupMesh(
+        engine: Engine,
+        innerWidth: Float,
+        cupHeight: Float,
+        zDepth: Float = 0.0135f
+    ): MeshData = mesh(engine) {
+        val w = innerWidth * 0.5f
+        val h = cupHeight * 0.5f
+        val rim = minOf(w, h) * 0.16f
+        val outside = w + rim
+        fun receiver(x: Float, y: Float, thickness: Float = 1f, height: Float = 1f) =
+            Cut(Vec(x, y), rim * thickness, height)
+
+        // A lowered, sloping scoop between the two taller cheeks.
+        sweep(
+            listOf(
+                receiver(-outside, h), receiver(-outside, -h + 2.4f * rim),
+                receiver(-outside + 2.4f * rim, -h, 1.2f, 0.93f),
+                receiver(0f, -h - rim, 1.42f, 0.79f),
+                receiver(outside - 2.4f * rim, -h, 1.2f, 0.93f),
+                receiver(outside, -h + 2.4f * rim), receiver(outside, h)
+            ), 0f, zDepth, bevel = 0.44f
+        )
+        for (side in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    receiver(side * outside, 0.12f * h, 0.65f),
+                    receiver(side * (outside + rim * 1.6f), h * 0.79f, 1.18f),
+                    receiver(side * (outside + rim * 3.3f), h * 1.14f, 0.32f, 0.72f)
+                ), zDepth * 0.23f, zDepth * 0.96f, bevel = 0.67f
+            )
+        }
+        arc(ORIGIN, minOf(w, h) * 0.87f, rim * 0.56f, 0f, zDepth * 0.23f, 0f, 360f, 40)
+    }
+
+    fun buildBoardPlateMesh(
+        engine: Engine,
+        width: Float = 0.428f,
+        height: Float = 0.548f,
+        z: Float = 0.0f
+    ): MeshData = mesh(engine) { plate(width, height, z) }
+
+    fun buildFrontGlassMesh(
+        engine: Engine,
+        width: Float = 0.436f,
+        height: Float = 0.556f,
+        z: Float = 0.0144f
+    ): MeshData = mesh(engine) { plate(width, height, z) }
+
+    fun buildCabinetBezelMesh(engine: Engine): MeshData = mesh(engine) {
+        // Follow the section from the outer back edge, over the polished steps
+        // and down the inner reveal. The last band closes the back of the frame.
+        fun contour(x: Float, bottom: Float, top: Float, cut: Float, z: Float) = listOf(
+            Vec(-x + cut, bottom, z), Vec(x - cut, bottom, z),
+            Vec(x, bottom + cut, z), Vec(x, top - cut, z),
+            Vec(x - cut, top, z), Vec(-x + cut, top, z),
+            Vec(-x, top - cut, z), Vec(-x, bottom + cut, z)
+        )
+        val rings = listOf(
+            contour(0.232f, -0.006f, 0.558f, 0.024f, -0.012f),
+            contour(0.236f, -0.010f, 0.562f, 0.026f, -0.007f),
+            contour(0.236f, -0.010f, 0.562f, 0.026f, 0.014f),
+            contour(0.229f, -0.004f, 0.557f, 0.023f, 0.024f),
+            contour(0.226f, -0.002f, 0.555f, 0.022f, 0.026f),
+            contour(0.221f, 0.001f, 0.552f, 0.019f, 0.026f),
+            contour(0.219f, 0.003f, 0.550f, 0.018f, 0.022f),
+            contour(0.215f, 0.006f, 0.548f, 0.015f, 0.022f),
+            contour(0.208f, 0.012f, 0.542f, 0.011f, 0.006f),
+            contour(0.208f, 0.012f, 0.542f, 0.011f, -0.012f)
+        )
+        for (i in rings.indices) {
+            val a = rings[i]
+            val b = rings[(i + 1) % rings.size]
+            for (j in a.indices) {
+                val k = (j + 1) % a.size
+                face(a[j], a[k], b[k], b[j])
+            }
+        }
+        arc(DOME, 0.218f, 0.006f, 0.015f, 0.025f, 195f, -15f, 112)
+    }
+
+    fun buildLedStripsMesh(engine: Engine): MeshData = mesh(engine) {
+        val back = 0.008f
+        val front = 0.0135f
+        arc(DOME, 0.208f, 0.0018f, back, front, 195f, -15f, 112)
+        for (s in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    Cut(Vec(s * 0.204f, 0.046f), 0.00055f),
+                    Cut(Vec(s * 0.205f, 0.078f), 0.0014f),
+                    Cut(Vec(s * 0.205f, 0.246f), 0.0014f),
+                    Cut(Vec(s * 0.202f, 0.277f), 0.0008f)
+                ), back, front
+            )
+            // Break both chevrons at the warp lane, keeping the throat clear.
+            sweep(
+                listOf(
+                    Cut(Vec(s * 0.033f, 0.380f), 0.00044f),
+                    Cut(Vec(s * 0.050f, 0.375f), 0.00145f),
+                    Cut(Vec(s * 0.073f, 0.354f), 0.0005f)
+                ), back, front
+            )
+            sweep(
+                listOf(
+                    Cut(Vec(s * 0.071f, 0.290f), 0.00052f),
+                    Cut(Vec(s * 0.069f, 0.247f), 0.0014f),
+                    Cut(Vec(s * 0.063f, 0.240f), 0.00048f)
+                ), back, front
+            )
+        }
+        sweep(
+            listOf(
+                Cut(Vec(-0.183f, 0.035f), 0.0005f),
+                Cut(Vec(-0.157f, 0.026f), 0.0012f),
+                Cut(Vec(-0.052f, 0.026f), 0.00065f)
+            ), back, front
+        )
+    }
+
+    fun buildYakumonoCrownMesh(engine: Engine): MeshData = mesh(engine) {
+        // The visor sits on the viewer side of the glass. Even a ball pressed
+        // against the front surface cannot intersect the relief.
+        val back = 0.0146f
+        for (s in listOf(-1f, 1f)) {
+            fun feather(x: Float, y: Float, width: Float, height: Float = 1f) =
+                Cut(Vec(s * x, y), width, height)
+
+            sweep(
+                listOf(
+                    feather(0.020f, 0.382f, 0.0007f, 0.48f),
+                    feather(0.032f, 0.375f, 0.0045f),
+                    feather(0.053f, 0.365f, 0.0059f),
+                    feather(0.067f, 0.350f, 0.0008f, 0.45f)
+                ), back, 0.0194f, bevel = 0.78f
+            )
+            sweep(
+                listOf(
+                    feather(0.028f, 0.386f, 0.0006f),
+                    feather(0.051f, 0.380f, 0.0031f),
+                    feather(0.075f, 0.362f, 0.00065f, 0.40f)
+                ), back, 0.018f, bevel = 0.72f
+            )
+            sweep(
+                listOf(
+                    feather(0.060f, 0.294f, 0.0008f, 0.35f),
+                    feather(0.057f, 0.259f, 0.0032f),
+                    feather(0.048f, 0.248f, 0.0044f),
+                    feather(0.026f, 0.239f, 0.0009f, 0.50f)
+                ), back, 0.0184f, bevel = 0.75f
+            )
+        }
+        sweep(
+            listOf(
+                Cut(Vec(-0.063f, 0.352f), 0.0009f),
+                Cut(Vec(-0.071f, 0.314f), 0.0038f),
+                Cut(Vec(-0.065f, 0.269f), 0.0008f)
+            ), back, 0.018f
+        )
+        sweep(
+            listOf(
+                Cut(Vec(-0.022f, 0.259f), 0.00065f, 0.55f),
+                Cut(Vec(-0.012f, 0.252f), 0.0035f),
+                Cut(Vec(0f, 0.239f), 0.0039f),
+                Cut(Vec(0.012f, 0.252f), 0.0035f),
+                Cut(Vec(0.022f, 0.259f), 0.00065f, 0.55f)
+            ), back, 0.0198f, bevel = 0.83f
+        )
+    }
+}
+
+private val ORIGIN = Vec(0f, 0f)
+private val DOME = Vec(0f, 0.335f)
+private val FRONT = Vec(0f, 0f, 1f)
+private const val STRIDE = 9 * Float.SIZE_BYTES
+
+private data class Vec(val x: Float, val y: Float, val z: Float = 0f) {
+    operator fun plus(v: Vec) = Vec(x + v.x, y + v.y, z + v.z)
+    operator fun minus(v: Vec) = Vec(x - v.x, y - v.y, z - v.z)
+    operator fun times(s: Float) = Vec(x * s, y * s, z * s)
+    fun left() = Vec(-y, x)
+    fun cross(v: Vec) = Vec(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x)
+    fun length() = sqrt(x * x + y * y + z * z)
+    fun unit() = this * (1f / length())
+}
+
+private data class Ring(val r: Float, val z: Float, val nr: Float = 1f, val nz: Float = 0f)
+private data class Cut(val center: Vec, val width: Float, val height: Float = 1f)
+private data class Quat(val x: Float, val y: Float, val z: Float, val w: Float)
+
+// Shortest rotation from +Z to N. Rotating +X and +Y by the same quaternion
+// supplies T and B with T × B = N. Use the complementary half-angle formula
+// in the southern hemisphere to avoid cancellation at the antipode.
+private fun normalToTangentQuat(nx: Float, ny: Float, nz: Float): Quat {
+    val radial = sqrt(nx * nx + ny * ny)
+    if (radial == 0f) {
+        return if (nz < 0f) Quat(1f, 0f, 0f, 0f) else Quat(0f, 0f, 0f, 1f)
+    }
+    val length = sqrt(radial * radial + nz * nz)
+    val w: Float
+    val scale: Float
+    if (nz >= 0f) {
+        w = sqrt((length + nz) / (2f * length))
+        scale = 0.5f / (w * length)
+    } else {
+        val sine = sqrt((length - nz) / (2f * length))
+        w = radial / (2f * length * sine)
+        scale = sine / radial
+    }
+    return Quat(-ny * scale, nx * scale, 0f, w)
+}
+
+private inline fun mesh(engine: Engine, block: MeshBuilder.() -> Unit): MeshData =
+    MeshBuilder().apply(block).upload(engine)
+
+private class MeshBuilder {
+    private var vertices = FloatArray(9 * 256)
+    private var indices = IntArray(768)
+    private var vertexCount = 0
+    private var indexCount = 0
+    private var minX = Float.POSITIVE_INFINITY
+    private var minY = Float.POSITIVE_INFINITY
+    private var minZ = Float.POSITIVE_INFINITY
+    private var maxX = Float.NEGATIVE_INFINITY
+    private var maxY = Float.NEGATIVE_INFINITY
+    private var maxZ = Float.NEGATIVE_INFINITY
+
+    private fun vertex(p: Vec, n: Vec, u: Float, v: Float): Int {
+        minX = minOf(minX, p.x)
+        minY = minOf(minY, p.y)
+        minZ = minOf(minZ, p.z)
+        maxX = maxOf(maxX, p.x)
+        maxY = maxOf(maxY, p.y)
+        maxZ = maxOf(maxZ, p.z)
+        val q = normalToTangentQuat(n.x, n.y, n.z)
+        var i = vertexCount * 9
+        if (i == vertices.size) vertices = vertices.copyOf(i * 2)
+        vertices[i++] = p.x
+        vertices[i++] = p.y
+        vertices[i++] = p.z
+        vertices[i++] = q.x
+        vertices[i++] = q.y
+        vertices[i++] = q.z
+        vertices[i++] = q.w
+        vertices[i++] = u
+        vertices[i] = v
+        return vertexCount++
+    }
+
+    private fun triangle(a: Int, b: Int, c: Int) {
+        if (indexCount == indices.size) indices = indices.copyOf(indexCount * 2)
+        indices[indexCount++] = a
+        indices[indexCount++] = b
+        indices[indexCount++] = c
+    }
+
+    private fun quad(a: Int, b: Int, c: Int, d: Int) {
+        triangle(a, b, c)
+        triangle(a, c, d)
+    }
+
+    fun face(a: Vec, b: Vec, c: Vec, d: Vec) {
+        val n = (c - a).cross(d - b)
+        quad(vertex(a, n, 0f, 0f), vertex(b, n, 1f, 0f), vertex(c, n, 1f, 1f), vertex(d, n, 0f, 1f))
+    }
+
+    fun plate(width: Float, height: Float, z: Float) {
+        val x = width * 0.5f
+        val bottom = 0.270f - height * 0.5f
+        val top = 0.270f + height * 0.5f
+        face(Vec(-x, bottom, z), Vec(x, bottom, z), Vec(x, top, z), Vec(-x, top, z))
+    }
+
+    /** Profile goes from back to front. Pole fans avoid zero-area quads. */
+    fun lathe(segments: Int, rings: List<Ring>, center: Vec = ORIGIN, knurl: Float = 0f) {
+        val radial = Array(segments + 1) { i ->
+            val angle = 2.0 * PI * (i % segments) / segments
+            Vec(cos(angle).toFloat(), sin(angle).toFloat())
+        }
+        var previous = 0
+        for ((row, ring) in rings.withIndex()) {
+            val start = vertexCount
+            val v = row.toFloat() / rings.lastIndex
+            val axis = center.copy(z = ring.z)
+            if (ring.r == 0f) {
+                vertex(axis, FRONT * ring.nz, 0.5f, v)
+            } else {
+                for ((i, dir) in radial.withIndex()) {
+                    val r = if (i % 2 == 0) ring.r else ring.r * (1f - knurl)
+                    val n = dir * ring.nr + FRONT * ring.nz
+                    vertex(axis + dir * r, n, i.toFloat() / segments, v)
+                }
+            }
+            if (row > 0) {
+                repeat(segments) { i ->
+                    val a = previous + i
+                    val b = start + i
+                    when {
+                        rings[row - 1].r == 0f -> triangle(previous, b + 1, b)
+                        ring.r == 0f -> triangle(a, a + 1, start)
+                        else -> quad(a, a + 1, b + 1, b)
+                    }
+                }
+            }
+            previous = start
+        }
+    }
+
+    fun boss(center: Vec, r: Float, low: Float, high: Float, sides: Int, bevel: Float = 0.19f) {
+        val cut = minOf(r * bevel, (high - low) * 0.31f)
+        lathe(sides, listOf(
+            Ring(0f, low, 0f, -1f),
+            Ring(r - cut, low, 0f, -1f),
+            Ring(r, low + cut), Ring(r, high - cut),
+            Ring(r - cut, high, 0f, 1f),
+            Ring(0f, high, 0f, 1f)
+        ), center)
+    }
+
+    fun arc(
+        center: Vec, radius: Float, width: Float, low: Float, high: Float,
+        from: Float, to: Float, segments: Int
+    ) {
+        val closed = to - from == 360f
+        val path = List(segments + 1) { i ->
+            val step = if (closed && i == segments) 0 else i
+            val angle = (from + (to - from) * step / segments) * PI / 180
+            Cut(center + Vec(cos(angle).toFloat(), sin(angle).toFloat()) * radius, width)
+        }
+        sweep(path, low, high, closed = closed)
+    }
+
+    /**
+     * Loft an octagonal section along the path. Adjacent sections share
+     * normals along each flute, while the bevel edges remain crisp.
+     */
+    fun sweep(
+        path: List<Cut>, low: Float, high: Float, bevel: Float = 0.46f,
+        closed: Boolean = false
+    ) {
+        fun before(i: Int) = if (i > 0) i - 1 else if (closed) path.lastIndex - 1 else 0
+        fun after(i: Int) = if (i < path.lastIndex) i + 1 else if (closed) 1 else i
+        val length = FloatArray(path.size)
+        val sections = path.mapIndexed { i, cut ->
+            val center = cut.center
+            if (i > 0) length[i] = length[i - 1] + (center - path[i - 1].center).length()
+            val left = (path[after(i)].center - path[before(i)].center).left().unit()
+            val w = cut.width
+            val top = low + (high - low) * cut.height
+            val b = minOf(w * bevel, (top - low) * 0.38f)
+            fun point(offset: Float, z: Float) = (center + left * offset).copy(z = z)
+            // CCW in the (left, +Z) plane, seen from the forward end.
+            arrayOf(
+                point(-w + b, low), point(w - b, low),
+                point(w, low + b), point(w, top - b),
+                point(w - b, top), point(-w + b, top),
+                point(-w, top - b), point(-w, low + b)
+            )
+        }
+        // UV.y crosses the lens continuously so the LED shader peaks at its centre.
+        val across = floatArrayOf(0.18f, 0.82f, 1f, 1f, 0.82f, 0.18f, 0f, 0f)
+        for (j in 0..7) {
+            val k = (j + 1) % 8
+            for ((i, section) in sections.withIndex()) {
+                val a = section[j]
+                val b = section[k]
+                val next = sections[after(i)]
+                val prev = sections[before(i)]
+                val n = (b - a).cross((next[j] - prev[j]) + (next[k] - prev[k]))
+                val u = length[i] / length.last()
+                val start = vertex(a, n, u, across[j])
+                vertex(b, n, u, across[k])
+                if (i > 0) quad(start - 2, start - 1, start + 1, start)
+            }
+        }
+        if (!closed) {
+            for (i in listOf(0, path.lastIndex)) {
+                val n = if (i == 0) path[0].center - path[1].center
+                else path[i].center - path[i - 1].center
+                val start = vertexCount
+                val ring = sections[i]
+                for (j in ring.indices) vertex(ring[j], n, i.toFloat() / path.lastIndex, j / 7f)
+                for (j in 1..6) {
+                    if (i == 0) triangle(start, start + j + 1, start + j)
+                    else triangle(start, start + j, start + j + 1)
+                }
+            }
+        }
+    }
+
+    fun upload(engine: Engine): MeshData {
+        require(indexCount > 0) { "Cannot upload empty geometry" }
+        val vertexBytes = ByteBuffer.allocateDirect(vertexCount * STRIDE).order(ByteOrder.nativeOrder())
+        vertexBytes.asFloatBuffer().put(vertices, 0, vertexCount * 9)
+        val indexBytes = ByteBuffer.allocateDirect(indexCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        indexBytes.asIntBuffer().put(indices, 0, indexCount)
+
+        val vb = VertexBuffer.Builder()
+            .bufferCount(1)
+            .vertexCount(vertexCount)
+            .attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3, 0, STRIDE)
+            .attribute(VertexAttribute.TANGENTS, 0, AttributeType.FLOAT4, 12, STRIDE)
+            .attribute(VertexAttribute.UV0, 0, AttributeType.FLOAT2, 28, STRIDE)
+            .build(engine)
+        vb.setBufferAt(engine, 0, vertexBytes)
+        val ib = IndexBuffer.Builder()
+            .indexCount(indexCount)
+            .bufferType(IndexBuffer.Builder.IndexType.UINT)
+            .build(engine)
+        ib.setBuffer(engine, indexBytes)
+
+        val x = (minX + maxX) * 0.5f
+        val y = (minY + maxY) * 0.5f
+        val z = (minZ + maxZ) * 0.5f
+        val bounds = Box(
+            x, y, z, maxOf(x - minX, maxX - x), maxOf(y - minY, maxY - y), maxOf(z - minZ, maxZ - z)
+        )
+        return MeshData(vb, ib, indexCount, bounds)
+    }
+}
