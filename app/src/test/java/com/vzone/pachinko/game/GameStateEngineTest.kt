@@ -497,4 +497,48 @@ class GameStateEngineTest {
         }
         assertEquals(setOf(1500, 3000, 6000, 10500), seenTiers)
     }
+
+    @Test
+    fun hanemonoBothMachinesUsePurePhysicalVAndTerminateRushFinitely() {
+        val hanemonoMachines = listOf(MachineId.HANEMONO_CLASSIC, MachineId.ROYAL_PHARAOH)
+        hanemonoMachines.forEach { id ->
+            val spec = PachinkoMachineCatalog.byId(id)
+            assertTrue("$id must be marked isHanemono", id.isHanemono)
+
+            val engine = GameStateEngine(Random(202615 + id.themeIndex))
+            engine.selectMachine(id)
+            assertEquals("羽根V", engine.settings.specChipLabel)
+            engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349))
+            assertEquals("物理V", engine.settings.specChipLabel)
+
+            // 1. 100 chucker (heso) hits must NEVER generate a fake digital jackpot on Hanemono!
+            repeat(100) {
+                val trig = engine.onHesoEntry()
+                assertFalse("$id must never digitally trigger jackpot on chucker", trig.jackpotWon)
+                engine.update(0.1f)
+                assertEquals("$id must stay IDLE until physical V-zone entry", SpinPhase.IDLE, engine.state.phase)
+            }
+
+            // 2. Physical V-zone entry triggers GIMMICK_CRASH -> BONUS_PAYOUT -> RUSH_ST!
+            engine.onVZoneDirectEntry()
+            assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
+            repeat(300) {
+                if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
+                engine.update(0.05f)
+            }
+            assertEquals("$id must enter RUSH_ST after physical V bonus", SpinPhase.RUSH_ST, engine.state.phase)
+            assertEquals(spec.stSpins, engine.state.rushSpinsLeft)
+            assertEquals(1, engine.state.feverCombo)
+
+            // 3. Exhausting stSpins Kruun entries cleanly terminates RUSH_ST back to IDLE & resets feverCombo!
+            val spinsBefore = engine.state.totalSpins
+            repeat(spec.stSpins) {
+                engine.onKruunEntry(1)
+            }
+            assertEquals("$id RUSH_ST must terminate finitely after stSpins Kruun entries", SpinPhase.IDLE, engine.state.phase)
+            assertEquals(0, engine.state.rushSpinsLeft)
+            assertEquals(0, engine.state.feverCombo)
+            assertEquals(spinsBefore + spec.stSpins, engine.state.totalSpins)
+        }
+    }
 }
