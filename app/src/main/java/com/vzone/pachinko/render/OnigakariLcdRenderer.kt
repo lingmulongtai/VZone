@@ -61,6 +61,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgOcean: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_ocean_reef)
     private val bgCyber: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_cyber_stage)
     private val bgHanemono: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_hanemono_classic)
+    private val bgHaou: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_haou_battle)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -164,7 +165,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -181,6 +182,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.OCEAN_PARADISE -> bgOcean ?: bgNormal
             MachineId.NEON_CYBER -> if (state.phase == SpinPhase.RUSH_ST) bgRush ?: bgCyber else bgCyber
             MachineId.HANEMONO_CLASSIC -> bgHanemono ?: bgNormal
+            MachineId.HAOU_FIST -> bgHaou ?: bgOni
         }
 
         if (activeBmp != null) {
@@ -201,6 +203,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.OCEAN_PARADISE -> Color.argb(65, 255, 130, 32)
                 MachineId.NEON_CYBER -> Color.argb(70, 255, 24, 150)
                 MachineId.HANEMONO_CLASSIC -> Color.argb(66, 255, 198, 52)
+                MachineId.HAOU_FIST -> Color.argb(76, 255, 58, 22)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -525,6 +528,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     0f, 90f, LCD_W.toFloat(), 360f,
                     intArrayOf(Color.argb(alpha, 24, 148, 92), Color.argb(alpha, 255, 206, 68), Color.argb(alpha, 132, 24, 34)),
                     floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
+            MachineId.HAOU_FIST -> {
+                // Blazing Seven-Star Crimson-Orange Martial Shockwave!
+                fillPaint.shader = RadialGradient(
+                    LCD_W * 0.5f, 225f, 245f,
+                    intArrayOf(Color.argb(alpha, 255, 232, 118), Color.argb(alpha, 255, 68, 20), Color.argb(alpha, 96, 8, 8)),
+                    floatArrayOf(0f, 0.48f, 1f),
                     Shader.TileMode.CLAMP
                 )
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
@@ -975,6 +989,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(66, 238, 152),
                 Color.rgb(36, 12, 12),
                 Color.rgb(255, 212, 88)
+            )
+            MachineId.HAOU_FIST -> CalloutStyle(
+                Color.rgb(255, 252, 198),
+                Color.rgb(255, 64, 24),
+                Color.rgb(42, 4, 4),
+                Color.rgb(255, 186, 42)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

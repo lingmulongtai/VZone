@@ -37,6 +37,7 @@ object BoardArtworkGenerator {
 
     private const val TEX_W = 1024
     private const val TEX_H = 1280
+    private const val RENDER_SCALE = 2 // 2048x2560 ultra-crisp supersampled playfield for 28-deg Nail Lab macro clarity!
     private const val BOARD_W = 0.428f
     private const val BOARD_H = 0.548f
     private const val BOARD_CENTER_Y = 0.270f
@@ -90,17 +91,19 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 5)
+        val clampedTheme = themeIndex.coerceIn(0, 6)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
         bitmap.copyPixelsToBuffer(buffer)
         buffer.flip()
+        val texW = bitmap.width
+        val texH = bitmap.height
         bitmap.recycle()
 
         val texture = Texture.Builder()
-            .width(TEX_W)
-            .height(TEX_H)
+            .width(texW)
+            .height(texH)
             .levels(0xFF)
             .sampler(Texture.Sampler.SAMPLER_2D)
             .format(Texture.InternalFormat.SRGB8_A8)
@@ -129,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 6: e 覇王・北斗拳王 BATTLE — Volcanic Obsidian + Blazing Crimson Steel + Seven-Star Molten Gold!
+        6 -> BoardPalette(
+            outerSurround = Color.rgb(10, 4, 4),
+            baseCenter = Color.rgb(34, 10, 10),
+            baseMid = Color.rgb(22, 6, 8),
+            baseRim = Color.rgb(12, 4, 6),
+            baseEdge = Color.rgb(8, 2, 4),
+            leftTintTop = Color.argb(34, 232, 48, 24),
+            leftTintMid = Color.argb(26, 255, 132, 24),
+            leftTintBot = Color.argb(22, 168, 22, 16),
+            aimArcColor = Color.argb(205, 255, 168, 36),
+            aimTickColor = Color.argb(230, 255, 230, 118),
+            warpAccent = Color.rgb(255, 152, 28),
+            windmillOuter = Color.rgb(255, 186, 46),
+            windmillInner = Color.rgb(255, 58, 32),
+            highwayFillTop = Color.argb(122, 48, 12, 10),
+            highwayFillMid = Color.argb(136, 74, 16, 12),
+            highwayFillBot = Color.argb(144, 52, 10, 8),
+            highwayRailOuter = Color.argb(238, 255, 186, 48),
+            highwayRailInner = Color.argb(215, 255, 54, 28),
+            highwayChevronPrimary = Color.rgb(255, 210, 68),
+            highwayChevronSecondary = Color.rgb(255, 48, 28),
+            throughInner = Color.rgb(255, 188, 44),
+            throughOuter = Color.rgb(186, 62, 12),
+            denchuInner = Color.rgb(255, 52, 34),
+            denchuOuter = Color.rgb(154, 14, 10),
+            attackerInner = Color.rgb(255, 216, 68),
+            attackerOuter = Color.rgb(212, 32, 16),
+            vLampInner = Color.rgb(255, 62, 36),
+            vLampOuter = Color.rgb(168, 14, 10),
+            hesoInner = Color.rgb(255, 78, 26),
+            hesoOuter = Color.rgb(172, 20, 10),
+            leftPocketInner = Color.rgb(255, 192, 54),
+            leftPocketOuter = Color.rgb(154, 62, 14),
+            stageGlowInner = Color.argb(115, 255, 182, 62),
+            stageGlowOuter = Color.argb(52, 232, 38, 20),
+            medalRimLight = Color.rgb(255, 218, 96),
+            medalRimDark = Color.rgb(138, 62, 18),
+            medalPlateTop = Color.rgb(44, 12, 10),
+            medalPlateBot = Color.rgb(18, 5, 5),
+            medalText = Color.rgb(255, 238, 182),
+            medalJewel = Color.rgb(255, 44, 24),
+            portalTrimOuter = Color.argb(236, 255, 182, 48),
+            portalTrimInner = Color.argb(175, 236, 46, 24)
+        )
         // 1: e 蒼穹のヴァルキリー IMPACT — Neon Acid-Green + Eva Violet + Industrial Hazard Amber/Yellow (ZERO Re:Zero pink!)
         1 -> BoardPalette(
             outerSurround = Color.rgb(6, 7, 11),
@@ -408,8 +456,9 @@ object BoardArtworkGenerator {
 
     private fun renderBoardBitmap(themeIndex: Int): Bitmap {
         val pal = paletteFor(themeIndex)
-        val bmp = Bitmap.createBitmap(TEX_W, TEX_H, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(TEX_W * RENDER_SCALE, TEX_H * RENDER_SCALE, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
+        c.scale(RENDER_SCALE.toFloat(), RENDER_SCALE.toFloat())
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // 1. Deep theme-matched surround outside the circular glass portal
@@ -443,6 +492,7 @@ object BoardArtworkGenerator {
             3 -> drawOceanLagoonBackdrop(c, portalCx, portalCy, portalR)
             4 -> drawNeonCyberBackdrop(c, portalCx, portalCy, portalR)
             5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
+            6 -> drawHaouSevenStarBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1582,7 +1632,8 @@ object BoardArtworkGenerator {
         drawPocketHalo(c, 0.0f, 0.234f, 0.022f, Color.rgb(255, 48, 72), Color.rgb(196, 16, 36))
         drawOutPocketDrainRing(c, -0.021f, 0.270f, 0.014f, pal)
         drawOutPocketDrainRing(c, +0.021f, 0.270f, 0.014f, pal)
-        drawHaloMicroEmblem(c, 0.0f, 0.186f, "V-ZONE", Color.rgb(255, 224, 104), Color.rgb(72, 12, 16), pal.medalRimLight)
+        // Positioned cleanly below the 3D Art-Deco brass Yakumono plinth (y=0.1915) with zero clipping!
+        drawHaloMicroEmblem(c, 0.0f, 0.178f, "V-ZONE", Color.rgb(255, 224, 104), Color.rgb(72, 12, 16), pal.medalRimLight)
 
         // Mechanical Wings open indicator centered cleanly inside upper arch
         drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
@@ -1593,10 +1644,68 @@ object BoardArtworkGenerator {
         drawPocketHalo(c, +0.126f, 0.134f, 0.028f, pal.throughInner, pal.throughOuter)
         drawHaloMicroEmblem(c, +0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
 
-        // Central 1-Chucker Heso halo + inlaid START medallion + Out drain (1チャッカー lifted above Inochi nails at y=0.172)
+        // Central 1-Chucker Heso halo + inlaid START medallion + Out drain (clean spacing between Inochi nails & V-ZONE!)
         drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
-        drawHaloMicroEmblem(c, 0.0f, 0.172f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+        drawHaloMicroEmblem(c, 0.0f, 0.163f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
         drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
         drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
+    }
+
+    /**
+     * Theme 6: e 覇王・北斗拳王 BATTLE — Subtle volcanic fissures & golden Big Dipper 7-Star Constellation
+     * strictly at alpha <= 35 over scorched obsidian-crimson steel!
+     */
+    private fun drawHaouSevenStarBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric scorched battle-arena shockwave rings
+        p.color = Color.argb(30, 255, 86, 36)
+        p.strokeWidth = 2.6f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 255, 198, 56)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+
+        // Radial volcanic energy cracks framing the outer playfield
+        p.color = Color.argb(24, 255, 112, 34)
+        p.strokeWidth = 2.0f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0) + 0.15
+            c.drawLine(
+                cx + (cos(a) * r * 0.48f).toFloat(),
+                cy + (sin(a) * r * 0.48f).toFloat(),
+                cx + (cos(a + 0.04) * r * 0.94f).toFloat(),
+                cy + (sin(a + 0.04) * r * 0.94f).toFloat(),
+                p
+            )
+        }
+
+        // Subtle golden Big Dipper 7-Star Constellation (北斗七星) sweeping across upper-left & lower arena
+        val stars = listOf(
+            -0.145f to 0.395f,
+            -0.118f to 0.422f,
+            -0.088f to 0.436f,
+            -0.056f to 0.428f,
+            -0.042f to 0.396f,
+            -0.072f to 0.382f,
+            -0.098f to 0.398f
+        )
+        p.color = Color.argb(34, 255, 214, 88)
+        p.strokeWidth = 2.2f
+        val constPath = Path()
+        stars.forEachIndexed { idx, (sx, sy) ->
+            val px = wx(sx)
+            val py = wy(sy)
+            if (idx == 0) constPath.moveTo(px, py) else constPath.lineTo(px, py)
+        }
+        c.drawPath(constPath, p)
+        val starFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(35, 255, 226, 112)
+        }
+        stars.forEach { (sx, sy) ->
+            val px = wx(sx)
+            val py = wy(sy)
+            c.drawCircle(px, py, 6.5f, starFill)
+        }
     }
 }

@@ -89,15 +89,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             MaterialBuilder.shutdown()
         }
 
-        // 1. High-contrast liquid-mercury mirror chrome steel ball (reads unmistakably in flight against dark boards!)
+        // 1. High-contrast liquid-mercury mirror chrome steel ball (zero emissive washout -> pure studio metal!)
         chromeBall = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.98f, 0.99f, 1.0f)
+            setParameter("baseColor", 0.95f, 0.97f, 1.0f)
             setParameter("metallic", 1.0f)
-            setParameter("roughness", 0.048f)
+            setParameter("roughness", 0.068f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.65f)
-            setParameter("clearCoatRoughness", 0.025f)
-            setParameter("emissiveColor", 0.36f, 0.42f, 0.52f, 0.32f)
+            setParameter("clearCoat", 0.45f)
+            setParameter("clearCoatRoughness", 0.035f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 2. Machined brass nail (warm champagne-gold specular sheen readable at full-cabinet distance!)
@@ -303,15 +303,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.06f, 0.32f, 0.55f, 0.22f)
         }
 
-        // 11e. Nail Lab 0.1mm glowing cyan/gold pin highlight ring
+        // 11e. Nail Lab 0.1mm glowing saturated cyan pin highlight ring (tuned below ACES white clip!)
         pinHighlightRing = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.22f, 0.90f, 1.0f)
-            setParameter("metallic", 0.2f)
-            setParameter("roughness", 0.15f)
+            setParameter("baseColor", 0.0f, 0.86f, 1.0f)
+            setParameter("metallic", 0.15f)
+            setParameter("roughness", 0.18f)
             setParameter("reflectance", 0.8f)
-            setParameter("clearCoat", 0.5f)
+            setParameter("clearCoat", 0.45f)
             setParameter("clearCoatRoughness", 0.08f)
-            setParameter("emissiveColor", 0.22f, 0.92f, 1.0f, 2.8f)
+            setParameter("emissiveColor", 0.0f, 0.85f, 1.0f, 1.05f)
         }
 
         // 11e2. Permanent Dark Anodized Obsidian for Chassis Box & Lower Speaker Skirt (NEVER recolored neon!)
