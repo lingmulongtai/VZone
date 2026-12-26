@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 13: P 羽根モノ・ロイヤルファラオ 16R — Royal Egyptian Lapis-Sapphire Velvet + Turquoise Scarab + 24K Gold!
+        13 -> BoardPalette(
+            outerSurround = Color.rgb(5, 7, 16),
+            baseCenter = Color.rgb(14, 24, 58),
+            baseMid = Color.rgb(9, 16, 40),
+            baseRim = Color.rgb(6, 10, 26),
+            baseEdge = Color.rgb(4, 6, 16),
+            leftTintTop = Color.argb(34, 255, 206, 56),
+            leftTintMid = Color.argb(26, 28, 226, 240),
+            leftTintBot = Color.argb(24, 184, 134, 28),
+            aimArcColor = Color.argb(228, 255, 212, 68),
+            aimTickColor = Color.argb(236, 36, 232, 246),
+            warpAccent = Color.rgb(36, 232, 246),
+            windmillOuter = Color.rgb(255, 212, 72),
+            windmillInner = Color.rgb(32, 228, 244),
+            highwayFillTop = Color.argb(128, 12, 32, 78),
+            highwayFillMid = Color.argb(138, 18, 52, 86),
+            highwayFillBot = Color.argb(134, 12, 28, 66),
+            highwayRailOuter = Color.argb(244, 255, 214, 74),
+            highwayRailInner = Color.argb(228, 36, 232, 246),
+            highwayChevronPrimary = Color.rgb(255, 218, 76),
+            highwayChevronSecondary = Color.rgb(36, 234, 248),
+            throughInner = Color.rgb(36, 234, 248),
+            throughOuter = Color.rgb(14, 96, 138),
+            denchuInner = Color.rgb(255, 206, 62),
+            denchuOuter = Color.rgb(146, 94, 14),
+            attackerInner = Color.rgb(255, 216, 72),
+            attackerOuter = Color.rgb(164, 102, 16),
+            vLampInner = Color.rgb(255, 222, 82),
+            vLampOuter = Color.rgb(26, 178, 206),
+            hesoInner = Color.rgb(255, 212, 68),
+            hesoOuter = Color.rgb(138, 86, 14),
+            leftPocketInner = Color.rgb(36, 234, 248),
+            leftPocketOuter = Color.rgb(14, 94, 136),
+            stageGlowInner = Color.argb(118, 255, 214, 82),
+            stageGlowOuter = Color.argb(54, 34, 226, 244),
+            medalRimLight = Color.rgb(255, 234, 124),
+            medalRimDark = Color.rgb(144, 94, 18),
+            medalPlateTop = Color.rgb(14, 26, 58),
+            medalPlateBot = Color.rgb(7, 12, 28),
+            medalText = Color.rgb(255, 246, 206),
+            medalJewel = Color.rgb(36, 232, 246),
+            portalTrimOuter = Color.argb(246, 255, 218, 78),
+            portalTrimInner = Color.argb(198, 36, 232, 246)
+        )
         // 12: e 紅蓮・ヴァルキリー 00 — Orbital Obsidian-Crimson + Liquid Platinum-Silver + Laser Ruby!
         12 -> BoardPalette(
             outerSurround = Color.rgb(6, 5, 10),
@@ -769,10 +814,11 @@ object BoardArtworkGenerator {
             10 -> drawRaijinThunderBackdrop(c, portalCx, portalCy, portalR)
             11 -> drawDragonPhoenixBackdrop(c, portalCx, portalCy, portalR)
             12 -> drawCrimsonValkyrieBackdrop(c, portalCx, portalCy, portalR)
+            13 -> drawRoyalPharaohBackdrop(c, portalCx, portalCy, portalR)
         }
 
-        if (themeIndex == 5) {
-            // 100% AUTHENTIC SYMMETRIC VINTAGE HANEMONO PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
+        if (MachineId.entries.getOrNull(themeIndex)?.isHanemono == true) {
+            // 100% AUTHENTIC SYMMETRIC HANEMONO PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
             drawHanemonoSymmetricPlayfield(c, pal)
         } else {
             // 4. Subtle satin Left Normal-Shooting Zone glaze (low alpha to keep pin contrast razor-sharp)
@@ -1943,7 +1989,7 @@ object BoardArtworkGenerator {
         drawWindmillRosette(c, -0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
         drawWindmillRosette(c, +0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
 
-        // Central 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258), R = 0.058 m
+        // Central 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258), R = 0.058 m (palette-driven per Hanemono machine!)
         val kcx = wx(0f)
         val kcy = wy(0.258f)
         val kr = wr(0.062f)
@@ -1951,9 +1997,9 @@ object BoardArtworkGenerator {
         p.shader = RadialGradient(
             kcx, kcy, kr,
             intArrayOf(
-                Color.argb(185, 86, 16, 22),
-                Color.argb(145, 38, 12, 18),
-                Color.argb(40, 248, 206, 98),
+                Color.argb(190, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                Color.argb(150, Color.red(pal.baseMid), Color.green(pal.baseMid), Color.blue(pal.baseMid)),
+                Color.argb(46, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor)),
                 Color.TRANSPARENT
             ),
             floatArrayOf(0f, 0.62f, 0.85f, 1f),
@@ -1962,13 +2008,13 @@ object BoardArtworkGenerator {
         c.drawCircle(kcx, kcy, kr, p)
         p.shader = null
 
-        // Art-Deco concentric brass rings around Kruun sanctuary
+        // Art-Deco concentric brass/gold & jewel accent rings around Kruun sanctuary
         p.style = Paint.Style.STROKE
         p.strokeWidth = 3.6f
-        p.color = Color.argb(220, 248, 212, 108)
+        p.color = Color.argb(224, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
         c.drawCircle(kcx, kcy, wr(0.052f), p)
         p.strokeWidth = 1.8f
-        p.color = Color.argb(180, 56, 232, 146)
+        p.color = Color.argb(190, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
         c.drawCircle(kcx, kcy, wr(0.046f), p)
 
         // Blazing Ruby V-ZONE Halo right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
@@ -2257,6 +2303,32 @@ object BoardArtworkGenerator {
                 p.color = if (k % 2 == 0) Color.argb(28, 255, 44, 92) else Color.argb(24, 218, 236, 255)
                 c.drawLine(x0, y0, x1, y1, p)
             }
+        }
+    }
+
+    /**
+     * Theme 13: P 羽根モノ・ロイヤルファラオ 16R — Royal Egyptian Art-Deco Pyramid Sunburst & Lapis-Gold Cartouche Rings
+     * strictly at alpha <= 32 over royal sapphire velvet!
+     */
+    private fun drawRoyalPharaohBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        p.color = Color.argb(30, 255, 214, 72)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 36, 232, 246)
+        p.strokeWidth = 1.9f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+        // Symmetrical Art-Deco Sunburst Rays radiating from the 3-Hole Kruun center
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            p.color = if (i % 2 == 0) Color.argb(26, 255, 214, 72) else Color.argb(22, 36, 232, 246)
+            c.drawLine(
+                cx + (cos(a) * r * 0.34f).toFloat(),
+                cy + (sin(a) * r * 0.34f).toFloat(),
+                cx + (cos(a) * r * 0.86f).toFloat(),
+                cy + (sin(a) * r * 0.86f).toFloat(),
+                p
+            )
         }
     }
 }

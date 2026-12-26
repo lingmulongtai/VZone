@@ -678,7 +678,17 @@ fun MachineSelectorSheet(
     LaunchedEffect(currentId) {
         listState.scrollToItem(seatedIndex)
     }
-    val activeDot = listState.firstVisibleItemIndex.coerceIn(0, machines.lastIndex)
+    val activeDot = when {
+        !listState.canScrollForward -> machines.lastIndex
+        !listState.canScrollBackward -> 0
+        else -> {
+            val layout = listState.layoutInfo
+            val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
+            layout.visibleItemsInfo.minByOrNull { item ->
+                kotlin.math.abs((item.offset + item.size / 2) - viewportCenter)
+            }?.index?.coerceIn(0, machines.lastIndex) ?: listState.firstVisibleItemIndex.coerceIn(0, machines.lastIndex)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -772,6 +782,7 @@ fun MachineSelectorSheet(
                             MachineId.RAIJIN_GOD -> "⚡"
                             MachineId.DRAGON_PHOENIX -> "Ω"
                             MachineId.CRIMSON_VALKYRIE -> "❖"
+                            MachineId.ROYAL_PHARAOH -> "☀"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1012,7 +1023,7 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 12-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + symmetric 3x4 grid of ALL 12 genres!)
+        // Interactive 14-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 4-column grid of ALL 14 genres!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1060,9 +1071,10 @@ fun ParlorCustomSheet(
                 9 to "聖堂交響",
                 10 to "雷神EDM",
                 11 to "龍凰交響",
-                12 to "紅蓮ユーロ"
+                12 to "紅蓮ユーロ",
+                13 to "ファラオ楽団"
             )
-            // Crisp 4-column rows for ALL 13 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
+            // Crisp 4-column rows for ALL 14 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
             jukeboxTracks.chunked(4).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

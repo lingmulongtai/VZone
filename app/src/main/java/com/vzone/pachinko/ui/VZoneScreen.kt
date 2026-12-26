@@ -219,7 +219,7 @@ fun VZoneScreen() {
     val gameLoop = uiSnapshot.gameLoop
     val dataLamp = uiSnapshot.dataLamp
     val hasUpdateAvailable = updateState is UpdateUiState.Available
-    val isHanemonoActive = customSettings.machineId == MachineId.HANEMONO_CLASSIC
+    val isHanemonoActive = customSettings.machineId.isHanemono
     val topSlotOccupied = gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
         gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
         gameLoop.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
@@ -283,7 +283,7 @@ fun VZoneScreen() {
         if (telemetry.credits >= 10000 && !gameLoop.isPracticeShowcase) {
             tryUnlockTrophy(ParlorTrophy.TEN_THOUSAND_BALLS)
         }
-        if (gameLoop.machineId == MachineId.HANEMONO_CLASSIC && telemetry.vZoneHits > 0 && !gameLoop.isPracticeShowcase) {
+        if (gameLoop.machineId.isHanemono && telemetry.vZoneHits > 0 && !gameLoop.isPracticeShowcase) {
             tryUnlockTrophy(ParlorTrophy.HANEMONO_V_ZONE)
         }
         if (gameLoop.totalSpins > lastRecordedSpins) {

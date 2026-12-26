@@ -432,7 +432,7 @@ class PachinkoSceneRenderer(
     }
 
     private fun boardModeFor(machineId: MachineId): Int =
-        if (machineId == MachineId.HANEMONO_CLASSIC) {
+        if (machineId.isHanemono) {
             VZoneNative.BOARD_MODE_HANEMONO
         } else {
             VZoneNative.BOARD_MODE_DIGIPACHI
@@ -455,7 +455,8 @@ class PachinkoSceneRenderer(
                 9 -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
                 10 -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
                 11 -> GraphicaCabinetMeshes.buildDragonPhoenixGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickMesh(engine)
+                12 -> GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildRoyalPharaohGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -480,7 +481,8 @@ class PachinkoSceneRenderer(
                 9 -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
                 10 -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
                 11 -> GraphicaCabinetMeshes.buildDragonPhoenixPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildCrimsonValkyriePushCapMesh(engine)
+                12 -> GraphicaCabinetMeshes.buildCrimsonValkyriePushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildRoyalPharaohPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {

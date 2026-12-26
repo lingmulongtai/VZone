@@ -68,6 +68,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgRaijin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_raijin_god)
     private val bgDragon: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_dragon_phoenix)
     private val bgValkyrie: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_crimson_valkyrie)
+    private val bgPharaoh: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_royal_pharaoh)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -171,7 +172,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin, bgDragon, bgValkyrie).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin, bgDragon, bgValkyrie, bgPharaoh).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -195,6 +196,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.RAIJIN_GOD -> bgRaijin ?: bgCyber
             MachineId.DRAGON_PHOENIX -> bgDragon ?: bgGaro
             MachineId.CRIMSON_VALKYRIE -> bgValkyrie ?: bgCyber
+            MachineId.ROYAL_PHARAOH -> bgPharaoh ?: bgHanemono ?: bgGaro
         }
 
         if (activeBmp != null) {
@@ -222,6 +224,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.RAIJIN_GOD -> Color.argb(76, 36, 232, 255)
                 MachineId.DRAGON_PHOENIX -> Color.argb(76, 255, 186, 36)
                 MachineId.CRIMSON_VALKYRIE -> Color.argb(78, 255, 32, 74)
+                MachineId.ROYAL_PHARAOH -> Color.argb(70, 255, 206, 56)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -628,6 +631,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.ROYAL_PHARAOH -> {
+                // Royal Lapis-Sapphire & 24K Egyptian Gold Sunburst Vault!
+                fillPaint.shader = RadialGradient(
+                    LCD_W * 0.5f, 225f, 250f,
+                    intArrayOf(Color.argb(alpha, 255, 238, 134), Color.argb(alpha, 34, 228, 244), Color.argb(alpha, 14, 28, 92)),
+                    floatArrayOf(0f, 0.50f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -667,6 +681,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.RAIJIN_GOD -> Color.argb(215, 42, 238, 255)
                 state.machineId == MachineId.DRAGON_PHOENIX -> Color.argb(215, 48, 244, 174)
                 state.machineId == MachineId.CRIMSON_VALKYRIE -> Color.argb(218, 255, 48, 96)
+                state.machineId == MachineId.ROYAL_PHARAOH -> Color.argb(215, 255, 214, 72)
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -697,6 +712,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         MachineId.RAIJIN_GOD -> Color.argb(182, 38, 238, 255)
                         MachineId.DRAGON_PHOENIX -> Color.argb(180, 44, 244, 172)
                         MachineId.CRIMSON_VALKYRIE -> Color.argb(185, 255, 42, 92)
+                        MachineId.ROYAL_PHARAOH -> Color.argb(182, 255, 214, 68)
                         MachineId.ONIGAKARI_2 -> Color.argb(170, 224, 68, 255)
                     }
                     state.isFeverActive -> Color.argb(180, 255, 212, 54)
@@ -995,6 +1011,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         MachineId.RAIJIN_GOD -> Color.rgb(36, 236, 255)
                         MachineId.DRAGON_PHOENIX -> Color.rgb(44, 244, 172)
                         MachineId.CRIMSON_VALKYRIE -> Color.rgb(255, 42, 92)
+                        MachineId.ROYAL_PHARAOH -> Color.rgb(255, 214, 68)
                         MachineId.ONIGAKARI_2 -> Color.rgb(224, 32, 255)
                     },
                     outlineColor = Color.rgb(32, 4, 48),
@@ -1202,6 +1219,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(28, 4, 14),
                 Color.rgb(220, 238, 255)
             )
+            MachineId.ROYAL_PHARAOH -> CalloutStyle(
+                Color.rgb(255, 248, 198),
+                Color.rgb(255, 196, 36),
+                Color.rgb(12, 20, 54),
+                Color.rgb(36, 232, 246)
+            )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),
                 Color.rgb(255, 44, 108),
@@ -1401,6 +1424,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.RAIJIN_GOD -> Color.argb(195, 42, 238, 255)
                 MachineId.DRAGON_PHOENIX -> Color.argb(195, 48, 242, 174)
                 MachineId.CRIMSON_VALKYRIE -> Color.argb(200, 255, 58, 102)
+                MachineId.ROYAL_PHARAOH -> Color.argb(200, 255, 214, 72)
                 MachineId.ONIGAKARI_2 -> Color.argb(180, 232, 198, 132)
             }
         }
@@ -1616,10 +1640,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         // 7. Crisp emblem crest on GOLD_ONI orb (鬼 / 激 / ★ tailored to machine!)
         if (grade == ReserveGrade.GOLD_ONI) {
-            val crest = when (machineId) {
-                MachineId.ONIGAKARI_2 -> "鬼"
-                MachineId.OCEAN_PARADISE -> "★"
-                MachineId.HANEMONO_CLASSIC -> "V"
+            val crest = when {
+                machineId == MachineId.ONIGAKARI_2 -> "鬼"
+                machineId == MachineId.OCEAN_PARADISE -> "★"
+                machineId.isHanemono -> "V"
                 else -> "激"
             }
             textPaint.textAlign = Paint.Align.CENTER

@@ -456,7 +456,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
     }
 
     // 2. Sleek Compact Peak Climax Stamp (strictly non-overlapping with Hanemono Brass Status Ribbon!)
-    val isHanemonoTop = gameLoop.machineId == MachineId.HANEMONO_CLASSIC
+    val isHanemonoTop = gameLoop.machineId.isHanemono
     val showPeakCallout = gameLoop.sakiBareFlash > 0.25f ||
         gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
         gameLoop.phase == SpinPhase.GIMMICK_CRASH
@@ -499,7 +499,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
 
     // 3. GIANT PULSING ONE-TAP CTA nested over the 3D Lower Tray!
     //    Digipachi -> "▶▶ 右打ち AUTO 開始!! ▶▶" | Hanemono -> "▶▶ 羽根開放 AUTO 狙い打ち!! ▶▶"
-    val isHanemono = gameLoop.machineId == MachineId.HANEMONO_CLASSIC
+    val isHanemono = gameLoop.machineId.isHanemono
     val showRightShootCta = gameLoop.rightShootGuided && !isRightShootingActive
     AnimatedVisibility(
         visible = showRightShootCta,
