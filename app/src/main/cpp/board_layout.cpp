@@ -295,8 +295,8 @@ BoardLayout createStandardVZoneBoard() {
     addPin(board.pins, -0.082f, 0.150f, PinGroup::Michi, 0.014f);
     addPin(board.pins, -0.052f, 0.142f, PinGroup::Michi, 0.014f);
     addPin(board.pins, -0.028f, 0.136f, PinGroup::Michi, 0.014f);
-    addPin(board.pins, -0.062f, 0.102f, PinGroup::Scatter, 0.012f);
-    addPin(board.pins, -0.034f, 0.090f, PinGroup::Scatter, 0.012f);
+    addPin(board.pins, -0.062f, 0.106f, PinGroup::Scatter, 0.012f);
+    addPin(board.pins, -0.046f, 0.122f, PinGroup::Scatter, 0.012f);
 
     // Right-of-Heso guard nails (gently deflects stage spillovers back toward Heso & keeps left balls < x=+0.080)
     addPin(board.pins, 0.026f, 0.160f, PinGroup::YakumonoGuard, 0.015f);

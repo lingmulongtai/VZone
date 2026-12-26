@@ -24,10 +24,11 @@ enum class MachineTheme : int32_t {
     GaroGold = 2,
     OceanParadise = 3,
     NeonCyber = 4,
-    HanemonoClassic = 5
+    HanemonoClassic = 5,
+    HaouFist = 6
 };
 
-// Low-latency procedural pachinko sound & real-time 6-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 7-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -35,7 +36,7 @@ enum class MachineTheme : int32_t {
 //   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
 //     Detuned Supersaw Fever Fanfare, Gimmick Anvil Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 6-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+// - Real-time lock-free step-sequenced 7-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with click-free theme crossfade, automatic FX ducking, DC blocking,
 //   denormal protection, and soft clipping.
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
@@ -177,6 +178,20 @@ private:
         float idleTimer = 0.0f;
         int32_t idleNoteIdx = 0;
 
+        // Theme 6 (HAOU_FIST) arena power-chord, lead vibrato & half-time idle stomp state
+        float bassFifthPhase = 0.0f;
+        float bassOctPhase = 0.0f;
+        float rockVibPhase = 0.0f;
+        float rockIdlePos = 0.0f;
+        int32_t rockIdleStep = 0;
+        float rockIdleKickEnv = 0.0f;
+        float rockIdleKickPitch = 0.0f;
+        float rockIdleKickPhase = 0.0f;
+        float rockIdleSnareEnv = 0.0f;
+        float rockIdleSnareLp = 0.0f;
+        float rockIdleChordEnv = 0.0f;
+        bool bassAccent = false;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -215,6 +230,13 @@ private:
         float dLeadAttack = 0.9992f;
         float dArpNorm = 0.9997f;
         float dArpShort = 0.9995f;
+        float dRockKick = 0.9997f;
+        float dRockSnare = 0.9996f;
+        float dRockChug = 0.9997f;
+        float dRockLead = 0.9999f;
+        float dRockIdleKick = 0.9998f;
+        float dRockIdleSnare = 0.9997f;
+        float dRockIdleChord = 0.9999f;
 
         void updateSampleRate(float sampleRate);
         void resetSequence();
