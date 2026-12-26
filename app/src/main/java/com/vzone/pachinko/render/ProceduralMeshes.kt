@@ -398,51 +398,46 @@ object ProceduralMeshes {
     }
 
     fun buildKruunDishMesh(engine: Engine): MeshData = mesh(engine) {
-        val center = Vec(0f, 0.304f)
-        val rInnerBed = 0.0150f
-        val rBowlTop = 0.0410f
-        val span = rBowlTop - rInnerBed
-        val zBed = 0.0006f
-        val dzBowl = 0.0040f
-        val parabolaSteps = 14
-
-        lathe(72, buildList {
-            // Closed underside + beveled outer cylindrical wall + specular top rim lip.
+        lathe(128, buildList {
+            // Return over the cylindrical wall and the polished inner edge of the rim.
             add(Ring(0f, 0f, 0f, -1f))
-            add(Ring(0.0439f, 0f, 0f, -1f))
-            add(Ring(0.0445f, 0.00055f, 1f, 0f))
-            add(Ring(0.0445f, 0.00445f, 1f, 0f))
-            add(Ring(0.0440f, 0.00505f, 0.65f, 0.76f))
-            add(Ring(0.0436f, 0.00520f, 0f, 1f))
-            add(Ring(0.0419f, 0.00520f, 0f, 1f))
-            add(Ring(0.0415f, 0.00505f, -0.60f, 0.80f))
-            add(Ring(rBowlTop, zBed + dzBowl, -(2f * dzBowl / span), 1f))
+            add(Ring(0.0443f, 0f, 0f, -1f))
+            add(Ring(0.0445f, 0f, 1f, -1f))
+            add(Ring(0.0445f, 0.0002f))
+            add(Ring(0.0445f, 0.0050f))
+            add(Ring(0.0445f, 0.0052f, 1f, 1f))
+            add(Ring(0.0441f, 0.0052f, 0f, 1f))
+            add(Ring(0.0439f, 0.0050f, -0.85f, 0.53f))
+            add(Ring(0.0436f, 0.0035f, -0.96f, 0.28f))
+            add(Ring(0.0432f, 0.0025f, -0.88f, 0.48f))
+            add(Ring(0.0427f, 0.0019f, -0.65f, 0.76f))
 
-            // Smooth parabolic inner saucer bed sloping down to z = 0.0006 m at r = 0.015 m.
-            for (i in 1..parabolaSteps) {
-                val t = 1f - i.toFloat() / parabolaSteps
-                val r = rInnerBed + span * t
-                val z = zBed + dzBowl * t * t
-                val slope = 2f * dzBowl * t / span
-                add(Ring(r, z, -slope, 1f))
+            // A shallow parabola leaves the ball track below 1.2 mm through r = 36 mm.
+            // Keep the steep return outside the V-hole bore (r = 34 + 7.8 mm).
+            for (i in 13 downTo 0) {
+                val t = i / 10f
+                add(Ring(0.016f + 0.020f * t, 0.0006f + 0.00055f * t * t, -0.055f * t, 1f))
             }
-
-            // Inner saucer floor approaching center deflector boss.
-            add(Ring(0.0105f, zBed, 0f, 1f))
-            add(Ring(0.0062f, zBed, 0f, 1f))
-
-            // Sleek beveled center deflector cone/boss (radius 5.5 mm, z = 0.0006..0.0042 m).
-            add(Ring(0.0055f, 0.00068f, 0.35f, 0.94f))
-            add(Ring(0.0053f, 0.00110f, 0.88f, 0.47f))
-            add(Ring(0.0038f, 0.00245f, 0.67f, 0.74f))
-            add(Ring(0.0023f, 0.00375f, 0.65f, 0.76f))
-            add(Ring(0.0017f, 0.00408f, 0.48f, 0.88f))
-            add(Ring(0.0010f, 0.00420f, 0.15f, 0.99f))
-            add(Ring(0f, 0.00420f, 0f, 1f))
-        }, center)
+            add(Ring(0.0055f, 0.0006f, 0.2f, 1f))
+            add(Ring(0.0050f, 0.0009f, 0.65f, 0.76f))
+            add(Ring(0.0028f, 0.0031f, 0.70f, 0.71f))
+            add(Ring(0.0019f, 0.0037f, 0.45f, 0.89f))
+            add(Ring(0.0010f, 0.00395f, 0.15f, 0.99f))
+            add(Ring(0f, 0.0040f, 0f, 1f))
+        }, Vec(0f, 0.304f))
     }
 
     fun buildKruunHolesTrimMesh(engine: Engine): MeshData = mesh(engine) {
+        kruunTrim(
+            vZoneCenter = Vec(0f, 0.270f), drainMidpoint = Vec(0f, 0.285f),
+            drainOffset = 0.025f, vOuter = 0.0114f, base = 0.0008f, crown = 0.0042f, scale = 1f
+        )
+    }
+
+    private fun MeshBuilder.kruunTrim(
+        vZoneCenter: Vec, drainMidpoint: Vec, drainOffset: Float, vOuter: Float,
+        base: Float, crown: Float, scale: Float
+    ) {
         fun holeCollar(
             center: Vec,
             innerR: Float,
@@ -480,26 +475,24 @@ object ProceduralMeshes {
             ), center)
         }
 
-        // Center-Bottom V-ZONE Hole with prominent sculpted front crown lip.
-        val vZoneCenter = Vec(0f, 0.270f)
-        holeCollar(vZoneCenter, innerR = 0.0076f, outerR = 0.0114f, zBottom = 0.0004f, zTop = 0.00365f, segments = 48)
+        holeCollar(vZoneCenter, 0.0078f * scale, vOuter, base, 0.00365f, 48)
         val crownSteps = 14
-        val crownRadius = 0.0094f
+        val crownRadius = 0.0094f * scale
         val crownPath = List(crownSteps + 1) { i ->
             val t = i.toFloat() / crownSteps
             val angle = (205.0 + 130.0 * t) * PI / 180.0
             val arch = sin(PI * t).toFloat()
             Cut(
                 center = vZoneCenter + Vec(cos(angle).toFloat(), sin(angle).toFloat()) * crownRadius,
-                width = 0.00045f + 0.00080f * arch,
+                width = (0.00045f + 0.00080f * arch) * scale,
                 height = 0.55f + 0.45f * arch
             )
         }
-        sweep(crownPath, low = 0.0028f, high = 0.0040f, bevel = 0.62f)
-
-        // Left & Right Stage Drain Holes.
-        holeCollar(Vec(-0.025f, 0.285f), innerR = 0.0066f, outerR = 0.0098f, zBottom = 0.0004f, zTop = 0.00340f, segments = 44)
-        holeCollar(Vec(0.025f, 0.285f), innerR = 0.0066f, outerR = 0.0098f, zBottom = 0.0004f, zTop = 0.00340f, segments = 44)
+        sweep(crownPath, low = 0.0028f, high = crown, bevel = 0.62f)
+        for (side in listOf(-1f, 1f)) {
+            val center = drainMidpoint + Vec(side * drainOffset, 0f)
+            holeCollar(center, 0.0068f * scale, 0.0098f * scale, base, 0.00340f, 44)
+        }
     }
 
     fun buildStageDeckMesh(engine: Engine): MeshData = mesh(engine) {
