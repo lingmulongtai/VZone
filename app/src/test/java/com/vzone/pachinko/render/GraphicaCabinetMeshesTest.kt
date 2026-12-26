@@ -237,7 +237,8 @@ class GraphicaCabinetMeshesTest {
             "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw(),
             "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw(),
             "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw(),
-            "DragonPhoenixGimmick" to GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw()
+            "DragonPhoenixGimmick" to GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw(),
+            "CrimsonValkyrieGimmick" to GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -358,6 +359,7 @@ class GraphicaCabinetMeshesTest {
         val stellarAngel = auditRawMesh("StellarAngelPushCap", GraphicaCabinetMeshes.buildStellarAngelPushCapRaw())
         val raijin = auditRawMesh("RaijinPushCap", GraphicaCabinetMeshes.buildRaijinPushCapRaw())
         val dragonPhoenix = auditRawMesh("DragonPhoenixPushCap", GraphicaCabinetMeshes.buildDragonPhoenixPushCapRaw())
+        val crimsonValkyrie = auditRawMesh("CrimsonValkyriePushCap", GraphicaCabinetMeshes.buildCrimsonValkyriePushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -367,15 +369,17 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("StellarAngelPushCap", stellarAngel)
         assertWatertightSolid("RaijinPushCap", raijin)
         assertWatertightSolid("DragonPhoenixPushCap", dragonPhoenix)
+        assertWatertightSolid("CrimsonValkyriePushCap", crimsonValkyrie)
 
-        // Exact outer diameter & height match across all 12 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 13 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
             "SengokuPushCap" to sengoku,
             "StellarAngelPushCap" to stellarAngel,
             "RaijinPushCap" to raijin,
-            "DragonPhoenixPushCap" to dragonPhoenix
+            "DragonPhoenixPushCap" to dragonPhoenix,
+            "CrimsonValkyriePushCap" to crimsonValkyrie
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -1123,5 +1127,341 @@ class GraphicaCabinetMeshesTest {
         assertEquals("ImpactFlashRing innerR", 0.00200f, minR, 1e-5f)
         assertEquals("ImpactFlashRing outerR", 0.00480f, maxR, 1e-5f)
         assertTrue("Expected 24-segment twin-ring flash crest at z=0.00045 (got $crestVerts verts)", crestVerts >= 48)
+    }
+
+    /**
+     * Exact XY-projected front-face Z sampler over any front-facing (`nz > 0.1`) triangles of [mesh]
+     * whose vertex Z lies inside [zFilterMin, zFilterMax]. Used to verify real sub-mm clearance against
+     * actual triangulated cabinet armor & tray surfaces (zero z-fighting, zero floating).
+     */
+    private fun sampleMeshFrontZ(
+        mesh: RawMesh,
+        x: Float,
+        y: Float,
+        zFilterMin: Float = Float.NEGATIVE_INFINITY,
+        zFilterMax: Float = Float.POSITIVE_INFINITY
+    ): Float? {
+        val v = mesh.vertices
+        val idx = mesh.indices
+        var best = Float.NEGATIVE_INFINITY
+        for (t in 0 until mesh.indexCount step 3) {
+            val b0 = idx[t] * 9
+            val b1 = idx[t + 1] * 9
+            val b2 = idx[t + 2] * 9
+            val x0 = v[b0]; val y0 = v[b0 + 1]; val z0 = v[b0 + 2]
+            val x1 = v[b1]; val y1 = v[b1 + 1]; val z1 = v[b1 + 2]
+            val x2 = v[b2]; val y2 = v[b2 + 1]; val z2 = v[b2 + 2]
+            if (max(z0, max(z1, z2)) < zFilterMin || min(z0, min(z1, z2)) > zFilterMax) continue
+            val minTx = min(x0, min(x1, x2))
+            val maxTx = max(x0, max(x1, x2))
+            val minTy = min(y0, min(y1, y2))
+            val maxTy = max(y0, max(y1, y2))
+            if (x < minTx - 1e-5f || x > maxTx + 1e-5f || y < minTy - 1e-5f || y > maxTy + 1e-5f) continue
+            val e1x = x1 - x0; val e1y = y1 - y0; val e1z = z1 - z0
+            val e2x = x2 - x0; val e2y = y2 - y0; val e2z = z2 - z0
+            val cnz = e1x * e2y - e1y * e2x
+            val cnx = e1y * e2z - e1z * e2y
+            val cny = e1z * e2x - e1x * e2z
+            val cLen = sqrt(cnx * cnx + cny * cny + cnz * cnz)
+            if (cLen < 1e-12f || cnz / cLen <= 0.1f) continue
+            val v2x = x - x0; val v2y = y - y0
+            val u = (v2x * e2y - e2x * v2y) / cnz
+            val w = (e1x * v2y - v2x * e1y) / cnz
+            if (u >= -1e-4f && w >= -1e-4f && u + w <= 1f + 1e-4f) {
+                val z = z0 + u * e1z + w * e2z
+                if (z > best) best = z
+            }
+        }
+        return if (best.isFinite()) best else null
+    }
+
+    @Test
+    fun midDeckChromeAccentIsWatertightAndClearsMidConsoleWithoutZFighting() {
+        val raw = GraphicaCabinetMeshes.buildMidDeckChromeAccentRaw()
+        val stats = auditRawMesh("MidDeckChromeAccent", raw)
+        assertWatertightSolid("MidDeckChromeAccent", stats)
+
+        val whiteArmor = GraphicaCabinetMeshes.buildGraphicaWhiteArmorRaw()
+        val whiteStats = auditRawMesh("GraphicaWhiteArmor", whiteArmor)
+        assertWatertightSolid("GraphicaWhiteArmor", whiteStats)
+
+        val blackArmor = GraphicaCabinetMeshes.buildGraphicaBlackArmorRaw()
+        val blackStats = auditRawMesh("GraphicaBlackArmor_MidRef", blackArmor)
+        assertWatertightSolid("GraphicaBlackArmor_MidRef", blackStats)
+
+        val ledHousing = GraphicaCabinetMeshes.buildGraphicaLedHousingRaw()
+        val ledWings = GraphicaCabinetMeshes.buildGraphicaLedWingsRaw()
+
+        // Cabinet mid-console bounds (strictly above upper ball tray y <= -0.194, within cabinet X)
+        assertTrue("MidDeckChromeAccent minX >= -0.254 (was ${stats.minX})", stats.minX >= -0.254f)
+        assertTrue("MidDeckChromeAccent maxX <= +0.254 (was ${stats.maxX})", stats.maxX <= 0.254f)
+        assertTrue("MidDeckChromeAccent minY >= -0.190 clearing upper ball tray (was ${stats.minY})", stats.minY >= -0.190f)
+        assertTrue("MidDeckChromeAccent maxY <= +0.010 (was ${stats.maxY})", stats.maxY <= 0.010f)
+
+        val v = raw.vertices
+        var minRailProud = Float.POSITIVE_INFINITY
+        var maxRailProud = Float.NEGATIVE_INFINITY
+        var maxRailRearOffset = Float.NEGATIVE_INFINITY
+        var minRailRearOffset = Float.POSITIVE_INFINITY
+        var railCrownVerts = 0
+        var podBezelVerts = 0
+        var podMaxZ = Float.NEGATIVE_INFINITY
+        var podMinZ = Float.POSITIVE_INFINITY
+        var diaBezelVerts = 0
+        var diaMaxZ = Float.NEGATIVE_INFINITY
+        var diaMinZ = Float.POSITIVE_INFINITY
+
+        // Collect all lower-wing LED prism vertices for strict zero-overlap verification
+        val ledV = ledWings.vertices
+        val prismPts = ArrayList<Triple<Float, Float, Float>>()
+        for (i in 0 until ledWings.vertexCount) {
+            val b = i * 9
+            val lx = ledV[b]; val ly = ledV[b + 1]; val lz = ledV[b + 2]
+            if (abs(lx) >= 0.064f && ly in -0.084f..0.032f) {
+                prismPts.add(Triple(lx, ly, lz))
+            }
+        }
+        val ledHV = ledHousing.vertices
+
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+
+            // 1. Strict PUSH tower (center (0, -0.064), base r = 0.066m) clearance
+            val dPush = sqrt(px * px + (py - (-0.064f)) * (py - (-0.064f)))
+            assertTrue("Vertex ($px,$py,$pz) clips PUSH tower (r=$dPush < 0.068)", dPush >= 0.068f)
+
+            // 2. Strict rotary handle base + thumb-rest shroud (center (+0.184, -0.146), r = 0.0508m) clearance
+            val dHandle = sqrt((px - 0.184f) * (px - 0.184f) + (py - (-0.146f)) * (py - (-0.146f)))
+            assertTrue("Vertex ($px,$py,$pz) clips rotary handle (r=$dHandle < 0.053)", dHandle >= 0.053f)
+
+            // Classify vertex into 1a (wing rails), 1b (top-right 3-button pod bezel), or 1c (bottom diamond collar)
+            val isDiamond = abs(px) <= 0.030f && py in -0.180f..-0.132f
+            val isPod = px in 0.094f..0.180f && py in -0.026f..0.007f
+            when {
+                isDiamond -> {
+                    diaBezelVerts++
+                    diaMaxZ = max(diaMaxZ, pz)
+                    diaMinZ = min(diaMinZ, pz)
+                    // Inner diamond aperture must stay 100% clear of central LED diamondGem (rx=0.0155, ry=0.0135)
+                    val normDia = abs(px) / 0.0155f + abs(py - (-0.156f)) / 0.0135f
+                    assertTrue("Diamond collar clips central LED diamondGem at ($px,$py): norm=$normDia", normDia >= 1.07f)
+                }
+                isPod -> {
+                    podBezelVerts++
+                    podMaxZ = max(podMaxZ, pz)
+                    podMinZ = min(podMinZ, pz)
+                    // All 3 tactile buttons must protrude unobstructed inside the picture-frame bezel aperture
+                    val buttons = arrayOf(
+                        Triple(0.112f, -0.012f, 0.0065f),
+                        Triple(0.138f, -0.010f, 0.0115f),
+                        Triple(0.165f, -0.008f, 0.0065f)
+                    )
+                    for ((bx, by, br) in buttons) {
+                        val db = sqrt((px - bx) * (px - bx) + (py - by) * (py - by))
+                        assertTrue("Pod bezel clips button ($bx,$by,r=$br) at ($px,$py): dist=$db", db >= br + 0.00025f)
+                    }
+                    // Verify zero overlap with LED prism blocks
+                    for ((lx, ly, lz) in prismPts) {
+                        if (abs(px - lx) < 0.003f && abs(py - ly) < 0.003f && abs(pz - lz) < 0.003f) {
+                            val d3 = sqrt((px - lx) * (px - lx) + (py - ly) * (py - ly) + (pz - lz) * (pz - lz))
+                            assertTrue("Pod bezel overlaps LED prism at ($px,$py,$pz) vs ($lx,$ly,$lz): d=$d3", d3 >= 0.00025f)
+                        }
+                    }
+                }
+                else -> {
+                    // 1a. Swept upper & lower wing chrome accent rails: check exact clearance vs ACTUAL triangulated white armor!
+                    val zArmor = sampleMeshFrontZ(whiteArmor, px, py)
+                    assertTrue("Wing rail vertex ($px,$py,$pz) must lie over GraphicaWhiteArmor front face", zArmor != null)
+                    val dz = pz - zArmor!!
+                    if (dz > 0.0011f) {
+                        railCrownVerts++
+                        minRailProud = min(minRailProud, dz)
+                        maxRailProud = max(maxRailProud, dz)
+                    } else if (dz < -0.0005f) {
+                        minRailRearOffset = min(minRailRearOffset, dz)
+                        maxRailRearOffset = max(maxRailRearOffset, dz)
+                    }
+                    // Strictly clear of LED housing & LED prisms
+                    for (j in 0 until ledHousing.vertexCount) {
+                        val lb = j * 9
+                        val dx = px - ledHV[lb]; val dy = py - ledHV[lb + 1]
+                        if (abs(dx) < 0.004f && abs(dy) < 0.004f) {
+                            val d2 = sqrt(dx * dx + dy * dy)
+                            assertTrue("Wing rail clips LED housing at ($px,$py): dist=$d2", d2 >= 0.0030f)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Verify all 3 luxury mid-deck chrome assemblies present & within exact tolerances
+        assertTrue("Expected >= 160 proud wing rail crown verts (got $railCrownVerts)", railCrownVerts >= 160)
+        assertTrue(
+            "Wing rail crown must sit +0.8..1.6mm proud of white armor (got [${minRailProud * 1000f}, ${maxRailProud * 1000f}] mm)",
+            minRailProud >= 0.00080f && maxRailProud <= 0.00160f
+        )
+        assertTrue(
+            "Wing rail rear skirt must tuck ~-1.2mm behind white armor (got [${minRailRearOffset * 1000f}, ${maxRailRearOffset * 1000f}] mm)",
+            minRailRearOffset >= -0.00145f && maxRailRearOffset <= -0.00105f
+        )
+
+        assertTrue("Expected 3-button pod bezel verts (got $podBezelVerts)", podBezelVerts >= 200)
+        val rightTrayFaceZ = sampleMeshFrontZ(blackArmor, 0.138f, -0.024f, zFilterMin = 0.072f, zFilterMax = 0.078f)!!
+        assertEquals("Pod bezel rear skirt tucks -1.2mm behind rightTrayPoly", rightTrayFaceZ - 0.0012f, podMinZ, 1e-5f)
+        assertEquals("Pod bezel mirror crown sits +1.4mm proud of rightTrayPoly", rightTrayFaceZ + 0.0014f, podMaxZ, 1e-5f)
+
+        assertTrue("Expected bottom diamond collar bezel verts (got $diaBezelVerts)", diaBezelVerts >= 120)
+        val emblemFaceZ = sampleMeshFrontZ(blackArmor, 0.0f, -0.156f, zFilterMin = 0.093f, zFilterMax = 0.097f)!!
+        val cradleFaceZ = sampleMeshFrontZ(blackArmor, 0.032f, -0.156f, zFilterMin = 0.089f, zFilterMax = 0.094f)!!
+        assertEquals("Diamond collar rear skirt tucks -1.2mm behind V-cradle", cradleFaceZ - 0.0012f, diaMinZ, 1e-5f)
+        assertEquals("Diamond collar mirror crown sits +1.5mm proud of black emblemFrame", emblemFaceZ + 0.0015f, diaMaxZ, 1e-5f)
+
+        println(
+            "MID_DECK_CLEARANCE railProud=[${"%.2f".format(minRailProud * 1000f)},${"%.2f".format(maxRailProud * 1000f)}]mm " +
+                "railSkirt=[${"%.2f".format(minRailRearOffset * 1000f)},${"%.2f".format(maxRailRearOffset * 1000f)}]mm " +
+                "podProud=${"%.2f".format((podMaxZ - rightTrayFaceZ) * 1000f)}mm " +
+                "diaProud=${"%.2f".format((diaMaxZ - emblemFaceZ) * 1000f)}mm"
+        )
+    }
+
+    @Test
+    fun lowerTrayWellDetailIsWatertightInsideWellAndClearsLipAndChromeTrim() {
+        val raw = GraphicaCabinetMeshes.buildLowerTrayWellDetailRaw()
+        val stats = auditRawMesh("LowerTrayWellDetail", raw)
+        assertWatertightSolid("LowerTrayWellDetail", stats)
+
+        val lowerFascia = GraphicaCabinetMeshes.buildLowerBallTrayAndFasciaRaw()
+        val lowerChrome = GraphicaCabinetMeshes.buildLowerDeckChromeTrimRaw()
+
+        // 1. Strict interior well X/Y bounds:
+        //    Side walls sit at |x| = 0.133m, upper visor brow at y >= -0.276m, basin floor <= -0.341m
+        assertEquals("Well detail minX strictly inside side wall (-0.133)", -0.1230f, stats.minX, 1e-5f)
+        assertEquals("Well detail maxX strictly inside side wall (+0.133)", 0.1230f, stats.maxX, 1e-5f)
+        assertTrue("Well detail minY strictly clears basin floor (-0.341), got ${stats.minY}", stats.minY >= -0.3360f)
+        assertTrue("Well detail maxY strictly clears upper visor brow (-0.276), got ${stats.maxY}", stats.maxY <= -0.2775f)
+        assertTrue("Well detail minZ stays strictly in front of tray rear bulkhead (0.0350), got ${stats.minZ}", stats.minZ >= 0.0390f)
+
+        // 2. Strict clearance strictly BEHIND both the lower tray front catching lip & lower chrome trim rail!
+        var minLipRailZ = Float.POSITIVE_INFINITY
+        val cv = lowerChrome.vertices
+        for (i in 0 until lowerChrome.vertexCount) {
+            val b = i * 9
+            if (abs(cv[b]) <= 0.125f) {
+                minLipRailZ = min(minLipRailZ, cv[b + 2])
+            }
+        }
+        var minTrayLipInnerZ = Float.POSITIVE_INFINITY
+        val fv = lowerFascia.vertices
+        for (i in 0 until lowerFascia.vertexCount) {
+            val b = i * 9
+            val fx = fv[b]; val fy = fv[b + 1]; val fz = fv[b + 2]
+            if (abs(fx) <= 0.125f && fy in -0.335f..-0.312f && fz >= 0.080f) {
+                minTrayLipInnerZ = min(minTrayLipInnerZ, fz)
+            }
+        }
+        val chromeLipClearance = minLipRailZ - stats.maxZ
+        val trayLipClearance = minTrayLipInnerZ - stats.maxZ
+        assertTrue(
+            "Well detail maxZ (${stats.maxZ}) must stay strictly behind lower chrome lip rail ($minLipRailZ), gap=$chromeLipClearance",
+            chromeLipClearance >= 0.025f
+        )
+        assertTrue(
+            "Well detail maxZ (${stats.maxZ}) must stay strictly behind lower tray front catching lip ($minTrayLipInnerZ), gap=$trayLipClearance",
+            trayLipClearance >= 0.022f
+        )
+
+        // 3. Verify all 9 sculpted vertical structural/acoustic diffuser ribs sit +1.2..2.8mm proud
+        //    of the ACTUAL triangulated lower tray chute backwall (zero z-fighting!)
+        val expectedRibXs = floatArrayOf(-0.112f, -0.084f, -0.056f, -0.028f, 0.000f, 0.028f, 0.056f, 0.084f, 0.112f)
+        val v = raw.vertices
+        var minRibProud = Float.POSITIVE_INFINITY
+        var maxRibProud = Float.NEGATIVE_INFINITY
+        var hoodMaxZ = Float.NEGATIVE_INFINITY
+        var hoodVerts = 0
+
+        for (rx in expectedRibXs) {
+            var foundRibCrown = false
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+                if (abs(px - rx) <= 0.0014f && py in -0.331f..-0.301f) {
+                    val zWall = sampleMeshFrontZ(lowerFascia, px, py, zFilterMin = 0.036f, zFilterMax = 0.068f)
+                    if (zWall != null) {
+                        val dz = pz - zWall
+                        if (dz >= 0.0018f && dz <= 0.0030f) {
+                            foundRibCrown = true
+                            minRibProud = min(minRibProud, dz)
+                            maxRibProud = max(maxRibProud, dz)
+                        }
+                    }
+                }
+            }
+            assertTrue("Expected sculpted vertical diffuser rib crown at x=$rx proud of chute backwall", foundRibCrown)
+        }
+        assertTrue(
+            "Vertical diffuser ribs must sit +1.2..2.8mm proud of tray backwall (got [${minRibProud * 1000f}, ${maxRibProud * 1000f}] mm)",
+            minRibProud >= 0.0012f && maxRibProud <= 0.0028f
+        )
+
+        // 4. Verify centered upper ball-dispenser outlet hood/slot in x in [-0.048, +0.048], y in [-0.297, -0.278]
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            if (abs(px) <= 0.0485f && py in -0.2975f..-0.2775f && pz >= 0.0520f) {
+                hoodVerts++
+                hoodMaxZ = max(hoodMaxZ, pz)
+            }
+        }
+        assertTrue("Expected upper ball-dispenser outlet hood geometry (got $hoodVerts verts)", hoodVerts >= 60)
+        assertEquals("Upper dispenser outlet hood brow front Z", 0.0574f, hoodMaxZ, 1e-5f)
+
+        println(
+            "LOWER_WELL_CLEARANCE ribProud=[${"%.2f".format(minRibProud * 1000f)},${"%.2f".format(maxRibProud * 1000f)}]mm " +
+                "hoodMaxZ=${"%.4f".format(hoodMaxZ)} trayLipMinZ=${"%.4f".format(minTrayLipInnerZ)} " +
+                "trayLipGap=${"%.2f".format(trayLipClearance * 1000f)}mm " +
+                "chromeLipMinZ=${"%.4f".format(minLipRailZ)} chromeLipGap=${"%.2f".format(chromeLipClearance * 1000f)}mm"
+        )
+    }
+
+    @Test
+    fun crimsonValkyrieGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw()
+        val stats = auditRawMesh("CrimsonValkyrieGimmick", raw)
+        assertWatertightSolid("CrimsonValkyrieGimmick", stats)
+
+        // Exact envelope parity with DragonPhoenixGimmick / RaijinGodGimmick:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("CrimsonValkyrieGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("CrimsonValkyrieGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("CrimsonValkyrieGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("CrimsonValkyrieGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("CrimsonValkyrieGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("CrimsonValkyrieGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Twin Aegis thruster wings must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Crown spear & ventral keel must be symmetric in Y", abs(stats.minY + stats.maxY) < 1e-5f)
+        assertTrue(
+            "CrimsonValkyrieGimmick triangle count should be in [5000, 8500] (was ${stats.triangles})",
+            stats.triangles in 5000..8500
+        )
+    }
+
+    @Test
+    fun crimsonValkyriePushCapIsWatertightAndMatchesAllPushCapBounds() {
+        val raw = GraphicaCabinetMeshes.buildCrimsonValkyriePushCapRaw()
+        val stats = auditRawMesh("CrimsonValkyriePushCap", raw)
+        assertWatertightSolid("CrimsonValkyriePushCap", stats)
+
+        val dragon = auditRawMesh("DragonPhoenixPushCap_Ref", GraphicaCabinetMeshes.buildDragonPhoenixPushCapRaw())
+        assertEquals("CrimsonValkyriePushCap minX vs DragonPhoenix", dragon.minX, stats.minX, 1e-5f)
+        assertEquals("CrimsonValkyriePushCap maxX vs DragonPhoenix", dragon.maxX, stats.maxX, 1e-5f)
+        assertEquals("CrimsonValkyriePushCap minY vs DragonPhoenix", dragon.minY, stats.minY, 1e-5f)
+        assertEquals("CrimsonValkyriePushCap maxY vs DragonPhoenix", dragon.maxY, stats.maxY, 1e-5f)
+        assertEquals("CrimsonValkyriePushCap minZ vs DragonPhoenix", dragon.minZ, stats.minZ, 1e-5f)
+        assertEquals("CrimsonValkyriePushCap maxZ vs DragonPhoenix", dragon.maxZ, stats.maxZ, 1e-5f)
+        assertTrue(
+            "CrimsonValkyriePushCap triangle count should be in [4000, 6500] (was ${stats.triangles})",
+            stats.triangles in 4000..6500
+        )
     }
 }
