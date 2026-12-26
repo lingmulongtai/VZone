@@ -1017,17 +1017,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
         }
         val baseY = when {
-            isRush -> 290f
+            isRush -> 296f
             isPushLayout -> 170f
             else -> LCD_H * 0.50f
         }
         val clipTop = when {
-            isRush -> 216f
+            isRush -> 224f
             isPushLayout -> 92f
             else -> baseY - 106f
         }
         val clipBot = when {
-            isRush -> 364f
+            isRush -> 368f
             isPushLayout -> 248f
             else -> baseY + 106f
         }
@@ -1039,10 +1039,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         for (i in 0..2) {
             val spinning = if (i == 1) isCenterSpin else isSpinningAll
-            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * (if (isRush) 56f else 86f)) else 0f
+            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * (if (isRush) 52f else 86f)) else 0f
             val digit = digits[i]
             val scale = when {
-                isRush -> 0.78f
+                isRush -> 0.74f
                 isPushLayout -> 0.78f + if (i == 1) 0.04f * sin(timeSec * 18f) else 0f
                 i == 1 && state.isHotSpin -> 1.13f + 0.05f * sin(timeSec * 15f)
                 else -> 1.0f
@@ -1289,19 +1289,19 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         canvas.drawOval(RectF(24f, 84f, LCD_W - 24f, 304f), fillPaint)
         fillPaint.shader = null
 
-        // 1. Gleaming Gold "★ Congratulations!! ★" eyebrow ribbon (y = 18..45)
+        // 1. Gleaming Gold "★ Congratulations!! ★" eyebrow ribbon (y = 48..72, cleanly below top 3D halo gear!)
         fillPaint.shader = LinearGradient(
-            64f, 32f, LCD_W - 64f, 32f,
+            64f, 60f, LCD_W - 64f, 60f,
             intArrayOf(Color.TRANSPARENT, Color.argb(215, 24, 6, 12), Color.argb(215, 24, 6, 12), Color.TRANSPARENT),
             floatArrayOf(0f, 0.16f, 0.84f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawRect(64f, 18f, LCD_W - 64f, 45f, fillPaint)
+        canvas.drawRect(64f, 48f, LCD_W - 64f, 72f, fillPaint)
         fillPaint.shader = null
         drawCalligraphyText(
             text = "★ Congratulations!! ★",
             x = cx,
-            y = 39f,
+            y = 66f,
             size = 20f,
             topColor = Color.rgb(255, 255, 232),
             botColor = Color.rgb(255, 206, 62),
@@ -1311,7 +1311,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             italic = true
         )
 
-        // 2. Top Tier Badge Plate (y = 48..94)
+        // 2. Top Tier Badge Plate (y = 75..116)
         val topBanner = when {
             state.phase == SpinPhase.BONUS_UPGRADE -> "⚡ 超昇格!! ⚡"
             displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼神覚醒!!" else "超極限 12,000!!"
@@ -1334,14 +1334,14 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             else -> "大当り!!"
         }
 
-        scratchRect.set(22f, 48f, LCD_W - 22f, 94f)
+        scratchRect.set(22f, 75f, LCD_W - 22f, 116f)
         fillPaint.shader = LinearGradient(
-            22f, 48f, 22f, 94f,
+            22f, 75f, 22f, 116f,
             intArrayOf(Color.argb(238, 42, 6, 18), Color.argb(246, 16, 3, 10)),
             null,
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(scratchRect, 13f, 13f, fillPaint)
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
         fillPaint.shader = null
         strokePaint.strokeWidth = 3.0f
         strokePaint.color = if (isRainbow) {
@@ -1349,13 +1349,13 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         } else {
             Color.rgb(255, 224, 92)
         }
-        canvas.drawRoundRect(scratchRect, 13f, 13f, strokePaint)
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
 
         drawCalligraphyText(
             text = topBanner,
             x = cx,
-            y = 83f,
-            size = 34f,
+            y = 106f,
+            size = 31f,
             topColor = Color.rgb(255, 254, 210),
             botColor = if (state.phase == SpinPhase.BONUS_UPGRADE) Color.rgb(255, 72, 146) else Color.rgb(255, 64, 98),
             outlineColor = Color.rgb(36, 0, 12),
@@ -1378,15 +1378,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 SpinPhase.GIMMICK_CRASH -> {
                     // Jackpot lock-in climax: Giant 3D beveled metallic-jewel digits (7 7 7) + 大当り!! & total!
                     canvas.save()
-                    canvas.scale(pulse * revealZoom, pulse * revealZoom, cx, 212f)
-                    val xs = listOf(118f, cx, LCD_W - 118f)
+                    canvas.scale(pulse * revealZoom, pulse * revealZoom, cx, 232f)
+                    val xs = listOf(122f, cx, LCD_W - 122f)
                     val locked = listOf(d1, d2, d3)
                     for (idx in 0..2) {
                         drawSingleReelDigit(
                             digit = locked[idx],
                             x = xs[idx],
-                            y = 158f,
-                            scale = 0.80f,
+                            y = 176f,
+                            scale = 0.70f,
                             alpha = 255,
                             machineId = state.machineId,
                             timeSec = timeSec,
@@ -1396,8 +1396,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = "大当り!!",
                         x = cx,
-                        y = 264f,
-                        size = 42f,
+                        y = 272f,
+                        size = 38f,
                         topColor = Color.rgb(255, 254, 204),
                         botColor = Color.rgb(255, 58, 92),
                         outlineColor = Color.rgb(42, 0, 10),
@@ -1407,7 +1407,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         text = formatBalls(displayBalls),
                         x = cx,
                         y = 354f,
-                        baseSize = if (displayBalls >= 10000) 88f else 98f,
+                        baseSize = if (displayBalls >= 10000) 82f else 90f,
                         maxWidth = 424f,
                         timeSec = timeSec,
                         isMega = displayBalls >= 6000
@@ -1418,15 +1418,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 SpinPhase.BONUS_UPGRADE -> {
                     // Escalating BONUS Upgrade Roulette: 3D jewel triplet + huge molten-gold digits + upgrade bar!
                     canvas.save()
-                    canvas.scale(pulse, pulse, cx, 206f)
-                    val xs = listOf(166f, cx, LCD_W - 166f)
+                    canvas.scale(pulse, pulse, cx, 218f)
+                    val xs = listOf(170f, cx, LCD_W - 170f)
                     val locked = listOf(d1, d2, d3)
                     for (idx in 0..2) {
                         drawSingleReelDigit(
                             digit = locked[idx],
                             x = xs[idx],
-                            y = 126f,
-                            scale = 0.40f,
+                            y = 144f,
+                            scale = 0.35f,
                             alpha = 255,
                             machineId = state.machineId,
                             timeSec = timeSec,
@@ -1436,8 +1436,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawBonusGoldDigits(
                         text = formatBalls(displayBalls),
                         x = cx,
-                        y = 256f,
-                        baseSize = if (displayBalls >= 10000) 104f else 112f,
+                        y = 260f,
+                        baseSize = if (displayBalls >= 10000) 96f else 104f,
                         maxWidth = 434f,
                         timeSec = timeSec,
                         isMega = displayBalls >= 6000
@@ -1446,7 +1446,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         text = "BONUS!!",
                         x = cx,
                         y = 304f,
-                        size = 34f,
+                        size = 31f,
                         topColor = Color.rgb(255, 248, 168),
                         botColor = Color.rgb(255, 134, 24),
                         outlineColor = Color.rgb(36, 6, 0),
@@ -1455,7 +1455,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     )
                     canvas.restore()
 
-                    scratchRect.set(42f, 314f, LCD_W - 42f, 362f)
+                    scratchRect.set(42f, 314f, LCD_W - 42f, 360f)
                     fillPaint.color = Color.argb(232, 32, 6, 22)
                     canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
                     strokePaint.strokeWidth = 3.0f
@@ -1464,8 +1464,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = "⚡ まだまだ上乗せ!! ⚡",
                         x = cx,
-                        y = 349f,
-                        size = 28f,
+                        y = 347f,
+                        size = 26f,
                         topColor = Color.rgb(255, 254, 212),
                         botColor = Color.rgb(255, 206, 48),
                         outlineColor = Color.rgb(42, 4, 18),
@@ -1475,14 +1475,14 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
                 else -> {
                     // BONUS_PAYOUT: Gleaming 3D jewel 7 7 7 + giant molten-gold total + live round & payout gauge!
-                    val xs = listOf(168f, cx, LCD_W - 168f)
+                    val xs = listOf(172f, cx, LCD_W - 172f)
                     val locked = listOf(d1, d2, d3)
                     for (idx in 0..2) {
                         drawSingleReelDigit(
                             digit = locked[idx],
                             x = xs[idx],
-                            y = 122f,
-                            scale = 0.36f,
+                            y = 140f,
+                            scale = 0.31f,
                             alpha = 255,
                             machineId = state.machineId,
                             timeSec = timeSec,
@@ -1490,12 +1490,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         )
                     }
                     canvas.save()
-                    canvas.scale(pulse, pulse, cx, 202f)
+                    canvas.scale(pulse, pulse, cx, 210f)
                     drawBonusGoldDigits(
                         text = formatBalls(displayBalls),
                         x = cx,
-                        y = 235f,
-                        baseSize = if (displayBalls >= 10000) 88f else 92f,
+                        y = 240f,
+                        baseSize = if (displayBalls >= 10000) 80f else 86f,
                         maxWidth = 438f,
                         timeSec = timeSec,
                         isMega = displayBalls >= 6000
@@ -1741,10 +1741,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val isHanemono = state.machineId.isHanemono
         val sakiFlash = state.sakiBareFlash > 0.05f
 
-        // 1. Top Machine RUSH Title Ribbon (y = 22..72)
-        scratchRect.set(18f, 22f, LCD_W - 18f, 72f)
+        // 1. Top Machine RUSH Title Ribbon (y = 56..98, cleanly below top 3D halo gear!)
+        scratchRect.set(18f, 56f, LCD_W - 18f, 98f)
         fillPaint.shader = LinearGradient(
-            18f, 22f, LCD_W - 18f, 72f,
+            18f, 56f, LCD_W - 18f, 98f,
             if (sakiFlash) {
                 intArrayOf(Color.argb(238, 168, 8, 34), Color.argb(248, 228, 24, 58), Color.argb(238, 168, 8, 34))
             } else {
@@ -1753,28 +1753,28 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        canvas.drawRoundRect(scratchRect, 11f, 11f, fillPaint)
         fillPaint.shader = null
         strokePaint.strokeWidth = 2.6f
         strokePaint.color = if (sakiFlash) Color.rgb(255, 232, 118) else accentCol
-        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+        canvas.drawRoundRect(scratchRect, 11f, 11f, strokePaint)
 
         drawCalligraphyText(
             text = if (sakiFlash) "⚡ 先バレ!! ${machine.sakiBareCallout}" else machine.rushTitle,
             x = cx,
-            y = 59f,
-            size = if (sakiFlash) 27f else 34f,
+            y = 88f,
+            size = if (sakiFlash) 25f else 31f,
             topColor = Color.rgb(255, 250, 226),
             botColor = if (sakiFlash) Color.rgb(255, 208, 64) else accentCol,
             outlineColor = Color.rgb(24, 2, 34),
             maxWidth = 448f
         )
 
-        // 2. Left-Center Flaming ST Countdown + Combo Counter HUD Plate (x = 18..430, y = 80..208)
+        // 2. Left-Center Flaming ST Countdown + Combo Counter HUD Plate (x = 18..430, y = 104..218)
         val isUrgent = state.rushSpinsLeft in 1..10
-        scratchRect.set(18f, 80f, 430f, 208f)
+        scratchRect.set(18f, 104f, 430f, 218f)
         fillPaint.shader = LinearGradient(
-            18f, 80f, 18f, 208f,
+            18f, 104f, 18f, 218f,
             intArrayOf(
                 if (isUrgent) Color.argb(242, 62, 6, 16) else Color.argb(234, 24, 8, 32),
                 Color.argb(246, 10, 4, 18)
@@ -1782,13 +1782,13 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             null,
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(scratchRect, 14f, 14f, fillPaint)
+        canvas.drawRoundRect(scratchRect, 13f, 13f, fillPaint)
         fillPaint.shader = null
 
         // Fiery radial flame aura behind the giant countdown digits
         val flamePulse = 0.72f + 0.28f * sin(timeSec * (if (isUrgent) 22f else 13f))
         fillPaint.shader = RadialGradient(
-            cxRush, 158f, 165f,
+            cxRush, 174f, 160f,
             intArrayOf(
                 Color.argb((125 * flamePulse).toInt(), 255, if (isUrgent) 32 else 118, 22),
                 Color.argb((58 * flamePulse).toInt(), 255, 28, 62),
@@ -1797,7 +1797,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             floatArrayOf(0f, 0.56f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawOval(RectF(36f, 106f, 412f, 204f), fillPaint)
+        canvas.drawOval(RectF(36f, 126f, 412f, 214f), fillPaint)
         fillPaint.shader = null
 
         strokePaint.strokeWidth = 2.8f
@@ -1806,7 +1806,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         } else {
             Color.rgb(255, 198, 62)
         }
-        canvas.drawRoundRect(scratchRect, 14f, 14f, strokePaint)
+        canvas.drawRoundRect(scratchRect, 13f, 13f, strokePaint)
 
         // 2a. Combo Counter Badge ("3連チャン!!" / "1連 · RUSH継続!!")
         val comboText = if (state.feverCombo >= 2) {
@@ -1814,23 +1814,23 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         } else {
             "1連 · RUSH突入!!"
         }
-        scratchRect.set(92f, 87f, 356f, 118f)
+        scratchRect.set(92f, 110f, 356f, 138f)
         fillPaint.shader = LinearGradient(
-            92f, 87f, 356f, 118f,
+            92f, 110f, 356f, 138f,
             intArrayOf(Color.rgb(176, 12, 46), Color.rgb(236, 106, 12), Color.rgb(176, 12, 46)),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+        canvas.drawRoundRect(scratchRect, 9f, 9f, fillPaint)
         fillPaint.shader = null
         strokePaint.strokeWidth = 1.8f
         strokePaint.color = Color.rgb(255, 242, 158)
-        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+        canvas.drawRoundRect(scratchRect, 9f, 9f, strokePaint)
         drawCalligraphyText(
             text = comboText,
             x = cxRush,
-            y = 111f,
-            size = 22f,
+            y = 132f,
+            size = 20f,
             topColor = Color.rgb(255, 255, 224),
             botColor = Color.rgb(255, 214, 72),
             outlineColor = Color.rgb(46, 2, 10),
@@ -1840,8 +1840,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         // 2b. Giant Flaming "ST 残 144" (or Hanemono "羽根RUSH 残 32")
         val prefix = if (isHanemono) "羽根RUSH 残" else "ST 残"
         val numStr = "${state.rushSpinsLeft}"
-        val prefixDesired = if (isHanemono) 27f else 35f
-        val numDesired = if (isHanemono) 56f else 66f
+        val prefixDesired = if (isHanemono) 25f else 32f
+        val numDesired = if (isHanemono) 50f else 58f
 
         textPaint.typeface = impactTypeface
         textPaint.textSize = prefixDesired
@@ -1862,11 +1862,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val countScale = 1f + (if (isUrgent) 0.055f else 0.025f) * sin(timeSec * (if (isUrgent) 22f else 12f))
 
         canvas.save()
-        canvas.scale(countScale, countScale, cxRush, 162f)
+        canvas.scale(countScale, countScale, cxRush, 176f)
         drawCalligraphyText(
             text = prefix,
             x = groupLeft + prefixW * 0.5f,
-            y = 176f,
+            y = 190f,
             size = prefixSize,
             topColor = Color.rgb(255, 248, 194),
             botColor = Color.rgb(255, 118, 22),
@@ -1881,7 +1881,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         textPaint.strokeJoin = Paint.Join.ROUND
         textPaint.strokeCap = Paint.Cap.ROUND
         val numCenterX = groupLeft + prefixW + gap + numW * 0.5f
-        val numBaseline = 183f
+        val numBaseline = 196f
 
         textPaint.style = Paint.Style.STROKE
         textPaint.strokeWidth = numSize * 0.26f
@@ -1910,24 +1910,24 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         textPaint.shader = null
         canvas.restore()
 
-        // 2c. Slim glowing ST remaining progress bar (y = 193..201)
+        // 2c. Slim glowing ST remaining progress bar (y = 205..212)
         val stRatio = (state.rushSpinsLeft.toFloat() / machine.stSpins.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-        scratchRect.set(32f, 193f, 416f, 201f)
+        scratchRect.set(32f, 205f, 416f, 212f)
         fillPaint.color = Color.argb(210, 12, 8, 22)
         canvas.drawRoundRect(scratchRect, 4f, 4f, fillPaint)
         val stFillW = (384f * stRatio).coerceAtLeast(if (state.rushSpinsLeft > 0) 8f else 0f)
         if (stFillW > 0f) {
             fillPaint.shader = LinearGradient(
-                32f, 193f, 416f, 193f,
+                32f, 205f, 416f, 205f,
                 intArrayOf(Color.rgb(255, 46, 68), Color.rgb(255, 198, 42), accentCol),
                 floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawRoundRect(RectF(32f, 193f, 32f + stFillW, 201f), 4f, 4f, fillPaint)
+            canvas.drawRoundRect(RectF(32f, 205f, 32f + stFillW, 212f), 4f, 4f, fillPaint)
             fillPaint.shader = null
         }
 
-        // 3. Right-Edge Vertical Pulsing Highway Guide Rail (x = 438..504, y = 80..422)
+        // 3. Right-Edge Vertical Pulsing Highway Guide Rail (x = 438..504, y = 104..422)
         drawRightEdgeRushRail(timeSec, isHanemono)
 
         // 4. Bottom Horizontal Pulsing "▶▶ 右打ち継続!! ▶▶" Guide Strip (x = 18..430, y = 374..422)
@@ -1947,9 +1947,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
      */
     private fun drawRightEdgeRushRail(timeSec: Float, isHanemono: Boolean) {
         val pulse = 0.55f + 0.45f * sin(timeSec * 14f)
-        scratchRect.set(438f, 80f, 504f, 422f)
+        scratchRect.set(438f, 104f, 504f, 422f)
         fillPaint.shader = LinearGradient(
-            438f, 80f, 504f, 422f,
+            438f, 104f, 504f, 422f,
             if (isHanemono) {
                 intArrayOf(Color.argb(236, 8, 86, 54), Color.argb(244, 16, 128, 76), Color.argb(236, 8, 72, 46))
             } else {
@@ -1973,7 +1973,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         drawCalligraphyText(
             text = "▶▶",
             x = railCx + shiftX * 0.65f,
-            y = 112f,
+            y = 132f,
             size = 24f,
             topColor = Color.rgb(255, 255, 200),
             botColor = Color.rgb(255, 194, 34),
@@ -1983,8 +1983,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         )
 
         // Vertical upright Japanese characters with descending neon chase highlight
-        val startY = if (isHanemono) 152f else 158f
-        val stepY = if (isHanemono) 42f else 48f
+        val startY = if (isHanemono) 170f else 178f
+        val stepY = if (isHanemono) 39f else 45f
         chars.forEachIndexed { idx, ch ->
             val wave = 0.5f + 0.5f * sin(timeSec * 10f - idx * 0.85f)
             val topC = if (wave > 0.72f) Color.WHITE else Color.rgb(255, 250, 198)
@@ -2311,6 +2311,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val cx = LCD_W * 0.5f
         val pulse = 0.5f + 0.5f * sin(timeSec * 16f)
 
+        // 0. Dark translucent dimming scrim across upper/mid LCD (strictly above y=435..489 reserve tray!)
+        //    Cleanly subdues idle 7 7 7 reels behind the caution banner so zero bright reel stubs poke out.
+        fillPaint.shader = null
+        fillPaint.color = Color.argb(175, 8, 2, 10)
+        canvas.drawRect(0f, 0f, LCD_W.toFloat(), 428f, fillPaint)
+
         // 1. Subtle perimeter crimson alarm vignette framing the whole LCD
         fillPaint.shader = RadialGradient(
             cx, LCD_H * 0.5f, 360f,
@@ -2322,9 +2328,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         fillPaint.shader = null
 
         val boxLeft = 18f
-        val boxTop = 112f
+        val boxTop = 144f
         val boxRight = LCD_W - 18f
-        val boxBot = 266f
+        val boxBot = 308f
         val boxH = boxBot - boxTop
 
         // 2. Heavy outer shadow behind hazard banner
@@ -2395,11 +2401,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         // 5. Thick reggaeTypeface headline: "⚠ 左打ちに戻してください!!"
         val titleScale = 1.0f + 0.025f * sin(timeSec * 18f)
         canvas.save()
-        canvas.scale(titleScale, titleScale, cx, 166f)
+        canvas.scale(titleScale, titleScale, cx, 200f)
         drawCalligraphyText(
             text = "⚠ 左打ちに戻してください!!",
             x = cx,
-            y = 176f,
+            y = 210f,
             size = 34f,
             topColor = Color.rgb(255, 252, 212),
             botColor = Color.rgb(255, 192, 36),
@@ -2411,10 +2417,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         // Glowing hairline separator
         strokePaint.strokeWidth = 1.8f
         strokePaint.color = Color.argb(180, 255, 196, 62)
-        canvas.drawLine(58f, 191f, LCD_W - 58f, 191f, strokePaint)
+        canvas.drawLine(58f, 227f, LCD_W - 58f, 227f, strokePaint)
 
         // 6. Pulsing leftward directional strip: "◀◀◀ 左打ち ◀◀◀"
-        scratchRect.set(54f, 199f, LCD_W - 54f, 243f)
+        scratchRect.set(54f, 236f, LCD_W - 54f, 284f)
         fillPaint.color = Color.argb(215, 58, 10, 14)
         canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
         strokePaint.strokeWidth = 1.8f
@@ -2424,13 +2430,13 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         drawCalligraphyText(
             text = "左打ち",
             x = cx,
-            y = 232f,
-            size = 31f,
+            y = 272f,
+            size = 33f,
             topColor = Color.rgb(255, 255, 216),
             botColor = Color.rgb(255, 194, 28),
             outlineColor = Color.rgb(42, 4, 4),
-            maxWidth = 132f,
-            useImpactFont = false
+            maxWidth = 140f,
+            useImpactFont = true
         )
 
         // Animated right-to-left chasing golden "◀◀◀" chevrons on both sides
@@ -2445,12 +2451,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             textPaint.textSize = 27f
             textPaint.shader = null
             textPaint.style = Paint.Style.STROKE
-            textPaint.strokeWidth = 5.5f
+            textPaint.strokeWidth = 5.0f
             textPaint.color = Color.argb(alpha, 56, 6, 4)
-            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 231f, textPaint)
+            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 271f, textPaint)
             textPaint.style = Paint.Style.FILL
             textPaint.color = Color.argb(alpha, 255, (196 + 56 * wave).toInt().coerceAtMost(255), (36 + 140 * wave).toInt().coerceAtMost(255))
-            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 231f, textPaint)
+            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 271f, textPaint)
         }
     }
 
@@ -3105,14 +3111,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         textPaint.strokeCap = Paint.Cap.ROUND
 
         textPaint.style = Paint.Style.STROKE
-        textPaint.strokeWidth = fittedSize * 0.22f
+        textPaint.strokeWidth = if (fittedSize < 42f) fittedSize * 0.13f else fittedSize * 0.22f
         textPaint.shader = null
         textPaint.color = outlineColor
         canvas.drawText(text, x, y, textPaint)
 
-        textPaint.strokeWidth = fittedSize * 0.08f
-        textPaint.color = Color.rgb(255, 240, 175)
-        canvas.drawText(text, x, y, textPaint)
+        // Apply inner cream-gold bevel stroke ONLY on large headlines/digits (>= 42f) so small kanji stay razor-sharp!
+        if (fittedSize >= 42f) {
+            textPaint.strokeWidth = fittedSize * 0.06f
+            textPaint.color = Color.rgb(255, 240, 175)
+            canvas.drawText(text, x, y, textPaint)
+        }
 
         textPaint.style = Paint.Style.FILL
         textPaint.shader = LinearGradient(x, y - fittedSize, x, y + fittedSize * 0.2f, topColor, botColor, Shader.TileMode.CLAMP)
