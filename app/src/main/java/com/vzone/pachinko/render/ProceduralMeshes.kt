@@ -503,80 +503,44 @@ object ProceduralMeshes {
     }
 
     fun buildStageDeckMesh(engine: Engine): MeshData = mesh(engine) {
-        fun mirroredWing(stations: List<XSection>) {
-            // Left wing: x = -absX is already strictly ascending (-0.046 -> -0.014).
-            loftX(stations.map { it.copy(x = -it.x) })
-            // Right wing: x = +absX reversed to strictly ascending (+0.014 -> +0.046).
-            loftX(stations.asReversed())
+        // Continuous shallow trough, with a 12 mm opening between the lip tips.
+        fun rise(t: Float) = 0.007f * t * t
+        loftX(List(25) { i ->
+            val t = (i - 12) / 12f
+            val y = 0.214f + rise(t)
+            XSection(0.048f * t, y, y + 0.011f, 0.0005f, 0.0021f + 0.0008f * t * t, 0.00055f)
+        })
+        for (side in listOf(-1f, 1f)) {
+            // The lip and upper guide converge and taper at the central spillway.
+            val lip = mutableListOf<Cut>()
+            val guide = mutableListOf<Cut>()
+            for (i in 0..12) {
+                val t = i / 12f
+                val x = 0.006f + 0.041f * t
+                val y = 0.214f + rise(x / 0.048f)
+                lip.add(Cut(Vec(side * x, y + 0.0016f), 0.00065f + 0.00060f * t, 0.58f + 0.42f * t))
+                guide.add(Cut(Vec(side * x, y + 0.005f + 0.004f * t), 0.00055f + 0.00045f * t, 0.5f + 0.5f * t))
+            }
+            sweep(lip, low = 0.0016f, high = 0.0048f, bevel = 0.55f)
+            sweep(guide, low = 0.0018f, high = 0.0044f, bevel = 0.68f)
         }
-
-        // 1. Main V-shaped winged deck bed sloping cleanly toward the open center exit (x in [-0.014, +0.014]).
-        mirroredWing(
-            listOf(
-                XSection(0.0460f, 0.2175f, 0.2280f, 0.0005f, 0.0033f, 0.00065f),
-                XSection(0.0360f, 0.2130f, 0.2250f, 0.0005f, 0.0034f, 0.00065f),
-                XSection(0.0240f, 0.2082f, 0.2212f, 0.0005f, 0.0034f, 0.00065f),
-                XSection(0.0140f, 0.2050f, 0.2185f, 0.0005f, 0.0031f, 0.00060f)
-            )
-        )
-
-        // 2. Sculpted beveled front catch lip along the lower edge of each V-wing.
-        mirroredWing(
-            listOf(
-                XSection(0.0460f, 0.2175f, 0.2202f, 0.0026f, 0.0052f, 0.00055f),
-                XSection(0.0360f, 0.2130f, 0.2156f, 0.0026f, 0.0052f, 0.00055f),
-                XSection(0.0240f, 0.2082f, 0.2108f, 0.0026f, 0.0051f, 0.00055f),
-                XSection(0.0140f, 0.2050f, 0.2074f, 0.0024f, 0.0046f, 0.00050f)
-            )
-        )
-
-        // 3. Twin angled inner guide ribs funneling balls smoothly toward x = 0 above Heso.
-        mirroredWing(
-            listOf(
-                XSection(0.0425f, 0.2236f, 0.2256f, 0.0028f, 0.0050f, 0.00045f),
-                XSection(0.0320f, 0.2196f, 0.2216f, 0.0028f, 0.0052f, 0.00045f),
-                XSection(0.0215f, 0.2152f, 0.2172f, 0.0028f, 0.0051f, 0.00045f),
-                XSection(0.0142f, 0.2122f, 0.2140f, 0.0026f, 0.0045f, 0.00040f)
-            )
-        )
-
-        // 4. Outer wingtip retaining cheeks and inner center-exit throat bolsters.
-        mirroredWing(
-            listOf(
-                XSection(0.0460f, 0.2182f, 0.2278f, 0.0024f, 0.0050f, 0.00050f),
-                XSection(0.0434f, 0.2172f, 0.2268f, 0.0024f, 0.0048f, 0.00050f)
-            )
-        )
-        mirroredWing(
-            listOf(
-                XSection(0.0160f, 0.2058f, 0.2180f, 0.0026f, 0.0045f, 0.00042f),
-                XSection(0.0140f, 0.2052f, 0.2176f, 0.0026f, 0.0046f, 0.00042f)
-            )
-        )
     }
 
     fun buildPinHighlightRingMesh(
         engine: Engine,
         radius: Float = 0.0046f
     ): MeshData = mesh(engine) {
-        require(radius > 0f)
-        val rIn = radius * 0.68f
-        val rOut = radius
-        val zMin = 0.0012f
-        val zMax = 0.0028f
-        val cut = minOf((rOut - rIn) * 0.24f, (zMax - zMin) * 0.24f)
-
-        lathe(40, listOf(
-            Ring(rIn + cut, zMin, 0f, -1f),
-            Ring(rOut - cut, zMin, 0f, -1f),
-            Ring(rOut, zMin + cut, 1f, 0f),
-            Ring(rOut, zMax - cut, 1f, 0f),
-            Ring(rOut - cut, zMax, 0f, 1f),
-            Ring(rIn + cut, zMax, 0f, 1f),
-            Ring(rIn, zMax - cut, -1f, 0f),
-            Ring(rIn, zMin + cut, -1f, 0f),
-            Ring(rIn + cut, zMin, 0f, -1f)
-        ), ORIGIN)
+        require(radius.isFinite() && radius > 0f)
+        // Round the annulus about z = 2 mm, with slightly more depth on the board side.
+        val halfWidth = radius * 0.14f
+        val mid = radius - halfWidth
+        lathe(48, List(13) { i ->
+            val angle = (i % 12 - 3) * PI / 6
+            val radial = cos(angle).toFloat()
+            val axial = sin(angle).toFloat()
+            val depth = if (axial < 0f) 0.0008f else 0.0006f
+            Ring(mid + halfWidth * radial, 0.002f + depth * axial, radial * depth, axial * halfWidth)
+        })
     }
 
     /**
