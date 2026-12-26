@@ -6,7 +6,8 @@ enum class MachineId(val themeIndex: Int) {
     GARO_GOLD(2),
     OCEAN_PARADISE(3),
     NEON_CYBER(4),
-    HANEMONO_CLASSIC(5)
+    HANEMONO_CLASSIC(5),
+    HAOU_FIST(6)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -270,6 +271,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.94f, 0.22f, 0.24f),
                 accentHex = 0xFFFFC247,
                 secondaryHex = 0xFF2BE88A
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.HAOU_FIST,
+            title = "e 覇王・北斗拳王 BATTLE",
+            shortTitle = "覇王拳王",
+            subtitle = "紅蓮鉄鋼×七星クローム枠 · 84%バトルループ",
+            typeTag = "BATTLE 84%",
+            specBadge = "1/319 · 84%バトル · 最大4500発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 11f,
+            // 1 - (1 - 1/70.35)^128 = 84.0% authentic Battle Loop continuation rate!
+            authenticRushProb = 1f / 70.35f,
+            practiceRushProb = 1f / 3.2f,
+            stSpins = 128,
+            rushEntryRate = 0.66f,
+            sakiBareCallout = "七星烈火フラッシュ!! 覇王降臨!!",
+            cutInCallout = "我が拳に一片の悔いなし!!",
+            spReachTitle = "覇王決戦 · 昇天奥義 SP",
+            rushTitle = "極限 BATTLE MODE 84%",
+            bonusTiers = listOf(1500, 3000, 4500),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.16f, 0.14f, 0.18f),
+                armorAccent = floatArrayOf(0.94f, 0.14f, 0.12f),
+                upperFrame = floatArrayOf(0.84f, 0.18f, 0.14f),
+                gimmickMetal = floatArrayOf(1.0f, 0.56f, 0.14f),
+                handleKnob = floatArrayOf(0.92f, 0.16f, 0.14f),
+                ledIdleA = floatArrayOf(1.0f, 0.24f, 0.10f),
+                ledIdleB = floatArrayOf(1.0f, 0.78f, 0.16f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.36f, 0.14f),
+                throughColor = floatArrayOf(1.0f, 0.62f, 0.16f),
+                denchuColor = floatArrayOf(1.0f, 0.16f, 0.16f),
+                hesoColor = floatArrayOf(1.0f, 0.34f, 0.10f),
+                accentHex = 0xFFFF3D24,
+                secondaryHex = 0xFFFFB020
             )
         )
     )

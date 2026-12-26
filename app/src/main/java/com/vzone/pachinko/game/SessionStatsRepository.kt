@@ -3,6 +3,20 @@ package com.vzone.pachinko.game
 import android.content.Context
 import android.content.SharedPreferences
 
+enum class ParlorTrophy(
+    val title: String,
+    val desc: String,
+    val badgeIcon: String,
+    val accentHex: Long
+) {
+    FIRST_HIT("初大当り達成", "初めての大当りを獲得", "★", 0xFFFFD046),
+    TEN_THOUSAND_BALLS("万発突破!!", "持ち玉 10,000発 到達", "万", 0xFFFF466E),
+    MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
+    HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
+    FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
+    ALL_7_MACHINES("全7機種制覇", "全7機種すべてに着席", "王", 0xFFFF7A26)
+}
+
 data class MachineLifetimeRecord(
     val totalJackpots: Int = 0,
     val totalSpins: Int = 0,
@@ -51,6 +65,31 @@ class SessionStatsRepository(context: Context) {
 
     fun saveGyroEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_GYRO, enabled).apply()
+    }
+
+    fun loadBgmOverrideIndex(): Int = prefs.getInt(KEY_BGM_OVERRIDE, -1)
+
+    fun saveBgmOverrideIndex(index: Int) {
+        prefs.edit().putInt(KEY_BGM_OVERRIDE, index).apply()
+    }
+
+    fun loadUnlockedTrophies(): Set<ParlorTrophy> {
+        val raw = prefs.getStringSet(KEY_TROPHIES, emptySet()).orEmpty()
+        return raw.mapNotNull { name -> runCatching { ParlorTrophy.valueOf(name) }.getOrNull() }.toSet()
+    }
+
+    fun unlockTrophy(trophy: ParlorTrophy): Boolean {
+        val cur = prefs.getStringSet(KEY_TROPHIES, emptySet()).orEmpty().toMutableSet()
+        if (!cur.add(trophy.name)) return false
+        prefs.edit().putStringSet(KEY_TROPHIES, cur).apply()
+        return true
+    }
+
+    fun recordMachineSeated(machineId: MachineId): Set<MachineId> {
+        val cur = prefs.getStringSet(KEY_SEATED_MACHINES, emptySet()).orEmpty().toMutableSet()
+        cur.add(machineId.name)
+        prefs.edit().putStringSet(KEY_SEATED_MACHINES, cur).apply()
+        return cur.mapNotNull { name -> runCatching { MachineId.valueOf(name) }.getOrNull() }.toSet()
     }
 
     fun loadRecord(machineId: MachineId): MachineLifetimeRecord {
@@ -104,5 +143,8 @@ class SessionStatsRepository(context: Context) {
         private const val KEY_OCHIBURU = "ochiburu"
         private const val KEY_BGM = "bgm"
         private const val KEY_GYRO = "gyro"
+        private const val KEY_BGM_OVERRIDE = "bgm_override_idx"
+        private const val KEY_TROPHIES = "unlocked_trophies"
+        private const val KEY_SEATED_MACHINES = "seated_machines"
     }
 }

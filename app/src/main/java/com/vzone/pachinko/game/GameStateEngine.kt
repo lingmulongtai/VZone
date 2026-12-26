@@ -271,6 +271,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             if (nextLeft <= 0) {
                 state = state.copy(
                     phase = SpinPhase.IDLE,
+                    feverCombo = 0,
                     rushSpinsLeft = 0,
                     denchuOpen = false,
                     denchuOpenTimer = 0f,
@@ -365,6 +366,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 if (nextLeft <= 0) {
                     state = state.copy(
                         phase = SpinPhase.IDLE,
+                        feverCombo = 0,
                         rushSpinsLeft = 0,
                         denchuOpen = false,
                         denchuOpenTimer = 0f,
@@ -888,6 +890,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             balls >= 9000 -> "極限 9000 BONUS!!"
             balls >= 6000 -> "超 6000 BONUS!!"
             balls >= 4800 -> "16R 4800 BONUS!!"
+            balls >= 4500 -> "覇王 4500 BONUS!!"
             balls >= 3000 -> "3000 BONUS!!"
             else -> "${balls} BONUS!!"
         }
@@ -982,6 +985,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         } else {
             state = state.copy(
                 phase = SpinPhase.IDLE,
+                feverCombo = 0,
                 phaseElapsed = 0f,
                 denchuOpen = false,
                 denchuOpenTimer = 0f,

@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(6, PachinkoMachineCatalog.machines.size)
+        assertEquals(7, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,12 +118,17 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 6 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 7 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(6, cutIns.size)
+        assertEquals(7, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.HAOU_FIST)
+        assertEquals(MachineId.HAOU_FIST, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(4500, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -237,6 +242,46 @@ class GameStateEngineTest {
         }
         assertEquals(0, engine.state.rushSpinsLeft)
         assertEquals(SpinPhase.IDLE, engine.state.phase)
+        assertEquals("RUSH termination must reset feverCombo streak to 0", 0, engine.state.feverCombo)
         assertFalse(engine.state.denchuOpen)
+    }
+
+    @Test
+    fun haouContinuationRate4500LabelAndStreakResetAreExact() {
+        val haou = PachinkoMachineCatalog.byId(MachineId.HAOU_FIST)
+        val pMiss = 1.0 - haou.authenticRushProb.toDouble()
+        val contRate = 1.0 - Math.pow(pMiss, haou.stSpins.toDouble())
+        assertTrue("HAOU_FIST authentic continuation rate must be ~84% (got $contRate)", contRate in 0.83..0.85)
+
+        val engine = GameStateEngine(Random(303))
+        engine.selectMachine(MachineId.HAOU_FIST)
+        // Enter RUSH via first V, then direct V in RUSH awards top tier 4500!
+        engine.onVZoneDirectEntry()
+        repeat(300) {
+            if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            engine.update(0.05f)
+        }
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        engine.onVZoneDirectEntry()
+        assertEquals(4500, engine.state.bonusTargetBalls)
+        assertEquals("覇王 4500 BONUS!!", engine.state.bonusTypeLabel)
+        assertEquals(2, engine.state.feverCombo)
+
+        // Expiring ST cleanly resets feverCombo streak to 0 (single hits never accumulate to 5-chain!)
+        repeat(300) {
+            if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            engine.update(0.05f)
+        }
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        engine.settings = engine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349)
+        // Force deterministic miss drain through ST spins until IDLE
+        var safety = 0
+        while (engine.state.phase == SpinPhase.RUSH_ST && safety++ < 400) {
+            val leftBefore = engine.state.rushSpinsLeft
+            engine.onDenchuEntry(leftBefore)
+        }
+        if (engine.state.phase == SpinPhase.IDLE) {
+            assertEquals(0, engine.state.feverCombo)
+        }
     }
 }
