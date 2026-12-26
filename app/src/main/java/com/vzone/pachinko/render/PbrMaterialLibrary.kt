@@ -418,21 +418,21 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11i. Electroplated Metallic Upper Frame Wings (crisp specular facets, zero clay/mustard look!)
+        // 11i. Electroplated Metallic Upper Frame Wings (refined roughness 0.19 prevents corner white-clip!)
         graphicaUpperGold = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.86f, 0.70f, 0.32f)
+            setParameter("baseColor", 0.84f, 0.68f, 0.30f)
             setParameter("metallic", 0.96f)
-            setParameter("roughness", 0.16f)
+            setParameter("roughness", 0.19f)
             setParameter("reflectance", 1.0f)
             setParameter("clearCoat", 0.92f)
             setParameter("clearCoatRoughness", 0.04f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 11j. Optical Clear Acrylic PUSH Tower Housing (crystal transparent — ZERO milky gray haze!)
+        // 11j. Optical Clear Polycarbonate PUSH Tower Housing (crisp crystal clarity — zero chalky haze!)
         crystalPushHousing = clearAcrylicMaterial.createInstance().apply {
-            setParameter("tintColor", 0.86f, 0.93f, 1.0f)
-            setParameter("opacity", 0.13f)
+            setParameter("tintColor", 0.78f, 0.90f, 1.0f)
+            setParameter("opacity", 0.09f)
         }
 
         // 11k. Internal Glowing Prism Core inside 3D Crystal PUSH Tower (Ice White -> Blinding Crimson 先バレ!)
@@ -601,21 +601,20 @@ class PbrMaterialLibrary(private val engine: Engine) {
         graphicaPearlWhite.setParameter("clearCoat", 1.0f)
         graphicaPearlWhite.setParameter("clearCoatRoughness", 0.04f)
 
-        // Deep candy-anodized clearcoat metallic inlays (eliminates flat chalky plastic on cyan/sapphire lower armor!)
-        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.64f, aa[1] * 0.64f, aa[2] * 0.64f)
-        graphicaMatteBlack.setParameter("metallic", 0.94f)
-        graphicaMatteBlack.setParameter("roughness", 0.11f)
+        // Cycle 12: Deep automotive candy-metallic clearcoat inlays (ZERO flat self-emission so real shadows & bevels carve depth!)
+        graphicaMatteBlack.setParameter("baseColor", aa[0] * 0.50f, aa[1] * 0.50f, aa[2] * 0.50f)
+        graphicaMatteBlack.setParameter("metallic", 0.88f)
+        graphicaMatteBlack.setParameter("roughness", 0.19f)
         graphicaMatteBlack.setParameter("clearCoat", 1.0f)
-        graphicaMatteBlack.setParameter("clearCoatRoughness", 0.02f)
-        val accentBright = aa[1] > 0.6f || (aa[0] > 0.8f && aa[2] > 0.4f)
-        graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.05f else 0f)
+        graphicaMatteBlack.setParameter("clearCoatRoughness", 0.03f)
+        graphicaMatteBlack.setParameter("emissiveColor", 0f, 0f, 0f, 0f)
 
-        // Clamp upper frame gold/metallic base slightly <= 0.88 so 24K gold never clips white under studio IBL!
+        // Clamp upper frame gold/platinum base slightly <= 0.86 so corners keep rich metallic shading without white-clip!
         graphicaUpperGold.setParameter(
             "baseColor",
-            (uf[0] * 0.88f).coerceAtMost(0.88f),
-            (uf[1] * 0.88f).coerceAtMost(0.88f),
-            (uf[2] * 0.88f).coerceAtMost(0.88f)
+            (uf[0] * 0.85f).coerceAtMost(0.86f),
+            (uf[1] * 0.85f).coerceAtMost(0.86f),
+            (uf[2] * 0.85f).coerceAtMost(0.86f)
         )
         giantGimmick.setParameter("baseColor", gm[0], gm[1], gm[2])
         // Deep chromatic jewel baseColors contrasting richly against the gold skeleton with crisp specular facets

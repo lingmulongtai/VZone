@@ -771,6 +771,7 @@ fun MachineSelectorSheet(
                             MachineId.STELLAR_ANGEL -> "∞"
                             MachineId.RAIJIN_GOD -> "⚡"
                             MachineId.DRAGON_PHOENIX -> "Ω"
+                            MachineId.CRIMSON_VALKYRIE -> "✦"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1019,7 +1020,7 @@ fun ParlorCustomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "♪ BGM ジュークボックス（全12ジャンル独立切替）",
+                    text = "♪ BGM ジュークボックス（全${MachineId.entries.size}ジャンル独立切替）",
                     color = Color(0xFF9EB6DE),
                     fontSize = 8.9.sp,
                     fontWeight = FontWeight.Bold
@@ -1058,13 +1059,15 @@ fun ParlorCustomSheet(
                 8 to "戦国和楽",
                 9 to "聖堂交響",
                 10 to "雷神EDM",
-                11 to "龍凰交響"
+                11 to "龍凰交響",
+                12 to "紅蓮ユーロ"
             )
-            // Spotless symmetric 3x4 grid for ALL 12 Oboe synth genres (warm amber ★ marks machine's native track!)
+            // Crisp 4-column rows for ALL 13 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
             jukeboxTracks.chunked(4).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     rowTracks.forEach { (trackIdx, label) ->
                         val selected = bgmOverrideIndex == trackIdx
@@ -1102,6 +1105,26 @@ fun ParlorCustomSheet(
                                 },
                                 fontSize = if (isMachineNative) 8.3.sp else 8.9.sp,
                                 fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (rowTracks.size < 4) {
+                        Box(
+                            modifier = Modifier
+                                .weight((4 - rowTracks.size).toFloat())
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color(0xFF090F1E))
+                                .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Text(
+                                text = "全${jukeboxTracks.size}ジャンル · Oboe C++20 リアルタイム合成",
+                                color = Color(0xFF8AA4CF),
+                                fontSize = 8.0.sp,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

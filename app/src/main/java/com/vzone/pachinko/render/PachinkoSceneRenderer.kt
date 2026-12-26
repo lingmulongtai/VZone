@@ -454,7 +454,8 @@ class PachinkoSceneRenderer(
                 8 -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
                 9 -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
                 10 -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildDragonPhoenixGimmickMesh(engine)
+                11 -> GraphicaCabinetMeshes.buildDragonPhoenixGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -478,7 +479,8 @@ class PachinkoSceneRenderer(
                 8 -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
                 9 -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
                 10 -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildDragonPhoenixPushCapMesh(engine)
+                11 -> GraphicaCabinetMeshes.buildDragonPhoenixPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildCrimsonValkyriePushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -1374,6 +1376,10 @@ class PachinkoSceneRenderer(
         val blackArmorMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaBlackArmorMesh(engine))
         addStaticRenderable(blackArmorMesh, materials.graphicaMatteBlack, castShadows = true, receiveShadows = true)
 
+        // Cycle 12: CNC Mirror-Chrome Mid-Console Wing Accent Rails, 3-Button Pod Bezel & Center Diamond Collar!
+        val midDeckChromeMesh = registerMesh(GraphicaCabinetMeshes.buildMidDeckChromeAccentMesh(engine))
+        addStaticRenderable(midDeckChromeMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
+
         // Codex P1-4: Permanent non-emissive matte jet-black housing & 18 divider ribs around the 20 prism LED blocks!
         val ledHousingMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaLedHousingMesh(engine))
         addStaticRenderable(ledHousingMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
@@ -1407,6 +1413,10 @@ class PachinkoSceneRenderer(
         // Cycle 11: Mirror-Chrome Lower Ball Tray Lip Rail, Twin Chamfered Speaker Bezel Frames & 4 CNC Corner Rivets!
         val lowerDeckChromeTrimMesh = registerMesh(GraphicaCabinetMeshes.buildLowerDeckChromeTrimMesh(engine))
         addStaticRenderable(lowerDeckChromeTrimMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
+
+        // Cycle 12: Contoured Matte-Obsidian Lower Ball Tray Well Liner, 9 Vertical Diffuser Ribs & Dispenser Hood!
+        val lowerTrayWellDetailMesh = registerMesh(GraphicaCabinetMeshes.buildLowerTrayWellDetailMesh(engine))
+        addStaticRenderable(lowerTrayWellDetailMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
 
         // 3. HERO 3D CRYSTAL PUSH / SAKI-BARE TOWER
         val pushCoreMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushCoreLedMesh(engine))

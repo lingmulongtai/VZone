@@ -67,6 +67,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgStellar: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_stellar_angel)
     private val bgRaijin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_raijin_god)
     private val bgDragon: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_dragon_phoenix)
+    private val bgValkyrie: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_crimson_valkyrie)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -170,7 +171,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin, bgDragon).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin, bgDragon, bgValkyrie).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -193,6 +194,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.STELLAR_ANGEL -> bgStellar ?: bgNormal
             MachineId.RAIJIN_GOD -> bgRaijin ?: bgCyber
             MachineId.DRAGON_PHOENIX -> bgDragon ?: bgGaro
+            MachineId.CRIMSON_VALKYRIE -> bgValkyrie ?: bgCyber
         }
 
         if (activeBmp != null) {
@@ -219,6 +221,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.STELLAR_ANGEL -> Color.argb(68, 72, 168, 255)
                 MachineId.RAIJIN_GOD -> Color.argb(76, 36, 232, 255)
                 MachineId.DRAGON_PHOENIX -> Color.argb(76, 255, 186, 36)
+                MachineId.CRIMSON_VALKYRIE -> Color.argb(78, 255, 32, 74)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -614,6 +617,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.CRIMSON_VALKYRIE -> {
+                // Orbital Crimson-Ruby Plasma Wings & Liquid Platinum Shockwave!
+                fillPaint.shader = LinearGradient(
+                    0f, 70f, LCD_W.toFloat(), 390f,
+                    intArrayOf(Color.argb(alpha, 255, 28, 76), Color.argb(alpha, 238, 246, 255), Color.argb(alpha, 184, 12, 52)),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -906,7 +920,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         displayBalls >= 10500 -> if (state.machineId == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500!!" else "極限 10500!!"
                         displayBalls >= 9000 -> if (state.machineId == MachineId.STELLAR_ANGEL) "蒼星∞ 極限!!" else "神域極限!!"
                         displayBalls >= 7500 -> if (state.machineId == MachineId.RAIJIN_GOD) "雷神 7500!!" else "超 7500!!"
-                        displayBalls >= 6000 -> if (state.machineId == MachineId.SENGOKU_ZAN) "天下無双 6000!!" else "超 6000!!"
+                        displayBalls >= 6000 -> when (state.machineId) {
+                            MachineId.SENGOKU_ZAN -> "天下無双 6000!!"
+                            MachineId.CRIMSON_VALKYRIE -> "紅蓮00 6000!!"
+                            else -> "超 6000!!"
+                        }
                         else -> "大当り!!"
                     }
                     drawCalligraphyText(
@@ -1156,6 +1174,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(255, 62, 42),
                 Color.rgb(18, 8, 6),
                 Color.rgb(42, 242, 178)
+            )
+            MachineId.CRIMSON_VALKYRIE -> CalloutStyle(
+                Color.rgb(246, 250, 255),
+                Color.rgb(255, 34, 82),
+                Color.rgb(28, 4, 14),
+                Color.rgb(220, 238, 255)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

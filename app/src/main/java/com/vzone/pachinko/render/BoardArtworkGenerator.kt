@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 11)
+        val clampedTheme = themeIndex.coerceIn(0, MachineId.entries.lastIndex)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 12: e 紅蓮・ヴァルキリー 00 — Orbital Obsidian-Crimson + Liquid Platinum-Silver + Laser Ruby!
+        12 -> BoardPalette(
+            outerSurround = Color.rgb(6, 5, 10),
+            baseCenter = Color.rgb(26, 12, 24),
+            baseMid = Color.rgb(16, 8, 18),
+            baseRim = Color.rgb(10, 5, 12),
+            baseEdge = Color.rgb(6, 4, 8),
+            leftTintTop = Color.argb(38, 255, 36, 82),
+            leftTintMid = Color.argb(26, 212, 232, 255),
+            leftTintBot = Color.argb(28, 198, 22, 64),
+            aimArcColor = Color.argb(226, 255, 58, 96),
+            aimTickColor = Color.argb(236, 218, 236, 255),
+            warpAccent = Color.rgb(255, 56, 98),
+            windmillOuter = Color.rgb(224, 238, 255),
+            windmillInner = Color.rgb(255, 38, 84),
+            highwayFillTop = Color.argb(134, 62, 12, 28),
+            highwayFillMid = Color.argb(144, 24, 28, 46),
+            highwayFillBot = Color.argb(138, 54, 10, 26),
+            highwayRailOuter = Color.argb(246, 232, 242, 255),
+            highwayRailInner = Color.argb(232, 255, 42, 86),
+            highwayChevronPrimary = Color.rgb(255, 52, 94),
+            highwayChevronSecondary = Color.rgb(220, 238, 255),
+            throughInner = Color.rgb(255, 52, 96),
+            throughOuter = Color.rgb(138, 14, 42),
+            denchuInner = Color.rgb(220, 238, 255),
+            denchuOuter = Color.rgb(74, 96, 134),
+            attackerInner = Color.rgb(255, 68, 102),
+            attackerOuter = Color.rgb(148, 12, 42),
+            vLampInner = Color.rgb(255, 44, 88),
+            vLampOuter = Color.rgb(198, 222, 255),
+            hesoInner = Color.rgb(255, 42, 84),
+            hesoOuter = Color.rgb(132, 10, 36),
+            leftPocketInner = Color.rgb(224, 240, 255),
+            leftPocketOuter = Color.rgb(72, 94, 132),
+            stageGlowInner = Color.argb(118, 255, 62, 102),
+            stageGlowOuter = Color.argb(56, 206, 230, 255),
+            medalRimLight = Color.rgb(240, 248, 255),
+            medalRimDark = Color.rgb(92, 104, 132),
+            medalPlateTop = Color.rgb(34, 14, 24),
+            medalPlateBot = Color.rgb(12, 6, 12),
+            medalText = Color.rgb(255, 244, 248),
+            medalJewel = Color.rgb(255, 44, 92),
+            portalTrimOuter = Color.argb(244, 232, 242, 255),
+            portalTrimInner = Color.argb(200, 255, 48, 94)
+        )
         // 11: e V-ZONE 龍凰・ミレニアム Ω — Imperial Obsidian-Jade + Vermilion Phoenix + 24K Gold!
         11 -> BoardPalette(
             outerSurround = Color.rgb(6, 5, 7),
@@ -723,6 +768,7 @@ object BoardArtworkGenerator {
             9 -> drawStellarCathedralBackdrop(c, portalCx, portalCy, portalR)
             10 -> drawRaijinThunderBackdrop(c, portalCx, portalCy, portalR)
             11 -> drawDragonPhoenixBackdrop(c, portalCx, portalCy, portalR)
+            12 -> drawCrimsonValkyrieBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -2171,6 +2217,31 @@ object BoardArtworkGenerator {
                 cy + (sin(a) * r * 0.88f).toFloat(),
                 p
             )
+        }
+    }
+
+    /**
+     * Theme 12: e 紅蓮・ヴァルキリー 00 — Precision Orbital HUD Reticle & Twin-Swept Crimson Wing Vectors
+     * strictly at alpha <= 32 over midnight obsidian-crimson!
+     */
+    private fun drawCrimsonValkyrieBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        p.color = Color.argb(28, 224, 238, 255)
+        p.strokeWidth = 2.2f
+        c.drawCircle(cx, cy, r * 0.86f, p)
+        p.color = Color.argb(30, 255, 42, 88)
+        p.strokeWidth = 2.0f
+        c.drawCircle(cx, cy, r * 0.68f, p)
+        // Twin swept mecha wing chevron rays left & right
+        for (dir in floatArrayOf(-1f, 1f)) {
+            for (k in 0..2) {
+                val y0 = cy - r * (0.28f - k * 0.16f)
+                val x0 = cx + dir * r * 0.42f
+                val x1 = cx + dir * r * 0.86f
+                val y1 = y0 - r * 0.14f
+                p.color = if (k % 2 == 0) Color.argb(28, 255, 44, 92) else Color.argb(24, 218, 236, 255)
+                c.drawLine(x0, y0, x1, y1, p)
+            }
         }
     }
 }
