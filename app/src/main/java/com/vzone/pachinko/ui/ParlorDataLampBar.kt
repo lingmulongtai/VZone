@@ -968,7 +968,7 @@ fun ParlorCustomSheet(
                     mode.label
                 }
                 val probLabel = if (m.id.isHanemono) {
-                    if (mode == MachineSpecMode.PRACTICE) "羽根ワイド開放 · 練習OK" else "デジタル0% · 物理V専用"
+                    if (mode == MachineSpecMode.PRACTICE) "激アツ演習OK · 物理V専用" else "デジタル0% · 物理V専用"
                 } else {
                     val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
                         1f / m.practiceNormalProb

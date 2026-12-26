@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +29,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,9 +72,15 @@ fun GitHubUpdateSheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showTokenEditor by remember { mutableStateOf(false) }
+    var showTokenEditor by remember { mutableStateOf(state is UpdateUiState.NeedsAuth) }
     var tokenInput by remember { mutableStateOf("") }
-    val tokenEditorVisible = showTokenEditor || state is UpdateUiState.NeedsAuth
+    val authBusy = state is UpdateUiState.Checking || state is UpdateUiState.Downloading
+
+    LaunchedEffect(state) {
+        if (state is UpdateUiState.NeedsAuth) {
+            showTokenEditor = true
+        }
+    }
 
     Column(
         modifier = modifier
@@ -155,14 +164,14 @@ fun GitHubUpdateSheet(
                     if (savedTokenMask.isNotEmpty()) {
                         Text(
                             text = "削除",
-                            color = Color(0xFFFF8AA0),
+                            color = if (authBusy) Color(0xFF6B7B96) else Color(0xFFFF8AA0),
                             fontSize = 9.2.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(Color(0x28FF365E))
-                                .border(0.8.dp, Color(0x88FF365E), RoundedCornerShape(6.dp))
-                                .clickable {
+                                .border(0.8.dp, if (authBusy) Color(0x446B7B96) else Color(0x88FF365E), RoundedCornerShape(6.dp))
+                                .clickable(enabled = !authBusy) {
                                     tokenInput = ""
                                     showTokenEditor = false
                                     onClearToken()
@@ -171,21 +180,21 @@ fun GitHubUpdateSheet(
                         )
                     }
                     Text(
-                        text = if (tokenEditorVisible) "隠す" else if (savedTokenMask.isNotEmpty()) "変更" else "設定",
-                        color = Color(0xFF6FE4FF),
+                        text = if (showTokenEditor) "隠す" else if (savedTokenMask.isNotEmpty()) "変更" else "設定",
+                        color = if (authBusy) Color(0xFF6B7B96) else Color(0xFF6FE4FF),
                         fontSize = 9.2.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(0x2845D2FF))
-                            .border(0.8.dp, Color(0x8845D2FF), RoundedCornerShape(6.dp))
-                            .clickable { showTokenEditor = !showTokenEditor }
+                            .border(0.8.dp, if (authBusy) Color(0x446B7B96) else Color(0x8845D2FF), RoundedCornerShape(6.dp))
+                            .clickable(enabled = !authBusy) { showTokenEditor = !showTokenEditor }
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
             }
 
-            if (tokenEditorVisible) {
+            if (showTokenEditor) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -209,9 +218,14 @@ fun GitHubUpdateSheet(
                         }
                         BasicTextField(
                             value = tokenInput,
-                            onValueChange = { tokenInput = it.trim() },
+                            onValueChange = { raw -> tokenInput = raw.filter { ch -> ch.code in 0x21..0x7E } },
+                            enabled = !authBusy,
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Password
+                            ),
                             cursorBrush = SolidColor(Color(0xFFFFD466)),
                             textStyle = TextStyle(
                                 color = Color.White,
@@ -224,14 +238,14 @@ fun GitHubUpdateSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (tokenInput.isNotBlank()) Color(0x40FFC847) else Color(0x2226334E))
+                            .background(if (!authBusy && tokenInput.isNotBlank()) Color(0x40FFC847) else Color(0x2226334E))
                             .border(
                                 1.dp,
-                                if (tokenInput.isNotBlank()) Color(0xFFFFC847) else Color(0x444B5E82),
+                                if (!authBusy && tokenInput.isNotBlank()) Color(0xFFFFC847) else Color(0x444B5E82),
                                 RoundedCornerShape(8.dp)
                             )
-                            .clickable(enabled = tokenInput.isNotBlank()) {
-                                val toSave = tokenInput.trim()
+                            .clickable(enabled = !authBusy && tokenInput.isNotBlank()) {
+                                val toSave = tokenInput
                                 tokenInput = ""
                                 showTokenEditor = false
                                 onSaveTokenAndCheck(toSave)
@@ -240,7 +254,7 @@ fun GitHubUpdateSheet(
                     ) {
                         Text(
                             text = "保存",
-                            color = if (tokenInput.isNotBlank()) Color(0xFFFFE57F) else Color(0xFF6B7D9E),
+                            color = if (!authBusy && tokenInput.isNotBlank()) Color(0xFFFFE57F) else Color(0xFF6B7D9E),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
