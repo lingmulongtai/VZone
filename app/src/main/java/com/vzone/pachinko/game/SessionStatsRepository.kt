@@ -14,7 +14,7 @@ enum class ParlorTrophy(
     MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
     HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
     FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
-    ALL_7_MACHINES("全8機種制覇", "全8機種すべてに着席", "王", 0xFFFF7A26)
+    ALL_7_MACHINES("全9機種制覇", "全9機種すべてに着席", "王", 0xFFFF7A26)
 }
 
 data class MachineLifetimeRecord(
@@ -87,7 +87,18 @@ class SessionStatsRepository(context: Context) {
 
     fun loadUnlockedTrophies(): Set<ParlorTrophy> {
         val raw = prefs.getStringSet(KEY_TROPHIES, emptySet()).orEmpty()
-        return raw.mapNotNull { name -> runCatching { ParlorTrophy.valueOf(name) }.getOrNull() }.toSet()
+        val parsed = raw.mapNotNull { name -> runCatching { ParlorTrophy.valueOf(name) }.getOrNull() }.toMutableSet()
+        // Codex P1: Full-island crown strictly requires seating ALL current catalog machines;
+        // migrate persisted set too so later seating the 9th machine triggers unlockTrophy() cleanly!
+        if (ParlorTrophy.ALL_7_MACHINES in parsed) {
+            val seated = prefs.getStringSet(KEY_SEATED_MACHINES, emptySet()).orEmpty()
+            val allSeated = MachineId.entries.all { it.name in seated }
+            if (!allSeated) {
+                parsed.remove(ParlorTrophy.ALL_7_MACHINES)
+                prefs.edit().putStringSet(KEY_TROPHIES, parsed.map { it.name }.toSet()).apply()
+            }
+        }
+        return parsed
     }
 
     fun unlockTrophy(trophy: ParlorTrophy): Boolean {

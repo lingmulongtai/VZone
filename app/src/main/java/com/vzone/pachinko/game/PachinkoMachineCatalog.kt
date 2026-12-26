@@ -8,7 +8,8 @@ enum class MachineId(val themeIndex: Int) {
     NEON_CYBER(4),
     HANEMONO_CLASSIC(5),
     HAOU_FIST(6),
-    LUPIN_TRIGGER(7)
+    LUPIN_TRIGGER(7),
+    SENGOKU_ZAN(8)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -344,6 +345,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(1.0f, 0.24f, 0.34f),
                 accentHex = 0xFF1CE896,
                 secondaryHex = 0xFFFFD046
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.SENGOKU_ZAN,
+            title = "e 戦国・天下無双 斬",
+            shortTitle = "戦国無双",
+            subtitle = "黒漆蒔絵×朱鳥居枠 · 抜刀斬撃ST 82%",
+            typeTag = "天下 82%",
+            specBadge = "1/319 · ST130 · 最大6000発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 11f,
+            // 1 - (1 - 1/76.2)^130 = 82.05% exact ST130 continuation rate!
+            authenticRushProb = 1f / 76.2f,
+            practiceRushProb = 1f / 3.3f,
+            stSpins = 130,
+            rushEntryRate = 0.70f,
+            sakiBareCallout = "抜刀一閃!! 天下無双フラッシュ!!",
+            cutInCallout = "いざ参らん!! 天下統一の刻!!",
+            spReachTitle = "本能寺炎上 · 一騎討ち SP",
+            rushTitle = "天下無双 斬 RUSH 82%",
+            bonusTiers = listOf(1500, 3000, 6000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.08f, 0.06f, 0.09f),
+                armorAccent = floatArrayOf(0.94f, 0.14f, 0.18f),
+                upperFrame = floatArrayOf(0.92f, 0.70f, 0.22f),
+                gimmickMetal = floatArrayOf(0.98f, 0.80f, 0.28f),
+                handleKnob = floatArrayOf(0.70f, 0.05f, 0.08f),
+                ledIdleA = floatArrayOf(1.0f, 0.18f, 0.30f),
+                ledIdleB = floatArrayOf(1.0f, 0.78f, 0.22f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.34f, 0.44f),
+                throughColor = floatArrayOf(1.0f, 0.76f, 0.22f),
+                denchuColor = floatArrayOf(1.0f, 0.18f, 0.32f),
+                hesoColor = floatArrayOf(0.96f, 0.14f, 0.24f),
+                accentHex = 0xFFFF2848,
+                secondaryHex = 0xFFFFCA3A
             )
         )
     )

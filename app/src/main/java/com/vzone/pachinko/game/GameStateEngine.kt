@@ -92,7 +92,8 @@ data class GameLoopState(
     val headlineText: String = "",
     val sublineText: String = "",
     val bannerText: String = "",
-    val bannerTimer: Float = 0f
+    val bannerTimer: Float = 0f,
+    val isPracticeShowcase: Boolean = false   // Codex P1: Prevents demo showcase from polluting real stats/trophies!
 ) {
     val isFeverActive: Boolean
         get() = phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
@@ -179,6 +180,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     /** Practice Mode helper: immediately queues a guaranteed high-dopamine buildup so beginners can practice PUSH & Right-Shooting! */
     fun triggerPracticeHotShowcase(): GameLoopTriggers {
+        if (settings.specMode != MachineSpecMode.PRACTICE) return GameLoopTriggers()
         val m = settings.machine
         val topTier = m.bonusTiers.last()
         currentWillWin = true
@@ -209,7 +211,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             headlineText = m.sakiBareCallout,
             sublineText = m.cutInCallout,
             bannerText = m.sakiBareCallout,
-            bannerTimer = 1.8f
+            bannerTimer = 1.8f,
+            isPracticeShowcase = true
         )
         return GameLoopTriggers(sakiBareTriggered = true, shutterSlammed = true, glassShattered = true)
     }
@@ -246,6 +249,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         }
 
         if (state.phase == SpinPhase.IDLE) {
+            state = state.copy(isPracticeShowcase = false)
             beginSpin(grade, preRolledWin = willWin, isHot = isSakiBare)
         } else if (state.reserveCount < MAX_RESERVES) {
             reserveOutcomes.addLast(willWin)
@@ -313,6 +317,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         }
         val tiers = settings.machine.bonusTiers
         val balls = if (state.phase == SpinPhase.RUSH_ST) tiers.last() else tiers[minOf(1, tiers.lastIndex)]
+        state = state.copy(isPracticeShowcase = false)
         return triggerGimmickCrashAndBonus(balls = balls, entersRush = true, digit = 7)
     }
 
@@ -899,7 +904,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val label = when {
             balls >= 12000 -> "超12000 BONUS!!"
             balls >= 9000 -> "極限 9000 BONUS!!"
-            balls >= 6000 -> "超 6000 BONUS!!"
+            balls >= 6000 -> if (m.id == MachineId.SENGOKU_ZAN) "天下無双 6000 BONUS!!" else "超 6000 BONUS!!"
             balls >= 4800 -> "16R 4800 BONUS!!"
             balls >= 4500 -> when (m.id) {
                 MachineId.LUPIN_TRIGGER -> "怪盗 4500 GOLD BONUS!!"

@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(8, PachinkoMachineCatalog.machines.size)
+        assertEquals(9, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 8 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 9 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(8, cutIns.size)
+        assertEquals(9, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -135,6 +135,12 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(100, engine.settings.machine.stSpins)
         assertEquals(4500, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.SENGOKU_ZAN)
+        assertEquals(MachineId.SENGOKU_ZAN, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(130, engine.settings.machine.stSpins)
+        assertEquals(6000, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -293,16 +299,36 @@ class GameStateEngineTest {
 
     @Test
     fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
-        assertEquals(8, PachinkoMachineCatalog.machines.size)
+        assertEquals(9, PachinkoMachineCatalog.machines.size)
         val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, lupin.id.themeIndex)
         val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
         val contRate = 1.0 - Math.pow(pMiss, lupin.stSpins.toDouble())
         assertTrue("LUPIN_TRIGGER ST100 continuation rate must be ~81% (got $contRate)", contRate in 0.80..0.825)
 
-        // Verify all 8 machines have unique theme indices 0..7 and positive specs
+        val sengoku = PachinkoMachineCatalog.byId(MachineId.SENGOKU_ZAN)
+        assertEquals(8, sengoku.id.themeIndex)
+        val sMiss = 1.0 - sengoku.authenticRushProb.toDouble()
+        val sCont = 1.0 - Math.pow(sMiss, sengoku.stSpins.toDouble())
+        assertTrue("SENGOKU_ZAN ST130 continuation rate must be ~82% (got $sCont)", sCont in 0.81..0.83)
+
+        // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
+        val authEngine = GameStateEngine(Random(909))
+        authEngine.selectMachine(MachineId.SENGOKU_ZAN)
+        authEngine.settings = authEngine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349)
+        val blocked = authEngine.triggerPracticeHotShowcase()
+        assertFalse("Authentic mode must block showcase trigger", blocked.sakiBareTriggered)
+        assertEquals(SpinPhase.IDLE, authEngine.state.phase)
+
+        // Verify Practice mode showcase sets isPracticeShowcase = true so trophies/stats stay pure
+        authEngine.settings = authEngine.settings.copy(specMode = MachineSpecMode.PRACTICE)
+        val allowed = authEngine.triggerPracticeHotShowcase()
+        assertTrue(allowed.sakiBareTriggered)
+        assertTrue(authEngine.state.isPracticeShowcase)
+
+        // Verify all 9 machines have unique theme indices 0..8 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..7).toSet(), indices)
+        assertEquals((0..8).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
