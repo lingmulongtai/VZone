@@ -229,15 +229,59 @@ void AudioEngine::spawnIntoPool(
             break;
 
         case MaterialPair::SakiBareAlert:
-            // Unmistakable 先バレ "PO-KYUIN!" sub-bass slam (86 Hz) + piercing high ping
-            setFreq(86.0f, 1760.0f, 3520.0f);
-            v.amp = 0.58f;
-            v.env1 = 1.0f; v.env2 = 0.92f; v.env3 = 0.70f;
-            v.decay1 = decayForMs(240.0f);
-            v.decay2 = decayForMs(360.0f);
-            v.decay3 = decayForMs(280.0f);
-            v.sweepRate = 0.95f;
+            // Authentic Onigakari "PO-KYUIN!!" addictive punchy bass pop + bright soaring 2-tone crystal chime!
+            setFreq(110.0f, 1567.98f, 3135.96f);
+            v.amp = 0.68f;
+            v.env1 = 1.0f; v.env2 = 1.0f; v.env3 = 0.82f;
+            v.decay1 = decayForMs(190.0f);
+            v.decay2 = decayForMs(460.0f);
+            v.decay3 = decayForMs(380.0f);
+            v.sweepRate = 1.45f;
+            v.duration = 0.52f;
+            break;
+
+        case MaterialPair::GimmickCrash:
+            // Giant 3D mechanical drop-down Yakumono SLAM ("GASHAAAAN!!")
+            setFreq(62.0f, 290.0f, 1850.0f);
+            v.amp = 0.72f;
+            v.env1 = 1.0f; v.env2 = 0.90f; v.env3 = 0.85f;
+            v.decay1 = decayForMs(360.0f);
+            v.decay2 = decayForMs(220.0f);
+            v.decay3 = decayForMs(140.0f);
             v.duration = 0.42f;
+            break;
+
+        case MaterialPair::GlassShatter:
+            // Dramatic screen-shatter crystalline burst on 擬似連 (Pseudo-continuation x2/x3!)
+            setFreq(2850.0f * pitchVar, 5400.0f * pitchVar, 8600.0f * pitchVar);
+            v.amp = 0.45f;
+            v.env1 = 1.0f; v.env2 = 0.92f; v.env3 = 0.85f;
+            v.decay1 = decayForMs(180.0f);
+            v.decay2 = decayForMs(140.0f);
+            v.decay3 = decayForMs(100.0f);
+            v.duration = 0.22f;
+            break;
+
+        case MaterialPair::PushSlam:
+            // Heavy tactile PUSH button detonation slam + sub-bass shockwave
+            setFreq(74.0f, 440.0f, 2200.0f);
+            v.amp = 0.64f;
+            v.env1 = 1.0f; v.env2 = 0.80f; v.env3 = 0.65f;
+            v.decay1 = decayForMs(240.0f);
+            v.decay2 = decayForMs(140.0f);
+            v.decay3 = decayForMs(90.0f);
+            v.duration = 0.28f;
+            break;
+
+        case MaterialPair::AttackerPayout:
+            // Rapid-fire joyful right-shooting BONUS Attacker payout chime ("ピロリン!")
+            setFreq(1318.5f * pitchVar, 1975.5f * pitchVar, 2637.0f * pitchVar);
+            v.amp = 0.40f;
+            v.env1 = 1.0f; v.env2 = 0.85f; v.env3 = 0.60f;
+            v.decay1 = decayForMs(140.0f);
+            v.decay2 = decayForMs(115.0f);
+            v.decay3 = decayForMs(85.0f);
+            v.duration = 0.16f;
             break;
 
         case MaterialPair::FeverFanfare: {
@@ -362,9 +406,11 @@ float AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& out
     ) * 0.45f;
 
     float attackRamp = std::min(1.0f, v.elapsed / 0.0006f);
-    if (v.elapsed < 0.0022f && !isPriorityAudioPair(v.pair)) {
-        float clickEnv = 1.0f - (v.elapsed / 0.0022f);
-        sample += fastNoise(v.noiseState) * clickEnv * 0.28f;
+    if ((v.elapsed < 0.0022f && !isPriorityAudioPair(v.pair)) ||
+        (v.elapsed < 0.055f && (v.pair == MaterialPair::GimmickCrash || v.pair == MaterialPair::GlassShatter))) {
+        float win = (v.pair == MaterialPair::GimmickCrash || v.pair == MaterialPair::GlassShatter) ? 0.055f : 0.0022f;
+        float clickEnv = 1.0f - (v.elapsed / win);
+        sample += fastNoise(v.noiseState) * clickEnv * (win > 0.01f ? 0.45f : 0.28f);
     }
 
     float rem = v.duration - v.elapsed;

@@ -141,6 +141,42 @@ void testKruunSwirlAnd3HoleMechanics() {
               << "s, V=" << vWins << ", stageDrops=" << stageDrops << ")\n";
 }
 
+void testKruunSingleCaptureAndAttackerGate() {
+    // 1. A single ball dropping straight into the Kruun V-hole must trigger AT MOST 1 V-Zone hit
+    {
+        PhysicsWorld world(77ULL);
+        int idx = world.spawnBallAt({0.0f, 0.270f + 0.008f, constants::kBallRadius}, {0.0f, -0.35f, 0.0f}, true);
+        assert(idx >= 0);
+        int totalV = 0;
+        for (int step = 0; step < 240; ++step) {
+            world.stepFixed(constants::kSubstepDt);
+            totalV += world.drainFrameCounts().vZoneEntries;
+        }
+        assert(totalV <= 1 && "Single ball in Kruun must never trigger duplicate V-Zone hits");
+        assert(world.telemetry().vZoneHits <= 1);
+    }
+
+    // 2. Motorized lower-right Attacker only captures when setAttackerOpen(true)
+    {
+        PhysicsWorld closedWorld(88ULL);
+        closedWorld.setAttackerOpen(false);
+        closedWorld.spawnBallAt({0.095f, 0.088f + 0.020f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
+        for (int step = 0; step < 120; ++step) closedWorld.stepFixed(constants::kSubstepDt);
+        assert(closedWorld.drainFrameCounts().attackerEntries == 0 && "Closed Attacker must reject balls");
+
+        PhysicsWorld openWorld(88ULL);
+        openWorld.setAttackerOpen(true);
+        openWorld.spawnBallAt({0.095f, 0.088f + 0.020f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
+        int openHits = 0;
+        for (int step = 0; step < 120; ++step) {
+            openWorld.stepFixed(constants::kSubstepDt);
+            openHits += openWorld.drainFrameCounts().attackerEntries;
+        }
+        assert(openHits == 1 && "Open Attacker must capture falling right-shoot ball exactly once");
+    }
+    std::cout << "[PASS] testKruunSingleCaptureAndAttackerGate\n";
+}
+
 void testNailLab01MmGroupAdjustment() {
     PhysicsWorld world(42ULL);
     // Find the two Inochi pins
@@ -242,6 +278,7 @@ int main() {
     testDirectionalPocketRejectsUpwardBall();
     testGlassClearanceAnd3DBounce();
     testKruunSwirlAnd3HoleMechanics();
+    testKruunSingleCaptureAndAttackerGate();
     testNailLab01MmGroupAdjustment();
     test256SeedBallisticCalibration();
     std::cout << "All VZone C++20 physics & ballistic tests passed!\n";

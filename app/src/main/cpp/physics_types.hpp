@@ -152,7 +152,7 @@ struct KruunDish {
     float centerBossRadius = 0.0055f;
 
     // 3 drop holes on the same ~31.5-32.0 mm orbital ring -> true 1-in-3 Kruun roulette!
-    Vec2 vHole{0.0f, 0.272f};
+    Vec2 vHole{0.0f, 0.270f};
     float vHoleRadius = 0.0086f;
 
     Vec2 leftDrainHole{-0.025f, 0.285f};
@@ -170,7 +170,8 @@ enum class PocketKind : uint8_t {
     SideLeft = 2,
     SideRight = 3,
     Out = 4,
-    ReturnLane = 5
+    ReturnLane = 5,
+    RightAttacker = 6
 };
 
 struct Pocket {
@@ -217,7 +218,11 @@ enum class MaterialPair : uint8_t {
     KruunEnter = 13,
     KruunStageDrop = 14,
     ReachTick = 15,
-    NailHammerTap = 16
+    NailHammerTap = 16,
+    GimmickCrash = 17,
+    GlassShatter = 18,
+    PushSlam = 19,
+    AttackerPayout = 20
 };
 
 inline bool isPriorityAudioPair(MaterialPair pair) {
@@ -230,7 +235,11 @@ inline bool isPriorityAudioPair(MaterialPair pair) {
            pair == MaterialPair::KruunEnter ||
            pair == MaterialPair::KruunStageDrop ||
            pair == MaterialPair::ReachTick ||
-           pair == MaterialPair::NailHammerTap;
+           pair == MaterialPair::NailHammerTap ||
+           pair == MaterialPair::GimmickCrash ||
+           pair == MaterialPair::GlassShatter ||
+           pair == MaterialPair::PushSlam ||
+           pair == MaterialPair::AttackerPayout;
 }
 
 struct CollisionEvent {
@@ -249,6 +258,7 @@ struct FrameEventCounts {
     int32_t sideEntries = 0;
     int32_t kruunEntries = 0;
     int32_t kruunStageDrops = 0;
+    int32_t attackerEntries = 0;
     float maxPinImpact = 0.0f;
     float maxPinImpactX = 0.0f;
     float maxPinImpactY = 0.0f;

@@ -71,13 +71,14 @@ data class SimulationTelemetry(
     val kruunCount: Int = 0,
     val kruunActiveBalls: Int = 0,
     val kruunGlow: Float = 0f,
-    val frameKruunEntries: Int = 0
+    val frameKruunEntries: Int = 0,
+    val frameAttackerEntries: Int = 0
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(25)
+    private val telemetryBuffer = FloatArray(26)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -105,6 +106,22 @@ class VZoneNative : AutoCloseable {
 
     fun triggerNailHammerAudio(pitchSeed: Float = 0.5f) = synchronized(lock) {
         if (handle != 0L) nativeTriggerFx(handle, FX_NAIL_HAMMER, pitchSeed.coerceIn(0f, 1f))
+    }
+
+    fun triggerGimmickCrashAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_GIMMICK_CRASH, 0.5f)
+    }
+
+    fun triggerGlassShatterAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_GLASS_SHATTER, 0.5f)
+    }
+
+    fun triggerPushSlamAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_PUSH_SLAM, 0.5f)
+    }
+
+    fun setAttackerOpen(open: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeSetAttackerOpen(handle, open)
     }
 
     fun setHandle(power: Float, shooting: Boolean) = synchronized(lock) {
@@ -158,7 +175,8 @@ class VZoneNative : AutoCloseable {
             kruunCount = telemetryBuffer[21].toInt(),
             kruunActiveBalls = telemetryBuffer[22].toInt(),
             kruunGlow = telemetryBuffer[23],
-            frameKruunEntries = telemetryBuffer[24].toInt()
+            frameKruunEntries = telemetryBuffer[24].toInt(),
+            frameAttackerEntries = telemetryBuffer[25].toInt()
         )
         return active to telemetry
     }
@@ -227,6 +245,9 @@ class VZoneNative : AutoCloseable {
         private const val FX_FEVER_FANFARE = 2
         private const val FX_REACH_TICK = 3
         private const val FX_NAIL_HAMMER = 4
+        private const val FX_GIMMICK_CRASH = 5
+        private const val FX_GLASS_SHATTER = 6
+        private const val FX_PUSH_SLAM = 7
 
         init {
             System.loadLibrary("vzone_native")
@@ -238,6 +259,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeStopAudio(handle: Long)
         @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
+        @JvmStatic private external fun nativeSetAttackerOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)
         @JvmStatic private external fun nativeSetNailLabOffsets(
             handle: Long,

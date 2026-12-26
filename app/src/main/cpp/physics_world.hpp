@@ -21,6 +21,8 @@ public:
     void stepFixed(float dt);
 
     void setHandleState(float power, bool shooting);
+    void setAttackerOpen(bool open);
+    bool isAttackerOpen() const { return attackerOpen_; }
     bool fireBall(float powerOverride = -1.0f);
     int spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher = true);
 
@@ -82,6 +84,7 @@ private:
     float launchCooldown_ = 0.0f;
     float handlePower_ = 0.50f;
     bool shooting_ = false;
+    bool attackerOpen_ = false;
     uint32_t nextBallId_ = 1;
 
     int32_t credits_ = 250;

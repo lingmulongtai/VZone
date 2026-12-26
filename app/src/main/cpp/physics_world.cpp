@@ -68,6 +68,10 @@ void PhysicsWorld::setHandleState(float power, bool shooting) {
     }
 }
 
+void PhysicsWorld::setAttackerOpen(bool open) {
+    attackerOpen_ = open;
+}
+
 void PhysicsWorld::addCredits(int32_t delta) {
     credits_ = std::max(0, credits_ + delta);
 }
@@ -265,6 +269,7 @@ void PhysicsWorld::advanceBallWithCcd(Ball& ball, float dt) {
     float subDt = dt / static_cast<float>(microSteps);
     for (int i = 0; i < microSteps; ++i) {
         integrateBallSubstep(ball, subDt);
+        if (!ball.active) break;
     }
 }
 
@@ -285,6 +290,8 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
         ball.pos = ball.pos + ball.vel * dt;
     } else {
         applyKruunPhysics(ball, dt);
+        // P0 audit fix: immediately exit substep if Kruun V-hole deactivated this ball!
+        if (!ball.active) return;
     }
 
     if (!ball.exitedLauncher && (ball.pos.x > -0.128f && ball.pos.y > 0.440f)) {
@@ -913,6 +920,7 @@ void PhysicsWorld::checkPockets() {
 
         for (const auto& pocket : board_.pockets) {
             if (pocket.kind == PocketKind::VZone) continue;  // V-Zone is captured via 3D Kruun hole!
+            if (pocket.kind == PocketKind::RightAttacker && !attackerOpen_) continue;
 
             float dx = std::abs(ball.pos.x - pocket.x);
             bool withinWidth = (dx <= pocket.entryHalfWidth);
@@ -945,6 +953,10 @@ void PhysicsWorld::checkPockets() {
                         sideHits_ += 1;
                         frameCounts_.sideEntries += 1;
                         ev.pair = MaterialPair::PocketSide;
+                        break;
+                    case PocketKind::RightAttacker:
+                        frameCounts_.attackerEntries += 1;
+                        ev.pair = MaterialPair::AttackerPayout;
                         break;
                     case PocketKind::Out:
                     case PocketKind::ReturnLane:

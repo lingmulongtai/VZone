@@ -87,9 +87,25 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
         case 2: ev.pair = vzone::MaterialPair::FeverFanfare; break;
         case 3: ev.pair = vzone::MaterialPair::ReachTick; break;
         case 4: ev.pair = vzone::MaterialPair::NailHammerTap; break;
+        case 5: ev.pair = vzone::MaterialPair::GimmickCrash; break;
+        case 6: ev.pair = vzone::MaterialPair::GlassShatter; break;
+        case 7: ev.pair = vzone::MaterialPair::PushSlam; break;
         default: return;
     }
     state->audio.enqueueEvent(ev);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetAttackerOpen(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jboolean open
+) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->world.setAttackerOpen(open == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
@@ -166,7 +182,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
 
     jsize maxFloats = env->GetArrayLength(ballTransformsOut);
     int maxBalls = std::min(vzone::constants::kMaxActiveBalls, static_cast<int>(maxFloats / 7));
-    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 25) return 0;
+    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 26) return 0;
 
     int activeCount = 0;
     vzone::TelemetrySnapshot snap{};
@@ -185,7 +201,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[25] = {
+    float t[26] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -210,9 +226,10 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(snap.kruunCount),
         static_cast<float>(snap.kruunActiveBalls),
         snap.kruunGlow,
-        static_cast<float>(counts.kruunEntries)
+        static_cast<float>(counts.kruunEntries),
+        static_cast<float>(counts.attackerEntries)
     };
-    env->SetFloatArrayRegion(telemetryOut, 0, 25, t);
+    env->SetFloatArrayRegion(telemetryOut, 0, 26, t);
     return activeCount;
 }
 

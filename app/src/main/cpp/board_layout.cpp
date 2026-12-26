@@ -143,8 +143,8 @@ BoardLayout createStandardVZoneBoard() {
 
     // Right arch upper wall + generous right-shooting warp intake chute (y=0.296..0.362)
     addSegment(board.rails, 0.021f, 0.376f, 0.056f, 0.360f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-    // Right warp catcher ramp: scoops right-shot balls smoothly inward toward V-Zone!
-    addSegment(board.rails, 0.146f, 0.348f, 0.052f, 0.298f, 0.0018f, 0.22f, 0.05f, RailKind::YakumonoAcrylic);
+    // Right warp catcher ramp: authentic narrower intake mouth so ~20-30% of right shots enter Kruun!
+    addSegment(board.rails, 0.112f, 0.334f, 0.054f, 0.300f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
     // Right lower wall below warp ramp
     addSegment(board.rails, 0.062f, 0.294f, 0.062f, 0.242f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
 
@@ -198,14 +198,14 @@ BoardLayout createStandardVZoneBoard() {
     board.windmills.push_back(rightMill);
 
     // -------------------------------------------------------------------------
-    // 7. DIRECTIONAL POCKETS (ヘソ / Vゾーン / 一般入賞 / アウト)
-    //    V-Zone pocket sits at the Kruun bottom-center hole (0.0, 0.270) and is captured
-    //    either via the 3D Kruun hole physics OR direct descending top-entry.
+    // 7. DIRECTIONAL POCKETS (ヘソ / Vゾーン / 一般入賞 / 電動右アタッカー / アウト)
     // -------------------------------------------------------------------------
     board.pockets.push_back({0.0f, 0.143f, 0.0092f, 0.0085f, 0.149f, 15, PocketKind::Heso});
     board.pockets.push_back({0.0f, 0.270f, 0.0086f, 0.0086f, 0.278f, 100, PocketKind::VZone});
     board.pockets.push_back({-0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideLeft});
     board.pockets.push_back({0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideRight});
+    // Motorized lower-right BONUS/RUSH Attacker (opens during BONUS/RUSH for rapid 1500/3000/6000 payout!)
+    board.pockets.push_back({0.095f, 0.088f, 0.0155f, 0.0185f, 0.096f, 15, PocketKind::RightAttacker});
     board.pockets.push_back({0.0f, 0.036f, 0.0135f, 0.0145f, 0.044f, 0, PocketKind::Out});
 
     // -------------------------------------------------------------------------
@@ -237,9 +237,10 @@ BoardLayout createStandardVZoneBoard() {
     addPin(board.pins, 0.096f, 0.426f, PinGroup::RightRoute, 0.016f);
     addPin(board.pins, 0.144f, 0.410f, PinGroup::RightRoute, 0.016f);
     addPin(board.pins, 0.120f, 0.394f, PinGroup::RightRoute, 0.016f);
-    // Right outer dome kickers that deflect high-power right shots inward onto the warp ramp
-    addPin(board.pins, 0.178f, 0.388f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.168f, 0.364f, PinGroup::RightRoute, 0.016f);
+    // Right warp entrance gate nails (creates authentic thrilling squeeze into the 3-hole Kruun!)
+    addPin(board.pins, 0.174f, 0.388f, PinGroup::RightRoute, 0.018f);
+    addPin(board.pins, 0.156f, 0.362f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.126f, 0.356f, PinGroup::RightRoute, 0.016f);
 
     // D. 中段バラ釘 (Left & right mid-field flanking yakumono)
     addPin(board.pins, -0.146f, 0.360f, PinGroup::Scatter, 0.016f);
