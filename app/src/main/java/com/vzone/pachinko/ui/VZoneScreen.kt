@@ -113,6 +113,10 @@ fun VZoneScreen() {
     var trophyToastQueue by remember { mutableStateOf<List<ParlorTrophy>>(emptyList()) }
     val activeTrophyToast = trophyToastQueue.firstOrNull()
     var lifetimeRecords by remember { mutableStateOf(statsRepo.loadAllRecords()) }
+    var seatedMachineCount by remember { mutableStateOf(maxOf(1, statsRepo.loadSeatedMachines().size)) }
+    val lifetimeTotalJackpots = remember(lifetimeRecords) {
+        lifetimeRecords.values.sumOf { it.totalJackpots }
+    }
     var lastRecordedJackpots by remember { mutableStateOf(0) }
     var lastRecordedSpins by remember { mutableStateOf(0) }
     var nailLabState by remember { mutableStateOf(NailLabState()) }
@@ -238,6 +242,7 @@ fun VZoneScreen() {
 
     LaunchedEffect(customSettings.machineId) {
         val seated = statsRepo.recordMachineSeated(customSettings.machineId)
+        seatedMachineCount = seated.size
         if (seated.size >= MachineId.entries.size) {
             tryUnlockTrophy(ParlorTrophy.ALL_7_MACHINES)
         }
@@ -416,12 +421,19 @@ fun VZoneScreen() {
             )
         }
 
-        // Status bar top shield so BONUS camera shake never peeks cabinet geometry behind clock/icons!
+        // Status bar & BiGMO top-corner dark shield so bright 3D chrome/gold edges NEVER leak around top HUD corners!
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xF504060D))
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color(0xFA04060D),
+                        0.72f to Color(0xF004060D),
+                        1.0f to Color.Transparent
+                    )
+                )
                 .statusBarsPadding()
+                .height(84.dp)
                 .align(Alignment.TopCenter)
         )
 
@@ -561,6 +573,13 @@ fun VZoneScreen() {
                 DataLampOverlay(
                     stats = dataLamp,
                     unlockedTrophies = unlockedTrophies,
+                    seatedMachineCount = seatedMachineCount,
+                    totalMachineCount = MachineId.entries.size,
+                    lifetimeTotalJackpots = lifetimeTotalJackpots,
+                    activeBalls = telemetry.activeBalls,
+                    ballsFired = telemetry.ballsFired,
+                    fps = uiSnapshot.fps,
+                    frameTimeP95Ms = uiSnapshot.frameTimeP95Ms,
                     onClose = { showDataLamp = false }
                 )
             }

@@ -108,6 +108,11 @@ class SessionStatsRepository(context: Context) {
         return true
     }
 
+    fun loadSeatedMachines(): Set<MachineId> {
+        val raw = prefs.getStringSet(KEY_SEATED_MACHINES, emptySet()).orEmpty()
+        return raw.mapNotNull { name -> runCatching { MachineId.valueOf(name) }.getOrNull() }.toSet()
+    }
+
     fun recordMachineSeated(machineId: MachineId): Set<MachineId> {
         val cur = prefs.getStringSet(KEY_SEATED_MACHINES, emptySet()).orEmpty().toMutableSet()
         cur.add(machineId.name)

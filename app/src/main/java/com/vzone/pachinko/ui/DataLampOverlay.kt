@@ -23,10 +23,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.DataLampSnapshot
@@ -41,6 +43,13 @@ import kotlin.math.abs
 fun DataLampOverlay(
     stats: DataLampSnapshot,
     unlockedTrophies: Set<ParlorTrophy> = emptySet(),
+    seatedMachineCount: Int = 1,
+    totalMachineCount: Int = 12,
+    lifetimeTotalJackpots: Int = 0,
+    activeBalls: Int = 0,
+    ballsFired: Int = 0,
+    fps: Int = 60,
+    frameTimeP95Ms: Float = 16.7f,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -51,7 +60,7 @@ fun DataLampOverlay(
             .background(Color(0xFA070B18))
             .border(1.3.dp, Color(0x777EA8FF), RoundedCornerShape(18.dp))
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -89,7 +98,90 @@ fun DataLampOverlay(
             LampStatCell("最大連", "${stats.maxRushChain}連", Color(0xFF3BE8B0))
         }
 
+        // Cycle 11: 2-Row 12-Machine Hall Progress & Real-Time C++20 480Hz Ballistics Telemetry Strip (overflow-safe!)
+        val safeTotal = maxOf(1, totalMachineCount)
+        val progressFrac = (seatedMachineCount.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0A1020))
+                .border(0.9.dp, Color(0x387EA8FF), RoundedCornerShape(10.dp))
+                .padding(horizontal = 9.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "ホール着席進捗 $seatedMachineCount / $safeTotal 機種",
+                    color = Color(0xFFFFDE7A),
+                    fontSize = 9.4.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "通算大当り ${lifetimeTotalJackpots}回",
+                    color = Color(0xFFFFB24D),
+                    fontSize = 9.2.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0xFF1A2540))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progressFrac)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF3BE8B0), Color(0xFFFFD466), Color(0xFFFF6B3D))
+                            )
+                        )
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "480Hz実弾道 · 盤面${activeBalls}球 · 発射${ballsFired}",
+                    color = Color(0xFF9EB9E0),
+                    fontSize = 8.6.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${fps}FPS · P95 ${"%.1f".format(frameTimeP95Ms)}ms",
+                    color = Color(0xFF69E2FF),
+                    fontSize = 8.6.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+
         // Slump Graph (差玉推移)
+        val slumpMaxAbs = maxOf(120, stats.slumpHistory.maxOfOrNull { abs(it) } ?: 120)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -118,13 +210,46 @@ fun DataLampOverlay(
                 )
             }
 
-            SlumpGraphCanvas(
-                points = stats.slumpHistory,
-                hasActivity = stats.totalBallsSpent > 0 || stats.totalSpins > 0 || stats.vZoneHits > 0,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(68.dp)
-            )
+            ) {
+                SlumpGraphCanvas(
+                    points = stats.slumpHistory,
+                    maxAbsValue = slumpMaxAbs,
+                    hasActivity = stats.totalBallsSpent > 0 || stats.totalSpins > 0 || stats.vZoneHits > 0,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                )
+                // Auto-scaled Y-axis reference labels (+max / ±0 / -max)
+                Column(
+                    modifier = Modifier
+                        .height(68.dp)
+                        .padding(vertical = 1.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "+$slumpMaxAbs",
+                        color = Color(0xAA79C9A8),
+                        fontSize = 7.2.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "±0",
+                        color = Color(0xBB96AED8),
+                        fontSize = 7.2.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "-$slumpMaxAbs",
+                        color = Color(0xAAE07B93),
+                        fontSize = 7.2.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
         }
 
         // Hall Achievement Trophy Cabinet (6 persistent parlor trophies!)
@@ -203,9 +328,9 @@ fun DataLampOverlay(
                                 )
                                 Text(
                                     text = trophy.desc,
-                                    color = if (unlocked) col.copy(alpha = 0.92f) else Color(0xFF5D7094),
-                                    fontSize = 6.8.sp,
-                                    lineHeight = 8.sp,
+                                    color = if (unlocked) col.copy(alpha = 0.94f) else Color(0xFF8399C0),
+                                    fontSize = 6.9.sp,
+                                    lineHeight = 8.2.sp,
                                     maxLines = 1
                                 )
                             }
@@ -238,13 +363,14 @@ private fun LampStatCell(label: String, value: String, color: Color) {
 @Composable
 private fun SlumpGraphCanvas(
     points: List<Int>,
+    maxAbsValue: Int = 120,
     hasActivity: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val maxAbs = maxOf(120, points.maxOfOrNull { abs(it) } ?: 120).toFloat()
+        val maxAbs = maxOf(120, maxAbsValue).toFloat()
         val midY = h * 0.5f
 
         // Crisp parlor reference gridlines (25% / 75% + vertical quadrants)
@@ -255,12 +381,13 @@ private fun SlumpGraphCanvas(
             drawLine(Color(0x1E7894C4), Offset(gx, 0f), Offset(gx, h), strokeWidth = 0.8f)
         }
 
-        // ±0 horizontal baseline
+        // Dashed ±0 horizontal parlor baseline
         drawLine(
-            color = Color(0x668AA4D4),
+            color = Color(0x888AA4D4),
             start = Offset(0f, midY),
             end = Offset(w, midY),
-            strokeWidth = 1.3f
+            strokeWidth = 1.3f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
         )
 
         if (!hasActivity || points.size < 2) return@Canvas
