@@ -55,8 +55,8 @@ void testCcdPreventsPinAndBallTunneling() {
     // 2. Two 4.75 m/s balls crossing head-on must collide (no tunneling) and respect Z bounds
     {
         PhysicsWorld world(43ULL);
-        int a = world.spawnBallAt({-0.008f, 0.30f, constants::kBallRadius}, {4.75f, 0.0f, 0.0f}, true);
-        int b = world.spawnBallAt({+0.008f, 0.30f, constants::kBallRadius + 0.001f}, {-4.75f, 0.0f, 0.0f}, true);
+        int a = world.spawnBallAt({-0.008f, 0.18f, constants::kBallRadius}, {4.75f, 0.0f, 0.0f}, true);
+        int b = world.spawnBallAt({+0.008f, 0.18f, constants::kBallRadius + 0.001f}, {-4.75f, 0.0f, 0.0f}, true);
         assert(a >= 0 && b >= 0);
         bool hitBall = false;
         world.setEventCallback([&](const CollisionEvent& ev) {
@@ -79,7 +79,7 @@ void testCcdPreventsPinAndBallTunneling() {
 void testDirectionalPocketRejectsUpwardBall() {
     PhysicsWorld world(55ULL);
     // Spawn a ball moving upward just below the Out pocket plane; it must NOT be captured!
-    int idx = world.spawnBallAt({0.0f, 0.038f, constants::kBallRadius}, {0.0f, 1.5f, 0.0f}, true);
+    int idx = world.spawnBallAt({0.0f, 0.056f, constants::kBallRadius}, {0.0f, 1.5f, 0.0f}, true);
     assert(idx >= 0);
     for (int i = 0; i < 12; ++i) {
         world.stepFixed(constants::kSubstepDt);
@@ -91,8 +91,7 @@ void testDirectionalPocketRejectsUpwardBall() {
 
 void testGlassClearanceAnd3DBounce() {
     PhysicsWorld world(999ULL);
-    // Spawn outside central Kruun dish to verify front-glass 3D bounce
-    int idx = world.spawnBallAt({-0.12f, 0.35f, constants::kBallRadius}, {0.0f, 0.0f, 1.4f}, true);
+    int idx = world.spawnBallAt({-0.13f, 0.35f, constants::kBallRadius}, {0.0f, 0.0f, 1.4f}, true);
     assert(idx >= 0);
     bool hitGlass = false;
     world.setEventCallback([&](const CollisionEvent& ev) {
@@ -108,84 +107,102 @@ void testGlassClearanceAnd3DBounce() {
     std::cout << "[PASS] testGlassClearanceAnd3DBounce\n";
 }
 
-void testKruunSwirlAnd3HoleMechanics() {
-    int vWins = 0;
-    int stageDrops = 0;
-    int totalSwirlSteps = 0;
-
-    for (int seed = 1; seed <= 36; ++seed) {
-        PhysicsWorld world(static_cast<uint64_t>(seed) * 2654435761ULL);
-        // Drop ball cleanly into top-right of Kruun saucer with realistic entry velocity
-        float vx = -0.55f + (seed % 9) * 0.12f;
-        int idx = world.spawnBallAt({0.024f, 0.330f, constants::kBallRadius + 0.002f}, {vx, -0.45f, 0.0f}, true);
-        assert(idx >= 0);
-
-        int dwellSteps = 0;
-        for (int step = 0; step < 480 * 5; ++step) {
-            world.stepFixed(constants::kSubstepDt);
-            const auto& b = world.balls()[idx];
-            if (b.active && b.inKruun) dwellSteps++;
-            auto fc = world.drainFrameCounts();
-            vWins += fc.vZoneEntries;
-            stageDrops += fc.kruunStageDrops;
-            if (!b.active || (!b.inKruun && dwellSteps > 10)) break;
+void testCenterStageAndLeftWarpToHeso() {
+    PhysicsWorld world(123ULL);
+    // Drop a ball into the Left Warp Gate mouth (-0.088, y in [0.256, 0.282]) moving rightward
+    int idx = world.spawnBallAt({-0.084f, 0.268f, constants::kBallRadius}, {0.35f, -0.10f, 0.0f}, true);
+    assert(idx >= 0);
+    bool rolledOnStage = false;
+    bool crossedLcd = false;
+    for (int step = 0; step < 480 * 5; ++step) {
+        world.stepFixed(constants::kSubstepDt);
+        const auto& b = world.balls()[idx];
+        if (!b.active) break;
+        if (std::abs(b.pos.x) < 0.06f && b.pos.y >= 0.200f && b.pos.y <= 0.228f) {
+            rolledOnStage = true;
         }
-        assert(dwellSteps >= 120 && "Kruun ball must swirl visibly (>=0.25s) before dropping into a hole");
-        totalSwirlSteps += dwellSteps;
+        // Check strict interior of sealed Center LCD panel (above warp chute ceiling & LCD bottom bezel)
+        float warpCeilY = (b.pos.x < -0.056f)
+            ? (0.282f + (b.pos.x - (-0.088f)) / (-0.056f - (-0.088f)) * (0.234f - 0.282f))
+            : 0.234f;
+        if (b.pos.x > -0.082f && b.pos.x < 0.082f && b.pos.y > warpCeilY + 0.008f && b.pos.y < 0.415f) {
+            crossedLcd = true;
+        }
     }
-
-    assert(vWins >= 3 && "3-hole Kruun must produce genuine V-Zone hits");
-    assert(stageDrops >= 8 && "3-hole Kruun must eject non-V balls onto the Lower Stage");
-    float avgDwellSec = (static_cast<float>(totalSwirlSteps) / 36.0f) / 480.0f;
-    std::cout << "[PASS] testKruunSwirlAnd3HoleMechanics (avgSwirl=" << avgDwellSec
-              << "s, V=" << vWins << ", stageDrops=" << stageDrops << ")\n";
+    assert(rolledOnStage && "Warp ball must visibly roll along Curved Center Stage");
+    assert(!crossedLcd && "Ball must NEVER enter the sealed Center LCD panel");
+    assert(world.telemetry().timeoutCount == 0 && "Stage ball must exit cleanly without stalling");
+    std::cout << "[PASS] testCenterStageAndLeftWarpToHeso (heso=" << world.telemetry().hesoHits << ")\n";
 }
 
-void testKruunSingleCaptureAndAttackerGate() {
-    // 1. A single ball dropping straight into the Kruun V-hole must trigger AT MOST 1 V-Zone hit
+void testRightHighwayStationsUnit() {
+    // 1. Through-Gate is non-capturing and fires exactly once per falling ball
     {
         PhysicsWorld world(77ULL);
-        int idx = world.spawnBallAt({0.0f, 0.270f + 0.008f, constants::kBallRadius}, {0.0f, -0.35f, 0.0f}, true);
+        int idx = world.spawnBallAt({0.148f, 0.372f, constants::kBallRadius}, {0.0f, -0.60f, 0.0f}, true);
         assert(idx >= 0);
-        int totalV = 0;
-        for (int step = 0; step < 240; ++step) {
+        int throughCount = 0;
+        for (int step = 0; step < 120; ++step) {
             world.stepFixed(constants::kSubstepDt);
-            totalV += world.drainFrameCounts().vZoneEntries;
+            throughCount += world.drainFrameCounts().throughEntries;
         }
-        assert(totalV <= 1 && "Single ball in Kruun must never trigger duplicate V-Zone hits");
-        assert(world.telemetry().vZoneHits <= 1);
+        assert(throughCount == 1 && "Through-Gate must trigger once per ball");
+        assert(world.telemetry().throughHits == 1);
+        assert(world.balls()[idx].active && "Through-Gate must NOT capture/deactivate the ball");
     }
 
-    // 2. Motorized lower-right Attacker only captures when setAttackerOpen(true)
+    // 2. Denchu captures ONLY when setDenchuOpen(true)
     {
-        PhysicsWorld closedWorld(88ULL);
-        closedWorld.setAttackerOpen(false);
-        closedWorld.spawnBallAt({0.095f, 0.088f + 0.020f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
-        for (int step = 0; step < 120; ++step) closedWorld.stepFixed(constants::kSubstepDt);
-        assert(closedWorld.drainFrameCounts().attackerEntries == 0 && "Closed Attacker must reject balls");
+        PhysicsWorld closedW(88ULL);
+        closedW.setDenchuOpen(false);
+        closedW.spawnBallAt({0.144f, 0.252f, constants::kBallRadius}, {0.0f, -0.55f, 0.0f}, true);
+        for (int step = 0; step < 140; ++step) closedW.stepFixed(constants::kSubstepDt);
+        assert(closedW.telemetry().denchuHits == 0 && "Closed Denchu must reject balls");
 
-        PhysicsWorld openWorld(88ULL);
-        openWorld.setAttackerOpen(true);
-        openWorld.spawnBallAt({0.095f, 0.088f + 0.020f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
+        PhysicsWorld openW(88ULL);
+        openW.setDenchuOpen(true);
+        openW.spawnBallAt({0.144f, 0.252f, constants::kBallRadius}, {0.0f, -0.55f, 0.0f}, true);
+        int openHits = 0;
+        for (int step = 0; step < 140; ++step) {
+            openW.stepFixed(constants::kSubstepDt);
+            openHits += openW.drainFrameCounts().denchuEntries;
+        }
+        assert(openHits == 1 && openW.telemetry().denchuHits == 1 && "Open Denchu must capture exactly once");
+    }
+
+    // 3. Giant 58 mm Right Attacker captures ONLY when setAttackerOpen(true)
+    {
+        PhysicsWorld closedW(99ULL);
+        closedW.setAttackerOpen(false);
+        closedW.spawnBallAt({0.126f, 0.168f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
+        for (int step = 0; step < 120; ++step) closedW.stepFixed(constants::kSubstepDt);
+        assert(closedW.telemetry().attackerHits == 0 && "Closed Attacker must reject balls");
+
+        PhysicsWorld openW(99ULL);
+        openW.setAttackerOpen(true);
+        int creditsBefore = openW.telemetry().credits;
+        openW.spawnBallAt({0.126f, 0.168f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
         int openHits = 0;
         for (int step = 0; step < 120; ++step) {
-            openWorld.stepFixed(constants::kSubstepDt);
-            openHits += openWorld.drainFrameCounts().attackerEntries;
+            openW.stepFixed(constants::kSubstepDt);
+            openHits += openW.drainFrameCounts().attackerEntries;
         }
-        assert(openHits == 1 && "Open Attacker must capture falling right-shoot ball exactly once");
+        assert(openHits == 1 && openW.telemetry().attackerHits == 1 && "Open Attacker must capture exactly once");
+        assert(openW.telemetry().credits == creditsBefore + 15 && "Right Attacker must pay 15 balls");
     }
-    std::cout << "[PASS] testKruunSingleCaptureAndAttackerGate\n";
+
+    std::cout << "[PASS] testRightHighwayStationsUnit\n";
 }
 
 void testNailLab01MmGroupAdjustment() {
     PhysicsWorld world(42ULL);
-    // Find the two Inochi pins
     std::vector<size_t> inochiIdx;
     for (size_t i = 0; i < world.board().pins.size(); ++i) {
         if (world.board().pins[i].group == PinGroup::Inochi) inochiIdx.push_back(i);
     }
     assert(inochiIdx.size() == 2);
     float baseGap = std::abs(world.board().pins[inochiIdx[0]].x - world.board().pins[inochiIdx[1]].x);
+    assert(std::abs(baseGap - 0.0148f) < 1e-5f);
     world.setNailLabOffsetsMm(0.8f, 0.4f, -0.2f, 0.5f);
     float widenedGap = std::abs(world.board().pins[inochiIdx[0]].x - world.board().pins[inochiIdx[1]].x);
     assert(std::abs((widenedGap - baseGap) - 0.0008f) < 1e-6f);
@@ -195,78 +212,132 @@ void testNailLab01MmGroupAdjustment() {
     std::cout << "[PASS] testNailLab01MmGroupAdjustment\n";
 }
 
-void test256SeedBallisticCalibration() {
+void test1024BallBallisticsAndRightHighway() {
     struct PowerStats {
         float power;
         int enteredField = 0;
         int firstBukkomi = 0;
         int firstTen = 0;
         int firstRight = 0;
-        int reachedRight = 0;
+        int reachedRightHighway = 0;
+        int crossedLcd = 0;
         int heso = 0;
-        int vzone = 0;
         int side = 0;
+        int through = 0;
+        int denchu = 0;
+        int attacker = 0;
         int out = 0;
         int timeouts = 0;
     };
 
-    const float powers[] = {0.25f, 0.50f, 0.70f, 0.92f};
-    std::vector<PowerStats> results;
-
-    for (float p : powers) {
+    auto runSweep = [](float p, bool denchuOpen, bool attackerOpen) {
         PowerStats st{p};
         for (int seed = 1; seed <= 256; ++seed) {
             PhysicsWorld w(static_cast<uint64_t>(seed) * 1315423911ULL);
-            // Randomize V-Gate phase across seeds so V-Zone timing is realistically sampled
-            for (int pre = 0; pre < (seed % 96) * 5; ++pre) {
-                w.stepFixed(constants::kSubstepDt);
-            }
+            w.setDenchuOpen(denchuOpen);
+            w.setAttackerOpen(attackerOpen);
             w.fireBall(p);
+
             bool sawRight = false;
+            bool sawLcd = false;
             int8_t firstPin = -1;
             bool leftLauncher = false;
+
             for (int step = 0; step < 480 * 14; ++step) {
                 w.stepFixed(constants::kSubstepDt);
                 const auto& b = w.balls()[0];
                 if (b.active) {
                     if (b.exitedLauncher) leftLauncher = true;
-                    if (b.pos.x > 0.08f) sawRight = true;
+                    if (b.pos.x > 0.092f && b.pos.y < 0.420f) sawRight = true;
+                    float warpCeilY = (b.pos.x < -0.056f)
+                        ? (0.282f + (b.pos.x - (-0.088f)) / (-0.056f - (-0.088f)) * (0.234f - 0.282f))
+                        : 0.234f;
+                    if (b.pos.x > -0.082f && b.pos.x < 0.082f && b.pos.y > warpCeilY + 0.008f && b.pos.y < 0.415f) {
+                        sawLcd = true;
+                    }
                     if (firstPin < 0 && b.firstPinGroup >= 0) firstPin = b.firstPinGroup;
                 } else {
                     if (firstPin < 0 && b.firstPinGroup >= 0) firstPin = b.firstPinGroup;
                     break;
                 }
             }
+
             auto t = w.telemetry();
             if (leftLauncher) st.enteredField++;
-            if (sawRight) st.reachedRight++;
+            if (sawRight) st.reachedRightHighway++;
+            if (sawLcd) st.crossedLcd++;
             if (firstPin == static_cast<int8_t>(PinGroup::Bukkomi)) st.firstBukkomi++;
             if (firstPin == static_cast<int8_t>(PinGroup::Ten)) st.firstTen++;
             if (firstPin == static_cast<int8_t>(PinGroup::RightRoute)) st.firstRight++;
             st.heso += t.hesoHits;
-            st.vzone += t.vZoneHits;
             st.side += t.sideHits;
+            st.through += t.throughHits;
+            st.denchu += t.denchuHits;
+            st.attacker += t.attackerHits;
             st.out += t.outCount;
             st.timeouts += t.timeoutCount;
         }
-        std::cout << "  [256-seed p=" << st.power << "] field=" << st.enteredField
+        return st;
+    };
+
+    auto printStats = [](const char* label, const PowerStats& st) {
+        std::cout << "  [" << label << " p=" << st.power << "] field=" << st.enteredField
                   << " 1st(Buk=" << st.firstBukkomi << ",Ten=" << st.firstTen << ",Rgt=" << st.firstRight
-                  << ") reachR=" << st.reachedRight
-                  << " heso=" << st.heso << " vzone=" << st.vzone
-                  << " side=" << st.side << " out=" << st.out
-                  << " timeouts=" << st.timeouts << "\n";
-        results.push_back(st);
+                  << ") rHwy=" << st.reachedRightHighway
+                  << " lcd=" << st.crossedLcd
+                  << " heso=" << st.heso << " side=" << st.side
+                  << " thr=" << st.through << " den=" << st.denchu << " atk=" << st.attacker
+                  << " out=" << st.out << " to=" << st.timeouts << "\n";
+    };
+
+    // Baseline 1,024-ball sweep across 4 handle powers (Denchu & Attacker closed)
+    PowerStats sChoro = runSweep(0.25f, false, false);
+    PowerStats sBukkomi = runSweep(0.50f, false, false);
+    PowerStats sTen = runSweep(0.70f, false, false);
+    PowerStats sRightClosed = runSweep(0.92f, false, false);
+
+    printStats("Choro       ", sChoro);
+    printStats("Bukkomi     ", sBukkomi);
+    printStats("Ten         ", sTen);
+    printStats("Right-Closed", sRightClosed);
+
+    // Right-Shooting Highway station sweeps (p = 0.92)
+    PowerStats sRightDenchu = runSweep(0.92f, true, false);
+    PowerStats sRightAttacker = runSweep(0.92f, false, true);
+    printStats("Right-Denchu", sRightDenchu);
+    printStats("Right-Attack", sRightAttacker);
+
+    // 1. ZERO timeouts & ZERO LCD glass crossings across all sweeps!
+    for (const auto& r : {sChoro, sBukkomi, sTen, sRightClosed, sRightDenchu, sRightAttacker}) {
+        assert(r.timeouts == 0 && "Zero timeouts required across all balls");
+        assert(r.crossedLcd == 0 && "No ball may ever cross the sealed Center LCD glass");
     }
 
-    // Assertions verifying genuine shooting control & zero stuck balls
-    for (const auto& r : results) {
-        assert(r.timeouts == 0 && "No ball may stall for 24s on Michi pins");
-    }
-    assert(results[0].enteredField > 100 && "Choro power 0.25 must enter playfield");
-    assert(results[1].firstBukkomi > 80 && "Bukkomi power 0.50 must primarily strike Bukkomi pins");
-    assert(results[2].firstTen > 60 && "Ten-uchi power 0.70 must strike Ten crown pins");
-    assert(results[3].reachedRight > 200 && "Right-shooting power 0.92 must carry balls to right side");
-    std::cout << "[PASS] test256SeedBallisticCalibration\n";
+    // 2. Choro (0.25) enters left playfield
+    assert(sChoro.enteredField > 100 && "Choro power 0.25 must enter playfield");
+
+    // 3. Bukkomi (0.50) strikes left Bukkomi pins, hits Heso >= 8/256, 0 right-highway hits!
+    assert(sBukkomi.firstBukkomi >= 80 && "Bukkomi power 0.50 must primarily strike left Bukkomi pins");
+    assert(sBukkomi.heso >= 8 && "Bukkomi power 0.50 must produce >= 8/256 Heso hits");
+    assert(sBukkomi.reachedRightHighway == 0 && "Bukkomi power 0.50 must have 0 Right-Shooting Highway hits");
+
+    // 4. Ten (0.70) strikes top crown Ten pins
+    assert(sTen.firstTen >= 60 && "Ten power 0.70 must strike top crown Ten pins");
+
+    // 5. Right-Shoot (0.92) cleanly enters Right-Shooting Highway & hits all 3 stations
+    assert(sRightClosed.through >= 180 && "Right-Shoot must pass Through-Gate >= 180/256");
+    assert(sRightClosed.denchu == 0 && "Closed Denchu must record 0 entries");
+    assert(sRightClosed.attacker == 0 && "Closed Attacker must record 0 entries");
+
+    assert(sRightDenchu.through >= 180 && "Right-Shoot (Denchu open) must pass Through-Gate >= 180/256");
+    assert(sRightDenchu.denchu >= 80 && "Open Denchu must capture >= 80/256 right-shot balls");
+    assert(sRightDenchu.attacker == 0 && "Closed Attacker must record 0 entries when only Denchu is open");
+
+    assert(sRightAttacker.through >= 180 && "Right-Shoot (Attacker open) must pass Through-Gate >= 180/256");
+    assert(sRightAttacker.denchu == 0 && "Closed Denchu must record 0 entries when only Attacker is open");
+    assert(sRightAttacker.attacker >= 150 && "Open Giant Right Attacker must capture >= 150/256 right-shot balls");
+
+    std::cout << "[PASS] test1024BallBallisticsAndRightHighway\n";
 }
 
 }  // namespace
@@ -277,10 +348,10 @@ int main() {
     testCcdPreventsPinAndBallTunneling();
     testDirectionalPocketRejectsUpwardBall();
     testGlassClearanceAnd3DBounce();
-    testKruunSwirlAnd3HoleMechanics();
-    testKruunSingleCaptureAndAttackerGate();
+    testCenterStageAndLeftWarpToHeso();
+    testRightHighwayStationsUnit();
     testNailLab01MmGroupAdjustment();
-    test256SeedBallisticCalibration();
-    std::cout << "All VZone C++20 physics & ballistic tests passed!\n";
+    test1024BallBallisticsAndRightHighway();
+    std::cout << "All VZone C++20 physics & Right-Shooting Highway tests passed!\n";
     return 0;
 }

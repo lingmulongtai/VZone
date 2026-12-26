@@ -167,11 +167,12 @@ struct KruunDish {
 enum class PocketKind : uint8_t {
     Heso = 0,
     VZone = 1,
-    SideLeft = 2,
-    SideRight = 3,
+    LeftSide = 2,
+    RightSide = 3,
     Out = 4,
-    ReturnLane = 5,
-    RightAttacker = 6
+    RightAttacker = 5,
+    ThroughGate = 6,
+    RightDenchu = 7
 };
 
 struct Pocket {
@@ -195,6 +196,7 @@ struct Ball {
     float age = 0.0f;
     float restTimer = 0.0f;
     bool exitedLauncher = false;
+    bool passedThroughGate = false;
     bool inKruun = false;
     float kruunTime = 0.0f;
     float kruunExitCooldown = 0.0f;
@@ -258,6 +260,8 @@ struct FrameEventCounts {
     int32_t sideEntries = 0;
     int32_t kruunEntries = 0;
     int32_t kruunStageDrops = 0;
+    int32_t throughEntries = 0;
+    int32_t denchuEntries = 0;
     int32_t attackerEntries = 0;
     float maxPinImpact = 0.0f;
     float maxPinImpactX = 0.0f;
@@ -276,6 +280,9 @@ struct TelemetrySnapshot {
     int32_t timeoutCount = 0;
     int32_t kruunCount = 0;
     int32_t kruunActiveBalls = 0;
+    int32_t throughHits = 0;
+    int32_t denchuHits = 0;
+    int32_t attackerHits = 0;
     float handlePower = 0.0f;
     float lastLaunchSpeed = 0.0f;
     float gateAngle = 0.0f;
@@ -284,6 +291,9 @@ struct TelemetrySnapshot {
     float vZoneGlow = 0.0f;
     float hesoGlow = 0.0f;
     float kruunGlow = 0.0f;
+    float throughGlow = 0.0f;
+    float denchuGlow = 0.0f;
+    float attackerGlow = 0.0f;
 };
 
 }  // namespace vzone

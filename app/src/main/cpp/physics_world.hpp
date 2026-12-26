@@ -21,6 +21,8 @@ public:
     void stepFixed(float dt);
 
     void setHandleState(float power, bool shooting);
+    void setDenchuOpen(bool open);
+    bool isDenchuOpen() const { return denchuOpen_; }
     void setAttackerOpen(bool open);
     bool isAttackerOpen() const { return attackerOpen_; }
     bool fireBall(float powerOverride = -1.0f);
@@ -77,13 +79,14 @@ private:
     EventCallback eventCallback_;
 
     std::mt19937_64 rng_;
-    std::normal_distribution<float> speedJitterDist_{0.0f, 0.014f};
+    std::normal_distribution<float> speedJitterDist_{0.0f, 0.0085f};
     std::normal_distribution<float> cadenceJitterDist_{0.0f, 0.012f};
 
     float accumulator_ = 0.0f;
     float launchCooldown_ = 0.0f;
     float handlePower_ = 0.50f;
     bool shooting_ = false;
+    bool denchuOpen_ = false;
     bool attackerOpen_ = false;
     uint32_t nextBallId_ = 1;
 
@@ -95,10 +98,16 @@ private:
     int32_t outCount_ = 0;
     int32_t timeoutCount_ = 0;
     int32_t kruunCount_ = 0;
+    int32_t throughHits_ = 0;
+    int32_t denchuHits_ = 0;
+    int32_t attackerHits_ = 0;
     float lastLaunchSpeed_ = 0.0f;
     float vZoneGlow_ = 0.0f;
     float hesoGlow_ = 0.0f;
     float kruunGlow_ = 0.0f;
+    float throughGlow_ = 0.0f;
+    float denchuGlow_ = 0.0f;
+    float attackerGlow_ = 0.0f;
 };
 
 }  // namespace vzone

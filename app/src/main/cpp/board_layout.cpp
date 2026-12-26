@@ -86,16 +86,18 @@ BoardLayout createStandardVZoneBoard() {
     const float rIn = board.innerDomeRadius;
 
     // -------------------------------------------------------------------------
-    // 1. OUTER STEEL RAIL (外レール): Smooth 60-segment dome + vertical launch wall
+    // 1. OUTER STEEL RAIL (外レール) & RIGHT-SHOOTING HIGHWAY OUTER BOUNDARY
+    //    Calibrated launch separation: rOut = 0.2020, rIn = 0.1848, halfT = 0.0016
     // -------------------------------------------------------------------------
     addSegment(board.rails, -rOut, 0.045f, -rIn, 0.045f, 0.0018f, 0.30f, 0.20f, RailKind::OuterSteel);
     addSegment(board.rails, -rOut, 0.045f, -rOut, cy, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
-    addArc(board.rails, cx, cy, rOut, 180.0f, -28.0f, 60, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
+    // Top circular dome from 180 deg (left) over crown to 0 deg (right edge x=+0.202, y=0.335)
+    addArc(board.rails, cx, cy, rOut, 180.0f, 0.0f, 52, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
 
-    const float rEndRad = -28.0f * constants::kPi / 180.0f;
-    const float rightEndX = cx + rOut * std::cos(rEndRad);
-    const float rightEndY = cy + rOut * std::sin(rEndRad);
-    addSegment(board.rails, rightEndX, rightEndY, 0.168f, 0.095f, 0.0018f, 0.36f, 0.10f, RailKind::OuterSteel);
+    // Outer Right Curved Rail descending cleanly along x ~ +0.194 down to (+0.182, 0.145)
+    addSegment(board.rails, rOut, cy, 0.197f, 0.285f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.197f, 0.285f, 0.193f, 0.220f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.193f, 0.220f, 0.182f, 0.145f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
 
     // -------------------------------------------------------------------------
     // 2. INNER STEEL RAIL (内レール): Smooth 22-segment concentric channel to 132 deg
@@ -103,10 +105,7 @@ BoardLayout createStandardVZoneBoard() {
     addSegment(board.rails, -rIn, 0.045f, -rIn, cy, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
     addArc(board.rails, cx, cy, rIn, 180.0f, 132.0f, 22, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
 
-    // Left playfield boundary below launch exit
-    addSegment(board.rails, -0.174f, 0.335f, -0.168f, 0.095f, 0.0018f, 0.36f, 0.10f, RailKind::InnerSteel);
-
-    // Return-prevention one-way flap (返しゴム) angled at inner rail exit (~132 deg)
+    // Return-prevention one-way flap (返しゴム) angled at inner rail exit (132 deg)
     {
         float aTip = 132.0f * constants::kPi / 180.0f;
         float tx = cx + rIn * std::cos(aTip);
@@ -120,179 +119,211 @@ BoardLayout createStandardVZoneBoard() {
         flap.restitution = 0.25f;
         flap.friction = 0.30f;
         flap.kind = RailKind::OneWayFlap;
-        // Points into playfield (+X, -Y)
         flap.blockNormalX = 0.878f;
         flap.blockNormalY = 0.479f;
         board.rails.push_back(flap);
     }
 
     // -------------------------------------------------------------------------
-    // 3. LOWER GUTTER WALLS (底面アウト誘導レール)
+    // 3. LOWER COLLECTOR GUTTER WALLS (底面アウト誘導レール) -> Center Out (0.0, 0.056)
     // -------------------------------------------------------------------------
-    addSegment(board.rails, -0.168f, 0.095f, -0.015f, 0.046f, 0.0020f, 0.30f, 0.12f, RailKind::GutterWall);
-    addSegment(board.rails, 0.168f, 0.095f, 0.015f, 0.046f, 0.0020f, 0.30f, 0.12f, RailKind::GutterWall);
-    addSegment(board.rails, -0.024f, 0.024f, 0.024f, 0.024f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
-
-    // -------------------------------------------------------------------------
-    // 4. CENTRAL YAKUMONO & V-ZONE CHAMBER (中央役物 & Vゾーン構造)
-    // -------------------------------------------------------------------------
-    // Left acrylic arch wall
-    addSegment(board.rails, -0.021f, 0.376f, -0.056f, 0.356f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.056f, 0.356f, -0.068f, 0.312f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.068f, 0.312f, -0.062f, 0.242f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-
-    // Right arch upper wall + generous right-shooting warp intake chute (y=0.296..0.362)
-    addSegment(board.rails, 0.021f, 0.376f, 0.056f, 0.360f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-    // Right warp catcher ramp: authentic narrower intake mouth so ~20-30% of right shots enter Kruun!
-    addSegment(board.rails, 0.112f, 0.334f, 0.054f, 0.300f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
-    // Right lower wall below warp ramp
-    addSegment(board.rails, 0.062f, 0.294f, 0.062f, 0.242f, 0.0018f, 0.38f, 0.09f, RailKind::YakumonoAcrylic);
-
-    // Inner V-Zone chamber floor dividers (steep enough so balls never stall)
-    addSegment(board.rails, -0.062f, 0.242f, -0.022f, 0.226f, 0.0018f, 0.34f, 0.09f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.062f, 0.242f, 0.022f, 0.226f, 0.0018f, 0.34f, 0.09f, RailKind::YakumonoAcrylic);
-
-    // Lower Stage subtle guide walls below Kruun drain exits directing stage balls toward 命釘!
-    addSegment(board.rails, -0.044f, 0.224f, -0.015f, 0.206f, 0.0015f, 0.22f, 0.06f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.044f, 0.224f, 0.015f, 0.206f, 0.0015f, 0.22f, 0.06f, RailKind::YakumonoAcrylic);
-
-    // Heso (ヘソ) pocket cup housing at (0.0, 0.142)
-    addSegment(board.rails, -0.0128f, 0.153f, -0.0128f, 0.132f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.0128f, 0.153f, 0.0128f, 0.132f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.0128f, 0.132f, 0.0128f, 0.132f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
-
-    // Side general pocket cups (一般入賞口)
-    addSegment(board.rails, -0.130f, 0.139f, -0.130f, 0.118f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.106f, 0.139f, -0.106f, 0.118f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.130f, 0.118f, -0.106f, 0.118f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
-
-    addSegment(board.rails, 0.106f, 0.139f, 0.106f, 0.118f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.130f, 0.139f, 0.130f, 0.118f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.106f, 0.118f, 0.130f, 0.118f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
+    // Bottom-left sloped collector rail (steep ~15 deg, wide clearance under LeftSide pocket)
+    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    // Bottom-right sloped collector rail from (+0.182, 0.145) -> (+0.022, 0.058)
+    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    // Safety floor below Center Out
+    addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
 
     // -------------------------------------------------------------------------
-    // 5. OSCILLATING V-GATE (役物内の可動Vゲート羽根)
+    // 4. CENTER LCD CHAMBER & CURVED 3D STAGE (RailKind::YakumonoAcrylic, kind = 2)
+    //    Seals LCD glass (x in [-0.088, +0.084], y in [0.232, 0.425]) completely so
+    //    balls NEVER cross the LCD, while framing Left Warp -> Curved 3D Stage and
+    //    creating a solid physical wall separating the Right-Shooting Highway!
     // -------------------------------------------------------------------------
-    board.vGate.pivotX = 0.0f;
-    board.vGate.pivotY = 0.344f;
-    board.vGate.armLength = 0.022f;
-    board.vGate.halfThickness = 0.0020f;
-    board.vGate.angularFreq = 2.2f;
-    board.vGate.maxAngle = 0.72f;
+    // Top pitched arch roof of Center LCD Frame: (-0.088, 0.422) -> (0.0, 0.438) -> (+0.088, 0.422)
+    addSegment(board.rails, -0.088f, 0.422f, 0.0f, 0.438f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.438f, 0.088f, 0.422f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
+
+    // Upper-left wall of Center LCD Frame down to Left Warp Gate top (y = 0.282)
+    addSegment(board.rails, -0.088f, 0.422f, -0.088f, 0.282f, 0.0018f, 0.34f, 0.07f, RailKind::YakumonoAcrylic);
+
+    // Left Warp Gate chute ceiling + horizontal LCD bottom bezel (seals LCD at y >= 0.234)
+    addSegment(board.rails, -0.088f, 0.282f, -0.056f, 0.234f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.056f, 0.234f, 0.088f, 0.234f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
+
+    // Left Warp Gate floor (y = 0.256) sloping cleanly onto left edge of Curved Stage (-0.072, 0.214)
+    addSegment(board.rails, -0.088f, 0.256f, -0.072f, 0.214f, 0.0016f, 0.22f, 0.045f, RailKind::YakumonoAcrylic);
+
+    // Curved 3D Center Stage Deck: y = 0.214 at x = ±0.072 dipping gently to y = 0.200 at x = ±0.011
+    // Central drop slot x in [-0.011, +0.011] with 12 mm vertical centering lips directly above Inochi & Heso!
+    addSegment(board.rails, -0.072f, 0.214f, -0.042f, 0.206f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.042f, 0.206f, -0.011f, 0.200f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.011f, 0.200f, -0.011f, 0.188f, 0.0016f, 0.16f, 0.08f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.011f, 0.200f, 0.011f, 0.188f, 0.0016f, 0.16f, 0.08f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.011f, 0.200f, 0.042f, 0.206f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.042f, 0.206f, 0.072f, 0.214f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.072f, 0.214f, 0.088f, 0.220f, 0.0016f, 0.18f, 0.055f, RailKind::YakumonoAcrylic);
+
+    // Solid continuous glossy acrylic Right Wall of Center Frame: (+0.088, 0.422) -> (+0.088, 0.195)
+    // Creates unmistakable physical separation between Left Playfield and Right-Shooting Highway!
+    addSegment(board.rails, 0.088f, 0.422f, 0.088f, 0.195f, 0.0018f, 0.32f, 0.06f, RailKind::YakumonoAcrylic);
+
+    // Sleek glossy acrylic Right-Shooting Highway intake funnels (zero clogs, >= 54 mm clear throat!)
+    // Upper outer deflector from outer dome (0.192, 0.398) -> (0.172, 0.360) guides dome-hugging
+    // right shots directly through Station 1 Through-Gate (x = +0.148 ± 0.024, y = 0.352)
+    addSegment(board.rails, 0.192f, 0.398f, 0.171f, 0.360f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
+    // Upper inner deflector from Center Frame wall (0.088, 0.388) -> (0.118, 0.360)
+    addSegment(board.rails, 0.088f, 0.388f, 0.118f, 0.360f, 0.0016f, 0.24f, 0.05f, RailKind::YakumonoAcrylic);
+    // Mid-right outer guide wing below Right Spinner guiding right stream smoothly into Denchu (+0.144, 0.228)
+    addSegment(board.rails, 0.194f, 0.262f, 0.163f, 0.236f, 0.0016f, 0.22f, 0.05f, RailKind::YakumonoAcrylic);
+    // Mid-right inner guide wing guiding inner-lane balls smoothly into Denchu (+0.144, 0.228)
+    addSegment(board.rails, 0.088f, 0.262f, 0.123f, 0.236f, 0.0016f, 0.22f, 0.05f, RailKind::YakumonoAcrylic);
+
+    // Center Heso (ヘソ) pocket cup housing at (0.0, 0.132)
+    addSegment(board.rails, -0.0142f, 0.140f, -0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0142f, 0.140f, 0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.0142f, 0.122f, 0.0142f, 0.122f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
+
+    // Left Side general pocket cup (左一般入賞口) at (-0.128, 0.118)
+    addSegment(board.rails, -0.140f, 0.126f, -0.140f, 0.110f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.116f, 0.126f, -0.116f, 0.110f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.140f, 0.110f, -0.116f, 0.110f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
 
     // -------------------------------------------------------------------------
-    // 6. WINDMILLS (左右の風車)
+    // 5. PARKED V-GATE (Visual indicator parked cleanly at Right Denchu hub)
+    // -------------------------------------------------------------------------
+    board.vGate.pivotX = 0.144f;
+    board.vGate.pivotY = 0.232f;
+    board.vGate.armLength = 0.012f;
+    board.vGate.halfThickness = 0.0016f;
+    board.vGate.angularFreq = 2.0f;
+    board.vGate.maxAngle = 0.55f;
+
+    // -------------------------------------------------------------------------
+    // 6. WINDMILLS: Left Windmill (-0.132, 0.218) + Right Guide Spinner (+0.168, 0.275)
     // -------------------------------------------------------------------------
     Windmill leftMill;
-    leftMill.x = -0.094f;
-    leftMill.y = 0.222f;
-    leftMill.radius = 0.0145f;
+    leftMill.x = -0.132f;
+    leftMill.y = 0.218f;
+    leftMill.radius = 0.0150f;
+    leftMill.hubRadius = 0.0032f;
     leftMill.angle = 0.25f;
     board.windmills.push_back(leftMill);
 
-    Windmill rightMill;
-    rightMill.x = 0.094f;
-    rightMill.y = 0.222f;
-    rightMill.radius = 0.0145f;
-    rightMill.angle = -0.25f;
-    board.windmills.push_back(rightMill);
+    Windmill rightSpinner;
+    rightSpinner.x = 0.168f;
+    rightSpinner.y = 0.275f;
+    rightSpinner.radius = 0.0115f;
+    rightSpinner.hubRadius = 0.0028f;
+    rightSpinner.angle = -0.25f;
+    board.windmills.push_back(rightSpinner);
 
     // -------------------------------------------------------------------------
-    // 7. DIRECTIONAL POCKETS (ヘソ / Vゾーン / 一般入賞 / 電動右アタッカー / アウト)
+    // 7. POCKETS & SENSORS (Codes: 0=Heso, 1=VZone, 2=LeftSide, 3=RightSide,
+    //    4=Out, 5=RightAttacker, 6=ThroughGate, 7=RightDenchu)
     // -------------------------------------------------------------------------
-    board.pockets.push_back({0.0f, 0.143f, 0.0092f, 0.0085f, 0.149f, 15, PocketKind::Heso});
-    board.pockets.push_back({0.0f, 0.270f, 0.0086f, 0.0086f, 0.278f, 100, PocketKind::VZone});
-    board.pockets.push_back({-0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideLeft});
-    board.pockets.push_back({0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideRight});
-    // Motorized lower-right BONUS/RUSH Attacker (opens during BONUS/RUSH for rapid 1500/3000/6000 payout!)
-    board.pockets.push_back({0.095f, 0.088f, 0.0155f, 0.0185f, 0.096f, 15, PocketKind::RightAttacker});
-    board.pockets.push_back({0.0f, 0.036f, 0.0135f, 0.0145f, 0.044f, 0, PocketKind::Out});
+    // Center Heso (特図1スタート)
+    board.pockets.push_back({0.0f, 0.132f, 0.0110f, 0.0125f, 0.140f, 3, PocketKind::Heso});
+    // Left Side Pocket (一般入賞口)
+    board.pockets.push_back({-0.128f, 0.118f, 0.0095f, 0.0105f, 0.126f, 4, PocketKind::LeftSide});
+    // Station 1 — Through-Gate Sensor (スルー, NON-CAPTURING)
+    board.pockets.push_back({0.148f, 0.352f, 0.0120f, 0.0240f, 0.352f, 0, PocketKind::ThroughGate});
+    // Station 2 — Motorized Electric Tulip / Denchu (電チュー, open via setDenchuOpen)
+    board.pockets.push_back({0.144f, 0.228f, 0.0145f, 0.0175f, 0.236f, 2, PocketKind::RightDenchu});
+    // Station 3 — GIANT 58 mm Motorized Right Attacker (大アタッカー, open via setAttackerOpen)
+    board.pockets.push_back({0.126f, 0.142f, 0.0250f, 0.0270f, 0.150f, 15, PocketKind::RightAttacker});
+    // Center Out Pocket (アウト口)
+    board.pockets.push_back({0.0f, 0.056f, 0.0165f, 0.0190f, 0.064f, 0, PocketKind::Out});
 
     // -------------------------------------------------------------------------
-    // 8. BRASS PINS (真鍮釘配列) — Calibrated for Bukkomi / Ten / Right-Warp & ZERO stalls!
+    // 8. ASYMMETRIC MODERN JAPANESE BRASS PIN ARRAY (真鍮釘配列)
+    //    All non-Inochi pin spacings >= 15.5 mm for ZERO saddle stalls!
     // -------------------------------------------------------------------------
-    // A. 天釘 (Top dome crown scatter pins)
-    addPin(board.pins, 0.0f, 0.494f, PinGroup::Ten, 0.020f);
-    addPinPair(board.pins, 0.024f, 0.484f, PinGroup::Ten, 0.018f);
-    addPinPair(board.pins, 0.048f, 0.470f, PinGroup::Ten, 0.018f);
+
+    // A. 天釘 (Top dome crown pins above Center LCD pitched roof y = 0.438)
+    //    Positioned so p=0.70 Ten-uchi strikes cleanly while p=0.92 Right-Shoot sails over cleanly!
+    addPin(board.pins, 0.0f, 0.484f, PinGroup::Ten, 0.020f);
+    addPinPair(board.pins, 0.024f, 0.474f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.048f, 0.464f, PinGroup::Ten, 0.018f);
     addPin(board.pins, 0.0f, 0.456f, PinGroup::Ten, 0.016f);
-    addPinPair(board.pins, 0.030f, 0.440f, PinGroup::Ten, 0.015f);
-    addPinPair(board.pins, 0.056f, 0.430f, PinGroup::Ten, 0.015f);
-    addPinPair(board.pins, 0.026f, 0.402f, PinGroup::YakumonoGuard, 0.015f);
+    addPinPair(board.pins, 0.032f, 0.450f, PinGroup::Ten, 0.015f);
 
-    // B. ブッコミ釘 (Upper-left bukkomi cluster directly along 10:30–11:15 drop zone!)
-    addPin(board.pins, -0.096f, 0.470f, PinGroup::Bukkomi, 0.020f);
-    addPin(board.pins, -0.074f, 0.460f, PinGroup::Bukkomi, 0.020f);
-    addPin(board.pins, -0.114f, 0.448f, PinGroup::Bukkomi, 0.020f);
-    addPin(board.pins, -0.092f, 0.434f, PinGroup::Bukkomi, 0.018f);
-    addPin(board.pins, -0.070f, 0.416f, PinGroup::Bukkomi, 0.018f);
-    addPin(board.pins, -0.132f, 0.416f, PinGroup::Bukkomi, 0.018f);
-    addPin(board.pins, -0.110f, 0.398f, PinGroup::Bukkomi, 0.018f);
-    addPin(board.pins, -0.086f, 0.382f, PinGroup::Bukkomi, 0.016f);
+    // B. ブッコミ釘 (Upper-left Bukkomi cluster, x in [-0.172, -0.105], y in [0.365, 0.440])
+    //    Plus two upper-left bukkomi gate pins catching the p=0.50 exit arc cleanly
+    addPin(board.pins, -0.106f, 0.458f, PinGroup::Bukkomi, 0.020f);
+    addPin(board.pins, -0.128f, 0.448f, PinGroup::Bukkomi, 0.020f);
+    addPin(board.pins, -0.106f, 0.436f, PinGroup::Bukkomi, 0.020f);
+    addPin(board.pins, -0.132f, 0.428f, PinGroup::Bukkomi, 0.020f);
+    addPin(board.pins, -0.108f, 0.412f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.136f, 0.404f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.156f, 0.388f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.122f, 0.384f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.166f, 0.368f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.140f, 0.366f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.110f, 0.366f, PinGroup::Bukkomi, 0.016f);
 
-    // C. 右打ち誘導釘 (Upper-right pins channeling right-shooting balls onto the Right Warp ramp!)
-    addPin(board.pins, 0.096f, 0.468f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.074f, 0.456f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.122f, 0.440f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.096f, 0.426f, PinGroup::RightRoute, 0.016f);
-    addPin(board.pins, 0.144f, 0.410f, PinGroup::RightRoute, 0.016f);
-    addPin(board.pins, 0.120f, 0.394f, PinGroup::RightRoute, 0.016f);
-    // Right warp entrance gate nails (creates authentic thrilling squeeze into the 3-hole Kruun!)
-    addPin(board.pins, 0.174f, 0.388f, PinGroup::RightRoute, 0.018f);
-    addPin(board.pins, 0.156f, 0.362f, PinGroup::RightRoute, 0.016f);
-    addPin(board.pins, 0.126f, 0.356f, PinGroup::RightRoute, 0.016f);
+    // C. 左中段バラ釘 (Left mid-playfield & Left Warp approach toward y in [0.256, 0.282])
+    addPin(board.pins, -0.158f, 0.338f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.130f, 0.328f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.106f, 0.320f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.162f, 0.300f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.136f, 0.292f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.112f, 0.292f, PinGroup::Scatter, 0.016f);
 
-    // D. 中段バラ釘 (Left & right mid-field flanking yakumono)
-    addPin(board.pins, -0.146f, 0.360f, PinGroup::Scatter, 0.016f);
-    addPin(board.pins, -0.120f, 0.344f, PinGroup::Scatter, 0.016f);
-    addPin(board.pins, -0.094f, 0.328f, PinGroup::Scatter, 0.016f);
-    addPin(board.pins, -0.148f, 0.312f, PinGroup::Scatter, 0.016f);
-    addPin(board.pins, -0.122f, 0.296f, PinGroup::Scatter, 0.016f);
-    addPin(board.pins, -0.094f, 0.282f, PinGroup::Scatter, 0.016f);
+    // D. 左寄り釘 (Yori cluster above Left Windmill at (-0.132, 0.218))
+    //    Biased slightly left of windmill hub so windmill spins CW and feeds balls right onto Michi!
+    addPin(board.pins, -0.154f, 0.258f, PinGroup::Yori, 0.018f);
+    addPin(board.pins, -0.134f, 0.256f, PinGroup::Yori, 0.018f);
+    addPin(board.pins, -0.108f, 0.250f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.164f, 0.232f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.104f, 0.214f, PinGroup::Yori, 0.015f);
 
-    addPin(board.pins, 0.152f, 0.314f, PinGroup::RightRoute, 0.016f);
-    addPin(board.pins, 0.132f, 0.290f, PinGroup::RightRoute, 0.016f);
-    addPin(board.pins, 0.104f, 0.278f, PinGroup::RightRoute, 0.016f);
+    // E. 左道釘 (Left Michi staggered diagonal nail run: >= 15.8 mm pitch everywhere, ZERO stalls!)
+    //    Upper run guides balls from (-0.140, 0.184) smoothly down-right toward Center Inochi & Heso;
+    //    lower staggered companion pins deflect spillovers rightward into the Heso approach!
+    addPin(board.pins, -0.140f, 0.184f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.123f, 0.180f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.106f, 0.176f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.089f, 0.172f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.072f, 0.168f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.055f, 0.164f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.039f, 0.160f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.023f, 0.157f, PinGroup::Michi, 0.015f);
 
-    // E. 寄り釘 (Approach cluster directly above both windmills)
-    addPinPair(board.pins, 0.114f, 0.258f, PinGroup::Yori, 0.018f);
-    addPinPair(board.pins, 0.088f, 0.252f, PinGroup::Yori, 0.018f);
-    addPinPair(board.pins, 0.144f, 0.264f, PinGroup::Yori, 0.016f);
-    addPinPair(board.pins, 0.138f, 0.228f, PinGroup::Yori, 0.016f);
-    addPinPair(board.pins, 0.154f, 0.200f, PinGroup::Yori, 0.015f);
+    // Staggered lower companion Michi row (~18-20 mm offset -> zero traps, gentle rightward bounce!)
+    addPin(board.pins, -0.114f, 0.158f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.082f, 0.150f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.052f, 0.142f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.028f, 0.136f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.062f, 0.102f, PinGroup::Scatter, 0.012f);
+    addPin(board.pins, -0.034f, 0.090f, PinGroup::Scatter, 0.012f);
 
-    // F. 道釘 (Anti-stall ~22-deg sloped guide bridge with 9.8 mm pitch + deliberate spill gap!)
-    // At 9.8 mm pitch + 22 deg slope, an 11 mm steel ball rides HIGH over the pins with strong
-    // downhill gravity component (zero saddle trapping!) while naturally rolling toward the 命釘.
-    addPinPair(board.pins, 0.110f, 0.202f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.101f, 0.198f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.092f, 0.194f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.083f, 0.190f, PinGroup::Michi, 0.015f);
-    // Natural spill gap (こぼしポイント) around x=0.072 so not every ball gets a free ride
-    addPinPair(board.pins, 0.062f, 0.183f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.053f, 0.179f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.044f, 0.175f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.035f, 0.171f, PinGroup::Michi, 0.015f);
-    addPinPair(board.pins, 0.026f, 0.167f, PinGroup::Michi, 0.015f);
+    // Right-of-Heso guard nails (gently deflects stage spillovers back toward Heso & keeps left balls < x=+0.080)
+    addPin(board.pins, 0.026f, 0.160f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.046f, 0.168f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.064f, 0.176f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.042f, 0.132f, PinGroup::Scatter, 0.012f);
 
-    // Lower companion row below 道釘 (wide >=18mm spacing so balls never wedge)
-    addPinPair(board.pins, 0.140f, 0.162f, PinGroup::Michi, 0.014f);
-    addPinPair(board.pins, 0.082f, 0.150f, PinGroup::Michi, 0.014f);
-    addPinPair(board.pins, 0.054f, 0.138f, PinGroup::Michi, 0.014f);
-    addPinPair(board.pins, 0.032f, 0.126f, PinGroup::Michi, 0.014f);
+    // F. 命釘 (Center Inochi start-gate pair directly above Center Heso)
+    //    x = ±0.0074 (14.8 mm center-to-center -> 12.9 mm shaft clear gap)
+    addPinPair(board.pins, 0.0074f, 0.156f, PinGroup::Inochi, 0.020f);
 
-    // Lower out-lane scatter pins
-    addPinPair(board.pins, 0.068f, 0.102f, PinGroup::Scatter, 0.012f);
-    addPinPair(board.pins, 0.042f, 0.092f, PinGroup::Scatter, 0.012f);
-    addPinPair(board.pins, 0.020f, 0.084f, PinGroup::Scatter, 0.012f);
+    // G. 右打ちルート誘導釘 (Dedicated Right-Shooting Highway guide pins, >= 16 mm pitch)
+    //    Upper-right approach pins above the Through-Gate funnel
+    addPin(board.pins, 0.114f, 0.432f, PinGroup::RightRoute, 0.018f);
+    addPin(board.pins, 0.150f, 0.418f, PinGroup::RightRoute, 0.018f);
 
-    // G. 命釘 (Inochi-kugi — iconic Heso start gate pair)
-    // Center-to-center = 15.4 mm -> shaft clear gap 13.5 mm, head clear gap 12.4 mm
-    addPinPair(board.pins, 0.0077f, 0.161f, PinGroup::Inochi, 0.020f);
+    // Mid-right guide nails (y in [0.270, 0.335], >= 16 mm pitch) pacing the right-shoot stream smoothly
+    addPin(board.pins, 0.122f, 0.330f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.158f, 0.326f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.138f, 0.302f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.116f, 0.284f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.144f, 0.272f, PinGroup::RightRoute, 0.016f);
 
-    // H. Stage deflector pins flanking the Stage exit lane (wide clear corridor directly to 命釘)
-    addPinPair(board.pins, 0.046f, 0.208f, PinGroup::YakumonoGuard, 0.015f);
-    addPinPair(board.pins, 0.028f, 0.194f, PinGroup::YakumonoGuard, 0.015f);
+    // Lower-right funnel nails guiding right stream straight into Giant 58 mm Attacker (+0.126, 0.142)
+    addPin(board.pins, 0.172f, 0.198f, PinGroup::RightRoute, 0.015f);
+    addPin(board.pins, 0.162f, 0.172f, PinGroup::RightRoute, 0.015f);
+    addPin(board.pins, 0.104f, 0.184f, PinGroup::RightRoute, 0.015f);
 
     return board;
 }

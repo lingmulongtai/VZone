@@ -53,10 +53,18 @@ void PhysicsWorld::reset(uint64_t seed) {
     outCount_ = 0;
     timeoutCount_ = 0;
     kruunCount_ = 0;
+    throughHits_ = 0;
+    denchuHits_ = 0;
+    attackerHits_ = 0;
+    denchuOpen_ = false;
+    attackerOpen_ = false;
     lastLaunchSpeed_ = 0.0f;
     vZoneGlow_ = 0.0f;
     hesoGlow_ = 0.0f;
     kruunGlow_ = 0.0f;
+    throughGlow_ = 0.0f;
+    denchuGlow_ = 0.0f;
+    attackerGlow_ = 0.0f;
 }
 
 void PhysicsWorld::setHandleState(float power, bool shooting) {
@@ -66,6 +74,10 @@ void PhysicsWorld::setHandleState(float power, bool shooting) {
     if (shooting_ && !wasShooting && launchCooldown_ > 0.05f) {
         launchCooldown_ = 0.02f;
     }
+}
+
+void PhysicsWorld::setDenchuOpen(bool open) {
+    denchuOpen_ = open;
 }
 
 void PhysicsWorld::setAttackerOpen(bool open) {
@@ -170,8 +182,8 @@ bool PhysicsWorld::fireBall(float powerOverride) {
         }
     }
 
-    float nominalSpeed = 2.85f + 0.44f * p * p;
-    float jitter = clampf(speedJitterDist_(rng_), -0.042f, 0.042f);
+    float nominalSpeed = 2.875f + 0.48f * p * p * p;
+    float jitter = clampf(speedJitterDist_(rng_), -0.024f, 0.024f);
     float launchSpeed = nominalSpeed * (1.0f + jitter);
 
     float vxJitter = (jitter * 0.22f) * 0.30f;
@@ -218,6 +230,9 @@ void PhysicsWorld::stepFixed(float dt) {
     vZoneGlow_ = std::max(0.0f, vZoneGlow_ - dt * 0.85f);
     hesoGlow_ = std::max(0.0f, hesoGlow_ - dt * 1.45f);
     kruunGlow_ = std::max(0.0f, kruunGlow_ - dt * 1.25f);
+    throughGlow_ = std::max(0.0f, throughGlow_ - dt * 2.20f);
+    denchuGlow_ = std::max(0.0f, denchuGlow_ - dt * 1.65f);
+    attackerGlow_ = std::max(0.0f, attackerGlow_ - dt * 1.85f);
 
     if (launchCooldown_ > 0.0f) {
         launchCooldown_ -= dt;
@@ -298,56 +313,14 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
         ball.exitedLauncher = true;
     }
 
-    // Check entry into the 3D Parabolic Kruun Dish inside the Yakumono chamber
-    if (!ball.inKruun && ball.exitedLauncher && ball.kruunExitCooldown <= 0.0f) {
-        const auto& k = board_.kruun;
-        float dx = ball.pos.x - k.centerX;
-        float dy = ball.pos.y - k.centerY;
-        float distSq = dx * dx + dy * dy;
-        float captureR = k.dishRadius - constants::kBallRadius * 0.45f;
-        if (distSq <= captureR * captureR && ball.pos.y >= 0.258f && std::abs(ball.pos.x) <= 0.056f) {
-            ball.inKruun = true;
-            ball.kruunTime = 0.0f;
-            kruunCount_ += 1;
-            kruunGlow_ = 1.0f;
-            frameCounts_.kruunEntries += 1;
-
-            // Convert entry drop momentum into dramatic orbital swirl around the saucer rim!
-            float dist = std::max(0.008f, std::sqrt(distSq));
-            float rx = dx / dist;
-            float ry = dy / dist;
-            float tx = -ry;
-            float ty = rx;
-            float tangential = ball.vel.x * tx + ball.vel.y * ty;
-            // Ensure crisp swirling orbit (preserving handedness from entry direction or V-gate)
-            float dir = (std::abs(tangential) > 0.08f) ? (tangential >= 0.0f ? 1.0f : -1.0f)
-                : ((ball.id & 1u) ? 1.0f : -1.0f);
-            float orbitSpeed = clampf(std::max(std::abs(tangential), length(ball.vel) * 0.58f), 0.36f, 0.54f);
-            ball.vel.x = tx * dir * orbitSpeed;
-            ball.vel.y = ty * dir * orbitSpeed;
-            ball.vel.z = -0.08f;
-
-            CollisionEvent ev;
-            ev.pair = MaterialPair::KruunEnter;
-            ev.impactSpeed = orbitSpeed * 2.0f;
-            ev.x = ball.pos.x;
-            ev.y = ball.pos.y;
-            ev.z = ball.pos.z;
-            ev.pitchSeed = 0.5f;
-            emitEvent(ev);
-        }
-    }
+    // NOTE: Mid-LCD Kruun orbital gravity trap intentionally removed for modern Re:Zero Onigakari 2
+    // architecture. Balls stay physically outside the sealed LCD glass, riding the Left Warp ->
+    // Curved 3D Stage (y = 0.200..0.214) or the Dedicated Right-Shooting Highway (x = +0.092..+0.195).
 
     resolveBoardAndGlass(ball);
-    if (!ball.inKruun) {
-        resolveRails(ball);
-        resolvePins(ball);
-        resolveWindmills(ball);
-        resolveOscillatingGate(ball);
-    } else {
-        // Oscillating V-Gate still nudges balls orbiting through the upper Kruun rim!
-        resolveOscillatingGate(ball);
-    }
+    resolveRails(ball);
+    resolvePins(ball);
+    resolveWindmills(ball);
     resolveBoardAndGlass(ball);
 
     Quat q = ball.orient;
@@ -911,7 +884,7 @@ void PhysicsWorld::checkPockets() {
             ball.restTimer = 0.0f;
         }
 
-        if (ball.pos.y < 0.018f || ball.age > 24.0f) {
+        if (ball.pos.y < 0.028f || ball.age > 24.0f) {
             ball.active = false;
             outCount_ += 1;
             if (ball.age > 24.0f) timeoutCount_ += 1;
@@ -919,7 +892,34 @@ void PhysicsWorld::checkPockets() {
         }
 
         for (const auto& pocket : board_.pockets) {
-            if (pocket.kind == PocketKind::VZone) continue;  // V-Zone is captured via 3D Kruun hole!
+            if (pocket.kind == PocketKind::VZone) continue;
+
+            // Station 1: Non-capturing Through-Gate sensor on Right-Shooting Highway
+            if (pocket.kind == PocketKind::ThroughGate) {
+                if (!ball.passedThroughGate && ball.vel.y <= 0.05f) {
+                    float dx = std::abs(ball.pos.x - pocket.x);
+                    bool crossed = (ball.prevPos.y >= pocket.entryPlaneY && ball.pos.y <= pocket.entryPlaneY);
+                    bool insideSensor = (std::abs(ball.pos.y - pocket.y) <= pocket.captureRadius);
+                    if (dx <= pocket.entryHalfWidth && (crossed || insideSensor)) {
+                        ball.passedThroughGate = true;
+                        throughHits_ += 1;
+                        throughGlow_ = 1.0f;
+                        frameCounts_.throughEntries += 1;
+
+                        CollisionEvent ev;
+                        ev.pair = MaterialPair::PocketSide;
+                        ev.impactSpeed = std::max(1.0f, length(ball.vel));
+                        ev.x = pocket.x;
+                        ev.y = pocket.y;
+                        ev.z = ball.pos.z;
+                        ev.pitchSeed = 0.78f;
+                        emitEvent(ev);
+                    }
+                }
+                continue;
+            }
+
+            if (pocket.kind == PocketKind::RightDenchu && !denchuOpen_) continue;
             if (pocket.kind == PocketKind::RightAttacker && !attackerOpen_) continue;
 
             float dx = std::abs(ball.pos.x - pocket.x);
@@ -930,7 +930,15 @@ void PhysicsWorld::checkPockets() {
                                         (ball.pos.x - pocket.x) * (ball.pos.x - pocket.x) +
                                         (ball.pos.y - pocket.y) * (ball.pos.y - pocket.y) <= pocket.captureRadius * pocket.captureRadius);
 
-            if (withinWidth && (crossedTopPlane || insideCupDescending)) {
+            // For the Giant 58 mm Right Attacker flap, also catch balls sliding down-left along
+            // the lower-right collector ramp directly across the open flap mouth
+            bool insideWideAttackerMouth = (pocket.kind == PocketKind::RightAttacker &&
+                                            withinWidth &&
+                                            ball.pos.y <= pocket.entryPlaneY &&
+                                            ball.pos.y >= pocket.y - 0.028f &&
+                                            ball.vel.y <= 0.08f);
+
+            if (withinWidth && (crossedTopPlane || insideCupDescending || insideWideAttackerMouth)) {
                 ball.active = false;
                 credits_ += pocket.payoutBalls;
 
@@ -948,19 +956,28 @@ void PhysicsWorld::checkPockets() {
                         frameCounts_.hesoEntries += 1;
                         ev.pair = MaterialPair::PocketHeso;
                         break;
-                    case PocketKind::SideLeft:
-                    case PocketKind::SideRight:
+                    case PocketKind::LeftSide:
+                    case PocketKind::RightSide:
                         sideHits_ += 1;
                         frameCounts_.sideEntries += 1;
                         ev.pair = MaterialPair::PocketSide;
                         break;
+                    case PocketKind::RightDenchu:
+                        denchuHits_ += 1;
+                        denchuGlow_ = 1.0f;
+                        frameCounts_.denchuEntries += 1;
+                        ev.pair = MaterialPair::PocketHeso;
+                        ev.pitchSeed = 0.85f;
+                        break;
                     case PocketKind::RightAttacker:
+                        attackerHits_ += 1;
+                        attackerGlow_ = 1.0f;
                         frameCounts_.attackerEntries += 1;
                         ev.pair = MaterialPair::AttackerPayout;
                         break;
                     case PocketKind::Out:
-                    case PocketKind::ReturnLane:
                     case PocketKind::VZone:
+                    case PocketKind::ThroughGate:
                         outCount_ += 1;
                         ev.pair = MaterialPair::PocketOut;
                         break;
@@ -1072,6 +1089,9 @@ TelemetrySnapshot PhysicsWorld::telemetry() const {
     snap.outCount = outCount_;
     snap.timeoutCount = timeoutCount_;
     snap.kruunCount = kruunCount_;
+    snap.throughHits = throughHits_;
+    snap.denchuHits = denchuHits_;
+    snap.attackerHits = attackerHits_;
     snap.handlePower = handlePower_;
     snap.lastLaunchSpeed = lastLaunchSpeed_;
     snap.gateAngle = board_.vGate.currentAngle;
@@ -1080,6 +1100,9 @@ TelemetrySnapshot PhysicsWorld::telemetry() const {
     snap.vZoneGlow = vZoneGlow_;
     snap.hesoGlow = hesoGlow_;
     snap.kruunGlow = kruunGlow_;
+    snap.throughGlow = throughGlow_;
+    snap.denchuGlow = denchuGlow_;
+    snap.attackerGlow = attackerGlow_;
     return snap;
 }
 

@@ -72,13 +72,21 @@ data class SimulationTelemetry(
     val kruunActiveBalls: Int = 0,
     val kruunGlow: Float = 0f,
     val frameKruunEntries: Int = 0,
-    val frameAttackerEntries: Int = 0
+    val frameAttackerEntries: Int = 0,
+    val throughGlow: Float = 0f,
+    val denchuGlow: Float = 0f,
+    val attackerGlow: Float = 0f,
+    val frameThroughEntries: Int = 0,
+    val frameDenchuEntries: Int = 0,
+    val denchuHits: Int = 0,
+    val attackerHits: Int = 0,
+    val throughHits: Int = 0
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(26)
+    private val telemetryBuffer = FloatArray(34)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -118,6 +126,10 @@ class VZoneNative : AutoCloseable {
 
     fun triggerPushSlamAudio() = synchronized(lock) {
         if (handle != 0L) nativeTriggerFx(handle, FX_PUSH_SLAM, 0.5f)
+    }
+
+    fun setDenchuOpen(open: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeSetDenchuOpen(handle, open)
     }
 
     fun setAttackerOpen(open: Boolean) = synchronized(lock) {
@@ -176,7 +188,15 @@ class VZoneNative : AutoCloseable {
             kruunActiveBalls = telemetryBuffer[22].toInt(),
             kruunGlow = telemetryBuffer[23],
             frameKruunEntries = telemetryBuffer[24].toInt(),
-            frameAttackerEntries = telemetryBuffer[25].toInt()
+            frameAttackerEntries = telemetryBuffer[25].toInt(),
+            throughGlow = telemetryBuffer[26],
+            denchuGlow = telemetryBuffer[27],
+            attackerGlow = telemetryBuffer[28],
+            frameThroughEntries = telemetryBuffer[29].toInt(),
+            frameDenchuEntries = telemetryBuffer[30].toInt(),
+            denchuHits = telemetryBuffer[31].toInt(),
+            attackerHits = telemetryBuffer[32].toInt(),
+            throughHits = telemetryBuffer[33].toInt()
         )
         return active to telemetry
     }
@@ -259,6 +279,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeStopAudio(handle: Long)
         @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
+        @JvmStatic private external fun nativeSetDenchuOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetAttackerOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)
         @JvmStatic private external fun nativeSetNailLabOffsets(
