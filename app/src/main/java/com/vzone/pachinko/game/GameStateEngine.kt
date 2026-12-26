@@ -111,12 +111,12 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         var jackpotWon = false
 
         val nextFlash = (state.sakiBareFlash - dt * 1.15f).coerceAtLeast(0f)
-        val nextBannerTimer = (state.bannerTimer - dt).coerceAtLeast(0f)
-        val nextBannerText = if (nextBannerTimer <= 0f) "" else state.bannerText
-
+        var nextBannerTimer = (state.bannerTimer - dt).coerceAtLeast(0f)
+        var nextBannerText = if (nextBannerTimer <= 0f) "" else state.bannerText
         var nextFever = (state.feverTimeRemaining - dt).coerceAtLeast(0f)
         var nextPhase = state.phase
         var nextDigits = state.reelDigits
+        var nextCombo = state.feverCombo
 
         if (state.isFeverActive && nextFever <= 0f) {
             nextPhase = SpinPhase.IDLE
@@ -130,10 +130,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             if (currentSpinIsReach && nextPhase == SpinPhase.SPINNING && spinElapsed >= reachThreshold) {
                 nextPhase = SpinPhase.REACH
                 reachStarted = true
-                state = state.copy(
-                    bannerText = "リーチ!!",
-                    bannerTimer = 1.4f
-                )
+                nextBannerText = "リーチ!!"
+                nextBannerTimer = 1.4f
             }
 
             // Animate digits smoothly
@@ -152,16 +150,13 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
             if (spinElapsed >= spinDuration) {
                 if (currentSpinWillWin) {
-                    val combo = state.feverCombo + 1
+                    nextCombo = state.feverCombo + 1
                     nextDigits = Triple(targetDigit, targetDigit, targetDigit)
                     nextPhase = SpinPhase.JACKPOT_FEVER
                     nextFever = FEVER_DURATION_SEC
                     jackpotWon = true
-                    state = state.copy(
-                        feverCombo = combo,
-                        bannerText = "$targetDigit-$targetDigit-$targetDigit FEVER!!",
-                        bannerTimer = 3.2f
-                    )
+                    nextBannerText = "$targetDigit-$targetDigit-$targetDigit FEVER!!"
+                    nextBannerTimer = 2.6f
                 } else {
                     val missCenter = ((targetDigit + 3) % 9) + 1
                     nextDigits = Triple(targetDigit, missCenter, if (currentSpinIsReach) targetDigit else ((targetDigit + 1) % 9) + 1)
@@ -174,9 +169,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             phase = nextPhase,
             reelDigits = nextDigits,
             feverTimeRemaining = nextFever,
+            feverCombo = nextCombo,
             sakiBareFlash = nextFlash,
             bannerTimer = nextBannerTimer,
-            bannerText = if (nextBannerTimer > 0f) state.bannerText else nextBannerText
+            bannerText = nextBannerText
         )
 
         // Pop next reserve automatically when idle

@@ -31,11 +31,19 @@ data class PocketSpec(
     val kind: Int
 )
 
+data class VGateSpec(
+    val pivotX: Float,
+    val pivotY: Float,
+    val armLength: Float,
+    val halfThickness: Float
+)
+
 data class BoardGeometry(
     val pins: List<PinSpec>,
     val rails: List<RailSpec>,
     val windmills: List<WindmillSpec>,
-    val pockets: List<PocketSpec>
+    val pockets: List<PocketSpec>,
+    val vGate: VGateSpec
 )
 
 data class SimulationTelemetry(
@@ -57,13 +65,15 @@ data class SimulationTelemetry(
     val frameHesoEntries: Int = 0,
     val frameVZoneEntries: Int = 0,
     val frameSideEntries: Int = 0,
-    val frameMaxPinImpact: Float = 0f
+    val frameMaxPinImpact: Float = 0f,
+    val frameMaxPinImpactX: Float = 0f,
+    val frameMaxPinImpactY: Float = 0f
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(19)
+    private val telemetryBuffer = FloatArray(21)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -119,13 +129,17 @@ class VZoneNative : AutoCloseable {
             frameHesoEntries = telemetryBuffer[15].toInt(),
             frameVZoneEntries = telemetryBuffer[16].toInt(),
             frameSideEntries = telemetryBuffer[17].toInt(),
-            frameMaxPinImpact = telemetryBuffer[18]
+            frameMaxPinImpact = telemetryBuffer[18],
+            frameMaxPinImpactX = telemetryBuffer[19],
+            frameMaxPinImpactY = telemetryBuffer[20]
         )
         return active to telemetry
     }
 
     fun readBoardGeometry(): BoardGeometry = synchronized(lock) {
-        if (handle == 0L) return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList())
+        if (handle == 0L) {
+            return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList(), VGateSpec(0f, 0.344f, 0.022f, 0.002f))
+        }
         val rawPins = nativeGetPins(handle)
         val pins = buildList(rawPins.size / 5) {
             var i = 0
@@ -158,7 +172,13 @@ class VZoneNative : AutoCloseable {
                 i += 4
             }
         }
-        return BoardGeometry(pins, rails, windmills, pockets)
+        val rawGate = nativeGetVGate(handle)
+        val vGate = if (rawGate.size >= 4) {
+            VGateSpec(rawGate[0], rawGate[1], rawGate[2], rawGate[3])
+        } else {
+            VGateSpec(0f, 0.344f, 0.022f, 0.002f)
+        }
+        return BoardGeometry(pins, rails, windmills, pockets, vGate)
     }
 
     override fun close() = synchronized(lock) {
@@ -197,5 +217,6 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeGetRails(handle: Long): FloatArray
         @JvmStatic private external fun nativeGetWindmills(handle: Long): FloatArray
         @JvmStatic private external fun nativeGetPockets(handle: Long): FloatArray
+        @JvmStatic private external fun nativeGetVGate(handle: Long): FloatArray
     }
 }

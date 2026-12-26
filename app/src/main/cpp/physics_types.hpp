@@ -217,6 +217,8 @@ struct FrameEventCounts {
     int32_t vZoneEntries = 0;
     int32_t sideEntries = 0;
     float maxPinImpact = 0.0f;
+    float maxPinImpactX = 0.0f;
+    float maxPinImpactY = 0.0f;
 };
 
 struct TelemetrySnapshot {

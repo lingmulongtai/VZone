@@ -124,10 +124,11 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeReset(JNIEnv* /*env*/, jc
 
 // Steps physics and populates:
 // - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
-// - telemetryOut (19 floats):
+// - telemetryOut (21 floats):
 //   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
 //            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
-//   [14..18]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount, frameMaxPinImpact
+//   [14..20]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount,
+//             frameMaxPinImpact, frameMaxPinImpactX, frameMaxPinImpactY
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -142,7 +143,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
 
     jsize maxFloats = env->GetArrayLength(ballTransformsOut);
     int maxBalls = std::min(vzone::constants::kMaxActiveBalls, static_cast<int>(maxFloats / 7));
-    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 19) return 0;
+    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 21) return 0;
 
     int activeCount = 0;
     vzone::TelemetrySnapshot snap{};
@@ -160,7 +161,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[19] = {
+    float t[21] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -179,9 +180,11 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(counts.hesoEntries),
         static_cast<float>(counts.vZoneEntries),
         static_cast<float>(counts.sideEntries),
-        counts.maxPinImpact
+        counts.maxPinImpact,
+        counts.maxPinImpactX,
+        counts.maxPinImpactY
     };
-    env->SetFloatArrayRegion(telemetryOut, 0, 19, t);
+    env->SetFloatArrayRegion(telemetryOut, 0, 21, t);
     return activeCount;
 }
 
@@ -269,6 +272,18 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetPockets(JNIEnv* env, j
     if (!buf.empty()) {
         env->SetFloatArrayRegion(arr, 0, static_cast<jsize>(buf.size()), buf.data());
     }
+    return arr;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetVGate(JNIEnv* env, jclass /*cls*/, jlong handle) {
+    auto* state = fromHandle(handle);
+    if (!state) return env->NewFloatArray(0);
+    std::lock_guard<std::mutex> lock(state->mutex);
+    const auto& g = state->world.board().vGate;
+    float buf[4] = {g.pivotX, g.pivotY, g.armLength, g.halfThickness};
+    jfloatArray arr = env->NewFloatArray(4);
+    env->SetFloatArrayRegion(arr, 0, 4, buf);
     return arr;
 }
 

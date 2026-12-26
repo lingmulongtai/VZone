@@ -47,4 +47,30 @@ class GameStateEngineTest {
         assertFalse(engine.state.isFeverActive)
         assertEquals(SpinPhase.IDLE, engine.state.phase)
     }
+
+    @Test
+    fun reachAndLotteryWinBannersPersistAfterUpdate() {
+        var sawReachBanner = false
+        var sawFeverBanner = false
+        // Sweep a few deterministic seeds to hit both reach and lottery win paths
+        for (seed in 1..40) {
+            val engine = GameStateEngine(Random(seed))
+            engine.onHesoEntry()
+            for (step in 0 until 220) {
+                val trig = engine.update(0.02f)
+                if (trig.reachStarted) {
+                    assertEquals("リーチ!!", engine.state.bannerText)
+                    assertTrue(engine.state.bannerTimer > 1.0f)
+                    sawReachBanner = true
+                }
+                if (trig.jackpotWon) {
+                    assertTrue(engine.state.bannerText.contains("FEVER!!"))
+                    assertTrue(engine.state.bannerTimer > 2.0f)
+                    sawFeverBanner = true
+                }
+            }
+        }
+        assertTrue("Must observe REACH banner surviving update()", sawReachBanner)
+        assertTrue("Must observe lottery FEVER banner surviving update()", sawFeverBanner)
+    }
 }

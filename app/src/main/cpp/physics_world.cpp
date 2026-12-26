@@ -760,7 +760,11 @@ void PhysicsWorld::applyImpulse(
 
     float impact = -vn;
     if (pair == MaterialPair::SteelBrassPin || pair == MaterialPair::SteelSteelBall) {
-        frameCounts_.maxPinImpact = std::max(frameCounts_.maxPinImpact, impact);
+        if (impact > frameCounts_.maxPinImpact) {
+            frameCounts_.maxPinImpact = impact;
+            frameCounts_.maxPinImpactX = contactPoint.x;
+            frameCounts_.maxPinImpactY = contactPoint.y;
+        }
     }
 
     float minThreshold = (pair == MaterialPair::SteelBrassPin) ? 0.14f
