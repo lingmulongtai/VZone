@@ -23,10 +23,11 @@ enum class MachineTheme : int32_t {
     EvaImpact = 1,
     GaroGold = 2,
     OceanParadise = 3,
-    NeonCyber = 4
+    NeonCyber = 4,
+    HanemonoClassic = 5
 };
 
-// Low-latency procedural pachinko sound & real-time 5-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 6-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -34,7 +35,7 @@ enum class MachineTheme : int32_t {
 //   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
 //     Detuned Supersaw Fever Fanfare, Gimmick Anvil Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 5-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+// - Real-time lock-free step-sequenced 6-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with click-free theme crossfade, automatic FX ducking, DC blocking,
 //   denormal protection, and soft clipping.
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
@@ -183,6 +184,7 @@ private:
         float dKickSlow = 0.9998f;
         float dKickTight = 0.9997f;
         float dKickPunch = 0.9996f;
+        float dKickJazz = 0.9997f;
         float dKickPitch = 0.9988f;
         float dKickPitchTight = 0.9982f;
         float dSidechain = 0.9997f;
@@ -190,21 +192,26 @@ private:
         float dSnareNorm = 0.9996f;
         float dSnareIndustrial = 0.9997f;
         float dSnareRim = 0.9992f;
+        float dSnareBrush = 0.9995f;
         float dHatOpen = 0.9978f;
         float dHatOpenFast = 0.9976f;
         float dHatClosed = 0.9928f;
         float dHatTight = 0.9920f;
         float dHatShaker = 0.9955f;
+        float dRideOpen = 0.9984f;
+        float dRideBrush = 0.9964f;
         float dBassNorm = 0.9998f;
         float dBassTight = 0.9997f;
         float dBassBouncy = 0.9998f;
         float dBassCyber = 0.9996f;
+        float dBassWalk = 0.9999f;
         float dBassFilt = 0.9996f;
         float dBassFiltTight = 0.9994f;
         float dLeadNorm = 0.9999f;
         float dLeadFast = 0.9998f;
         float dLeadMarimba = 0.9998f;
         float dLeadCyber = 0.9998f;
+        float dLeadSwing = 0.9998f;
         float dLeadAttack = 0.9992f;
         float dArpNorm = 0.9997f;
         float dArpShort = 0.9995f;

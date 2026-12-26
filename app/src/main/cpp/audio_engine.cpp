@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 5;
+constexpr int32_t kNumMachineThemes = 6;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -47,7 +47,8 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {136.0f, 152.0f, 162.0f},  // 1: EVA_IMPACT (Heroic Orchestral / Industrial March)
     {154.0f, 174.0f, 182.0f},  // 2: GARO_GOLD (Galloping Symphonic Metal / Gothic Fanfare)
     {132.0f, 150.0f, 160.0f},  // 3: OCEAN_PARADISE (Tropical Steel-Drum / Marimba Samba)
-    {156.0f, 178.0f, 188.0f}   // 4: NEON_CYBER (Hyper-Fast Vocaloid / Cyber-Synth Trance)
+    {156.0f, 178.0f, 188.0f},  // 4: NEON_CYBER (Hyper-Fast Vocaloid / Cyber-Synth Trance)
+    {138.0f, 158.0f, 168.0f}   // 5: HANEMONO_CLASSIC (Showa-Modern Tokyo Big-Band Brass / Parlor Swing)
 };
 
 // Idle ambient pad chords [theme][3] in Hz
@@ -56,7 +57,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {329.628f, 493.883f, 739.989f},  // 1: Em9 (E4, B4, F#5) — Valkyrie orbital hangar
     {293.665f, 440.000f, 698.456f},  // 2: Dm (D4, A4, F5) — Garo golden cathedral
     {261.626f, 391.995f, 659.255f},  // 3: Cmaj9 (C4, G4, E5) — Ocean sunny lagoon
-    {369.994f, 554.365f, 830.609f}   // 4: F#m9 (F#4, C#5, G#5) — Neon cyber skyline
+    {369.994f, 554.365f, 830.609f},  // 4: F#m9 (F#4, C#5, G#5) — Neon cyber skyline
+    {349.228f, 659.255f, 783.991f}   // 5: Fmaj9 (F4, E5, G5) — Hanemono warm Showa parlor lounge
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -65,11 +67,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     {1318.510f, 1975.533f, 1567.982f, 1479.978f, 2349.318f, 1975.533f},  // 1: Em heroic fifths
     {1174.659f,  880.000f, 1396.913f, 1318.510f, 1108.731f, 1760.000f},  // 2: D harmonic minor bell
     {1046.502f, 1174.659f, 1318.510f, 1567.982f, 1760.000f, 2093.005f},  // 3: C major pentatonic marimba
-    {1479.978f, 1760.000f, 1975.533f, 2217.461f, 2637.020f, 2959.955f}   // 4: F#m9 cyber glass
+    {1479.978f, 1760.000f, 1975.533f, 2217.461f, 2637.020f, 2959.955f},  // 4: F#m9 cyber glass
+    {1046.502f, 1174.659f, 1318.510f, 1396.913f, 1567.982f, 1760.000f}   // 5: Fmaj9 vintage parlor vibraphone chime
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f
 };
 
 // ============================================================================
@@ -320,6 +323,69 @@ constexpr int8_t kCyberRushLeadMidi[64] = {
     92, 90, 88, 92, 95, 0, 93, 92, 90, 88, 85, 88, 92, 95, 97, 0
 };
 
+// ============================================================================
+// Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Showa-Modern Big-Band Swing)
+// ============================================================================
+// Battle (138 BPM) & Bonus (158 BPM): Classic F -> D7 -> Gm7 -> C7 Jazz Turnaround
+// 16-beat walking upright bass (4 quarter notes/bar with chromatic approaches!)
+constexpr int8_t kHaneTurnaroundWalkBass[16] = {
+    41, 45, 43, 39,  // Bar 0 (F):   F2 -> A2 -> G2 -> Eb2 (approach to D2)
+    38, 42, 45, 44,  // Bar 1 (D7):  D2 -> F#2 -> A2 -> Ab2 (approach to G2)
+    43, 41, 38, 37,  // Bar 2 (Gm7): G2 -> F2 -> D2 -> Db2 (approach to C2)
+    36, 40, 43, 40   // Bar 3 (C7):  C2 -> E2 -> G2 -> E2 (approach to F2)
+};
+constexpr int8_t kHaneTurnaroundChordMidi[4][3] = {
+    {65, 69, 74},  // F6/9: F4, A4, D5
+    {62, 66, 72},  // D7:   D4, F#4, C5
+    {62, 65, 70},  // Gm7:  D4, F4, Bb4
+    {64, 70, 74}   // C9:   E4, Bb4, D5
+};
+constexpr int8_t kHaneBonusArpMidi[4][4] = {
+    {65, 69, 72, 76},  // Fmaj7: F4, A4, C5, E5
+    {62, 66, 69, 72},  // D7:    D4, F#4, A4, C5
+    {67, 70, 74, 77},  // Gm7:   G4, Bb4, D5, F5
+    {60, 64, 67, 70}   // C7:    C4, E4, G4, Bb4
+};
+constexpr int8_t kHaneBonusLeadMidi[64] = {
+    // Bar 0 (F): Joyful big-band brass & organ swing hook
+    77, 0, 81, 0, 84, 0, 86, 0, 84, 0, 81, 0, 77, 0, 81, 0,
+    // Bar 1 (D7): Playful Showa parlor horn answer
+    81, 0, 78, 0, 74, 0, 78, 0, 81, 0, 84, 0, 83, 0, 81, 0,
+    // Bar 2 (Gm7): Swinging brass syncopation
+    82, 0, 79, 0, 77, 0, 79, 0, 82, 0, 86, 0, 84, 0, 82, 0,
+    // Bar 3 (C7): Upbeat parlor turnaround back to F
+    84, 0, 88, 0, 86, 0, 84, 0, 82, 0, 79, 0, 81, 0, 84, 0
+};
+
+// Rush (168 BPM): Showtime Big-Band Swing Bb -> Bdim -> F/C -> C7
+constexpr int8_t kHaneRushWalkBass[16] = {
+    34, 38, 41, 36,  // Bar 0 (Bb):   Bb1 -> D2 -> F2 -> C2 (approach to B1)
+    35, 38, 41, 38,  // Bar 1 (Bdim): B1  -> D2 -> F2 -> D2 (approach to C2)
+    36, 41, 45, 37,  // Bar 2 (F/C):  C2  -> F2 -> A2 -> Db2 (approach to C2)
+    36, 40, 43, 35   // Bar 3 (C7):   C2  -> E2 -> G2 -> B1 (approach to Bb1)
+};
+constexpr int8_t kHaneRushArpMidi[4][4] = {
+    {70, 74, 77, 81},  // Bbmaj7: Bb4, D5, F5, A5
+    {71, 74, 77, 80},  // Bdim7:  B4,  D5, F5, Ab5
+    {72, 77, 81, 84},  // F/C:    C5,  F5, A5, C6
+    {72, 76, 79, 82}   // C7:     C5,  E5, G5, Bb5
+};
+constexpr int8_t kHaneRushLeadMidi[64] = {
+    // Bar 0 (Bb): Showtime Tokyo big-band brass fanfare
+    82, 0, 77, 0, 82, 0, 86, 0, 86, 0, 84, 0, 82, 0, 86, 0,
+    // Bar 1 (Bdim): Diminished jazz lift
+    86, 0, 83, 0, 80, 0, 83, 0, 86, 0, 89, 0, 86, 0, 83, 0,
+    // Bar 2 (F/C): Radiant brass shout chorus
+    89, 0, 84, 0, 81, 0, 84, 0, 89, 0, 88, 0, 86, 0, 84, 0,
+    // Bar 3 (C7): Golden swing climax turnaround
+    88, 0, 84, 0, 82, 0, 84, 0, 86, 0, 88, 0, 89, 0, 84, 0
+};
+
+// Silver-ball tray cascade ping frequencies (Hz) for Theme 5 SakiBareAlert ("ジャラジャラ!!")
+constexpr float kHaneBallCascadeHz[8] = {
+    3420.0f, 4680.0f, 5210.0f, 4190.0f, 6120.0f, 4890.0f, 5640.0f, 3950.0f
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -401,6 +467,7 @@ void AudioEngine::BgmSynth::updateSampleRate(float sampleRate) {
     dKickSlow = expTau(0.110f);
     dKickTight = expTau(0.088f);
     dKickPunch = expTau(0.072f);
+    dKickJazz = expTau(0.078f);
     dKickPitch = expTau(0.018f);
     dKickPitchTight = expTau(0.012f);
     dSidechain = expTau(0.095f);
@@ -408,21 +475,26 @@ void AudioEngine::BgmSynth::updateSampleRate(float sampleRate) {
     dSnareNorm = expTau(0.062f);
     dSnareIndustrial = expTau(0.092f);
     dSnareRim = expTau(0.024f);
+    dSnareBrush = expTau(0.044f);
     dHatOpen = expMs60(68.0f);
     dHatOpenFast = expMs60(62.0f);
     dHatClosed = expMs60(20.0f);
     dHatTight = expMs60(18.0f);
     dHatShaker = expMs60(32.0f);
+    dRideOpen = expMs60(96.0f);
+    dRideBrush = expMs60(44.0f);
     dBassNorm = expTau(0.120f);
     dBassTight = expTau(0.075f);
     dBassBouncy = expTau(0.135f);
     dBassCyber = expTau(0.062f);
+    dBassWalk = expTau(0.220f);
     dBassFilt = expTau(0.055f);
     dBassFiltTight = expTau(0.035f);
     dLeadNorm = expTau(0.210f);
     dLeadFast = expTau(0.175f);
     dLeadMarimba = expTau(0.115f);
     dLeadCyber = expTau(0.130f);
+    dLeadSwing = expTau(0.165f);
     dLeadAttack = expTau(0.026f);
     dArpNorm = expTau(0.068f);
     dArpShort = expTau(0.048f);
@@ -713,6 +785,7 @@ void AudioEngine::spawnIntoPool(
             // 2: GaroGold — Roaring metallic brass chord burst
             // 3: OceanParadise — Cheerful bright double-chirp "キュイン・キュイン!!" hibiscus sparkle
             // 4: NeonCyber — Laser-chord harmonic sweep
+            // 5: HanemonoClassic — Mechanical brass parlor bell + silver-ball cascade ("チーン・ジャラジャラ!!")
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -767,6 +840,19 @@ void AudioEngine::spawnIntoPool(
                 v.decay3 = decayForMs(1600.0f);
                 v.decay4 = decayForMs(220.0f);
                 v.duration = 0.65f;
+            } else if (v.theme == 5) {
+                // HANEMONO_CLASSIC: nostalgic mechanical brass parlor bell + silver-ball cascade ("チーン・ジャラジャラ!!")
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Mechanical bell striker hammer clack
+                v.env2 = 1.0f;   // Singing brass parlor bell (F6 + inharmonic partials)
+                v.env3 = 0.92f;  // Cascading silver-ball tray shimmer ("ジャラジャラ!!")
+                v.env4 = 1.0f;   // Initial striker metallic brightness
+                v.decay1 = decayForMs(140.0f);
+                v.decay2 = decayForMs(1700.0f);
+                v.decay3 = decayForMs(1450.0f);
+                v.decay4 = decayForMs(220.0f);
+                v.stereoSpread = 0.52f;
+                v.duration = 0.72f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1176,6 +1262,56 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + sigL) * envScale * v.panL;
                 sampleR = (sub + sigR) * envScale * v.panR;
+            } else if (v.theme == 5) {
+                // Theme 5 (HANEMONO_CLASSIC): Mechanical brass parlor bell + silver-ball cascade ("チーン・ジャラジャラ!!")
+                // 1. Singing brass parlor bell at F6 (1396.913 Hz) with authentic inharmonic partials (2.002x, 2.756x)
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 1396.913f * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * 3849.89f * dt);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * 2796.62f * dt);
+
+                float bellFm = 1.55f * v.env4 * fastSin(v.phase2);
+                float bellL = (fastSin(v.phase1 + bellFm) * 0.46f +
+                               fastSin(v.phase3 + 0.35f) * 0.28f +
+                               fastSin(v.phase2) * 0.18f * v.env4) * v.env2;
+                float bellR = (fastSin(v.phase1 - bellFm + 0.25f) * 0.46f +
+                               fastSin(v.phase3 - 0.35f) * 0.28f +
+                               fastSin(v.phase2 + 0.70f) * 0.18f * v.env4) * v.env2;
+
+                // Mechanical brass hammer strike clack (0..18ms)
+                float clack = 0.0f;
+                if (v.elapsed < 0.018f) {
+                    float uClack = 1.0f - (v.elapsed / 0.018f);
+                    clack = (fastNoise(v.noiseState) * 0.40f + fastSin(kTwoPi * 155.0f * v.elapsed) * 0.45f) *
+                            uClack * uClack * v.env1;
+                }
+
+                // 2. Cascading silver-ball tray chime ("ジャラジャラ!!") starting at 65 ms
+                float cascL = 0.0f;
+                float cascR = 0.0f;
+                if (v.elapsed >= 0.065f) {
+                    float tCasc = v.elapsed - 0.065f;
+                    constexpr float kGrainSec = 0.028f;
+                    int grain = static_cast<int>(tCasc / kGrainSec);
+                    float u = clampf((tCasc - static_cast<float>(grain) * kGrainSec) / kGrainSec, 0.0f, 1.0f);
+                    float oneMinusU = 1.0f - u;
+                    float clinkEnv = oneMinusU * oneMinusU * v.env3;
+
+                    float fBall = kHaneBallCascadeHz[grain & 7];
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * fBall * dt);
+                    float rawNoise = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.38f * (rawNoise - v.lpState));
+                    float steelSpark = (rawNoise - v.lpState) * ((u < 0.22f) ? (1.0f - u / 0.22f) * 0.46f : 0.0f);
+                    float ping = (fastSin(v.phase4) * 0.58f +
+                                  fastSin(v.phase4 * 2.0f) * 0.28f +
+                                  steelSpark) * clinkEnv * 0.62f;
+
+                    float stereoBal = (grain & 1) ? 0.74f : 0.26f;
+                    cascL = ping * (1.0f - stereoBal) * 1.45f;
+                    cascR = ping * stereoBal * 1.45f;
+                }
+
+                sampleL = (clack + bellL + cascL) * envScale * v.panL;
+                sampleR = (clack + bellR + cascR) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * std::exp(-v.elapsed / 0.036f);
@@ -1898,98 +2034,222 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     // ========================================================================
     // Theme 4: NEON_CYBER (Hyper-Fast Vocaloid / J-Pop Cyber-Synth Trance)
     // ========================================================================
+    if (theme == 4) {
+        if (mode == 1) {
+            // 156 BPM Cyber Battle: F#m -> D -> E -> C#m
+            if ((beatStep & 3) == 0 || beatStep == 14) {
+                bgm_.kickEnv = (beatStep == 14) ? 0.78f : 1.02f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 14) ? 0.55f : 0.96f;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.snareEnv = 0.76f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            bgm_.hatEnv = (beatStep % 4 == 2) ? 0.56f : 0.28f;
+            bgm_.hatDecay = (beatStep % 4 == 2) ? bgm_.dHatOpenFast : bgm_.dHatTight;
+
+            // Super-tight neon sidechain saw bass
+            int32_t bassMidi = kCyberBattleBassMidi[bar] + ((beatStep & 1) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.52f : 0.98f;
+            bgm_.bassFilterEnv = 1.0f;
+
+            if (beatStep == 0) {
+                bgm_.padFreq1 = midiToHz(kCyberBattleChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kCyberBattleChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kCyberBattleChordMidi[bar][2]);
+                bgm_.padEnv = 0.78f;
+            }
+            // High-octave 16th cyber-arp shimmer
+            bgm_.arpFreq = midiToHz(kCyberBattleChordMidi[bar][beatStep % 3] + ((beatStep & 2) ? 24 : 12));
+            bgm_.arpEnv = 0.56f;
+        } else if (mode == 2) {
+            // 178 BPM Hyper-Catchy Vocaloid J-Pop Cyber Bonus: A -> E -> F#m -> D
+            if ((beatStep & 3) == 0) {
+                bgm_.kickEnv = 1.05f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 1.0f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 15)) {
+                bgm_.snareEnv = 0.80f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.60f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = 0.28f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Super-tight pumping neon sidechain octave saw bass
+            int32_t bassMidi = kCyberBonusBassMidi[bar] + ((beatStep & 1) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.38f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
+
+            // Sparkling high-octave 16th Vocaloid synth-arp lead
+            int8_t leadMidi = kCyberBonusLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.98f;
+                bgm_.leadAttackEnv = 1.0f;
+            }
+            bgm_.arpFreq = midiToHz(kCyberBonusArpMidi[bar][beatStep & 3] + ((beatStep & 2) ? 24 : 12));
+            bgm_.arpEnv = 0.52f;
+        } else if (mode == 3) {
+            // 188 BPM Hyper-Speed Cyber-Trance Rush: F#m -> D -> A -> E
+            if ((beatStep & 3) == 0 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 1.0f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = 0.84f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            bgm_.hatEnv = (beatStep % 4 == 2) ? 0.64f : 0.30f;
+            bgm_.hatDecay = (beatStep % 4 == 2) ? bgm_.dHatOpenFast : bgm_.dHatTight;
+
+            int32_t bassMidi = kCyberRushBassMidi[bar] + ((beatStep % 4 == 1 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.34f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.35f : 1.0f;
+
+            int8_t leadMidi = kCyberRushLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+            }
+            bgm_.arpFreq = midiToHz(kCyberRushArpMidi[bar][beatStep & 3] + ((beatStep & 1) ? 24 : 12));
+            bgm_.arpEnv = 0.56f;
+        }
+        return;
+    }
+
+    // ========================================================================
+    // Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Big-Band Brass / Swing!)
+    // ========================================================================
+    const int32_t walkBeatIdx = (bar << 2) | (beatStep >> 2);
     if (mode == 1) {
-        // 156 BPM Cyber Battle: F#m -> D -> E -> C#m
-        if ((beatStep & 3) == 0 || beatStep == 14) {
-            bgm_.kickEnv = (beatStep == 14) ? 0.78f : 1.02f;
-            bgm_.kickPitchEnv = 1.0f;
+        // 138 BPM Showa-Modern Parlor Jazz Swing: F -> D7 -> Gm7 -> C7
+        // Acoustic feathered jazz kick on beats 1 & 3 (plus subtle swing skip on bar 3)
+        if (beatStep == 0 || beatStep == 8 || (bar == 3 && beatStep == 14)) {
+            bgm_.kickEnv = (beatStep == 0) ? 0.88f : 0.68f;
+            bgm_.kickPitchEnv = 0.78f;
             bgm_.kickPhase = 0.0f;
-            bgm_.sidechainEnv = (beatStep == 14) ? 0.55f : 0.96f;
+            bgm_.sidechainEnv = (beatStep == 0) ? 0.34f : 0.22f;
         }
-        if (beatStep == 4 || beatStep == 12) {
-            bgm_.snareEnv = 0.76f;
-            bgm_.snareDecay = bgm_.dSnareNorm;
+        // Snappy jazz brush snare / rim comping on 2 & 4 + Charleston accent
+        if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+            bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.62f : 0.45f;
+            bgm_.snareDecay = bgm_.dSnareBrush;
         }
-        bgm_.hatEnv = (beatStep % 4 == 2) ? 0.56f : 0.28f;
-        bgm_.hatDecay = (beatStep % 4 == 2) ? bgm_.dHatOpenFast : bgm_.dHatTight;
-
-        // Super-tight neon sidechain saw bass
-        int32_t bassMidi = kCyberBattleBassMidi[bar] + ((beatStep & 1) ? 12 : 0);
-        bgm_.bassFreq = midiToHz(bassMidi);
-        bgm_.bassEnv = (beatStep % 4 == 0) ? 0.52f : 0.98f;
-        bgm_.bassFilterEnv = 1.0f;
-
+        // Classic "spang-spang-a-lang" brushed ride / hi-hat swing rhythm!
+        if (beatStep == 0 || beatStep == 4 || beatStep == 6 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+            bool isSkip = (beatStep == 6 || beatStep == 14);
+            bgm_.hatEnv = isSkip ? 0.50f : ((beatStep == 4 || beatStep == 12) ? 0.68f : 0.56f);
+            bgm_.hatDecay = isSkip ? bgm_.dRideBrush : bgm_.dRideOpen;
+        }
+        // Walking upright acoustic double-bass on every quarter note!
+        if ((beatStep & 3) == 0) {
+            bgm_.bassFreq = midiToHz(kHaneTurnaroundWalkBass[walkBeatIdx]);
+            bgm_.bassEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.84f;
+            bgm_.bassFilterEnv = 0.78f;
+        }
+        // Warm jazz chord organ/brass pad
         if (beatStep == 0) {
-            bgm_.padFreq1 = midiToHz(kCyberBattleChordMidi[bar][0]);
-            bgm_.padFreq2 = midiToHz(kCyberBattleChordMidi[bar][1]);
-            bgm_.padFreq3 = midiToHz(kCyberBattleChordMidi[bar][2]);
+            bgm_.padFreq1 = midiToHz(kHaneTurnaroundChordMidi[bar][0]);
+            bgm_.padFreq2 = midiToHz(kHaneTurnaroundChordMidi[bar][1]);
+            bgm_.padFreq3 = midiToHz(kHaneTurnaroundChordMidi[bar][2]);
             bgm_.padEnv = 0.78f;
         }
-        // High-octave 16th cyber-arp shimmer
-        bgm_.arpFreq = midiToHz(kCyberBattleChordMidi[bar][beatStep % 3] + ((beatStep & 2) ? 24 : 12));
-        bgm_.arpEnv = 0.56f;
+        // Syncopated Charleston big-band horn stabs on beat 1 & swung "and of 2"
+        if (beatStep == 0 || beatStep == 6) {
+            int8_t stabNote = kHaneTurnaroundChordMidi[bar][(beatStep == 0) ? 2 : 1] + 12;
+            bgm_.leadFreq = midiToHz(stabNote);
+            bgm_.leadEnv = (beatStep == 0) ? 0.76f : 0.64f;
+            bgm_.leadAttackEnv = 1.0f;
+        }
+        // Swung parlor vibraphone comping notes
+        if (beatStep == 2 || beatStep == 6 || beatStep == 10 || beatStep == 14) {
+            bgm_.arpFreq = midiToHz(kHaneBonusArpMidi[bar][(beatStep >> 2) & 3] + 12);
+            bgm_.arpEnv = 0.48f;
+        }
     } else if (mode == 2) {
-        // 178 BPM Hyper-Catchy Vocaloid J-Pop Cyber Bonus: A -> E -> F#m -> D
-        if ((beatStep & 3) == 0) {
-            bgm_.kickEnv = 1.05f;
-            bgm_.kickPitchEnv = 1.0f;
+        // 158 BPM Upbeat Tokyo Parlor Big-Band Swing Bonus: F -> D7 -> Gm7 -> C7
+        if (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+            bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.92f : 0.62f;
+            bgm_.kickPitchEnv = 0.82f;
             bgm_.kickPhase = 0.0f;
-            bgm_.sidechainEnv = 1.0f;
+            bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.38f : 0.20f;
         }
-        if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 15)) {
-            bgm_.snareEnv = 0.80f;
-            bgm_.snareDecay = bgm_.dSnareNorm;
+        if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 10 || beatStep == 14))) {
+            bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.70f : 0.50f;
+            bgm_.snareDecay = bgm_.dSnareBrush;
         }
-        if (beatStep % 4 == 2) {
-            bgm_.hatEnv = 0.60f;
-            bgm_.hatDecay = bgm_.dHatOpenFast;
-        } else {
-            bgm_.hatEnv = 0.28f;
-            bgm_.hatDecay = bgm_.dHatTight;
+        // Full swinging big-band ride cymbal + crisp brushed hi-hat
+        if (beatStep == 0 || beatStep == 4 || beatStep == 6 || beatStep == 8 || beatStep == 12 || beatStep == 14) {
+            bool isSkip = (beatStep == 6 || beatStep == 14);
+            bgm_.hatEnv = isSkip ? 0.56f : ((beatStep == 4 || beatStep == 12) ? 0.74f : 0.60f);
+            bgm_.hatDecay = isSkip ? bgm_.dRideBrush : bgm_.dRideOpen;
         }
-        // Super-tight pumping neon sidechain octave saw bass
-        int32_t bassMidi = kCyberBonusBassMidi[bar] + ((beatStep & 1) ? 12 : 0);
-        bgm_.bassFreq = midiToHz(bassMidi);
-        bgm_.bassEnv = (beatStep % 4 == 0) ? 0.38f : 1.0f;
-        bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
-
-        // Sparkling high-octave 16th Vocaloid synth-arp lead
-        int8_t leadMidi = kCyberBonusLeadMidi[step64];
+        // Swinging walking upright bass (quarter notes + subtle swung ghost pickup on step 14)
+        if ((beatStep & 3) == 0 || beatStep == 14) {
+            int32_t bassMidi = kHaneTurnaroundWalkBass[walkBeatIdx] + ((beatStep == 14) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep == 14) ? 0.52f : ((beatStep == 0 || beatStep == 8) ? 0.98f : 0.86f);
+            bgm_.bassFilterEnv = (beatStep == 14) ? 0.60f : 0.85f;
+        }
+        int8_t leadMidi = kHaneBonusLeadMidi[step64];
         if (leadMidi > 0) {
             bgm_.leadFreq = midiToHz(leadMidi);
-            bgm_.leadEnv = 0.98f;
+            bgm_.leadEnv = 0.96f;
             bgm_.leadAttackEnv = 1.0f;
         }
-        bgm_.arpFreq = midiToHz(kCyberBonusArpMidi[bar][beatStep & 3] + ((beatStep & 2) ? 24 : 12));
-        bgm_.arpEnv = 0.52f;
+        if (beatStep == 0 || beatStep == 6 || beatStep == 10 || beatStep == 14) {
+            bgm_.arpFreq = midiToHz(kHaneBonusArpMidi[bar][(beatStep >> 2) & 3] + 12);
+            bgm_.arpEnv = 0.46f;
+        }
     } else if (mode == 3) {
-        // 188 BPM Hyper-Speed Cyber-Trance Rush: F#m -> D -> A -> E
-        if ((beatStep & 3) == 0 || (bar == 3 && beatStep == 14)) {
-            bgm_.kickEnv = 1.08f;
-            bgm_.kickPitchEnv = 1.0f;
+        // 168 BPM Showtime Big-Band Brass Rush: Bb -> Bdim -> F/C -> C7
+        if ((beatStep & 3) == 0 || beatStep == 6 || beatStep == 14) {
+            bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.66f;
+            bgm_.kickPitchEnv = 0.85f;
             bgm_.kickPhase = 0.0f;
-            bgm_.sidechainEnv = 1.0f;
+            bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.42f : 0.24f;
         }
-        if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
-            bgm_.snareEnv = 0.84f;
-            bgm_.snareDecay = bgm_.dSnareNorm;
+        if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 10 || beatStep == 14))) {
+            bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.76f : 0.56f;
+            bgm_.snareDecay = bgm_.dSnareBrush;
         }
-        bgm_.hatEnv = (beatStep % 4 == 2) ? 0.64f : 0.30f;
-        bgm_.hatDecay = (beatStep % 4 == 2) ? bgm_.dHatOpenFast : bgm_.dHatTight;
-
-        int32_t bassMidi = kCyberRushBassMidi[bar] + ((beatStep % 4 == 1 || beatStep % 4 == 3) ? 12 : 0);
-        bgm_.bassFreq = midiToHz(bassMidi);
-        bgm_.bassEnv = (beatStep % 4 == 0) ? 0.34f : 1.0f;
-        bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.35f : 1.0f;
-
-        int8_t leadMidi = kCyberRushLeadMidi[step64];
+        // High-energy showtime double-swing brushed ride & hi-hat
+        if ((beatStep & 1) == 0) {
+            bool isQuarter = ((beatStep & 3) == 0);
+            bgm_.hatEnv = isQuarter ? ((beatStep == 4 || beatStep == 12) ? 0.78f : 0.64f) : 0.54f;
+            bgm_.hatDecay = isQuarter ? bgm_.dRideOpen : bgm_.dRideBrush;
+        }
+        // Driving showtime walking upright bass (Bb -> Bdim -> F/C -> C7)
+        if ((beatStep & 3) == 0 || beatStep == 6 || beatStep == 14) {
+            int32_t bassMidi = kHaneRushWalkBass[walkBeatIdx] + ((beatStep == 6 || beatStep == 14) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = ((beatStep & 3) == 0) ? 0.98f : 0.56f;
+            bgm_.bassFilterEnv = ((beatStep & 3) == 0) ? 0.90f : 0.65f;
+        }
+        int8_t leadMidi = kHaneRushLeadMidi[step64];
         if (leadMidi > 0) {
             bgm_.leadFreq = midiToHz(leadMidi);
-            bgm_.leadEnv = 1.02f;
+            bgm_.leadEnv = 1.0f;
             bgm_.leadAttackEnv = 1.0f;
         }
-        bgm_.arpFreq = midiToHz(kCyberRushArpMidi[bar][beatStep & 3] + ((beatStep & 1) ? 24 : 12));
-        bgm_.arpEnv = 0.56f;
+        if ((beatStep & 1) == 0) {
+            bgm_.arpFreq = midiToHz(kHaneRushArpMidi[bar][(beatStep >> 1) & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = 0.46f;
+        }
     }
 }
 
@@ -2107,6 +2367,16 @@ void AudioEngine::renderBgmSample(
             padR = (fastSin(bgm_.idlePhase1 - fm + 0.5f) * 0.38f +
                     fastSin(bgm_.idlePhase2 + 0.4f) * 0.30f +
                     fastSin(bgm_.idlePhase3 + 1.2f) * 0.22f * (1.0f - drift)) * 0.44f;
+        } else if (theme == 5) {
+            // Hanemono Classic: Warm vintage Fmaj9 lounge organ / vibraphone pad with gentle stereo tremolo
+            float tremL = 0.88f + 0.12f * fastSin(bgm_.lfoPhase * 6.0f);
+            float tremR = 0.88f + 0.12f * fastSin(bgm_.lfoPhase * 6.0f + 1.5708f);
+            padL = (fastSin(bgm_.idlePhase1) * 0.38f + fastSin(bgm_.idlePhase1 * 2.0f) * 0.14f +
+                    fastSin(bgm_.idlePhase2 + 0.25f * drift) * 0.28f +
+                    fastSin(bgm_.idlePhase3) * 0.22f * (0.55f + 0.45f * drift)) * 0.45f * tremL;
+            padR = (fastSin(bgm_.idlePhase1 + 0.35f) * 0.38f + fastSin(bgm_.idlePhase1 * 2.0f) * 0.14f +
+                    fastSin(bgm_.idlePhase2 - 0.25f * drift) * 0.28f +
+                    fastSin(bgm_.idlePhase3 + 0.85f) * 0.22f * (0.55f + 0.45f * (1.0f - drift))) * 0.45f * tremR;
         } else {
             padL = (fastSin(bgm_.idlePhase1) * 0.42f +
                     fastSin(bgm_.idlePhase2 + 0.4f * drift) * 0.32f +
@@ -2143,6 +2413,12 @@ void AudioEngine::renderBgmSample(
                 // Cyber crystal FM blip
                 c = fastSin(bgm_.idleChimePhase + 0.6f * bgm_.idleChimeEnv * fastSin(bgm_.idleChimePhase * 2.0f)) * bgm_.idleChimeEnv;
                 bgm_.idleChimeEnv *= bgm_.dIdleMarimba;
+            } else if (theme == 5) {
+                // Hanemono Classic: Warm vintage Showa parlor brass-bell / vibraphone chime
+                c = (fastSin(bgm_.idleChimePhase) * 0.68f +
+                     fastSin(bgm_.idleChimePhase * 2.0f) * 0.22f +
+                     fastSin(bgm_.idleChimePhase * 3.0f) * 0.10f * bgm_.idleChimeEnv) * bgm_.idleChimeEnv;
+                bgm_.idleChimeEnv *= bgm_.dIdleChime;
             } else {
                 c = fastSin(bgm_.idleChimePhase) * bgm_.idleChimeEnv;
                 bgm_.idleChimeEnv *= bgm_.dIdleChime;
@@ -2163,10 +2439,16 @@ void AudioEngine::renderBgmSample(
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
     const float bpm = kThemeBpm[theme][modeIdx];
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
+    // Authentic jazz swing feel on Theme 5 (62/38 swung 8th division, exact mean BPM preserved!)
+    float stepDuration = samplesPer16th;
+    if (theme == 5) {
+        const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
+        stepDuration = samplesPer16th * ((prevStep & 2) ? 0.76f : 1.24f);
+    }
 
     bgm_.stepSamplePos += 1.0f;
-    if (bgm_.stepSamplePos >= samplesPer16th) {
-        bgm_.stepSamplePos -= samplesPer16th;
+    if (bgm_.stepSamplePos >= stepDuration) {
+        bgm_.stepSamplePos -= stepDuration;
         triggerBgmStep(targetMode, theme, bgm_.stepIndex);
         bgm_.stepIndex = (bgm_.stepIndex + 1) & 63;
     }
@@ -2200,12 +2482,17 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dKickPunch;
             pitchDecay = bgm_.dKickPitchTight;
             drive = 1.70f;
+        } else if (theme == 5) {
+            baseKick = 52.0f;
+            sweepKick = 58.0f;
+            kickDecay = bgm_.dKickJazz;
+            drive = 1.18f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 2 || theme == 4) ? 0.52f : ((theme == 3) ? 0.16f : 0.35f);
+        float clickAmt = (theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : 0.35f);
         kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
         bgm_.kickEnv *= kickDecay;
         bgm_.kickPitchEnv *= pitchDecay;
@@ -2213,28 +2500,28 @@ void AudioEngine::renderBgmSample(
         bgm_.kickEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, gentle on Ocean Samba)
-    float sidechainDepth = (theme == 4) ? 0.62f : ((theme == 3) ? 0.22f : 0.42f);
+    // Sidechain pump factor (deepest on Neon Cyber, gentle/acoustic on Ocean Samba & Hanemono Swing)
+    float sidechainDepth = (theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3) ? 0.22f : 0.42f));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
     bgm_.sidechainEnv *= (theme == 4) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker & Snare / Industrial Clap / Rim
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed Jazz Ride & Snare / Industrial Clap / Brush
     float percL = 0.0f;
     float percR = 0.0f;
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f) {
         float n = fastNoise(bgm_.noiseState);
-        float hatCoeff = (theme == 3) ? 0.22f : 0.32f;
+        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5) ? 0.26f : 0.32f);
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
-        float hatGain = (theme == 3) ? 0.28f : 0.24f;
+        float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : 0.24f);
         float hat = hpHat * bgm_.hatEnv * hatGain;
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : 0.18f);
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : 0.18f));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
         float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : 0.35f);
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3) ? 0.30f : 0.36f);
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : 0.36f);
         float snare = bpSnare * bgm_.snareEnv * snareGain;
         if (theme == 1) {
             snare = fastTanh(snare * 1.5f);  // Industrial metallic crack!
@@ -2264,6 +2551,16 @@ void AudioEngine::renderBgmSample(
             bgm_.bassLp = flushDenormal(bgm_.bassLp + cutoff * (rawBass - bgm_.bassLp));
             bass = fastTanh(bgm_.bassLp * 1.15f) * bgm_.bassEnv * pump * 0.50f;
             bgm_.bassEnv *= bgm_.dBassBouncy;
+            bgm_.bassFilterEnv *= bgm_.dBassFilt;
+        } else if (theme == 5) {
+            // Hanemono Classic: Warm acoustic walking upright double-bass (woody body + finger-pluck harmonic)
+            float tri = 1.0f - 4.0f * std::fabs(bgm_.bassPhase - 0.5f);
+            float woodPluck = fastSin(bgm_.bassSubPhase * 2.0f) * 0.22f * bgm_.bassFilterEnv;
+            float rawBass = sub * 0.72f + tri * 0.24f + woodPluck;
+            float cutoff = 0.06f + 0.20f * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + cutoff * (rawBass - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.18f) * bgm_.bassEnv * pump * 0.54f;
+            bgm_.bassEnv *= bgm_.dBassWalk;
             bgm_.bassFilterEnv *= bgm_.dBassFilt;
         } else if (theme == 1) {
             float rawBass = saw * 0.48f + sub * 0.62f;
@@ -2300,10 +2597,10 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva Battle horn stabs)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono Battle horn stabs)
     float leadL = 0.0f;
     float leadR = 0.0f;
-    const bool allowLead = (targetMode == 2 || targetMode == 3 || (theme == 1 && targetMode == 1));
+    const bool allowLead = (targetMode == 2 || targetMode == 3 || ((theme == 1 || theme == 5) && targetMode == 1));
     if (bgm_.leadEnv > 0.001f && allowLead) {
         if (theme == 3) {
             // Ocean Paradise: Bright Tropical Steel-Drum / Marimba-Bell Lead!
@@ -2400,6 +2697,32 @@ void AudioEngine::renderBgmSample(
             leadR = bgm_.leadLpR * leadGain;
             bgm_.leadEnv *= bgm_.dLeadCyber;
             bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+        } else if (theme == 5) {
+            // Hanemono Classic: Bright Warm Big-Band Brass-Horn / Vintage Electric-Organ Swing Lead!
+            float incL = (bgm_.leadFreq * 0.9962f) * dt;
+            float incR = (bgm_.leadFreq * 1.0038f) * dt;
+            float incSub = (bgm_.leadFreq * 0.5f) * dt;
+            float incOrg = kTwoPi * bgm_.leadFreq * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incSub);
+            bgm_.leadPhaseFifth = wrapTwoPi(bgm_.leadPhaseFifth + incOrg);
+
+            // Warm vintage organ drawbars (8' + 4' harmonic) blended with detuned big-band brass horn saws
+            float organTone = fastSin(bgm_.leadPhaseFifth) * 0.36f +
+                              fastSin(bgm_.leadPhaseFifth * 2.0f) * 0.24f;
+            float subHorn = blepSaw(bgm_.leadPhaseSub, incSub) * 0.24f;
+            float sL = blepSaw(bgm_.leadPhaseL, incL) * 0.44f + subHorn + organTone;
+            float sR = blepSaw(bgm_.leadPhaseR, incR) * 0.44f + subHorn + organTone * 0.92f;
+            float lpCoeff = 0.20f + 0.30f * bgm_.leadAttackEnv;
+            bgm_.leadLpL = flushDenormal(bgm_.leadLpL + lpCoeff * (sL - bgm_.leadLpL));
+            bgm_.leadLpR = flushDenormal(bgm_.leadLpR + lpCoeff * (sR - bgm_.leadLpR));
+
+            float leadGain = bgm_.leadEnv * 0.40f;
+            leadL = fastTanh(bgm_.leadLpL * 1.24f) * leadGain;
+            leadR = fastTanh(bgm_.leadLpR * 1.24f) * leadGain;
+            bgm_.leadEnv *= bgm_.dLeadSwing;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
         } else {
             // Theme 0 (ONIGAKARI_2): Preserved Stereo Detuned Supersaw Lead
             float incL = (bgm_.leadFreq * 0.9942f) * dt;
@@ -2424,7 +2747,7 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir Pad (Mode 1, plus Garo Gothic Choir in Modes 2/3)
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad (Mode 1, plus Garo Gothic Choir in Modes 2/3)
     float padL = 0.0f;
     float padR = 0.0f;
     const bool allowPad = (targetMode == 1 || theme == 2);
@@ -2439,16 +2762,20 @@ void AudioEngine::renderBgmSample(
 
         float rawL = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase2, i2) * 0.85f) * 0.35f;
         float rawR = (blepSaw(bgm_.padPhase1, i1) + blepSaw(bgm_.padPhase3, i3) * 0.85f) * 0.35f;
-        float riserCutoff = (targetMode == 1) ? (0.05f + 0.22f * barProgress) : 0.12f;
+        float riserCutoff = (theme == 5)
+            ? 0.11f
+            : ((targetMode == 1) ? (0.05f + 0.22f * barProgress) : 0.12f);
         bgm_.padLpL = flushDenormal(bgm_.padLpL + riserCutoff * (rawL - bgm_.padLpL));
         bgm_.padLpR = flushDenormal(bgm_.padLpR + riserCutoff * (rawR - bgm_.padLpR));
 
-        float padGain = (targetMode == 1) ? 0.42f : 0.26f;
+        float padGain = (theme == 5)
+            ? 0.34f
+            : ((targetMode == 1) ? 0.42f : 0.26f);
         padL = bgm_.padLpL * bgm_.padEnv * pump * padGain;
         padR = bgm_.padLpR * bgm_.padEnv * pump * padGain;
     }
 
-    // 6. Sparkling 16th-Note Arpeggio (all active modes)
+    // 6. Sparkling 16th-Note Arpeggio / Parlor Vibraphone Comping (all active modes)
     float arpL = 0.0f;
     float arpR = 0.0f;
     if (bgm_.arpEnv > 0.001f) {
@@ -2458,6 +2785,9 @@ void AudioEngine::renderBgmSample(
             a = (fastSin(bgm_.arpPhase) * 0.80f + fastSin(bgm_.arpPhase * 2.0f) * 0.20f) * bgm_.arpEnv * 0.26f;
         } else if (theme == 4) {
             a = fastSin(bgm_.arpPhase + 0.75f * bgm_.arpEnv * fastSin(bgm_.arpPhase * 2.0f)) * bgm_.arpEnv * 0.24f;
+        } else if (theme == 5) {
+            // Warm vintage parlor vibraphone / electric-piano chord sparkle
+            a = (fastSin(bgm_.arpPhase) * 0.76f + fastSin(bgm_.arpPhase * 2.0f) * 0.24f) * bgm_.arpEnv * 0.25f;
         } else {
             a = (fastSin(bgm_.arpPhase) * 0.72f + fastSin(bgm_.arpPhase * 2.0f) * 0.28f) * bgm_.arpEnv * 0.22f;
         }
@@ -2594,7 +2924,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         float sumL = 0.0f;
         float sumR = 0.0f;
 
-        // Layer A: Real-time 5-Theme Pachinko BGM Synth
+        // Layer A: Real-time 6-Theme Pachinko BGM Synth
         renderBgmSample(targetBgmMode, targetTheme, bgmMuted, signatureActive, dt, sumL, sumR);
 
         // Layer B: Spatialized physical collisions

@@ -331,6 +331,7 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_GARO_GOLD = 2
         const val MACHINE_THEME_OCEAN_PARADISE = 3
         const val MACHINE_THEME_NEON_CYBER = 4
+        const val MACHINE_THEME_HANEMONO_CLASSIC = 5
 
         init {
             System.loadLibrary("vzone_native")
