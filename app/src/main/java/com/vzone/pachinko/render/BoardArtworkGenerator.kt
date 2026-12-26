@@ -22,10 +22,10 @@ import kotlin.math.sqrt
 /**
  * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 5
  * flagship VZone machines:
- *   0 — e Re:鬼がかり 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
+ *   0 — e 鬼神・紅蓮ノ覚醒 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
  *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green AT-Field hex + Eva-violet circuits + CAUTION highway)
- *   2 — P 黄金牙狼 GOD SLAYER (Deep Crimson-Black Velvet + 24K sacred Makai gold runes & dragon-scale border)
- *   3 — P 沖海ラグーン・マリンFEVER (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
+ *   2 — P 黄金聖騎士・極限ブレイド GOLD (Deep Crimson-Black Velvet + 24K sacred knight gold runes & dragon-scale border)
+ *   3 — P 蒼海伝説・トロピカル PARADISE (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
  *   4 — P 機動戦姫 NEON CYBERPUNK (Midnight Cyber-Titanium + cyan/pink synthwave horizon & angular equalizer bars)
  *
  * All background ornamental filigree stays strictly low-contrast (alpha <= 35) over rich deep
@@ -355,7 +355,7 @@ object BoardArtworkGenerator {
             portalTrimOuter = Color.argb(240, 248, 208, 192),
             portalTrimInner = Color.argb(182, 92, 180, 255)
         )
-        // 8: e 戦国・天下無双 斬 — Glossy Urushi Black Lacquer + Vermilion Shrine + Antique Gold-Leaf Makie!
+        // 8: e 戦国・覇刀乱舞 斬 — Glossy Urushi Black Lacquer + Vermilion Shrine + Antique Gold-Leaf Makie!
         8 -> BoardPalette(
             outerSurround = Color.rgb(7, 4, 6),
             baseCenter = Color.rgb(30, 12, 16),
@@ -400,7 +400,7 @@ object BoardArtworkGenerator {
             portalTrimOuter = Color.argb(240, 255, 212, 88),
             portalTrimInner = Color.argb(182, 236, 40, 62)
         )
-        // 7: P 怪盗ルパン・トリガー GOLD — Midnight Emerald Velvet + 24K Casino Gold + Diamond Laser Grid!
+        // 7: P 怪盗ファントム・トリガー GOLD — Midnight Emerald Velvet + 24K Casino Gold + Diamond Laser Grid!
         7 -> BoardPalette(
             outerSurround = Color.rgb(4, 12, 10),
             baseCenter = Color.rgb(10, 42, 32),
@@ -445,7 +445,7 @@ object BoardArtworkGenerator {
             portalTrimOuter = Color.argb(238, 255, 218, 92),
             portalTrimInner = Color.argb(182, 38, 242, 158)
         )
-        // 6: e 覇王・北斗拳王 BATTLE — Volcanic Obsidian + Blazing Crimson Steel + Seven-Star Molten Gold!
+        // 6: e 覇王・紅蓮拳伝 BATTLE — Volcanic Obsidian + Blazing Crimson Steel + Crimson-Star Molten Gold!
         6 -> BoardPalette(
             outerSurround = Color.rgb(10, 4, 4),
             baseCenter = Color.rgb(34, 10, 10),
@@ -536,7 +536,7 @@ object BoardArtworkGenerator {
             portalTrimInner = Color.argb(145, 158, 76, 242)
         )
 
-        // 2: P 黄金牙狼 GOD SLAYER — Molten 24K Gold + Deep Royal Crimson + Obsidian (ZERO cyan/pink!)
+        // 2: P 黄金聖騎士・極限ブレイド GOLD — Molten 24K Gold + Deep Royal Crimson + Obsidian (ZERO cyan/pink!)
         2 -> BoardPalette(
             outerSurround = Color.rgb(10, 3, 5),
             baseCenter = Color.rgb(58, 14, 20),
@@ -582,7 +582,7 @@ object BoardArtworkGenerator {
             portalTrimInner = Color.argb(155, 196, 28, 38)
         )
 
-        // 3: P 沖海ラグーン・マリンFEVER — Crystal Aqua + Coral Orange + Sunlit Pearl Gold (ZERO dark pink!)
+        // 3: P 蒼海伝説・トロピカル PARADISE — Crystal Aqua + Coral Orange + Sunlit Pearl Gold (ZERO dark pink!)
         3 -> BoardPalette(
             outerSurround = Color.rgb(4, 16, 34),
             baseCenter = Color.rgb(15, 76, 108),
@@ -720,7 +720,7 @@ object BoardArtworkGenerator {
             portalTrimInner = Color.argb(176, 48, 218, 136)
         )
 
-        // 0: e Re:鬼がかり 2 — Royal Crimson + Champagne Gold + Violet
+        // 0: e 鬼神・紅蓮ノ覚醒 2 — Royal Crimson + Champagne Gold + Violet
         else -> BoardPalette(
             outerSurround = Color.rgb(9, 6, 18),
             baseCenter = Color.rgb(52, 22, 62),
@@ -1332,7 +1332,7 @@ object BoardArtworkGenerator {
     }
 
     // -------------------------------------------------------------------------
-    // THEME 0: e Re:鬼がかり 2 — Champagne-Gold Occult Magic Circle & Cherry-Crimson Filigree (alpha <= 35)
+    // THEME 0: e 鬼神・紅蓮ノ覚醒 2 — Champagne-Gold Occult Magic Circle & Cherry-Crimson Filigree (alpha <= 35)
     // -------------------------------------------------------------------------
     private fun drawOnigakariFiligree(c: Canvas, cx: Float, cy: Float, portalR: Float) {
         val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1491,7 +1491,7 @@ object BoardArtworkGenerator {
     }
 
     // -------------------------------------------------------------------------
-    // THEME 2: P 黄金牙狼 GOD SLAYER — 24K Sacred Makai Gold Runes & Dragon-Scale Border (alpha <= 35)
+    // THEME 2: P 黄金聖騎士・極限ブレイド GOLD — 24K Sacred Knight Gold Runes & Dragon-Scale Border (alpha <= 35)
     // -------------------------------------------------------------------------
     private fun drawGaroMakaiBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
         val goldStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1570,7 +1570,7 @@ object BoardArtworkGenerator {
     }
 
     // -------------------------------------------------------------------------
-    // THEME 3: P 沖海ラグーン・マリンFEVER — Sunlit Aqua Caustics, Coral Silhouettes & Pearl Bubbles (alpha <= 35)
+    // THEME 3: P 蒼海伝説・トロピカル PARADISE — Sunlit Aqua Caustics, Coral Silhouettes & Pearl Bubbles (alpha <= 35)
     // -------------------------------------------------------------------------
     private fun drawOceanLagoonBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
         // Shimmering sunlit aqua water caustics (organic interlocking wave ribbons)
@@ -2642,7 +2642,7 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Theme 6: e 覇王・北斗拳王 BATTLE — Subtle volcanic fissures & golden Big Dipper 7-Star Constellation
+     * Theme 6: e 覇王・紅蓮拳伝 BATTLE — Subtle volcanic fissures & golden star constellation
      * strictly at alpha <= 35 over scorched obsidian-crimson steel!
      */
     private fun drawHaouSevenStarBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
@@ -2669,7 +2669,7 @@ object BoardArtworkGenerator {
             )
         }
 
-        // Subtle golden Big Dipper 7-Star Constellation (北斗七星) sweeping across upper-left & lower arena
+        // Subtle golden star constellation sweeping across upper-left & lower arena
         val stars = listOf(
             -0.145f to 0.395f,
             -0.118f to 0.422f,
@@ -2700,7 +2700,7 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Theme 7: P 怪盗ルパン・トリガー GOLD — Subtle Monte-Carlo Safe-Dial Rings & Emerald Laser Crosshair
+     * Theme 7: P 怪盗ファントム・トリガー GOLD — Subtle Monte-Carlo Safe-Dial Rings & Emerald Laser Crosshair
      * strictly at alpha <= 32 over deep midnight casino emerald velvet!
      */
     private fun drawLupinVaultBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
@@ -2747,7 +2747,7 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Theme 8: e 戦国・天下無双 斬 — Subtle Gold-Leaf Makie Seigaiha Waves, Katana Slash Arcs & Sakura Petals
+     * Theme 8: e 戦国・覇刀乱舞 斬 — Subtle Gold-Leaf Makie Seigaiha Waves, Katana Slash Arcs & Sakura Petals
      * strictly at alpha <= 32 over glossy Urushi black lacquer!
      */
     private fun drawSengokuMakieBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {

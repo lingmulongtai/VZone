@@ -496,7 +496,7 @@ fun VZoneScreen() {
             }
         )
 
-        // 2. Background Kinetic Dopamine FX (STRICTLY BEHIND BiGMO, Drawers, Machine Modal & Handle Deck — P0-4!)
+        // 2. Background Kinetic Dopamine FX (STRICTLY BEHIND DataLampBar, Drawers, Machine Modal & Handle Deck — P0-4!)
         DopamineBackgroundFx(
             gameLoop = gameLoop,
             suppressCelebration = anyDrawerOpen,
@@ -516,7 +516,7 @@ fun VZoneScreen() {
             )
         }
 
-        // Status bar & BiGMO top-corner dark shield so bright 3D chrome/gold edges NEVER leak around top HUD corners!
+        // Status bar & DataLampBar top-corner dark shield so bright 3D chrome/gold edges NEVER leak around top HUD corners!
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -532,7 +532,7 @@ fun VZoneScreen() {
                 .align(Alignment.TopCenter)
         )
 
-        // 3. Authentic BiGMO Overhead Parlor Data Lamp Unit & Drawers
+        // 3. Overhead Parlor Data Lamp Unit & Drawers
         Column(
             modifier = Modifier
                 .fillMaxWidth()

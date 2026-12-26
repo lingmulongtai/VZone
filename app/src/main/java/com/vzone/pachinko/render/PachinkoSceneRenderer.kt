@@ -1280,7 +1280,7 @@ class PachinkoSceneRenderer(
             desiredDist = 0.82f * kruunScale
         } else when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
-                // Clean clearance below BiGMO (full Kabuto/crest breathing room) down to Torque Handle Deck!
+                // Clean clearance below overhead DataLampBar (full Kabuto/crest breathing room) down to Torque Handle Deck!
                 desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
                 desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
                 desiredTx = 0.0f

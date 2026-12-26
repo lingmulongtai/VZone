@@ -6586,7 +6586,7 @@ object GraphicaCabinetMeshes {
             bevel = 0.42f
         )
 
-        // 21b-e. Bold Central Relief Big Dipper 7-Star Constellation (北斗七星)
+        // 21b-e. Bold Central Relief Crimson-Star Constellation Crest
         // 4-star bowl (Dubhe, Merak, Phecda, Megrez) + 3-star handle (Alioth, Mizar, Alkaid)
         val dipperStars = arrayOf(
             V2(0.0225f, 0.0135f),   // 0: Dubhe (bowl top-right)

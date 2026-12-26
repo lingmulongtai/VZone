@@ -28,13 +28,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 5-Machine Bespoke High-Dopamine 3D Center LCD Engine ("ドパがき液晶"):
- * Zero Re:Zero visual leakage across machines!
- * - ONIGAKARI_2: Moonlit Castle -> White Leviathan -> Oni Awakening -> Heroine Cut-In -> RUSH Hyperspace
- * - EVA_IMPACT: Tokyo-3 AT-Field Cyber -> Hexagonal AT-Field Shatter -> "ATフィールド全開!!" -> 暴走 RUSH
- * - GARO_GOLD: 24K Wolf-Knight Eclipse -> Molten Gold Makai Slash -> "陰我を断ち斬る!!" -> 神域 RUSH
- * - OCEAN_PARADISE: Sunlit Coral Reef -> Animated 魚群予告 (Fish Swarm!) -> "魚群到来!!" -> 南国 RUSH
- * - NEON_CYBER: Neo-Tokyo Holo-Stage -> Neon Laser Wings -> "絶唱覚醒!!" -> 神速 OVERDRIVE RUSH
+ * 14-Machine Bespoke Original Homage 3D Center LCD Engine:
+ * Zero cross-machine visual leakage across machines!
+ * - ONIGAKARI_2: Moonlit Castle -> Sky Leviathan -> Oni-God Awakening -> Cut-In -> RUSH Hyperspace
+ * - EVA_IMPACT: Violet Barrier Cyber -> Hexagonal Barrier Shatter -> "絶対障壁全開!!" -> 覚醒 RUSH
+ * - GARO_GOLD: 24K Knight Eclipse -> Molten Gold Blade Slash -> "闇を断ち斬る!!" -> 神域 RUSH
+ * - OCEAN_PARADISE: Sunlit Coral Reef -> Animated 輝魚群 (Fish Swarm!) -> "輝魚群到来!!" -> 南国 RUSH
+ * - NEON_CYBER: Neo-Skyline Holo-Stage -> Neon Laser Wings -> "共鳴覚醒!!" -> 神速 OVERDRIVE RUSH
  */
 class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
@@ -954,12 +954,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     canvas.scale(pulse * revealZoom, pulse * revealZoom, cx, 236f)
                     val topBanner = when {
                         state.phase == SpinPhase.BONUS_UPGRADE -> "⚡ 超昇格!! ⚡"
-                        displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼がかり!!" else "超極限 12000!!"
+                        displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼神覚醒!!" else "超極限 12000!!"
                         displayBalls >= 10500 -> if (state.machineId == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500!!" else "極限 10500!!"
                         displayBalls >= 9000 -> if (state.machineId == MachineId.STELLAR_ANGEL) "蒼星∞ 極限!!" else "神域極限!!"
                         displayBalls >= 7500 -> if (state.machineId == MachineId.RAIJIN_GOD) "雷神 7500!!" else "超 7500!!"
                         displayBalls >= 6000 -> when (state.machineId) {
-                            MachineId.SENGOKU_ZAN -> "天下無双 6000!!"
+                            MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000!!"
                             MachineId.CRIMSON_VALKYRIE -> "紅蓮00 6000!!"
                             else -> "超 6000!!"
                         }

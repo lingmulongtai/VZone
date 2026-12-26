@@ -190,8 +190,8 @@ class GameStateEngineTest {
         val engine = GameStateEngine(Random(11))
         engine.updateSettings(engine.settings.copy(machineId = MachineId.OCEAN_PARADISE, specMode = MachineSpecMode.PRACTICE))
         engine.triggerPracticeHotShowcase()
-        assertTrue("Ocean showcase must trigger 魚群予告", engine.state.fishSwarmProgress > 0f)
-        assertEquals("魚群到来!! 大チャンス!!", engine.state.sublineText)
+        assertTrue("Ocean showcase must trigger 輝魚群", engine.state.fishSwarmProgress > 0f)
+        assertEquals("輝魚群到来!! 大チャンス!!", engine.state.sublineText)
         assertEquals("Showcase populates 4 live reserve orbs", 4, engine.state.reserveGrades.size)
 
         // Advance so fish swarm sweeps across LCD cleanly

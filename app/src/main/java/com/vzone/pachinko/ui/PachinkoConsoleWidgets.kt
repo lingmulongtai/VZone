@@ -339,7 +339,7 @@ fun MachineCustomSheet(
                     letterSpacing = 0.6.sp
                 )
                 Text(
-                    text = "e Re:鬼がかりスタイル · 実戦練習対応",
+                    text = "e 鬼神スタイル · 実戦練習対応",
                     color = Color(0xFF93A8CE),
                     fontSize = 10.sp,
                     fontFamily = PachinkoUiFont

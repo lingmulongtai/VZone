@@ -65,7 +65,7 @@ private data class FloatingPayoutPop(
 )
 
 /**
- * Layer 1 (STRICTLY BEHIND BiGMO, Drawers, Machine Modal, and Bottom Handle Deck — P0-4 fixed!):
+ * Layer 1 (STRICTLY BEHIND DataLampBar, Drawers, Machine Modal, and Bottom Handle Deck — P0-4 fixed!):
  * - Perimeter strobe aura
  * - Optical tapered rainbow flare wedges radiating from the LCD/Gimmick center (y=0.31), clipped out of center playfield!
  * - Falling metallic gold & prismatic confetti strictly flanking outer frame edges

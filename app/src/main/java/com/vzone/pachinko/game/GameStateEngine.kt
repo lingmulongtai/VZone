@@ -19,8 +19,8 @@ enum class SpinPhase {
     IDLE,
     SPINNING,
     PSEUDO_2,          // 擬似連 x2 (3D shutters + glass shatter!)
-    PSEUDO_3,          // 擬似連 x3 鬼がかり!! (3D shutters + heroine cut-in!)
-    SP_REACH_BATTLE,   // 白鯨攻略戦 / 使徒迎撃 / 黄金騎士 SPリーチ
+    PSEUDO_3,          // 擬似連 x3 鬼神覚醒!! (3D shutters + cut-in!)
+    SP_REACH_BATTLE,   // 巨獣討伐 / 蒼穹迎撃 / 黄金聖騎士 SPリーチ
     PUSH_CLIMAX,       // 激押し / 連打 PUSH ボタン待ち (落ちブル!)
     BLACKOUT_FREEZE,   // プチュン!! 0.65s 暗転フリーズ → 虹色爆発!
     GIMMICK_CRASH,     // 巨大 3D 役物落下!! (1.1s detonation)
@@ -71,7 +71,7 @@ data class GameLoopState(
     val feverCombo: Int = 0,
     val totalJackpots: Int = 0,
     val totalSpins: Int = 0,
-    val hitHistoryIsRush: List<Boolean> = emptyList(), // Recent jackpot history dots for BiGMO Data Lamp!
+    val hitHistoryIsRush: List<Boolean> = emptyList(), // Recent jackpot history dots for Overhead Data Lamp!
     val attackerCombo: Int = 0,               // Consecutive right-attacker entries for ascending chime pitch!
     val payoutPopSeq: Int = 0,                // Increments on every Attacker capture -> spawns floating "+15" FX
     val lastPayoutPopAmount: Int = 15,
@@ -135,8 +135,8 @@ data class GameLoopTriggers(
 
 /**
  * Multi-Machine High-Dopamine Japanese Pachinko State Engine:
- * Supports 3 distinct machines (e Re:鬼がかり2, e 蒼穹のヴァルキリー IMPACT, P 黄金牙狼 GOD SLAYER),
- * 先バレ (ポキューン!!), 3D ゼロからシャッター, 擬似連 x2/x3, 激アツ Cut-In, 白鯨/使徒/神獣 SP,
+ * Supports 14 original VZone homage machines,
+ * 先バレ (ポキューン!!), 3D デュアルシャッター, 擬似連 x2/x3, 激アツ Cut-In, SPリーチ,
  * 一撃 & 連打 PUSH (落ちブル!), プチュン!! Blackout Freeze, 1500→3000→6000→12000 BONUS Upgrade Roulette,
  * and Right-Shooting Highway (Through -> Denchu -> 58 mm Attacker -> RUSH ST)!
  */
@@ -870,7 +870,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         val upgradeHeadline = if (valNow >= 6000) {
                             when (m.id) {
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 超昇格!! $valNow!!"
-                                MachineId.SENGOKU_ZAN -> "天下無双 超昇格!! $valNow!!"
+                                MachineId.SENGOKU_ZAN -> "覇刀乱舞 超昇格!! $valNow!!"
                                 MachineId.RAIJIN_GOD -> "雷神GOD 超昇格!! $valNow!!"
                                 MachineId.DRAGON_PHOENIX -> "龍凰Ω 超昇格!! $valNow!!"
                                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 超昇格!! $valNow!!"
@@ -878,15 +878,15 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                             }
                         } else {
                             when (m.id) {
-                                MachineId.ONIGAKARI_2 -> "鬼がかり昇格!! $valNow!!"
+                                MachineId.ONIGAKARI_2 -> "鬼神昇格!! $valNow!!"
                                 MachineId.EVA_IMPACT -> "IMPACT昇格!! $valNow!!"
                                 MachineId.GARO_GOLD -> "黄金昇格!! $valNow!!"
                                 MachineId.OCEAN_PARADISE -> "南国昇格!! $valNow!!"
-                                MachineId.NEON_CYBER -> "絶唱昇格!! $valNow!!"
+                                MachineId.NEON_CYBER -> "共鳴昇格!! $valNow!!"
                                 MachineId.HANEMONO_CLASSIC -> "V昇格!! $valNow!!"
                                 MachineId.HAOU_FIST -> "覇王昇格!! $valNow!!"
                                 MachineId.LUPIN_TRIGGER -> "怪盗GOLD昇格!! $valNow!!"
-                                MachineId.SENGOKU_ZAN -> "天下無双昇格!! $valNow!!"
+                                MachineId.SENGOKU_ZAN -> "覇刀昇格!! $valNow!!"
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 昇格!! $valNow!!"
                                 MachineId.RAIJIN_GOD -> "雷神昇格!! $valNow!!"
                                 MachineId.DRAGON_PHOENIX -> "龍凰Ω 昇格!! $valNow!!"
@@ -900,7 +900,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                             glassShatterFlash = 0.7f,
                             rainbowStrobe = valNow >= 6000,
                             headlineText = upgradeHeadline,
-                            sublineText = "脳が震える出玉爆増!!"
+                            sublineText = "極限出玉爆増!!"
                         )
                     } else {
                         enterBonusPayout()
@@ -1134,7 +1134,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             balls >= 9000 -> if (m.id == MachineId.STELLAR_ANGEL) "蒼星 9000 INFINITY BONUS!!" else "極限 9000 BONUS!!"
             balls >= 7500 -> if (m.id == MachineId.RAIJIN_GOD) "雷神 7500 GOD BONUS!!" else "超 7500 BONUS!!"
             balls >= 6000 -> when (m.id) {
-                MachineId.SENGOKU_ZAN -> "天下無双 6000 BONUS!!"
+                MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000 BONUS!!"
                 MachineId.STELLAR_ANGEL -> "蒼星 6000 BONUS!!"
                 MachineId.CRIMSON_VALKYRIE -> "紅蓮 6000 VALKYRIE BONUS!!"
                 else -> "超 6000 BONUS!!"
@@ -1196,7 +1196,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             leftShootWarningTimer = 0f,
             bgmMode = BGM_BONUS,
             headlineText = label,
-            sublineText = if (nextCombo > 1) "${nextCombo}連チャン!! 脳が震える!!" else "巨大役物落下!! 大当り!!",
+            sublineText = if (nextCombo > 1) "${nextCombo}連チャン!! 出玉覚醒!!" else "巨大役物落下!! 大当り!!",
             bannerText = label,
             bannerTimer = 2.8f
         )

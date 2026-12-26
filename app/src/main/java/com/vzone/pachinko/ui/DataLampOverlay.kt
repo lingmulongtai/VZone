@@ -70,7 +70,7 @@ fun DataLampOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "BiGMO データカウンター · 差玉スランプ",
+                text = "V-ZONE データカウンター · 差玉スランプ",
                 color = Color(0xFFFFD466),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Black,

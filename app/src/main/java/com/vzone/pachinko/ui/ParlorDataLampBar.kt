@@ -63,7 +63,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Authentic Japanese Pachinko Parlor Overhead Data Lamp Unit ("BiGMO / デー太郎" style):
+ * Authentic Japanese Pachinko Parlor Overhead Data Lamp Unit:
  * - Left & right glowing vertical Pato-Lamp Flash Beacons + top LED light rail
  * - Uncapped glowing PachinkoDisplayFont counters with blazing gold/crimson Japanese unit pill
  *   (万 / 億 / 兆 / 京 / ... / 無量大数) for unlimited Zimbabwe-scale economies!
@@ -181,7 +181,7 @@ fun ParlorDataLampBar(
                 )
         )
 
-        // Row 1: Left Pato | 7-Segment BiGMO Counters | Framed Mini Slump Graph + 8-Slot Hit History | Right Pato
+        // Row 1: Left Pato | 7-Segment Parlor Counters | Framed Mini Slump Graph + 8-Slot Hit History | Right Pato
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1182,10 +1182,10 @@ fun ParlorCustomSheet(
             }
             val jukeboxTracks = listOf(
                 0 to "鬼トランス",
-                1 to "交響使徒",
-                2 to "牙狼メタル",
+                1 to "交響機神",
+                2 to "聖騎士メタル",
                 3 to "南国サンバ",
-                4 to "絶唱シンセ",
+                4 to "共鳴シンセ",
                 5 to "羽根ジャズ",
                 6 to "覇王ロック",
                 7 to "怪盗ジャズ",

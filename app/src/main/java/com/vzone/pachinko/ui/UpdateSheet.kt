@@ -147,17 +147,17 @@ fun GitHubUpdateSheet(
                 Column {
                     Text(
                         text = if (savedTokenMask.isNotEmpty()) {
-                            "Private リポ認証: 設定済 ($savedTokenMask)"
+                            "GitHub 認証トークン: 設定済 ($savedTokenMask)"
                         } else {
-                            "Private リポ認証: 未設定"
+                            "GitHub 認証トークン: 未設定（公開リポは不要）"
                         },
-                        color = if (savedTokenMask.isNotEmpty()) Color(0xFF52F2BF) else Color(0xFFFFD466),
-                        fontSize = 9.8.sp,
+                        color = if (savedTokenMask.isNotEmpty()) Color(0xFF52F2BF) else Color(0xFF8EC5FF),
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = PachinkoUiFont
                     )
                     Text(
-                        text = "Fine-grained PAT (Contents: Read) を端末内のみに保存",
+                        text = "任意: レート制限緩和や Private 運用時のみ PAT を端末内保存",
                         color = Color(0xFF8399BE),
                         fontSize = 8.4.sp,
                         fontFamily = PachinkoUiFont
