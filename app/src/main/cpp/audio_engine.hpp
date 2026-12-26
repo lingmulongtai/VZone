@@ -27,18 +27,19 @@ enum class MachineTheme : int32_t {
     HanemonoClassic = 5,
     HaouFist = 6,
     LupinFunk = 7,
-    SengokuZan = 8
+    SengokuZan = 8,
+    StellarAngel = 9
 };
 
-// Low-latency procedural pachinko sound & real-time 9-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 10-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
-//   * 16 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
+//   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw / Big-Band / Sengoku Victory Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 9-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 10-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -87,7 +88,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..8 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..9 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -110,7 +111,9 @@ public:
 private:
     static constexpr int kCollisionVoices = 28;
     static constexpr int kScoringVoices = 14;
-    static constexpr int kSignatureVoices = 16;
+    static constexpr int kSignatureVoices = 24;
+    static constexpr int kDecayFastLutSize = 513;  // 0..512 ms (1 ms resolution)
+    static constexpr int kDecaySlowLutSize = 351;  // 500..4000 ms (10 ms resolution)
 
     static constexpr int kQueueSize = 128;
     static constexpr int kScoringQueueSize = 64;
@@ -147,6 +150,9 @@ private:
         int32_t startDelayFrames = 0;
         uint32_t noiseState = 1u;
         float lpState = 0.0f;
+        float pitchEnv1 = 1.0f;
+        float pitchEnv2 = 1.0f;
+        int32_t subStage = 0;
     };
 
     struct BgmSynth {
@@ -269,6 +275,23 @@ private:
         float sengokuBreathLpR = 0.0f;
         float sengokuFluteVibPhase = 0.0f;
 
+        // Theme 9 (STELLAR_ANGEL) Cathedral Pipe Organ (16'+8'+4'+2'), Angelic Choir SVF & Crystalline Harp state
+        float stellarChiffEnv = 0.0f;
+        float stellarChoirVibPhase = 0.0f;
+        float stellarChoirF1LpL = 0.0f;
+        float stellarChoirF1BpL = 0.0f;
+        float stellarChoirF1LpR = 0.0f;
+        float stellarChoirF1BpR = 0.0f;
+        float stellarChoirF2LpL = 0.0f;
+        float stellarChoirF2BpL = 0.0f;
+        float stellarChoirF2LpR = 0.0f;
+        float stellarChoirF2BpR = 0.0f;
+        float stellarHarpPhase = 0.0f;
+        float stellarHarpBrightEnv = 0.0f;
+        float stellarHarpLpL = 0.0f;
+        float stellarHarpLpR = 0.0f;
+        int32_t stellarHarpPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -338,11 +361,23 @@ private:
         float dSengokuFlute = 0.9999f;
         float dSengokuFluteFast = 0.9999f;
         float dSengokuFluteAttack = 0.9995f;
+        float dStellarOrgan = 0.9999f;
+        float dStellarOrganFast = 0.9998f;
+        float dStellarOrganAttack = 0.9994f;
+        float dStellarChiff = 0.9985f;
+        float dStellarHarp = 0.9997f;
+        float dStellarHarpFast = 0.9996f;
+        float dStellarHarpBright = 0.9992f;
+        float dStellarPedal = 0.9999f;
+        float dStellarTranceBass = 0.9997f;
+        float dStellarTranceKick = 0.9997f;
+        float dStellarTimpani = 0.9998f;
 
-        void updateSampleRate(float sampleRate);
         void resetSequence();
     };
 
+    void recomputeSampleRateConstants(float sampleRate);
+    float lookupDecayForMs(float ms) const;
     bool openAndStartStreamLocked();
     void spawnIntoPool(Voice* pool, int poolSize, int& cursor, const CollisionEvent& ev, int32_t delayFrames);
     void renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
@@ -424,6 +459,27 @@ private:
     std::atomic<uint32_t> muteEpoch_{0};
     std::atomic<bool> running_{false};
     float sampleRate_ = 48000.0f;
+
+    // Precomputed sample-rate-dependent voice decay LUTs & pitch-envelope multipliers
+    // (populated exclusively by recomputeSampleRateConstants(); zero std::exp in onAudioReady!)
+    std::array<float, kDecayFastLutSize> decayFastLut_{};
+    std::array<float, kDecaySlowLutSize> decaySlowLut_{};
+    float dTau022_ = 0.999f;
+    float dTau025_ = 0.999f;
+    float dTau028_ = 0.999f;
+    float dTau030_ = 0.999f;
+    float dTau032_ = 0.999f;
+    float dTau036_ = 0.999f;
+    float dTau055_ = 0.999f;
+    float dTau060_ = 0.999f;
+    float dTau065_ = 0.999f;
+    float dTau068_ = 0.999f;
+    float dTau072_ = 0.999f;
+    float dTau075_ = 0.999f;
+    float dOceanChirp1_ = 0.999f;
+    float dOceanChirp2_ = 0.999f;
+    float dRainbowSiren1_ = 0.999f;
+    float dRainbowSiren2_ = 0.999f;
 };
 
 }  // namespace vzone

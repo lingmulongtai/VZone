@@ -23,7 +23,7 @@ constexpr jint kFxShutterSlam = 10;
 constexpr jint kFxPushMash = 11;
 constexpr jint kFxThroughZip = 12;
 constexpr jint kFxAttackerCombo = 13;
-constexpr jint kMaxMachineTheme = 8;
+constexpr jint kMaxMachineTheme = 9;
 
 struct NativeEngineState {
     std::mutex mutex;

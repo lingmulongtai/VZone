@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 9;
+constexpr int32_t kNumMachineThemes = 10;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -51,11 +51,13 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {138.0f, 158.0f, 168.0f},  // 5: HANEMONO_CLASSIC (Showa-Modern Tokyo Big-Band Brass / Parlor Swing)
     {164.0f, 168.0f, 178.0f},  // 6: HAOU_FIST (Classic 80s Japanese Arena Hard-Rock / Heavy Metal Battle)
     {148.0f, 158.0f, 158.0f},  // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
-    {156.0f, 166.0f, 172.0f}   // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
+    {156.0f, 166.0f, 172.0f},  // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
+    {150.0f, 162.0f, 168.0f}   // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
 constexpr float kSengokuIdleBpm = 144.0f;
+constexpr float kStellarIdleBpm = 136.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -67,7 +69,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {349.228f, 659.255f, 783.991f},  // 5: Fmaj9 (F4, E5, G5) — Hanemono warm Showa parlor lounge
     {164.814f, 246.942f, 329.628f},  // 6: E5 power drone (E3, B3, E4) — Haou arena stadium tension
     {293.665f, 349.228f, 523.251f},  // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
-    {293.665f, 349.228f, 440.000f}   // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
+    {293.665f, 349.228f, 440.000f},  // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
+    {329.628f, 415.305f, 739.989f}   // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -80,11 +83,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     {1046.502f, 1174.659f, 1318.510f, 1396.913f, 1567.982f, 1760.000f},  // 5: Fmaj9 vintage parlor vibraphone chime
     { 659.255f,  783.991f,  880.000f,  987.767f, 1108.731f, 1318.510f},  // 6: E Dorian heroic brass call
     { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f},  // 7: D Dorian jazz-funk vibes
-    { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f}   // 8: D Hirajoshi (D, E, F, A, Bb, D)
+    { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f},  // 8: D Hirajoshi (D, E, F, A, Bb, D)
+    { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f}   // 9: E Major9 celestial harp
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f
 };
 
 // ============================================================================
@@ -682,6 +686,107 @@ constexpr int8_t kSengokuRushFluteMidi[64] = {
     93,  0, 94,  0, 93,  0, 89,  0, 88,  0, 89,  0, 93,  0, 98,  0
 };
 
+// ============================================================================
+// Theme 9: STELLAR_ANGEL (聖堂交響 / Celestial Cathedral Pipe-Organ + Angelic Choir + Baroque-Trance!)
+// ============================================================================
+// Keys: E Major (Emaj9 -> C#m7 -> Aadd9 -> B11) in Modes 0/2/3 & C# Harmonic Minor (C#m -> A -> F#m -> G#7) in Mode 1
+// Tempo: 136 BPM (Mode 0 Serene Cathedral Organ & Harp Arpeggio) /
+//        150 BPM (Mode 1 Archangel Duel Baroque Fugue) /
+//        162 BPM (Mode 2 Heaven's Blessing FEVER) /
+//        168 BPM (Mode 3 STELLAR INFINITY 88% RUSH Euphoric Trance!)
+constexpr int8_t kStellarMajorBassMidi[4] = {40, 37, 33, 35};  // E2, C#2, A1, B1
+constexpr int8_t kStellarMajorChoirMidi[4][3] = {
+    {68, 71, 78},  // Emaj9 (G#4, B4, F#5)
+    {68, 71, 76},  // C#m7  (G#4, B4, E5)
+    {69, 71, 76},  // Aadd9 (A4,  B4, E5)
+    {66, 69, 76}   // B11   (F#4, A4, E5)
+};
+constexpr int8_t kStellarRushChoirMidi[4][3] = {
+    {71, 76, 78},  // Emaj9 radiant upper choir (B4, E5, F#5)
+    {71, 73, 76},  // C#m7  (B4, C#5, E5)
+    {73, 76, 81},  // Aadd9 (C#5, E5, A5)
+    {71, 76, 78}   // B11   (B4, E5, F#5)
+};
+constexpr int8_t kStellarMajorHarpMidi[4][8] = {
+    {76, 80, 83, 87, 90, 87, 83, 80},  // Emaj9 cascading harp wave
+    {73, 76, 80, 83, 88, 83, 80, 76},  // C#m7  cascading harp wave
+    {69, 73, 76, 81, 83, 81, 76, 73},  // Aadd9 cascading harp wave
+    {71, 76, 78, 81, 88, 83, 81, 78}   // B11   cascading harp wave
+};
+
+// Mode 0 (136 BPM Serene Cathedral Organ & Harp Arpeggio)
+constexpr int8_t kStellarIdleOrganMidi[64] = {
+    76,  0,  0,  0, 78,  0,  0,  0, 80,  0,  0,  0, 83,  0,  0,  0,
+    85,  0,  0,  0, 83,  0,  0,  0, 80,  0,  0,  0, 76,  0,  0,  0,
+    81,  0,  0,  0, 80,  0,  0,  0, 78,  0,  0,  0, 76,  0,  0,  0,
+    78,  0,  0,  0, 81,  0,  0,  0, 83,  0,  0,  0, 80,  0, 78,  0
+};
+
+// Mode 1 (150 BPM Archangel Duel Baroque Fugue in C# minor: C#m -> A -> F#m -> G#7)
+constexpr int8_t kStellarBattleBassMidi[64] = {
+    37,  0, 49,  0, 40,  0, 44,  0, 37,  0, 49,  0, 44,  0, 40, 39,
+    33,  0, 45,  0, 37,  0, 40,  0, 33,  0, 45,  0, 40,  0, 37, 35,
+    42,  0, 54,  0, 45,  0, 49,  0, 42,  0, 54,  0, 49,  0, 45, 44,
+    32,  0, 44,  0, 36,  0, 39,  0, 32,  0, 44,  0, 39,  0, 36, 39
+};
+constexpr int8_t kStellarBattleChoirMidi[4][3] = {
+    {61, 64, 68},  // C#m (C#4, E4, G#4)
+    {61, 64, 69},  // A   (C#4, E4, A4)
+    {61, 66, 69},  // F#m (C#4, F#4, A4)
+    {63, 68, 72}   // G#7 (D#4, G#4, B#4/C5)
+};
+constexpr int8_t kStellarBattleHarpMidi[4][8] = {
+    {73, 76, 80, 85, 80, 76, 80, 85},  // C#m Baroque ostinato
+    {69, 73, 76, 81, 76, 73, 76, 81},  // A   Baroque ostinato
+    {78, 81, 85, 90, 85, 81, 85, 90},  // F#m Baroque ostinato
+    {80, 84, 87, 92, 87, 84, 80, 87}   // G#7 harmonic minor tension
+};
+constexpr int8_t kStellarBattleOrganMidi[64] = {
+    80,  0, 85, 83, 80,  0, 76, 78, 80,  0, 73, 76, 80,  0, 85,  0,
+    81,  0, 85, 83, 81,  0, 76, 78, 80,  0, 81,  0, 85,  0, 88,  0,
+    90,  0, 88, 85, 81,  0, 85, 88, 90,  0, 85, 81, 78,  0, 81, 85,
+    87,  0, 84, 80, 87,  0, 92,  0, 90,  0, 87, 84, 80, 84, 87,  0
+};
+
+// Mode 2 (162 BPM Heaven's Blessing FEVER — Radiant E-Major Baroque-Trance Organ Anthem)
+constexpr int8_t kStellarBonusOrganMidi[64] = {
+    80,  0, 83,  0, 88,  0, 87,  0, 83,  0, 80,  0, 78,  0, 80, 83,
+    85,  0, 88,  0, 92,  0, 90,  0, 88,  0, 85,  0, 83,  0, 80,  0,
+    81,  0, 83,  0, 85,  0, 88,  0, 90,  0, 88,  0, 85,  0, 83,  0,
+    83,  0, 88,  0, 90,  0, 88,  0, 87,  0, 83,  0, 80,  0, 78,  0
+};
+
+// Mode 3 (168 BPM STELLAR INFINITY 88% RUSH — High-Altitude Euphoric Cathedral Trance!)
+constexpr int8_t kStellarRushOrganMidi[64] = {
+    88,  0, 87, 88, 92,  0, 95,  0, 95,  0, 92,  0, 90,  0, 88, 90,
+    92,  0, 90, 88, 85,  0, 88, 92, 95,  0, 92,  0, 90,  0, 88,  0,
+    93,  0, 92, 90, 88,  0, 90, 92, 93,  0, 95,  0, 97,  0, 95,  0,
+    95,  0, 93, 92, 90,  0, 88, 90, 92,  0, 95,  0, 99,  0, 95,  0
+};
+
+// Golden Harp upward glissando frequencies in E-Major9 for Theme 9 Celestial SFX
+constexpr float kStellarHarpGliss8Hz[8] = {
+    659.255f,   // E5
+    739.989f,   // F#5
+    830.609f,   // G#5
+    987.767f,   // B5
+    1318.510f,  // E6
+    1479.978f,  // F#6
+    1661.219f,  // G#6
+    1975.533f   // B6
+};
+constexpr float kStellarHarpGliss9Hz[9] = {
+    329.628f,   // E4
+    415.305f,   // G#4
+    493.883f,   // B4
+    659.255f,   // E5
+    739.989f,   // F#5
+    830.609f,   // G#5
+    987.767f,   // B5
+    1318.510f,  // E6
+    1975.533f   // B6
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -717,7 +822,19 @@ inline float fastTanh(float x) {
 }
 
 inline float midiToHz(int32_t midi) {
-    return 440.0f * std::exp2(static_cast<float>(midi - 69) / 12.0f);
+    // Exact 12-TET octave-4 (MIDI 60..71) frequencies; all other octaves use exact power-of-2 scaling (zero std::exp2!)
+    static constexpr float kOctave4Hz[12] = {
+        261.625565f, 277.182631f, 293.664768f, 311.126984f,
+        329.627557f, 349.228231f, 369.994423f, 391.995436f,
+        415.304698f, 440.000000f, 466.163762f, 493.883301f
+    };
+    int32_t clamped = std::max(0, std::min(127, midi));
+    int32_t oct = (clamped / 12) - 5;
+    int32_t semi = clamped % 12;
+    float hz = kOctave4Hz[semi];
+    while (oct > 0) { hz *= 2.0f; --oct; }
+    while (oct < 0) { hz *= 0.5f; ++oct; }
+    return hz;
 }
 
 // Band-limited PolyBLEP correction for clean, alias-free sawtooth synths
@@ -753,80 +870,135 @@ inline float wrapTwoPi(float p) {
 
 }  // namespace
 
-void AudioEngine::BgmSynth::updateSampleRate(float sampleRate) {
+void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     const float sr = (sampleRate >= 8000.0f) ? sampleRate : 48000.0f;
-    cachedSampleRate = sr;
+    bgm_.cachedSampleRate = sr;
     const float dt = 1.0f / sr;
     auto expTau = [dt](float tauSec) { return std::exp(-dt / tauSec); };
     auto expMs60 = [sr](float ms) { return std::exp(-6.907755f / (sr * (ms * 0.001f))); };
 
-    dIdleChime = expTau(0.55f);
-    dIdleMarimba = expTau(0.26f);
-    dKickSlow = expTau(0.110f);
-    dKickTight = expTau(0.088f);
-    dKickPunch = expTau(0.072f);
-    dKickJazz = expTau(0.078f);
-    dKickPitch = expTau(0.018f);
-    dKickPitchTight = expTau(0.012f);
-    dSidechain = expTau(0.095f);
-    dSidechainTight = expTau(0.062f);
-    dSnareNorm = expTau(0.062f);
-    dSnareIndustrial = expTau(0.092f);
-    dSnareRim = expTau(0.024f);
-    dSnareBrush = expTau(0.044f);
-    dHatOpen = expMs60(68.0f);
-    dHatOpenFast = expMs60(62.0f);
-    dHatClosed = expMs60(20.0f);
-    dHatTight = expMs60(18.0f);
-    dHatShaker = expMs60(32.0f);
-    dRideOpen = expMs60(96.0f);
-    dRideBrush = expMs60(44.0f);
-    dBassNorm = expTau(0.120f);
-    dBassTight = expTau(0.075f);
-    dBassBouncy = expTau(0.135f);
-    dBassCyber = expTau(0.062f);
-    dBassWalk = expTau(0.220f);
-    dBassFilt = expTau(0.055f);
-    dBassFiltTight = expTau(0.035f);
-    dLeadNorm = expTau(0.210f);
-    dLeadFast = expTau(0.175f);
-    dLeadMarimba = expTau(0.115f);
-    dLeadCyber = expTau(0.130f);
-    dLeadSwing = expTau(0.165f);
-    dLeadAttack = expTau(0.026f);
-    dArpNorm = expTau(0.068f);
-    dArpShort = expTau(0.048f);
-    dRockKick = expTau(0.080f);
-    dRockSnare = expTau(0.072f);
-    dRockChug = expTau(0.090f);
-    dRockLead = expTau(0.240f);
-    dRockIdleKick = expTau(0.130f);
-    dRockIdleSnare = expTau(0.085f);
-    dRockIdleChord = expTau(0.480f);
-    dFunkKick = expTau(0.070f);
-    dFunkSnare = expTau(0.052f);
-    dFunkSnareTone = expTau(0.022f);
-    dFunkRide = expMs60(92.0f);
-    dFunkBass = expTau(0.115f);
-    dFunkBassSlap = expTau(0.016f);
-    dFunkHorn = expTau(0.175f);
-    dFunkHornStab = expTau(0.110f);
-    dRhodesChord = expTau(0.250f);
-    dRhodesTine = expTau(0.042f);
-    dSengokuOdaiko = expTau(0.145f);
-    dSengokuOdaikoPitch = expTau(0.022f);
-    dSengokuTaikoHit = expTau(0.010f);
-    dSengokuShime = expTau(0.055f);
-    dSengokuShimePitch = expTau(0.014f);
-    dSengokuRim = expTau(0.018f);
-    dSengokuSham = expTau(0.095f);
-    dSengokuShamFast = expTau(0.068f);
-    dSengokuBachi = expTau(0.006f);
-    dSengokuShamBend = expTau(0.026f);
-    dSengokuChug = expTau(0.088f);
-    dSengokuFlute = expTau(0.320f);
-    dSengokuFluteFast = expTau(0.220f);
-    dSengokuFluteAttack = expTau(0.042f);
+    // Precompute exact -60 dB voice decay lookup tables (1..512 ms @ 1 ms + 500..4000 ms @ 10 ms)
+    decayFastLut_[0] = 0.0f;
+    for (int k = 1; k < kDecayFastLutSize; ++k) {
+        decayFastLut_[k] = expMs60(static_cast<float>(k));
+    }
+    for (int k = 0; k < kDecaySlowLutSize; ++k) {
+        decaySlowLut_[k] = expMs60(500.0f + static_cast<float>(k) * 10.0f);
+    }
+
+    // Precompute exact per-sample multiplicative pitch-envelope & bloom decays for renderVoiceSample()
+    dTau022_ = expTau(0.022f);
+    dTau025_ = expTau(0.025f);
+    dTau028_ = expTau(0.028f);
+    dTau030_ = expTau(0.030f);
+    dTau032_ = expTau(0.032f);
+    dTau036_ = expTau(0.036f);
+    dTau055_ = expTau(0.055f);
+    dTau060_ = expTau(0.060f);
+    dTau065_ = expTau(0.065f);
+    dTau068_ = expTau(0.068f);
+    dTau072_ = expTau(0.072f);
+    dTau075_ = expTau(0.075f);
+    dOceanChirp1_ = expTau(0.21f / 3.6f);
+    dOceanChirp2_ = expTau(0.36f / 3.4f);
+    dRainbowSiren1_ = expTau(0.24f / 3.4f);
+    dRainbowSiren2_ = expTau(0.34f / 3.2f);
+
+    bgm_.dIdleChime = expTau(0.55f);
+    bgm_.dIdleMarimba = expTau(0.26f);
+    bgm_.dKickSlow = expTau(0.110f);
+    bgm_.dKickTight = expTau(0.088f);
+    bgm_.dKickPunch = expTau(0.072f);
+    bgm_.dKickJazz = expTau(0.078f);
+    bgm_.dKickPitch = expTau(0.018f);
+    bgm_.dKickPitchTight = expTau(0.012f);
+    bgm_.dSidechain = expTau(0.095f);
+    bgm_.dSidechainTight = expTau(0.062f);
+    bgm_.dSnareNorm = expTau(0.062f);
+    bgm_.dSnareIndustrial = expTau(0.092f);
+    bgm_.dSnareRim = expTau(0.024f);
+    bgm_.dSnareBrush = expTau(0.044f);
+    bgm_.dHatOpen = expMs60(68.0f);
+    bgm_.dHatOpenFast = expMs60(62.0f);
+    bgm_.dHatClosed = expMs60(20.0f);
+    bgm_.dHatTight = expMs60(18.0f);
+    bgm_.dHatShaker = expMs60(32.0f);
+    bgm_.dRideOpen = expMs60(96.0f);
+    bgm_.dRideBrush = expMs60(44.0f);
+    bgm_.dBassNorm = expTau(0.120f);
+    bgm_.dBassTight = expTau(0.075f);
+    bgm_.dBassBouncy = expTau(0.135f);
+    bgm_.dBassCyber = expTau(0.062f);
+    bgm_.dBassWalk = expTau(0.220f);
+    bgm_.dBassFilt = expTau(0.055f);
+    bgm_.dBassFiltTight = expTau(0.035f);
+    bgm_.dLeadNorm = expTau(0.210f);
+    bgm_.dLeadFast = expTau(0.175f);
+    bgm_.dLeadMarimba = expTau(0.115f);
+    bgm_.dLeadCyber = expTau(0.130f);
+    bgm_.dLeadSwing = expTau(0.165f);
+    bgm_.dLeadAttack = expTau(0.026f);
+    bgm_.dArpNorm = expTau(0.068f);
+    bgm_.dArpShort = expTau(0.048f);
+    bgm_.dRockKick = expTau(0.080f);
+    bgm_.dRockSnare = expTau(0.072f);
+    bgm_.dRockChug = expTau(0.090f);
+    bgm_.dRockLead = expTau(0.240f);
+    bgm_.dRockIdleKick = expTau(0.130f);
+    bgm_.dRockIdleSnare = expTau(0.085f);
+    bgm_.dRockIdleChord = expTau(0.480f);
+    bgm_.dFunkKick = expTau(0.070f);
+    bgm_.dFunkSnare = expTau(0.052f);
+    bgm_.dFunkSnareTone = expTau(0.022f);
+    bgm_.dFunkRide = expMs60(92.0f);
+    bgm_.dFunkBass = expTau(0.115f);
+    bgm_.dFunkBassSlap = expTau(0.016f);
+    bgm_.dFunkHorn = expTau(0.175f);
+    bgm_.dFunkHornStab = expTau(0.110f);
+    bgm_.dRhodesChord = expTau(0.250f);
+    bgm_.dRhodesTine = expTau(0.042f);
+    bgm_.dSengokuOdaiko = expTau(0.145f);
+    bgm_.dSengokuOdaikoPitch = expTau(0.022f);
+    bgm_.dSengokuTaikoHit = expTau(0.010f);
+    bgm_.dSengokuShime = expTau(0.055f);
+    bgm_.dSengokuShimePitch = expTau(0.014f);
+    bgm_.dSengokuRim = expTau(0.018f);
+    bgm_.dSengokuSham = expTau(0.095f);
+    bgm_.dSengokuShamFast = expTau(0.068f);
+    bgm_.dSengokuBachi = expTau(0.006f);
+    bgm_.dSengokuShamBend = expTau(0.026f);
+    bgm_.dSengokuChug = expTau(0.088f);
+    bgm_.dSengokuFlute = expTau(0.320f);
+    bgm_.dSengokuFluteFast = expTau(0.220f);
+    bgm_.dSengokuFluteAttack = expTau(0.042f);
+    bgm_.dStellarOrgan = expTau(0.420f);
+    bgm_.dStellarOrganFast = expTau(0.230f);
+    bgm_.dStellarOrganAttack = expTau(0.028f);
+    bgm_.dStellarChiff = expTau(0.016f);
+    bgm_.dStellarHarp = expTau(0.145f);
+    bgm_.dStellarHarpFast = expTau(0.095f);
+    bgm_.dStellarHarpBright = expTau(0.032f);
+    bgm_.dStellarPedal = expTau(0.580f);
+    bgm_.dStellarTranceBass = expTau(0.082f);
+    bgm_.dStellarTranceKick = expTau(0.080f);
+    bgm_.dStellarTimpani = expTau(0.140f);
+}
+
+float AudioEngine::lookupDecayForMs(float ms) const {
+    if (ms <= 1.0f) return decayFastLut_[1];
+    if (ms <= 512.0f) {
+        const int idx = static_cast<int>(ms);
+        if (idx >= 512) return decayFastLut_[512];
+        const float frac = ms - static_cast<float>(idx);
+        return decayFastLut_[idx] + (decayFastLut_[idx + 1] - decayFastLut_[idx]) * frac;
+    }
+    const float scaled = (ms - 500.0f) * 0.1f;
+    if (scaled >= static_cast<float>(kDecaySlowLutSize - 1)) {
+        return decaySlowLut_[kDecaySlowLutSize - 1];
+    }
+    const int idx = static_cast<int>(scaled);
+    const float frac = scaled - static_cast<float>(idx);
+    return decaySlowLut_[idx] + (decaySlowLut_[idx + 1] - decaySlowLut_[idx]) * frac;
 }
 
 void AudioEngine::BgmSynth::resetSequence() {
@@ -899,9 +1071,26 @@ void AudioEngine::BgmSynth::resetSequence() {
     sengokuBreathLpL = 0.0f;
     sengokuBreathLpR = 0.0f;
     sengokuFluteVibPhase = 0.0f;
+    stellarChiffEnv = 0.0f;
+    stellarChoirVibPhase = 0.0f;
+    stellarChoirF1LpL = 0.0f;
+    stellarChoirF1BpL = 0.0f;
+    stellarChoirF1LpR = 0.0f;
+    stellarChoirF1BpR = 0.0f;
+    stellarChoirF2LpL = 0.0f;
+    stellarChoirF2BpL = 0.0f;
+    stellarChoirF2LpR = 0.0f;
+    stellarChoirF2BpR = 0.0f;
+    stellarHarpPhase = 0.0f;
+    stellarHarpBrightEnv = 0.0f;
+    stellarHarpLpL = 0.0f;
+    stellarHarpLpR = 0.0f;
+    stellarHarpPanStep = 0;
 }
 
-AudioEngine::AudioEngine() = default;
+AudioEngine::AudioEngine() {
+    recomputeSampleRateConstants(sampleRate_);
+}
 
 AudioEngine::~AudioEngine() {
     shuttingDown_.store(true, std::memory_order_release);
@@ -935,7 +1124,7 @@ bool AudioEngine::openAndStartStreamLocked() {
 
     sampleRate_ = static_cast<float>(newStream->getSampleRate());
     if (sampleRate_ < 8000.0f) sampleRate_ = 48000.0f;
-    bgm_.updateSampleRate(sampleRate_);
+    recomputeSampleRateConstants(sampleRate_);
 
     stream_ = std::move(newStream);
     result = stream_->requestStart();
@@ -1093,7 +1282,7 @@ void AudioEngine::spawnIntoPool(
         v.inc4 = kTwoPi * f4 / sampleRate_;
     };
     auto decayForMs = [&](float ms) {
-        return std::exp(-6.907755f / (sampleRate_ * (ms * 0.001f)));
+        return lookupDecayForMs(ms);
     };
 
     switch (ev.pair) {
@@ -1202,6 +1391,7 @@ void AudioEngine::spawnIntoPool(
             // 6: HaouFist — Heavy stadium thunder gong + blazing electric guitar harmonic dive-up
             // 7: LupinFunk — Mechanical steel trigger-cock click + explosive gold brass horn stab!
             // 8: SengokuZan — Kabuki Hyoshigi double-crack + razor Katana unsheathing sweep + O-Daiko war drum boom!
+            // 9: StellarAngel — Shimmering Golden Harp upward glissando + resonant Cathedral Bell chime + warm celestial sub-swell!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -1311,6 +1501,19 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(280.0f);
                 v.stereoSpread = 0.56f;
                 v.duration = 0.78f;
+            } else if (v.theme == 9) {
+                // STELLAR_ANGEL: Shimmering Golden Harp upward glissando + resonant Cathedral Bell chime + warm celestial sub-swell!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Warm E1/E2 celestial cathedral organ-pedal sub-swell
+                v.env2 = 1.0f;   // Resonant bronze Cathedral Bell chime sustain
+                v.env3 = 0.94f;  // Golden harp glissando shimmer tail
+                v.env4 = 1.0f;   // Bell strike brilliance / harmonic sheen
+                v.decay1 = decayForMs(1350.0f);
+                v.decay2 = decayForMs(1650.0f);
+                v.decay3 = decayForMs(1150.0f);
+                v.decay4 = decayForMs(340.0f);
+                v.stereoSpread = 0.56f;
+                v.duration = 0.80f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1458,6 +1661,55 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 9 && ev.pitchSeed < -20.0f) {
+                // STELLAR_ANGEL: Radiant rising Golden Harp glissando voice (pure integer harmonics!)
+                float harpF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = harpF / sampleRate_;
+                v.amp = 0.36f;
+                v.env1 = 1.0f;   // Crystalline golden harp sustain
+                v.env2 = 1.0f;   // Fast upper-harmonic pluck sparkle
+                v.decay1 = decayForMs(620.0f);
+                v.decay2 = decayForMs(95.0f);
+                v.duration = 0.62f;
+                break;
+            }
+            if (v.theme == 9 && ev.pitchSeed < 0.0f) {
+                // STELLAR_ANGEL: Cathedral Tubular Bell Peal (B5 -> G#5 -> E6) + warm celestial sub-swell!
+                v.param = -1.0f;
+                v.amp = 0.74f;
+                v.env1 = 1.0f;   // Deep E1/E2 cathedral organ-pedal sub-swell
+                v.env2 = 1.0f;   // Tubular bell sanctuary ring sustain
+                v.env3 = 0.90f;  // High cathedral bell halo
+                v.env4 = 1.0f;   // Bell mallet strike brightness
+                v.decay1 = decayForMs(1400.0f);
+                v.decay2 = decayForMs(1650.0f);
+                v.decay3 = decayForMs(1200.0f);
+                v.decay4 = decayForMs(260.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.54f;
+                v.duration = 0.78f;
+                break;
+            }
+            if (v.theme == 9) {
+                // STELLAR_ANGEL: Majestic Full-Stop E-Major Pipe Organ (16'+8'+4'+2') & Angelic Choir Hallelujah Chord!
+                float organF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 329.628f;
+                v.param = organF;
+                // 16' sub-octave base phase on twin slightly detuned stereo ranks -> all stops exact integers!
+                v.inc1 = (organF * 0.5f * 0.9982f) / sampleRate_;
+                v.inc2 = (organF * 0.5f * 1.0018f) / sampleRate_;
+                v.amp = 0.34f;
+                v.env1 = 1.0f;   // Sustained cathedral pipe organ + choir swell
+                v.env2 = 1.0f;   // Pipe windchest chiff onset
+                v.env3 = 0.85f;  // Angelic choir airy halo
+                v.decay1 = decayForMs(1550.0f);
+                v.decay2 = decayForMs(65.0f);
+                v.decay3 = decayForMs(1350.0f);
+                v.stereoSpread = 0.56f;
+                v.duration = 0.92f;
+                break;
+            }
             if (v.theme == 8 && ev.pitchSeed < -20.0f) {
                 // SENGOKU_ZAN: Rapid ascending D-Hirajoshi Tsugaru Shamisen battle victory pluck!
                 float shamF = -ev.pitchSeed;
@@ -1601,6 +1853,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.56f;
                 v.duration = 0.94f;
+            } else if (v.theme == 9) {
+                // STELLAR_ANGEL: Cathedral tubular bell peal + radiant rising 9-note harp glissando +
+                // majestic full-stop E-major Pipe Organ & Angelic Choir Hallelujah fanfare!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Deep E1/E2 cathedral organ-pedal sub-swell
+                v.env2 = 1.0f;   // Cathedral tubular bell peal ring
+                v.env3 = 0.96f;  // Full-stop E-major Pipe Organ & Choir Hallelujah sustain
+                v.env4 = 1.0f;   // Harp / organ brilliance bloom
+                v.decay1 = decayForMs(1550.0f);
+                v.decay2 = decayForMs(950.0f);
+                v.decay3 = decayForMs(1950.0f);
+                v.decay4 = decayForMs(420.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.96f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -1665,6 +1933,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.52f;
                 v.duration = 0.56f;
+            } else if (v.theme == 9) {
+                // STELLAR_ANGEL: Immediate warm celestial sub-swell + rapid Golden Harp upward glissando + Cathedral Bell chime!
+                v.amp = 0.76f;
+                v.env1 = 1.0f;   // Warm E1/E2 celestial sub-swell punch
+                v.env2 = 1.0f;   // Resonant Cathedral Bell chime sustain
+                v.env3 = 0.92f;  // Golden Harp glissando tail
+                v.env4 = 1.0f;   // Bell brilliance transient
+                v.decay1 = decayForMs(780.0f);
+                v.decay2 = decayForMs(960.0f);
+                v.decay3 = decayForMs(720.0f);
+                v.decay4 = decayForMs(220.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.54f;
+                v.duration = 0.58f;
             } else {
                 // Heavy tactile PUSH button detonation slam + sub-bass shockwave
                 setFreq(74.0f, 440.0f, 2200.0f);
@@ -1760,7 +2043,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         case MaterialPair::SakiBareAlert: {
             if (v.theme == 1) {
                 // Theme 1 (EVA_IMPACT): Crisp dual-tone harmonic "IMPACT FLASH!!" chime
-                float fSub = 34.0f + 38.0f * std::exp(-v.elapsed / 0.032f);
+                float fSub = 34.0f + 38.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau032_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.60f * fastSin(v.phase1)) * v.env1 * 0.56f;
 
@@ -1781,7 +2065,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = (sub + flashR - halo * 0.6f) * envScale * v.panR;
             } else if (v.theme == 2) {
                 // Theme 2 (GARO_GOLD): Roaring metallic brass chord burst!
-                float fSub = 30.0f + 36.0f * std::exp(-v.elapsed / 0.055f);
+                float fSub = 30.0f + 36.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau055_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.80f * fastSin(v.phase1)) * v.env1 * 0.56f;
 
@@ -1809,7 +2094,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = (sub + brassR - blade * 0.8f + ring) * envScale * v.panR;
             } else if (v.theme == 3) {
                 // Theme 3 (OCEAN_PARADISE): Cheerful bright double-chirp "キュイン・キュイン!!" hibiscus sparkle
-                float fPop = 52.0f + 46.0f * std::exp(-v.elapsed / 0.028f);
+                float fPop = 52.0f + 46.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fPop * dt);
                 float pop = fastSin(v.phase1) * v.env1 * 0.34f;
 
@@ -1818,11 +2104,16 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float chirpGate = 1.0f;
                 if (v.elapsed < 0.21f) {
                     float u = v.elapsed / 0.21f;
-                    fChirp = 1120.0f + 1560.0f * (1.0f - std::exp(-u * 3.6f));
+                    fChirp = 1120.0f + 1560.0f * (1.0f - v.pitchEnv2);
+                    v.pitchEnv2 = flushDenormal(v.pitchEnv2 * dOceanChirp1_);
                     chirpGate = (u > 0.85f) ? clampf((1.0f - u) / 0.15f, 0.25f, 1.0f) : 1.0f;
                 } else {
-                    float u = clampf((v.elapsed - 0.21f) / 0.36f, 0.0f, 1.0f);
-                    fChirp = 1360.0f + 2060.0f * (1.0f - std::exp(-u * 3.4f));
+                    if (v.subStage == 0) {
+                        v.subStage = 1;
+                        v.pitchEnv2 = 1.0f;
+                    }
+                    fChirp = 1360.0f + 2060.0f * (1.0f - v.pitchEnv2);
+                    v.pitchEnv2 = std::max(0.03337327f, v.pitchEnv2 * dOceanChirp2_);
                     chirpGate = 1.0f;
                 }
                 v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fChirp * dt);
@@ -1840,7 +2131,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = (pop + chirpR + hibiscus * 0.9f) * envScale * v.panR;
             } else if (v.theme == 4) {
                 // Theme 4 (NEON_CYBER): Laser-chord harmonic sweep!
-                float fSub = 38.0f + 56.0f * std::exp(-v.elapsed / 0.025f);
+                float fSub = 38.0f + 56.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau025_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.55f * fastSin(v.phase1)) * v.env1 * 0.50f;
 
@@ -1926,7 +2218,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
             } else if (v.theme == 6) {
                 // Theme 6 (HAOU_FIST): Heavy stadium thunder gong + blazing electric guitar harmonic dive-up!
                 // 1. Seismic thunder gong sub-boom + inharmonic bronze gong shimmer
-                float fSub = 32.0f + 44.0f * std::exp(-v.elapsed / 0.060f);
+                float fSub = 32.0f + 44.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau060_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.75f * fastSin(v.phase1)) * v.env1 * 0.58f;
 
@@ -2004,7 +2297,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 if (v.elapsed >= 0.048f) {
                     float tH = v.elapsed - 0.048f;
                     float stabAttack = std::min(1.0f, tH / 0.009f);
-                    float fSub = 36.0f + 56.0f * std::exp(-tH / 0.036f);
+                    float fSub = 36.0f + 56.0f * v.pitchEnv1;
+                    v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
                     v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                     float sub = fastTanh(1.65f * fastSin(v.phase1)) * v.env1 * stabAttack * 0.48f;
 
@@ -2098,9 +2392,62 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (hyoL + katL + taiko) * envScale * v.panL;
                 sampleR = (hyoR + katR + taiko) * envScale * v.panR;
+            } else if (v.theme == 9) {
+                // Theme 9 (STELLAR_ANGEL): Shimmering Golden Harp upward glissando +
+                // Resonant Cathedral Bell chime + warm celestial sub-swell! (zero std::exp, zero wrap clicks!)
+                // 1. Warm E1/E2 celestial cathedral organ-pedal sub-swell
+                float subSwell = std::min(1.0f, v.elapsed / 0.045f);
+                float subDenom = 1.0f + v.elapsed * 9.0f;
+                float fPedal = 41.203f + 41.203f / (subDenom * subDenom);  // Smooth bloom into E1 (41.2 Hz)
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fPedal * dt);
+                float sub = fastTanh(1.42f * (fastSin(v.phase1) * 0.78f + fastSin(v.phase1 * 2.0f) * 0.28f)) *
+                            v.env1 * subSwell * 0.48f;
+
+                // 2. Shimmering 8-note Golden Harp upward glissando in E-Major9 (0..240 ms, sweeping L -> R)
+                float harpL = 0.0f;
+                float harpR = 0.0f;
+                for (int hIdx = 0; hIdx < 8; ++hIdx) {
+                    float tH = v.elapsed - static_cast<float>(hIdx) * 0.028f;
+                    if (tH >= 0.0f && tH < 0.420f) {
+                        float hAtk = std::min(1.0f, tH / 0.0025f);
+                        float hDec = 1.0f / (1.0f + tH * 9.5f);
+                        float hBright = 1.0f / (1.0f + tH * 34.0f);
+                        float fH = kStellarHarpGliss8Hz[hIdx];
+                        float hTone = (fastSin(kTwoPi * fH * tH) * 0.64f +
+                                       fastSin(kTwoPi * (fH * 2.0f) * tH) * (0.24f + 0.16f * hBright) +
+                                       fastSin(kTwoPi * (fH * 3.0f) * tH) * (0.14f * hBright) +
+                                       fastSin(kTwoPi * (fH * 4.0f) * tH) * (0.08f * hBright)) *
+                                      hAtk * hDec * hDec * 0.34f;
+                        float hPan = 0.18f + (static_cast<float>(hIdx) / 7.0f) * 0.64f;
+                        harpL += hTone * (1.0f - hPan) * 1.40f;
+                        harpR += hTone * hPan * 1.40f;
+                    }
+                }
+
+                // 3. Resonant Cathedral Bell chime at E6 (1318.51 Hz) landing at 105 ms with luminous stereo halo!
+                float bellL = 0.0f;
+                float bellR = 0.0f;
+                if (v.elapsed >= 0.105f) {
+                    float tB = v.elapsed - 0.105f;
+                    float bAtk = std::min(1.0f, tB / 0.003f);
+                    float bBright = 1.0f / (1.0f + tB * 18.0f);
+                    float bChor = 0.55f * fastSin(kTwoPi * 3.2f * tB);
+                    float hum = fastSin(kTwoPi * 659.255f * tB) * 0.28f;          // E5 cathedral hum tone
+                    float prime = fastSin(kTwoPi * 1318.510f * tB) * 0.42f;       // E6 prime bell
+                    float fifth = fastSin(kTwoPi * 1975.533f * tB + bChor) * 0.22f;  // B6 luminous fifth
+                    float nom = fastSin(kTwoPi * 2637.020f * tB - bChor) * (0.20f * bBright);  // E7 nominal
+                    float chimeL = (hum + prime + fifth * 1.12f + nom) * v.env2 * bAtk * 0.56f;
+                    float chimeR = (hum + prime + fifth * 0.88f - nom * 0.85f) * v.env2 * bAtk * 0.56f;
+                    bellL = chimeL;
+                    bellR = chimeR;
+                }
+
+                sampleL = (sub + harpL * v.env3 + bellL) * envScale * v.panL;
+                sampleR = (sub + harpR * v.env3 + bellR) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
-                float fSub = 36.0f + 42.0f * std::exp(-v.elapsed / 0.036f);
+                float fSub = 36.0f + 42.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.55f * fastSin(v.phase1)) * v.env1 * 0.62f;
 
@@ -2111,7 +2458,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 } else {
                     float t2 = v.elapsed - 0.045f;
                     float vib = 1.0f + 0.007f * fastSin(t2 * 56.0f);
-                    fBell = (1180.0f + 1180.0f * (1.0f - std::exp(-t2 / 0.075f))) * vib;
+                    fBell = (1180.0f + 1180.0f * (1.0f - v.pitchEnv2)) * vib;
+                    v.pitchEnv2 = flushDenormal(v.pitchEnv2 * dTau075_);
                 }
                 v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fBell * dt);
                 v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * (fBell * 2.0f) * dt);
@@ -2131,7 +2479,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
         case MaterialPair::BlackoutPuchun: {
             // Power-cut pitch-drop: 740 Hz -> 42 Hz + crisp static click in 180 ms
-            float fDrop = 42.0f + 698.0f * std::exp(-v.elapsed / 0.036f);
+            float fDrop = 42.0f + 698.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
             v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
             v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.02f) * dt);
 
@@ -2154,11 +2503,15 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 // Iconic double-chirp metallic "キュイン・キュイン!!" siren shimmer
                 float fSiren = 1200.0f;
                 if (v.elapsed < 0.24f) {
-                    float u = v.elapsed / 0.24f;
-                    fSiren = 1200.0f + 1450.0f * (1.0f - std::exp(-u * 3.4f));
+                    fSiren = 1200.0f + 1450.0f * (1.0f - v.pitchEnv1);
+                    v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dRainbowSiren1_);
                 } else {
-                    float u = clampf((v.elapsed - 0.24f) / 0.34f, 0.0f, 1.0f);
-                    fSiren = 1480.0f + 2040.0f * (1.0f - std::exp(-u * 3.2f));
+                    if (v.subStage == 0) {
+                        v.subStage = 1;
+                        v.pitchEnv1 = 1.0f;
+                    }
+                    fSiren = 1480.0f + 2040.0f * (1.0f - v.pitchEnv1);
+                    v.pitchEnv1 = std::max(0.04076220f, v.pitchEnv1 * dRainbowSiren2_);
                 }
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSiren * dt);
                 v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fSiren * 2.004f) * dt);
@@ -2186,7 +2539,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
         case MaterialPair::ShutterSlam: {
             // Heavy dual-door metallic slam ("ガシャッ!!")
-            float fThud = 42.0f + 54.0f * std::exp(-v.elapsed / 0.028f);
+            float fThud = 42.0f + 54.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
             v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThud * dt);
             v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
             v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
@@ -2219,7 +2573,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
         case MaterialPair::PushMashTick: {
             // Rising pitch charge synth ("ドクン / ビシッ!")
-            float fThump = 48.0f + 40.0f * std::exp(-v.elapsed / 0.022f);
+            float fThump = 48.0f + 40.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau022_);
             float fZap = v.param * (1.0f + 0.48f * clampf(v.elapsed / 0.085f, 0.0f, 1.0f));
             v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThump * dt);
             v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fZap * dt);
@@ -2266,6 +2621,87 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 9 && v.param < -20.0f) {
+                // Theme 9 (STELLAR_ANGEL): Radiant Golden Harp glissando voice (pure integer harmonics!)
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                float radH = kTwoPi * v.phase1;
+                float pluckAtk = std::min(1.0f, v.elapsed / 0.0022f);
+                float harpSig = (fastSin(radH) * 0.64f +
+                                 fastSin(radH * 2.0f) * (0.22f + 0.16f * v.env2) +
+                                 fastSin(radH * 3.0f) * (0.14f * v.env2) +
+                                 fastSin(radH * 4.0f) * (0.08f * v.env2)) *
+                                v.env1 * pluckAtk * envScale;
+                sampleL = harpSig * v.panL;
+                sampleR = harpSig * v.panR;
+                break;
+            }
+            if (v.theme == 9 && v.param < 0.0f) {
+                // Theme 9 (STELLAR_ANGEL): Cathedral Tubular Bell Peal (B5 -> G#5 -> E6) + Celestial Sub-Swell!
+                float subAtk = std::min(1.0f, v.elapsed / 0.040f);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 41.203f * dt);  // Deep E1 cathedral pedal
+                float sub = fastTanh(1.45f * (fastSin(v.phase1) * 0.78f + fastSin(v.phase1 * 2.0f) * 0.28f)) *
+                            v.env1 * subAtk * 0.44f;
+
+                float pealL = 0.0f;
+                float pealR = 0.0f;
+                const float pealTimes[3] = {0.0f, 0.080f, 0.160f};
+                const float pealHz[3] = {987.767f, 830.609f, 1318.510f};  // B5 -> G#5 -> E6 sanctuary peal!
+                const float pealPans[3] = {0.32f, 0.68f, 0.50f};
+                for (int pIdx = 0; pIdx < 3; ++pIdx) {
+                    float tP = v.elapsed - pealTimes[pIdx];
+                    if (tP >= 0.0f) {
+                        float pAtk = std::min(1.0f, tP / 0.003f);
+                        float pDec = 1.0f / (1.0f + tP * 4.8f);
+                        float pBr = 1.0f / (1.0f + tP * 22.0f);
+                        float fB = pealHz[pIdx];
+                        float strike = (tP < 0.012f)
+                            ? (1.0f - tP / 0.012f) * fastNoise(v.noiseState) * 0.22f
+                            : 0.0f;
+                        float bellSig = (fastSin(kTwoPi * (fB * 0.5f) * tP) * 0.24f +
+                                         fastSin(kTwoPi * fB * tP) * 0.46f +
+                                         fastSin(kTwoPi * (fB * 1.5f) * tP) * 0.22f +
+                                         fastSin(kTwoPi * (fB * 2.0f) * tP) * (0.18f * pBr) +
+                                         strike) * pAtk * pDec * 0.46f;
+                        pealL += bellSig * (1.0f - pealPans[pIdx]) * 1.40f;
+                        pealR += bellSig * pealPans[pIdx] * 1.40f;
+                    }
+                }
+
+                sampleL = (sub + pealL * v.env2) * envScale * v.panL;
+                sampleR = (sub + pealR * v.env2) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 9) {
+                // Theme 9 (STELLAR_ANGEL): Majestic Full-Stop E-Major Pipe Organ (16'+8'+4'+2') + Angelic Choir Hallelujah Chord!
+                v.phase1 = wrap01(v.phase1 + v.inc1);  // Left nave rank (16' base)
+                v.phase2 = wrap01(v.phase2 + v.inc2);  // Right nave rank (16' base)
+                float radL = kTwoPi * v.phase1;
+                float radR = kTwoPi * v.phase2;
+
+                // Full cathedral registration (all exact integer harmonics of 16' base -> zero wrap clicks!)
+                float orgL = fastSin(radL) * 0.24f +
+                             fastSin(radL * 2.0f) * 0.38f +
+                             fastSin(radL * 4.0f) * 0.24f +
+                             fastSin(radL * 6.0f) * 0.12f +
+                             fastSin(radL * 8.0f) * 0.10f;
+                float orgR = fastSin(radR) * 0.24f +
+                             fastSin(radR * 2.0f) * 0.38f +
+                             fastSin(radR * 4.0f) * 0.24f +
+                             fastSin(radR * 6.0f) * 0.12f +
+                             fastSin(radR * 8.0f) * 0.10f;
+
+                // Gentle pipe-air chiff + angelic choir airy shimmer
+                float rawAir = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.26f * (rawAir - v.lpState));
+                float chiff = (rawAir - v.lpState) * (0.20f * v.env2 + 0.04f * v.env3);
+                float choirHalo = (fastSin(radL * 2.0f + 0.3f * fastSin(kTwoPi * 5.0f * v.elapsed)) +
+                                   fastSin(radR * 4.0f)) * 0.14f * v.env3;
+                float swell = std::min(1.0f, v.elapsed / 0.024f);
+
+                sampleL = fastTanh((orgL + choirHalo + chiff) * 1.24f) * v.env1 * swell * envScale * v.panL;
+                sampleR = fastTanh((orgR + choirHalo - chiff * 0.8f) * 1.24f) * v.env1 * swell * envScale * v.panR;
+                break;
+            }
             if (v.theme == 8 && v.param < -20.0f) {
                 // Theme 8 (SENGOKU_ZAN): Virtuosic D-Hirajoshi Tsugaru Shamisen battle victory pluck!
                 float bendMul = 1.0f - 0.045f * v.env3;
@@ -2361,7 +2797,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
             }
             if (v.theme == 7 && v.param < 0.0f) {
                 // Theme 7 (LUPIN_FUNK): Heavy Bank Vault-Door Lock Slam preamble!
-                float fSub = 25.0f + 64.0f * std::exp(-v.elapsed / 0.055f);
+                float fSub = 25.0f + 64.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau055_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.90f * fastSin(v.phase1)) * v.env1 * 0.62f;
 
@@ -2419,7 +2856,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         case MaterialPair::GimmickCrash: {
             if (v.theme == 6) {
                 // Theme 6 (HAOU_FIST): Massive iron gauntlet impact sub-boom + twin brass fanfare stab!
-                float fSub = 26.0f + 62.0f * std::exp(-v.elapsed / 0.072f);
+                float fSub = 26.0f + 62.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau072_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.90f * fastSin(v.phase1)) * v.env1 * 0.58f;
 
@@ -2482,7 +2920,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = (sub - ironBurst * 0.82f + brassR) * envScale * v.panR;
             } else if (v.theme == 7) {
                 // Theme 7 (LUPIN_FUNK): Vault-door lock slam + triumphant rising big-band brass fanfare arpeggio!
-                float fSub = 24.0f + 60.0f * std::exp(-v.elapsed / 0.068f);
+                float fSub = 24.0f + 60.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau068_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 float sub = fastTanh(1.90f * fastSin(v.phase1)) * v.env1 * 0.56f;
 
@@ -2545,7 +2984,12 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                         gate *= clampf(noteRem / 0.008f, 0.0f, 1.0f);
                     }
                     float stageGain = (stage == 3) ? 1.08f : (0.78f + static_cast<float>(stage) * 0.08f);
-                    float noteBloom = std::exp(-noteAge / 0.065f);
+                    if (v.subStage != stage + 1) {
+                        v.subStage = stage + 1;
+                        v.pitchEnv2 = 1.0f;
+                    }
+                    float noteBloom = v.pitchEnv2;
+                    v.pitchEnv2 = flushDenormal(v.pitchEnv2 * dTau065_);
                     float lpCoeff = 0.16f + 0.44f * (0.45f * v.env4 + 0.55f * noteBloom);
                     v.lpState = flushDenormal(v.lpState + lpCoeff * (rawMid - v.lpState));
                     float bGain = v.env3 * gate * stageGain * 0.48f;
@@ -2665,9 +3109,103 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (clashL + taikoMix + vicL) * envScale * v.panL;
                 sampleR = (clashR + taikoMix + vicR) * envScale * v.panR;
+            } else if (v.theme == 9) {
+                // Theme 9 (STELLAR_ANGEL): Cathedral tubular bell peal + radiant rising 9-note harp glissando +
+                // majestic full-stop E-major Pipe Organ & Angelic Choir Hallelujah fanfare! (zero std::exp!)
+                float subAtk = std::min(1.0f, v.elapsed / 0.035f);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 41.203f * dt);  // E1 cathedral pedal
+                float sub = fastTanh(1.48f * (fastSin(v.phase1) * 0.80f + fastSin(v.phase1 * 2.0f) * 0.26f)) *
+                            v.env1 * subAtk * 0.42f;
+
+                // 1. Cathedral Tubular Bell Peal (0, 75, 150 ms: B5 -> G#5 -> E6)
+                float pealL = 0.0f;
+                float pealR = 0.0f;
+                const float gPealT[3] = {0.0f, 0.075f, 0.150f};
+                const float gPealF[3] = {987.767f, 830.609f, 1318.510f};
+                const float gPealPan[3] = {0.30f, 0.70f, 0.50f};
+                for (int bIdx = 0; bIdx < 3; ++bIdx) {
+                    float tB = v.elapsed - gPealT[bIdx];
+                    if (tB >= 0.0f && tB < 0.520f) {
+                        float bAtk = std::min(1.0f, tB / 0.003f);
+                        float bDec = 1.0f / (1.0f + tB * 5.8f);
+                        float bBr = 1.0f / (1.0f + tB * 24.0f);
+                        float fB = gPealF[bIdx];
+                        float bell = (fastSin(kTwoPi * (fB * 0.5f) * tB) * 0.24f +
+                                      fastSin(kTwoPi * fB * tB) * 0.44f +
+                                      fastSin(kTwoPi * (fB * 1.5f) * tB) * 0.22f +
+                                      fastSin(kTwoPi * (fB * 2.0f) * tB) * (0.18f * bBr)) * bAtk * bDec * 0.42f;
+                        pealL += bell * (1.0f - gPealPan[bIdx]) * 1.40f;
+                        pealR += bell * gPealPan[bIdx] * 1.40f;
+                    }
+                }
+
+                // 2. Radiant Rising 9-Note Golden Harp Glissando (80..320 ms, sweeping L -> R)
+                float harpL = 0.0f;
+                float harpR = 0.0f;
+                for (int hIdx = 0; hIdx < 9; ++hIdx) {
+                    float tH = v.elapsed - (0.080f + static_cast<float>(hIdx) * 0.030f);
+                    if (tH >= 0.0f && tH < 0.400f) {
+                        float hAtk = std::min(1.0f, tH / 0.0025f);
+                        float hDec = 1.0f / (1.0f + tH * 9.0f);
+                        float hBr = 1.0f / (1.0f + tH * 30.0f);
+                        float fH = kStellarHarpGliss9Hz[hIdx];
+                        float hSig = (fastSin(kTwoPi * fH * tH) * 0.64f +
+                                      fastSin(kTwoPi * (fH * 2.0f) * tH) * (0.24f + 0.14f * hBr) +
+                                      fastSin(kTwoPi * (fH * 3.0f) * tH) * (0.14f * hBr)) *
+                                     hAtk * hDec * hDec * 0.30f;
+                        float hPan = 0.16f + (static_cast<float>(hIdx) / 8.0f) * 0.68f;
+                        harpL += hSig * (1.0f - hPan) * 1.40f;
+                        harpR += hSig * hPan * 1.40f;
+                    }
+                }
+
+                // 3. Majestic Full-Stop E-Major Pipe Organ & Angelic Choir Hallelujah Fanfare (340..960 ms)
+                //    Two-stage triumphant cadence: B11/Aadd9 (340..480 ms) -> Radiant Emaj9 (480..960 ms)!
+                float orgChoirL = 0.0f;
+                float orgChoirR = 0.0f;
+                if (v.elapsed >= 0.340f) {
+                    const bool isResolve = (v.elapsed >= 0.480f);
+                    float tOrg = v.elapsed - (isResolve ? 0.480f : 0.340f);
+                    float oGate = std::min(1.0f, tOrg / 0.016f);
+                    if (!isResolve && v.elapsed > 0.468f) {
+                        oGate *= clampf((0.480f - v.elapsed) / 0.012f, 0.0f, 1.0f);
+                    }
+                    // Base 16' frequencies (exact integer multiples for 16'+8'+4'+2' stops -> zero wrap clicks!)
+                    float fBase1 = isResolve ? 164.814f : 146.832f;  // E3 (16' of E4) vs lead-in
+                    float fBase2 = isResolve ? 207.652f : 184.997f;  // G#3 (16' of G#4) vs F#3
+                    float fBase3 = isResolve ? 246.942f : 220.000f;  // B3 (16' of B4) vs A3
+                    v.phase2 = wrap01(v.phase2 + fBase1 * dt);
+                    v.phase3 = wrap01(v.phase3 + (fBase2 * 0.9985f) * dt);
+                    v.phase4 = wrap01(v.phase4 + (fBase3 * 1.0015f) * dt);
+
+                    auto organStop = [](float p01) {
+                        float r = kTwoPi * p01;
+                        return fastSin(r) * 0.24f + fastSin(r * 2.0f) * 0.38f +
+                               fastSin(r * 4.0f) * 0.24f + fastSin(r * 8.0f) * 0.12f;
+                    };
+                    float o1 = organStop(v.phase2);
+                    float o2 = organStop(v.phase3);
+                    float o3 = organStop(v.phase4);
+                    // Angelic stereo choir halo floating above the organ chord
+                    float choirL = (fastSin(kTwoPi * v.phase2 * 4.0f) * 0.22f +
+                                    fastSin(kTwoPi * v.phase3 * 4.0f + 0.4f) * 0.20f) * 0.48f;
+                    float choirR = (fastSin(kTwoPi * v.phase2 * 4.0f + 0.3f) * 0.22f +
+                                    fastSin(kTwoPi * v.phase4 * 4.0f - 0.4f) * 0.20f) * 0.48f;
+
+                    float rawAir = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.24f * (rawAir - v.lpState));
+                    float chiff = (rawAir - v.lpState) * (0.14f / (1.0f + tOrg * 28.0f));
+                    float fanGain = v.env3 * oGate * (isResolve ? 0.56f : 0.44f);
+                    orgChoirL = fastTanh((o1 * 0.42f + o2 * 0.36f + o3 * 0.24f + choirL + chiff) * 1.28f) * fanGain;
+                    orgChoirR = fastTanh((o1 * 0.42f + o2 * 0.24f + o3 * 0.36f + choirR - chiff * 0.8f) * 1.28f) * fanGain;
+                }
+
+                sampleL = (sub + pealL * v.env2 + harpL + orgChoirL) * envScale * v.panL;
+                sampleR = (sub + pealR * v.env2 + harpR + orgChoirR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
-                float fSub = 28.0f + 46.0f * std::exp(-v.elapsed / 0.065f);
+                float fSub = 28.0f + 46.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
                 v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
@@ -2717,7 +3255,8 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 if (v.elapsed >= 0.024f) {
                     float tH = v.elapsed - 0.024f;
                     float attack = std::min(1.0f, tH / 0.007f);
-                    float fSub = 44.0f + 78.0f * std::exp(-tH / 0.030f);
+                    float fSub = 44.0f + 78.0f * v.pitchEnv1;
+                    v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
                     v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
                     float sub = fastTanh(1.75f * fastSin(v.phase1)) * v.env1 * attack * 0.54f;
 
@@ -2806,6 +3345,54 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (hyoL + katL + taiko) * envScale * v.panL;
                 sampleR = (hyoR + katR + taiko) * envScale * v.panR;
+            } else if (v.theme == 9) {
+                // Theme 9 (STELLAR_ANGEL): Immediate warm celestial sub-swell + rapid Golden Harp
+                // upward glissando + resonant Cathedral Bell chime! (zero std::exp, zero wrap clicks!)
+                float subAtk = std::min(1.0f, v.elapsed / 0.008f);
+                float subDen = 1.0f + v.elapsed * 16.0f;
+                float fPed = 41.203f + 56.0f / (subDen * subDen);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fPed * dt);
+                float sub = fastTanh(1.52f * (fastSin(v.phase1) * 0.80f + fastSin(v.phase1 * 2.0f) * 0.26f)) *
+                            v.env1 * subAtk * 0.52f;
+
+                // Rapid 7-note Golden Harp upward glissando (0..144 ms, L -> R)
+                float harpL = 0.0f;
+                float harpR = 0.0f;
+                for (int hIdx = 0; hIdx < 7; ++hIdx) {
+                    float tH = v.elapsed - static_cast<float>(hIdx) * 0.022f;
+                    if (tH >= 0.0f && tH < 0.320f) {
+                        float hAtk = std::min(1.0f, tH / 0.002f);
+                        float hDec = 1.0f / (1.0f + tH * 11.5f);
+                        float hBr = 1.0f / (1.0f + tH * 36.0f);
+                        float fH = kStellarHarpGliss8Hz[hIdx + 1];  // F#5 -> B6 bright celestial push sparkle!
+                        float hSig = (fastSin(kTwoPi * fH * tH) * 0.64f +
+                                      fastSin(kTwoPi * (fH * 2.0f) * tH) * (0.24f + 0.16f * hBr) +
+                                      fastSin(kTwoPi * (fH * 3.0f) * tH) * (0.14f * hBr)) *
+                                     hAtk * hDec * hDec * 0.34f;
+                        float hPan = 0.20f + (static_cast<float>(hIdx) / 6.0f) * 0.60f;
+                        harpL += hSig * (1.0f - hPan) * 1.40f;
+                        harpR += hSig * hPan * 1.40f;
+                    }
+                }
+
+                // Resonant Cathedral Bell chime striking at 22 ms (E6 + B6 sanctuary resonance)
+                float bellL = 0.0f;
+                float bellR = 0.0f;
+                if (v.elapsed >= 0.022f) {
+                    float tB = v.elapsed - 0.022f;
+                    float bAtk = std::min(1.0f, tB / 0.0025f);
+                    float bBr = 1.0f / (1.0f + tB * 20.0f);
+                    float bChor = 0.50f * fastSin(kTwoPi * 3.6f * tB);
+                    float hum = fastSin(kTwoPi * 659.255f * tB) * 0.26f;
+                    float prime = fastSin(kTwoPi * 1318.510f * tB) * 0.44f;
+                    float fifth = fastSin(kTwoPi * 1975.533f * tB + bChor) * 0.24f;
+                    float nom = fastSin(kTwoPi * 2637.020f * tB - bChor) * (0.20f * bBr);
+                    bellL = (hum + prime + fifth * 1.12f + nom) * v.env2 * bAtk * 0.56f;
+                    bellR = (hum + prime + fifth * 0.88f - nom * 0.85f) * v.env2 * bAtk * 0.56f;
+                }
+
+                sampleL = (sub + harpL * v.env3 + bellL) * envScale * v.panL;
+                sampleR = (sub + harpR * v.env3 + bellR) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -3783,6 +4370,173 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 9: STELLAR_ANGEL (聖堂交響 / Cathedral Pipe Organ + Angelic Choir + Baroque-Trance!)
+    // ========================================================================
+    if (theme == 9) {
+        if (mode == 0) {
+            // Mode 0: 136 BPM Serene Cathedral Organ & Harp Arpeggio (Emaj9 -> C#m7 -> Aadd9 -> B11)
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.bassFreq = midiToHz(kStellarMajorBassMidi[bar]);
+                bgm_.bassEnv = (beatStep == 0) ? 0.88f : 0.62f;
+                bgm_.bassFilterEnv = 0.55f;
+            }
+            if (beatStep == 0) {
+                bgm_.padFreq1 = midiToHz(kStellarMajorChoirMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kStellarMajorChoirMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kStellarMajorChoirMidi[bar][2]);
+                bgm_.padEnv = 0.86f;
+            }
+            int8_t organMidi = kStellarIdleOrganMidi[step64];
+            if (organMidi > 0) {
+                bgm_.leadFreq = midiToHz(organMidi);
+                bgm_.leadEnv = 0.84f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.stellarChiffEnv = 0.72f;
+            }
+            // Serene sparkling 8th-note crystalline celestial harp arpeggios
+            if ((beatStep & 1) == 0) {
+                int harpIdx = (beatStep >> 1) & 7;
+                bgm_.arpFreq = midiToHz(kStellarMajorHarpMidi[bar][harpIdx]);
+                bgm_.arpEnv = (beatStep == 0 || beatStep == 8) ? 0.76f : 0.58f;
+                bgm_.stellarHarpBrightEnv = 0.88f;
+                bgm_.stellarHarpPanStep = harpIdx;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 150 BPM Archangel Duel Baroque Fugue (C#m -> A -> F#m -> G#7)
+            if (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 12 ||
+                (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                const bool down = (beatStep == 0 || beatStep == 8);
+                bgm_.kickEnv = down ? 0.96f : 0.72f;
+                bgm_.kickPitchEnv = 0.90f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = down ? 0.50f : 0.25f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 15)) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.68f : 0.52f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            if ((beatStep & 1) == 0) {
+                bgm_.hatEnv = ((beatStep & 2) != 0) ? 0.42f : 0.24f;
+                bgm_.hatDecay = ((beatStep & 2) != 0) ? bgm_.dHatOpenFast : bgm_.dHatTight;
+            }
+            int8_t bassMidi = kStellarBattleBassMidi[step64];
+            if (bassMidi > 0) {
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.78f;
+                bgm_.bassFilterEnv = 0.85f;
+            }
+            if (beatStep == 0) {
+                bgm_.padFreq1 = midiToHz(kStellarBattleChoirMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kStellarBattleChoirMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kStellarBattleChoirMidi[bar][2]);
+                bgm_.padEnv = 0.84f;
+            }
+            int8_t organMidi = kStellarBattleOrganMidi[step64];
+            if (organMidi > 0) {
+                bgm_.leadFreq = midiToHz(organMidi);
+                bgm_.leadEnv = 0.98f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.stellarChiffEnv = 0.92f;
+            }
+            // Driving 16th-note Baroque fugue harp ostinato
+            bgm_.arpFreq = midiToHz(kStellarBattleHarpMidi[bar][beatStep & 7]);
+            bgm_.arpEnv = ((beatStep & 3) == 0) ? 0.68f : 0.48f;
+            bgm_.stellarHarpBrightEnv = 0.95f;
+            bgm_.stellarHarpPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 162 BPM Heaven's Blessing FEVER (E-Major Baroque-Trance: Emaj9 -> C#m7 -> Aadd9 -> B11)
+            if ((beatStep & 3) == 0) {
+                bgm_.kickEnv = 1.04f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.95f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+                bgm_.snareEnv = 0.76f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.58f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 0) ? 0.24f : 0.30f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Rolling sidechained uplifting octave trance bass
+            int32_t bassMidi = kStellarMajorBassMidi[bar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.36f : 0.98f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
+
+            if (beatStep == 0) {
+                bgm_.padFreq1 = midiToHz(kStellarMajorChoirMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kStellarMajorChoirMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kStellarMajorChoirMidi[bar][2]);
+                bgm_.padEnv = 0.88f;
+            }
+            int8_t organMidi = kStellarBonusOrganMidi[step64];
+            if (organMidi > 0) {
+                bgm_.leadFreq = midiToHz(organMidi);
+                bgm_.leadEnv = 1.0f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.stellarChiffEnv = 0.95f;
+            }
+            // Cascading 16th-note crystalline harp & uplifting trance pluck!
+            int harpOct = (beatStep >= 8) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kStellarMajorHarpMidi[bar][beatStep & 7] + harpOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.72f : 0.56f;
+            bgm_.stellarHarpBrightEnv = 1.0f;
+            bgm_.stellarHarpPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 168 BPM STELLAR INFINITY 88% RUSH Euphoric Trance!
+            if ((beatStep & 3) == 0 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 1.0f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = 0.82f;
+                bgm_.snareDecay = bgm_.dSnareNorm;
+            }
+            // Bright shimmering euphoric 16th hi-hats
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.66f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.36f : 0.24f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Blazing sidechained 16th euphoric uplifting trance bass
+            int32_t bassMidi = kStellarMajorBassMidi[bar] + ((beatStep % 4 == 1 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.32f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.36f : 1.0f;
+
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kStellarRushChoirMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kStellarRushChoirMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kStellarRushChoirMidi[bar][2]);
+                bgm_.padEnv = 0.92f;
+            }
+            int8_t organMidi = kStellarRushOrganMidi[step64];
+            if (organMidi > 0) {
+                bgm_.leadFreq = midiToHz(organMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.stellarChiffEnv = 1.0f;
+            }
+            // Sparkling high-octave 16th celestial harp + uplifting trance pluck cascade!
+            int harpOct = (beatStep & 4) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kStellarMajorHarpMidi[bar][beatStep & 7] + harpOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.78f : 0.62f;
+            bgm_.stellarHarpBrightEnv = 1.0f;
+            bgm_.stellarHarpPanStep = beatStep & 7;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Big-Band Brass / Swing!)
     // ========================================================================
     const int32_t walkBeatIdx = (bar << 2) | (beatStep >> 2);
@@ -3913,10 +4667,6 @@ void AudioEngine::renderBgmSample(
     float& outL,
     float& outR
 ) {
-    if (bgm_.cachedSampleRate != sampleRate_) {
-        bgm_.updateSampleRate(sampleRate_);
-    }
-
     targetTheme = std::max(0, std::min(kNumMachineThemes - 1, targetTheme));
 
     // Smooth click-free theme switching: ramp gain down to zero over ~8 ms before resetting
@@ -3934,7 +4684,7 @@ void AudioEngine::renderBgmSample(
         bgm_.activeTheme = bgm_.pendingTheme;
         bgm_.pendingTheme = -1;
         bgm_.activeMode = targetMode;
-        const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8);
+        const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 || bgm_.activeTheme == 9);
         if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
@@ -3942,7 +4692,7 @@ void AudioEngine::renderBgmSample(
     } else if (!switchingTheme && targetMode != bgm_.activeMode) {
         if (targetMode != static_cast<int32_t>(BgmMode::SilenceFreeze)) {
             bgm_.resetSequence();
-            const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8);
+            const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 || bgm_.activeTheme == 9);
             if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
@@ -3954,11 +4704,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku normal stride, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 7) ? 0.15f : ((theme == 8) ? 0.155f : 0.095f); break;
+            case 0: targetGain = (theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -3991,8 +4741,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7 & 8 run rhythmic grooves below)
-    if (targetMode == 0 && theme != 7 && theme != 8) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7, 8 & 9 run rhythmic sequences below)
+    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -4179,13 +4929,15 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 grooves for Themes 7 & 8)
+    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 sequences for Themes 7, 8 & 9)
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
     float bpm = kThemeBpm[theme][modeIdx];
     if (targetMode == 0 && theme == 7) {
         bpm = kLupinIdleBpm;
     } else if (targetMode == 0 && theme == 8) {
         bpm = kSengokuIdleBpm;
+    } else if (targetMode == 0 && theme == 9) {
+        bpm = kStellarIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
@@ -4260,6 +5012,21 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dSengokuOdaiko;
             pitchDecay = bgm_.dSengokuOdaikoPitch;
             drive = 1.62f;
+        } else if (theme == 9) {
+            // STELLAR_ANGEL: Baroque timpani in Mode 1 / punchy euphoric 4-on-the-floor trance kick in FEVER & RUSH!
+            if (targetMode == 1) {
+                baseKick = 48.0f;
+                sweepKick = 74.0f;
+                kickDecay = bgm_.dStellarTimpani;
+                pitchDecay = bgm_.dKickPitch;
+                drive = 1.38f;
+            } else {
+                baseKick = 45.0f;
+                sweepKick = 138.0f;
+                kickDecay = bgm_.dStellarTranceKick;
+                pitchDecay = bgm_.dKickPitchTight;
+                drive = 1.62f;
+            }
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
@@ -4288,10 +5055,12 @@ void AudioEngine::renderBgmSample(
         bgm_.sengokuTaikoHitEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, gentle/acoustic on Ocean Samba, Hanemono & Lupin Funk)
-    float sidechainDepth = (theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)));
+    // Sidechain pump factor (deepest on Neon Cyber & Stellar Trance FEVER/RUSH; gentle on acoustic themes)
+    float sidechainDepth = (theme == 9)
+        ? ((targetMode >= 2) ? 0.50f : 0.18f)
+        : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
-    bgm_.sidechainEnv *= (theme == 4 || theme == 6) ? bgm_.dSidechainTight : bgm_.dSidechain;
+    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
     // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko & Wooden Rim "ka-ka!"
@@ -4471,6 +5240,31 @@ void AudioEngine::renderBgmSample(
             bass = fastTanh(bgm_.bassLp * 1.45f) * bgm_.bassEnv * pump * 0.48f;
             bgm_.bassEnv *= bgm_.dBassCyber;
             bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+        } else if (theme == 9) {
+            // STELLAR_ANGEL: Mode 0 pure 16'+8' Cathedral Pipe Organ Pedal / Mode 1 Baroque Pedal /
+            // Modes 2 & 3 crisp sidechained euphoric uplifting trance bass!
+            if (targetMode == 0) {
+                float organPedal = sub * 0.66f + fastSin(bgm_.bassSubPhase * 2.0f) * 0.26f +
+                                   fastSin(bgm_.bassSubPhase * 4.0f) * 0.08f;
+                bgm_.bassLp = flushDenormal(bgm_.bassLp + 0.14f * (organPedal - bgm_.bassLp));
+                bass = fastTanh(bgm_.bassLp * 1.18f) * bgm_.bassEnv * 0.50f;
+                bgm_.bassEnv *= bgm_.dStellarPedal;
+                bgm_.bassFilterEnv *= bgm_.dBassFilt;
+            } else if (targetMode == 1) {
+                float baroquePedal = sub * 0.56f + saw * 0.42f + fastSin(bgm_.bassSubPhase * 2.0f) * 0.18f;
+                float cutoff = 0.08f + 0.24f * bgm_.bassFilterEnv;
+                bgm_.bassLp = flushDenormal(bgm_.bassLp + cutoff * (baroquePedal - bgm_.bassLp));
+                bass = fastTanh(bgm_.bassLp * 1.32f) * bgm_.bassEnv * pump * 0.48f;
+                bgm_.bassEnv *= bgm_.dBassNorm;
+                bgm_.bassFilterEnv *= bgm_.dBassFilt;
+            } else {
+                float tranceBass = saw * 0.72f + sub * 0.44f;
+                float cutoff = 0.10f + 0.40f * bgm_.bassFilterEnv;
+                bgm_.bassLp = flushDenormal(bgm_.bassLp + cutoff * (tranceBass - bgm_.bassLp));
+                bass = fastTanh(bgm_.bassLp * 1.44f) * bgm_.bassEnv * pump * 0.48f;
+                bgm_.bassEnv *= bgm_.dStellarTranceBass;
+                bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+            }
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -4485,14 +5279,62 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku/Stellar all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7 || theme == 8);
+                            theme == 7 || theme == 8 || theme == 9);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 8) {
+        if (theme == 9) {
+            // STELLAR_ANGEL: Majestic Cathedral Pipe Organ (16' + 8' + 4' + 2-2/3' + 2' stops)
+            // Twin slightly detuned 16'-base nave ranks: ALL pipe stops are EXACT integer multiples -> zero wrap clicks!
+            float incL = (bgm_.leadFreq * 0.5f * 0.9982f) * dt;
+            float incR = (bgm_.leadFreq * 0.5f * 1.0018f) * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incR);
+            float radL = kTwoPi * bgm_.leadPhaseL;
+            float radR = kTwoPi * bgm_.leadPhaseR;
+
+            // Registration brightness rises gracefully from Serene Mode 0 -> Baroque Duel -> FEVER -> RUSH!
+            const float w16 = (targetMode == 0) ? 0.24f : 0.26f;
+            const float w8  = 0.40f;
+            const float w4  = (targetMode == 0) ? 0.20f : 0.28f;
+            const float w223 = (targetMode >= 1) ? ((targetMode >= 2) ? 0.14f : 0.10f) : 0.04f;
+            const float w2  = (targetMode == 0) ? 0.08f : ((targetMode == 3) ? 0.18f : 0.14f);
+
+            float pipeL = fastSin(radL) * w16 +
+                          fastSin(radL * 2.0f) * w8 +
+                          fastSin(radL * 4.0f) * w4 +
+                          fastSin(radL * 6.0f) * w223 +
+                          fastSin(radL * 8.0f) * w2;
+            float pipeR = fastSin(radR) * w16 +
+                          fastSin(radR * 2.0f) * w8 +
+                          fastSin(radR * 4.0f) * w4 +
+                          fastSin(radR * 6.0f) * w223 +
+                          fastSin(radR * 8.0f) * w2;
+
+            // Gentle windchest pipe-air chiff attack transient
+            float chiff = 0.0f;
+            if (bgm_.stellarChiffEnv > 0.001f) {
+                chiff = fastNoise(bgm_.noiseState) * bgm_.stellarChiffEnv * 0.14f;
+                bgm_.stellarChiffEnv *= bgm_.dStellarChiff;
+            } else {
+                bgm_.stellarChiffEnv = 0.0f;
+            }
+
+            float windBloom = 1.0f - 0.52f * bgm_.leadAttackEnv;
+            float orgLpCoeff = (targetMode == 0) ? 0.24f : ((targetMode == 3) ? 0.42f : 0.34f);
+            bgm_.leadLpL = flushDenormal(bgm_.leadLpL + orgLpCoeff * ((pipeL + chiff) - bgm_.leadLpL));
+            bgm_.leadLpR = flushDenormal(bgm_.leadLpR + orgLpCoeff * ((pipeR - chiff * 0.75f) - bgm_.leadLpR));
+
+            float organPump = (targetMode >= 2) ? (0.86f + 0.14f * pump) : 1.0f;
+            float organGain = bgm_.leadEnv * windBloom * organPump * ((targetMode == 0) ? 0.36f : 0.40f);
+            leadL = fastTanh(bgm_.leadLpL * 1.24f) * organGain;
+            leadR = fastTanh(bgm_.leadLpR * 1.24f) * organGain;
+            bgm_.leadEnv *= (targetMode == 0) ? bgm_.dStellarOrgan : bgm_.dStellarOrganFast;
+            bgm_.leadAttackEnv *= bgm_.dStellarOrganAttack;
+        } else if (theme == 8) {
             // SENGOKU_ZAN: Expressive Breathy Shakuhachi Flute (尺八)
             // Warm singing sine + 2nd/3rd integer harmonics + filtered breath-noise chiff + meri scoop & vibrato!
             bgm_.sengokuFluteVibPhase = wrapTwoPi(bgm_.sengokuFluteVibPhase + kTwoPi * 5.4f * dt);
@@ -4733,12 +5575,70 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Shimmering Rhodes
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Angelic Choir
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        if (theme == 7) {
+        if (theme == 9) {
+            // STELLAR_ANGEL: Angelic Ethereal Choir Pad (3-voice pure integer harmonic vocal stack ->
+            // stereo dual-formant Chamberlin SVF breathing "Ah / Ooh" cathedral vowels!)
+            bgm_.stellarChoirVibPhase = wrapTwoPi(bgm_.stellarChoirVibPhase + kTwoPi * 4.9f * dt);
+            bgm_.lfoPhase = wrapTwoPi(bgm_.lfoPhase + kTwoPi * 0.22f * dt);
+            float choirVib = 1.0f + 0.0045f * fastSin(bgm_.stellarChoirVibPhase);
+            float vowelMorph = 0.5f + 0.5f * fastSin(bgm_.lfoPhase);  // Smoothly breathes Ooh <-> Ah
+
+            float i1 = (bgm_.padFreq1 * choirVib) * dt;
+            float i2 = (bgm_.padFreq2 * (choirVib * 0.9985f)) * dt;
+            float i3 = (bgm_.padFreq3 * (choirVib * 1.0015f)) * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3);
+
+            auto choirVoice = [](float p01, float inc01) {
+                float r = kTwoPi * p01;
+                return fastSin(r) * 0.44f +
+                       fastSin(r * 2.0f) * 0.26f +
+                       fastSin(r * 3.0f) * 0.14f +
+                       blepSaw(p01, inc01) * 0.22f;
+            };
+            float v1 = choirVoice(bgm_.padPhase1, i1);
+            float v2 = choirVoice(bgm_.padPhase2, i2);
+            float v3 = choirVoice(bgm_.padPhase3, i3);
+            float choirInL = (v1 * 0.36f + v2 * 0.44f + v3 * 0.22f);
+            float choirInR = (v1 * 0.36f + v2 * 0.22f + v3 * 0.44f);
+
+            // Unconditionally stable dual-formant Chamberlin SVF ("Ooh" 520/1080 Hz <-> "Ah" 760/1380 Hz)
+            float f1Hz = 520.0f + 240.0f * vowelMorph;
+            float f2Hz = 1080.0f + 300.0f * vowelMorph;
+            float svfF1 = clampf(kTwoPi * f1Hz * dt, 0.03f, 0.38f);
+            float svfF2 = clampf(kTwoPi * f2Hz * dt, 0.05f, 0.44f);
+            constexpr float qDamp1 = 0.62f;
+            constexpr float qDamp2 = 0.58f;
+
+            float hp1L = choirInL - bgm_.stellarChoirF1LpL - qDamp1 * bgm_.stellarChoirF1BpL;
+            bgm_.stellarChoirF1BpL = flushDenormal(bgm_.stellarChoirF1BpL + svfF1 * hp1L);
+            bgm_.stellarChoirF1LpL = flushDenormal(bgm_.stellarChoirF1LpL + svfF1 * bgm_.stellarChoirF1BpL);
+
+            float hp1R = choirInR - bgm_.stellarChoirF1LpR - qDamp1 * bgm_.stellarChoirF1BpR;
+            bgm_.stellarChoirF1BpR = flushDenormal(bgm_.stellarChoirF1BpR + svfF1 * hp1R);
+            bgm_.stellarChoirF1LpR = flushDenormal(bgm_.stellarChoirF1LpR + svfF1 * bgm_.stellarChoirF1BpR);
+
+            float hp2L = choirInL - bgm_.stellarChoirF2LpL - qDamp2 * bgm_.stellarChoirF2BpL;
+            bgm_.stellarChoirF2BpL = flushDenormal(bgm_.stellarChoirF2BpL + svfF2 * hp2L);
+            bgm_.stellarChoirF2LpL = flushDenormal(bgm_.stellarChoirF2LpL + svfF2 * bgm_.stellarChoirF2BpL);
+
+            float hp2R = choirInR - bgm_.stellarChoirF2LpR - qDamp2 * bgm_.stellarChoirF2BpR;
+            bgm_.stellarChoirF2BpR = flushDenormal(bgm_.stellarChoirF2BpR + svfF2 * hp2R);
+            bgm_.stellarChoirF2LpR = flushDenormal(bgm_.stellarChoirF2LpR + svfF2 * bgm_.stellarChoirF2BpR);
+
+            float vocalL = bgm_.stellarChoirF1BpL * 0.56f + bgm_.stellarChoirF2BpL * 0.34f + bgm_.stellarChoirF1LpL * 0.24f;
+            float vocalR = bgm_.stellarChoirF1BpR * 0.56f + bgm_.stellarChoirF2BpR * 0.34f + bgm_.stellarChoirF1LpR * 0.24f;
+            float choirPump = (targetMode >= 2) ? (0.58f + 0.42f * pump) : 1.0f;
+            float choirGain = bgm_.padEnv * choirPump * ((targetMode == 0) ? 0.44f : 0.36f);
+            padL = fastTanh(vocalL * 1.25f) * choirGain;
+            padR = fastTanh(vocalR * 1.25f) * choirGain;
+        } else if (theme == 7) {
             // LUPIN_FUNK: Shimmering Rhodes electric piano off-beat chord voicings
             // Pure integer harmonics (1x, 2x, 3x on wrapped 0..1 phase -> zero wrap discontinuity!)
             // + warm suitcase stereo auto-pan tremolo!
@@ -4793,10 +5693,39 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Parlor Vibraphone Comping / Theme 8 Tsugaru Shamisen (津軽三味線)
+    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Crystalline Harp & Trance Pluck
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 8 && (bgm_.sengokuShamEnv > 0.001f || bgm_.sengokuBachiEnv > 0.001f)) {
+    if (theme == 9 && bgm_.arpEnv > 0.001f) {
+        // STELLAR_ANGEL: Crystalline Celestial Harp + Uplifting Trance Pluck (pure integer harmonics!)
+        float incH = bgm_.arpFreq * dt;
+        bgm_.stellarHarpPhase = wrap01(bgm_.stellarHarpPhase + incH);
+        float radH = kTwoPi * bgm_.stellarHarpPhase;
+        float br = bgm_.stellarHarpBrightEnv;
+
+        float harpBody = fastSin(radH) * 0.58f +
+                         fastSin(radH * 2.0f) * (0.22f + 0.16f * br) +
+                         fastSin(radH * 3.0f) * (0.14f * br) +
+                         fastSin(radH * 4.0f) * (0.08f * br);
+        // Add crisp euphoric uplifting trance pluck edge in FEVER & RUSH!
+        float trancePluck = (targetMode >= 2) ? (blepSaw(bgm_.stellarHarpPhase, incH) * (0.30f * br)) : 0.0f;
+        float rawHarp = harpBody + trancePluck;
+        float hLp = 0.18f + 0.46f * br;
+        bgm_.stellarHarpLpL = flushDenormal(bgm_.stellarHarpLpL + hLp * (rawHarp - bgm_.stellarHarpLpL));
+        bgm_.stellarHarpLpR = flushDenormal(bgm_.stellarHarpLpR + (hLp * 0.92f) * (rawHarp - bgm_.stellarHarpLpR));
+
+        // Sweeping stereo sanctuary cascade across the 8-note harp wave
+        float hPan = 0.22f + (static_cast<float>(bgm_.stellarHarpPanStep & 7) / 7.0f) * 0.56f;
+        float harpPump = (targetMode >= 2) ? (0.72f + 0.28f * pump) : 1.0f;
+        float harpGain = bgm_.arpEnv * harpPump * ((targetMode == 0) ? 0.36f : ((targetMode == 3) ? 0.34f : 0.32f));
+        arpL = bgm_.stellarHarpLpL * (1.0f - hPan) * 1.40f * harpGain;
+        arpR = bgm_.stellarHarpLpR * hPan * 1.40f * harpGain;
+
+        bgm_.arpEnv *= (targetMode == 0) ? bgm_.dStellarHarp : bgm_.dStellarHarpFast;
+        bgm_.stellarHarpBrightEnv *= bgm_.dStellarHarpBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.stellarHarpBrightEnv < 1e-4f) bgm_.stellarHarpBrightEnv = 0.0f;
+    } else if (theme == 8 && (bgm_.sengokuShamEnv > 0.001f || bgm_.sengokuBachiEnv > 0.001f)) {
         // Tsugaru Shamisen: sharp bachi plectrum skin-slap transient + twangy saw/triangle sawari resonance + suri bends!
         float fSham = bgm_.sengokuShamFreq * (1.0f + bgm_.sengokuShamBendRatio * bgm_.sengokuShamBendEnv);
         float incSham = fSham * dt;
@@ -4877,13 +5806,17 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         bgm_.duckSmoothed = 1.0f;
         bgm_.resetSequence();
         bgm_.activeMode = -1;
+        dcPrevInL_ = 0.0f;
+        dcPrevOutL_ = 0.0f;
+        dcPrevInR_ = 0.0f;
+        dcPrevOutR_ = 0.0f;
         unmuteRamp_ = 0.0f;
     }
     const bool suppressQueued = muted || epochAdvanced;
 
     const int32_t activeMachineTheme = std::max(0, std::min(kNumMachineThemes - 1, machineTheme_.load(std::memory_order_relaxed)));
 
-    // 1. Drain Signature FX queue (dedicated 16-voice bank: NEVER stolen by pins or balls!)
+    // 1. Drain Signature FX queue (dedicated 24-voice bank: NEVER stolen by pins or balls!)
     {
         uint32_t r = sigRead_.load(std::memory_order_relaxed);
         uint32_t w = sigWrite_.load(std::memory_order_acquire);
@@ -4938,6 +5871,33 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
                             fluteNote.pitchSeed = chordHz[i];
                             fluteNote.x = chordPansX[i];
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fluteNote, chordDelay);
+                        }
+                    } else if (activeMachineTheme == 9) {
+                        // STELLAR_ANGEL: Cathedral tubular bell peal (0 ms) + radiant rising 9-note harp glissando +
+                        // majestic 5-voice full-stop E-major Pipe Organ & Angelic Choir Hallelujah fanfare! (15 <= 24 voices)
+                        CollisionEvent bellPeal = ev;
+                        bellPeal.pitchSeed = -1.0f;
+                        bellPeal.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, bellPeal, 0);
+
+                        // 9 radiant rising E-Major9 golden harp glissando strings sweeping L -> R (70..350 ms)
+                        for (int i = 0; i < 9; ++i) {
+                            CollisionEvent harpNote = ev;
+                            harpNote.pitchSeed = -kStellarHarpGliss9Hz[i];
+                            harpNote.x = -0.14f + (static_cast<float>(i) / 8.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.070f + static_cast<float>(i) * 0.035f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, harpNote, dFrames);
+                        }
+
+                        // 5 majestic full-stop E-Major Pipe Organ & Angelic Choir Hallelujah chord voices (385 ms)
+                        const float hallelujahHz[5] = {164.814f, 246.942f, 329.628f, 415.305f, 493.883f};  // E3, B3, E4, G#4, B4
+                        const float hallelujahPansX[5] = {0.0f, -0.10f, +0.10f, -0.05f, +0.05f};
+                        int32_t chordDelay = static_cast<int32_t>(sampleRate_ * 0.385f);
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent organNote = ev;
+                            organNote.pitchSeed = hallelujahHz[i];
+                            organNote.x = hallelujahPansX[i];
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, organNote, chordDelay);
                         }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
@@ -5102,7 +6062,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 9-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 10-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
