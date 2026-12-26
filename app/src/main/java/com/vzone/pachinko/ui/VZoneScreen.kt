@@ -127,15 +127,17 @@ fun VZoneScreen() {
     var lastRecordedSpins by remember { mutableStateOf(0) }
     var nailLabState by remember { mutableStateOf(NailLabState()) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var githubAuthToken by remember { mutableStateOf(GitHubApkUpdater.loadAuthToken(context)) }
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
 
     val latestUpdateState by rememberUpdatedState(updateState)
 
     LaunchedEffect(Unit) {
         updateState = UpdateUiState.Checking
-        updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME)) {
+        updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME, githubAuthToken)) {
             is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
             is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
+            is GitHubApkUpdater.CheckResult.NeedsAuth -> UpdateUiState.NeedsAuth(res.message)
             is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Idle
         }
     }
@@ -678,12 +680,33 @@ fun VZoneScreen() {
                 GitHubUpdateSheet(
                     currentVersion = BuildConfig.VERSION_NAME,
                     state = updateState,
+                    savedTokenMask = GitHubApkUpdater.maskToken(githubAuthToken),
+                    onSaveTokenAndCheck = { rawToken ->
+                        GitHubApkUpdater.saveAuthToken(context, rawToken)
+                        val saved = GitHubApkUpdater.loadAuthToken(context)
+                        githubAuthToken = saved
+                        coroutineScope.launch {
+                            updateState = UpdateUiState.Checking
+                            updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME, saved)) {
+                                is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
+                                is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
+                                is GitHubApkUpdater.CheckResult.NeedsAuth -> UpdateUiState.NeedsAuth(res.message)
+                                is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Error(res.message)
+                            }
+                        }
+                    },
+                    onClearToken = {
+                        GitHubApkUpdater.saveAuthToken(context, null)
+                        githubAuthToken = null
+                        updateState = UpdateUiState.Idle
+                    },
                     onCheckNow = {
                         coroutineScope.launch {
                             updateState = UpdateUiState.Checking
-                            updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME)) {
+                            updateState = when (val res = GitHubApkUpdater.checkForUpdate(BuildConfig.VERSION_NAME, githubAuthToken)) {
                                 is GitHubApkUpdater.CheckResult.Available -> UpdateUiState.Available(res.update)
                                 is GitHubApkUpdater.CheckResult.UpToDate -> UpdateUiState.UpToDate
+                                is GitHubApkUpdater.CheckResult.NeedsAuth -> UpdateUiState.NeedsAuth(res.message)
                                 is GitHubApkUpdater.CheckResult.Error -> UpdateUiState.Error(res.message)
                             }
                         }
@@ -691,7 +714,11 @@ fun VZoneScreen() {
                     onDownloadAndInstall = { avail ->
                         coroutineScope.launch {
                             updateState = UpdateUiState.Downloading(avail, 0f, 0f, 1f)
-                            val outcome = GitHubApkUpdater.downloadAndInstall(context, avail) { frac, dl, total ->
+                            val outcome = GitHubApkUpdater.downloadAndInstall(
+                                context = context,
+                                update = avail,
+                                authToken = githubAuthToken
+                            ) { frac, dl, total ->
                                 updateState = UpdateUiState.Downloading(avail, frac, dl, total)
                             }
                             updateState = when (outcome) {
