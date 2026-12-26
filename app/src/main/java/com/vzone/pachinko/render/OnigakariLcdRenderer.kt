@@ -63,6 +63,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgHanemono: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_hanemono_classic)
     private val bgHaou: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_haou_battle)
     private val bgLupin: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_lupin_heist)
+    private val bgSengoku: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_sengoku_zan)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -166,7 +167,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono, bgHaou, bgLupin, bgSengoku).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -185,6 +186,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.HANEMONO_CLASSIC -> bgHanemono ?: bgNormal
             MachineId.HAOU_FIST -> bgHaou ?: bgOni
             MachineId.LUPIN_TRIGGER -> bgLupin ?: bgGaro
+            MachineId.SENGOKU_ZAN -> bgSengoku ?: bgGaro
         }
 
         if (activeBmp != null) {
@@ -207,6 +209,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.HANEMONO_CLASSIC -> Color.argb(66, 255, 198, 52)
                 MachineId.HAOU_FIST -> Color.argb(76, 255, 58, 22)
                 MachineId.LUPIN_TRIGGER -> Color.argb(68, 28, 232, 150)
+                MachineId.SENGOKU_ZAN -> Color.argb(76, 255, 42, 74)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -558,6 +561,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
                 fillPaint.shader = null
             }
+            MachineId.SENGOKU_ZAN -> {
+                // Sengoku Urushi Crimson Katana Flash & Antique Gold-Leaf Makie Slash!
+                fillPaint.shader = LinearGradient(
+                    0f, 70f, LCD_W.toFloat(), 390f,
+                    intArrayOf(Color.argb(alpha, 168, 12, 28), Color.argb(alpha, 255, 216, 78), Color.argb(alpha, 228, 28, 56)),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
         }
         canvas.restore()
 
@@ -590,6 +604,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.OCEAN_PARADISE -> Color.argb(185, 170, 248, 255)
                 state.machineId == MachineId.NEON_CYBER -> Color.argb(195, 255, 68, 198)
                 state.machineId == MachineId.LUPIN_TRIGGER -> Color.argb(200, 44, 248, 168)
+                state.machineId == MachineId.SENGOKU_ZAN -> Color.argb(210, 255, 134, 164)
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -1016,6 +1031,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(40, 244, 162),
                 Color.rgb(8, 36, 26),
                 Color.rgb(255, 216, 78)
+            )
+            MachineId.SENGOKU_ZAN -> CalloutStyle(
+                Color.rgb(255, 248, 204),
+                Color.rgb(255, 38, 68),
+                Color.rgb(34, 4, 10),
+                Color.rgb(255, 206, 72)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),

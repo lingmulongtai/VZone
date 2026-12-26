@@ -49,6 +49,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val pinHighlightRing: MaterialInstance
     // GRAPHICA Full-Body 3D Cabinet & Right-Highway Materials
     val cabinetChassisObsidian: MaterialInstance
+    val opticalBoreBlack: MaterialInstance
     val upperBallTrayMetal: MaterialInstance
     val upperTrayClearGuard: MaterialInstance
     val ballTrail: MaterialInstance
@@ -322,6 +323,17 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("reflectance", 0.72f)
             setParameter("clearCoat", 0.25f)
             setParameter("clearCoatRoughness", 0.16f)
+            setParameter("emissiveColor", 0f, 0f, 0f, 0f)
+        }
+
+        // 11e2b. Dedicated Ultra-Matte Pitch-Black Optical Drop-Chute Bore (Codex P1: zero metallic/gray bounce!)
+        opticalBoreBlack = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.010f, 0.012f, 0.016f)
+            setParameter("metallic", 0.0f)
+            setParameter("roughness", 0.96f)
+            setParameter("reflectance", 0.04f)
+            setParameter("clearCoat", 0.0f)
+            setParameter("clearCoatRoughness", 0.90f)
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
@@ -642,11 +654,11 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 ledStrips.setParameter("ledPhase", timeSec * 7.8f)
             }
             hotSpin -> {
-                // Gemini P1-4: Blazing fiery-crimson & molten-gold rapid chase across all 20 prism LEDs during 激アツSP!!
-                ledStrips.setParameter("ledColorA", 1.0f, 0.14f, 0.18f)
-                ledStrips.setParameter("ledColorB", 1.0f, 0.82f, 0.16f)
-                ledStrips.setParameter("ledIntensity", 3.6f + 2.2f * pulse)
-                ledStrips.setParameter("ledPhase", timeSec * 7.2f)
+                // Gemini P1: Explosive crimson-gold rapid chase across all 20 prism LEDs + side diamonds during 激アツSP!!
+                ledStrips.setParameter("ledColorA", 1.0f, 0.06f, 0.14f)
+                ledStrips.setParameter("ledColorB", 1.0f, 0.84f, 0.10f)
+                ledStrips.setParameter("ledIntensity", 5.6f + 2.8f * pulse)
+                ledStrips.setParameter("ledPhase", timeSec * 8.4f)
             }
             feverActive -> {
                 ledStrips.setParameter("ledColorA", 1.0f, 0.72f + 0.24f * pulse, 0.14f)
@@ -679,8 +691,8 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.16f + 0.16f * pulse)
             }
             hotSpin -> {
-                crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.28f, 0.12f, 3.0f + 2.0f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.42f, 0.14f, 0.10f + 0.10f * pulse)
+                crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.16f, 0.10f, 4.8f + 2.6f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.28f, 0.10f, 0.40f + 0.24f * pulse)
             }
             feverActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.74f, 0.18f, 2.8f + 2.2f * pulse)
@@ -745,7 +757,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         // Giant 3D Drop-Down Gimmick: crisp metallic bevels preserved + fiery HDR glow during hotSpin / SP Reach!
         val gPulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 16f)
         val gimmickEmissive = 0.06f + gimmickDropProgress * (0.48f + 0.28f * gPulse) +
-            sakiBareFlash * 0.42f + if (hotSpin) 0.26f + 0.24f * gPulse else 0f
+            sakiBareFlash * 0.42f + if (hotSpin) 0.58f + 0.36f * gPulse else 0f
         giantGimmick.setParameter(
             "emissiveColor",
             1.0f,
@@ -772,7 +784,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
             cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
-            cabinetChassisObsidian, upperBallTrayMetal, upperTrayClearGuard, ballTrail,
+            cabinetChassisObsidian, opticalBoreBlack, upperBallTrayMetal, upperTrayClearGuard, ballTrail,
             graphicaPearlWhite, graphicaMatteBlack, graphicaChromeHardware, graphicaUpperGold,
             crystalPushHousing, crystalPushCoreLed, crystalPushCap, graphicaHandleKnob,
             throughGateNeon, denchuWing, starVLamp, dualShutter,
@@ -904,14 +916,22 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float2 uv = getUV0();
                     float2 centered = uv - float2(0.5, 0.5);
                     float rad = length(centered);
-                    // Crisp subtle curved-portal studio reflection streaks (strictly valid GLSL edge0 < edge1!)
-                    float d1 = abs((uv.x * 0.74 + uv.y * 0.62) - 0.94);
-                    float streak1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.042;
-                    float d2 = abs((uv.x * 0.74 + uv.y * 0.62) - 0.82);
+                    // True standard Schlick 5th-power Fresnel glass optics (F0 = 0.04 for tempered glass, UNLIT-safe!)
+                    float3 viewDir = normalize(getWorldCameraPosition() - getWorldPosition());
+                    float ndotv = clamp(abs(viewDir.z), 0.0, 1.0);
+                    float om = 1.0 - ndotv;
+                    float om2 = om * om;
+                    float schlick = 0.04 + 0.96 * (om2 * om2 * om);
+                    float viewFresnel = (schlick - 0.04) * 0.22;
+                    // Subtle view-shifted overhead parlor ceiling reflection streaks (valid GLSL edge0 < edge1!)
+                    float viewShift = viewDir.x * 0.18 - viewDir.y * 0.14;
+                    float d1 = abs((uv.x * 0.74 + uv.y * 0.62) - (0.94 + viewShift));
+                    float streak1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.044;
+                    float d2 = abs((uv.x * 0.74 + uv.y * 0.62) - (0.82 + viewShift));
                     float streak2 = (1.0 - smoothstep(0.0, 0.016, d2)) * 0.032;
-                    // Circular tempered glass inner bevel Fresnel rim (matches 96-segment circular glass door!)
-                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.11;
-                    float alpha = clamp(materialParams.baseOpacity + streak1 + streak2 + circleRim, 0.0, 0.15);
+                    // Circular tempered glass inner bevel rim matching 96-segment circular glass door
+                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.095;
+                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + streak1 + streak2 + circleRim, 0.0, 0.18);
                     material.baseColor = float4(materialParams.glassTint * alpha, alpha);
                 }
                 """.trimIndent()

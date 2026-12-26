@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 7)
+        val clampedTheme = themeIndex.coerceIn(0, 8)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 8: e 戦国・天下無双 斬 — Glossy Urushi Black Lacquer + Vermilion Shrine + Antique Gold-Leaf Makie!
+        8 -> BoardPalette(
+            outerSurround = Color.rgb(7, 4, 6),
+            baseCenter = Color.rgb(30, 12, 16),
+            baseMid = Color.rgb(18, 7, 11),
+            baseRim = Color.rgb(11, 5, 8),
+            baseEdge = Color.rgb(6, 3, 5),
+            leftTintTop = Color.argb(30, 232, 36, 54),
+            leftTintMid = Color.argb(24, 248, 196, 68),
+            leftTintBot = Color.argb(22, 178, 28, 46),
+            aimArcColor = Color.argb(215, 255, 206, 76),
+            aimTickColor = Color.argb(228, 255, 68, 92),
+            warpAccent = Color.rgb(255, 204, 72),
+            windmillOuter = Color.rgb(255, 212, 84),
+            windmillInner = Color.rgb(255, 58, 78),
+            highwayFillTop = Color.argb(126, 72, 12, 18),
+            highwayFillMid = Color.argb(140, 108, 66, 14),
+            highwayFillBot = Color.argb(142, 64, 10, 16),
+            highwayRailOuter = Color.argb(242, 255, 216, 88),
+            highwayRailInner = Color.argb(222, 255, 48, 68),
+            highwayChevronPrimary = Color.rgb(255, 224, 96),
+            highwayChevronSecondary = Color.rgb(255, 52, 74),
+            throughInner = Color.rgb(255, 214, 82),
+            throughOuter = Color.rgb(168, 88, 14),
+            denchuInner = Color.rgb(255, 54, 76),
+            denchuOuter = Color.rgb(154, 14, 24),
+            attackerInner = Color.rgb(255, 222, 86),
+            attackerOuter = Color.rgb(208, 28, 36),
+            vLampInner = Color.rgb(255, 58, 86),
+            vLampOuter = Color.rgb(164, 14, 28),
+            hesoInner = Color.rgb(255, 56, 78),
+            hesoOuter = Color.rgb(168, 14, 26),
+            leftPocketInner = Color.rgb(255, 210, 86),
+            leftPocketOuter = Color.rgb(148, 76, 16),
+            stageGlowInner = Color.argb(110, 255, 202, 78),
+            stageGlowOuter = Color.argb(48, 226, 34, 54),
+            medalRimLight = Color.rgb(255, 228, 118),
+            medalRimDark = Color.rgb(142, 82, 22),
+            medalPlateTop = Color.rgb(38, 10, 14),
+            medalPlateBot = Color.rgb(14, 4, 7),
+            medalText = Color.rgb(255, 240, 188),
+            medalJewel = Color.rgb(255, 36, 62),
+            portalTrimOuter = Color.argb(240, 255, 212, 88),
+            portalTrimInner = Color.argb(182, 236, 40, 62)
+        )
         // 7: P 怪盗ルパン・トリガー GOLD — Midnight Emerald Velvet + 24K Casino Gold + Diamond Laser Grid!
         7 -> BoardPalette(
             outerSurround = Color.rgb(4, 12, 10),
@@ -539,6 +584,7 @@ object BoardArtworkGenerator {
             5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
             6 -> drawHaouSevenStarBackdrop(c, portalCx, portalCy, portalR)
             7 -> drawLupinVaultBackdrop(c, portalCx, portalCy, portalR)
+            8 -> drawSengokuMakieBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1800,5 +1846,47 @@ object BoardArtworkGenerator {
             close()
         }
         c.drawPath(dPath, p)
+    }
+
+    /**
+     * Theme 8: e 戦国・天下無双 斬 — Subtle Gold-Leaf Makie Seigaiha Waves, Katana Slash Arcs & Sakura Petals
+     * strictly at alpha <= 32 over glossy Urushi black lacquer!
+     */
+    private fun drawSengokuMakieBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric gold-leaf Makie kamon lacquer rings
+        p.color = Color.argb(30, 255, 210, 82)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 255, 58, 82)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.75f, p)
+
+        // Sweeping curved Katana slash arcs framing left & right hemispheres
+        p.color = Color.argb(28, 255, 218, 96)
+        p.strokeWidth = 2.8f
+        val leftArc = RectF(cx - r * 0.92f, cy - r * 0.78f, cx + r * 0.15f, cy + r * 0.78f)
+        c.drawArc(leftArc, 130f, 100f, false, p)
+        val rightArc = RectF(cx - r * 0.15f, cy - r * 0.78f, cx + r * 0.92f, cy + r * 0.78f)
+        c.drawArc(rightArc, -50f, 100f, false, p)
+
+        // Subtle falling crimson-sakura blossom petals (alpha = 28)
+        val petalFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(28, 255, 118, 148)
+        }
+        val petals = listOf(
+            -0.148f to 0.402f, -0.112f to 0.365f, -0.156f to 0.295f,
+            -0.095f to 0.428f, -0.135f to 0.165f, 0.120f to 0.415f,
+            0.152f to 0.312f, 0.105f to 0.185f
+        )
+        petals.forEachIndexed { idx, (px, py) ->
+            val sx = wx(px)
+            val sy = wy(py)
+            c.save()
+            c.rotate(idx * 38f + 18f, sx, sy)
+            c.drawOval(RectF(sx - 8f, sy - 4f, sx + 8f, sy + 4f), petalFill)
+            c.restore()
+        }
     }
 }
