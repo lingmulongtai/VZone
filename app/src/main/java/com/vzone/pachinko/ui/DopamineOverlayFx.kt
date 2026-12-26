@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.GameLoopState
+import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.SpinPhase
 import kotlin.math.PI
 import kotlin.math.abs
@@ -285,30 +286,72 @@ fun BoxWithConstraintsScope.DopamineBackgroundFx(
         }
     }
 
-    // 3. Dramatic "プチュン!!" CRT Power-Cut Blackout Freeze Veil
+    // 3. Dramatic "プチュン!!" CRT Power-Cut Blackout Freeze Veil (scanlines + horizontal collapse beam + Serif glow!)
     if (gameLoop.blackoutAlpha > 0.03f) {
+        val ba = gameLoop.blackoutAlpha.coerceIn(0f, 1f)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = (gameLoop.blackoutAlpha * 0.94f).coerceIn(0f, 0.94f))),
+                .background(Color.Black.copy(alpha = (ba * 0.96f).coerceIn(0f, 0.96f))),
             contentAlignment = Alignment.Center
         ) {
-            if (gameLoop.phase == SpinPhase.BLACKOUT_FREEZE && gameLoop.phaseElapsed < 0.22f) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val h = ((1f - gameLoop.phaseElapsed / 0.22f) * 10f).coerceAtLeast(1.5f)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // Subtle horizontal CRT scanlines across the darkened glass
+                val step = 6.dp.toPx()
+                var y = 0f
+                while (y < size.height) {
+                    drawLine(
+                        color = Color(0x14FFFFFF),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1f
+                    )
+                    y += step
+                }
+                // Iconic CRT horizontal white beam collapsing cleanly into a blazing pinpoint flash!
+                if (gameLoop.phase == SpinPhase.BLACKOUT_FREEZE && gameLoop.phaseElapsed < 0.28f) {
+                    val u = (gameLoop.phaseElapsed / 0.28f).coerceIn(0f, 1f)
+                    val beamW = size.width * (1f - u * 0.92f)
+                    val beamH = ((1f - u) * 14f + 1.5f).dp.toPx()
+                    val cy = size.height * 0.45f
                     drawRect(
-                        color = Color.White,
-                        topLeft = Offset(0f, size.height * 0.46f - h * 0.5f),
-                        size = Size(size.width, h)
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color(0xFFFFD8E8), Color.White, Color(0xFFFFD8E8), Color.Transparent),
+                            startX = (size.width - beamW) * 0.5f,
+                            endX = (size.width + beamW) * 0.5f
+                        ),
+                        topLeft = Offset((size.width - beamW) * 0.5f, cy - beamH * 0.5f),
+                        size = Size(beamW, beamH)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color.White, Color(0xAAFF2860), Color.Transparent),
+                            center = Offset(size.width * 0.5f, cy),
+                            radius = (54f * (1f - u * 0.6f)).dp.toPx()
+                        ),
+                        radius = (54f * (1f - u * 0.6f)).dp.toPx(),
+                        center = Offset(size.width * 0.5f, cy)
                     )
                 }
             }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "プチュン…",
+                    color = Color(0xFFFF466E).copy(alpha = ba * 0.55f),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Serif,
+                    letterSpacing = 9.sp,
+                    modifier = Modifier.offset(x = 1.5.dp, y = 1.5.dp)
+                )
+            }
             Text(
-                text = "プチュン...",
-                color = Color(0xCCFFFFFF),
-                fontSize = 18.sp,
+                text = "プチュン…",
+                color = Color(0xF5FFF2F5).copy(alpha = ba),
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 6.sp
+                fontFamily = FontFamily.Serif,
+                letterSpacing = 9.sp
             )
         }
     }
@@ -412,7 +455,8 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
         }
     }
 
-    // 2. Sleek Compact Peak Climax Stamp (strictly non-overlapping!)
+    // 2. Sleek Compact Peak Climax Stamp (strictly non-overlapping with Hanemono Brass Status Ribbon!)
+    val isHanemonoTop = gameLoop.machineId == MachineId.HANEMONO_CLASSIC
     val showPeakCallout = gameLoop.sakiBareFlash > 0.25f ||
         gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
         gameLoop.phase == SpinPhase.GIMMICK_CRASH
@@ -423,7 +467,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = 69.dp)
+            .padding(top = 66.dp)
     ) {
         val isRainbow = gameLoop.rainbowStrobe || gameLoop.phase == SpinPhase.BONUS_UPGRADE
         val gradColors = when {
@@ -433,10 +477,10 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
         }
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(11.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .background(Brush.horizontalGradient(gradColors))
-                .border(1.5.dp, Color(0xFFFFF2A6), RoundedCornerShape(11.dp))
-                .padding(horizontal = 15.dp, vertical = 4.dp),
+                .border(1.4.dp, Color(0xFFFFF2A6), RoundedCornerShape(10.dp))
+                .padding(horizontal = 13.dp, vertical = 2.5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -446,14 +490,16 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
                     gameLoop.headlineText.ifEmpty { gameLoop.bannerText }
                 },
                 color = Color.White,
-                fontSize = 13.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.0.sp
+                letterSpacing = 0.8.sp
             )
         }
     }
 
-    // 3. GIANT PULSING ONE-TAP "▶▶ 右打ち AUTO 開始!! ▶▶" BOOST BUTTON nested over the 3D Lower Tray!
+    // 3. GIANT PULSING ONE-TAP CTA nested over the 3D Lower Tray!
+    //    Digipachi -> "▶▶ 右打ち AUTO 開始!! ▶▶" | Hanemono -> "▶▶ 羽根開放 AUTO 狙い打ち!! ▶▶"
+    val isHanemono = gameLoop.machineId == MachineId.HANEMONO_CLASSIC
     val showRightShootCta = gameLoop.rightShootGuided && !isRightShootingActive
     AnimatedVisibility(
         visible = showRightShootCta,
@@ -471,11 +517,19 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
                 .clip(RoundedCornerShape(15.dp))
                 .background(
                     Brush.horizontalGradient(
-                        listOf(
-                            Color(0xFFE01446).copy(alpha = pulseAlpha),
-                            Color(0xFFFFA800).copy(alpha = pulseAlpha),
-                            Color(0xFFE01446).copy(alpha = pulseAlpha)
-                        )
+                        if (isHanemono) {
+                            listOf(
+                                Color(0xFF0A8F58).copy(alpha = pulseAlpha),
+                                Color(0xFFFFC13B).copy(alpha = pulseAlpha),
+                                Color(0xFF0A8F58).copy(alpha = pulseAlpha)
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFFE01446).copy(alpha = pulseAlpha),
+                                Color(0xFFFFA800).copy(alpha = pulseAlpha),
+                                Color(0xFFE01446).copy(alpha = pulseAlpha)
+                            )
+                        }
                     )
                 )
                 .border(2.dp, Color(0xFFFFF099), RoundedCornerShape(15.dp))
@@ -484,7 +538,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "▶▶ 右打ち AUTO 開始!! ▶▶",
+                text = if (isHanemono) "▶▶ 羽根開放 AUTO 狙い打ち!! ▶▶" else "▶▶ 右打ち AUTO 開始!! ▶▶",
                 color = Color.White,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Black,

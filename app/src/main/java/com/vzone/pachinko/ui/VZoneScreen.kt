@@ -62,6 +62,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vzone.pachinko.BuildConfig
 import com.vzone.pachinko.game.GameCustomSettings
+import com.vzone.pachinko.game.MachineId
 import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.NailLabState
 import com.vzone.pachinko.game.SessionStatsRepository
@@ -200,7 +201,9 @@ fun VZoneScreen() {
     val gameLoop = uiSnapshot.gameLoop
     val dataLamp = uiSnapshot.dataLamp
     val hasUpdateAvailable = updateState is UpdateUiState.Available
-    val isRightShootingActive = isShooting && handlePower >= 0.84f
+    val isHanemonoActive = customSettings.machineId == MachineId.HANEMONO_CLASSIC
+    // Codex P1: Unified Hanemono wing-scoop range (0.50..0.66 around target 0.58) vs Digipachi right-shoot (>=0.84)
+    val isRightShootingActive = isShooting && (if (isHanemonoActive) handlePower in 0.50f..0.66f else handlePower >= 0.84f)
     val anyDrawerOpen = showMachineSheet || showCustomSheet || showDataLamp || showSettingsSheet || showUpdateSheet
 
     // Persist new jackpots & spin counts into local hall records
@@ -235,7 +238,7 @@ fun VZoneScreen() {
 
     fun startAutoRightShoot() {
         isHoldLocked = true
-        setPowerAndHandle(0.92f, true)
+        setPowerAndHandle(if (isHanemonoActive) 0.58f else 0.92f, true)
         haptics.onHesoEntry()
     }
 
@@ -415,6 +418,43 @@ fun VZoneScreen() {
                     haptics.enabled = !isMuted
                 }
             )
+
+            // Compact Brass Hanemono 3-Hole Kruun & Mechanical Wing Status Ribbon (hidden while BONUS/Peak bar occupies top slot!)
+            val topSlotOccupied = gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
+                gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
+                gameLoop.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
+                gameLoop.sakiBareFlash > 0.25f
+            if (isHanemonoActive && !anyDrawerOpen && !nailLabState.isOpen && !topSlotOccupied) {
+                val wingsOpen = telemetry.wingOpenAngle > 0.12f
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xCC120B08))
+                        .border(
+                            1.dp,
+                            if (wingsOpen) Color(0xEEFFD65C) else Color(0x88B88C3E),
+                            RoundedCornerShape(10.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (wingsOpen) "✦ 機械羽根: OPEN!!" else "◇ 機械羽根: 待機中",
+                        color = if (wingsOpen) Color(0xFFFFE77A) else Color(0xFFCCB888),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回",
+                        color = if (telemetry.kruunActiveBalls > 0) Color(0xFF66FFB2) else Color(0xFFEBD9A8),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
 
             AnimatedVisibility(visible = showMachineSheet) {
                 MachineSelectorSheet(
@@ -673,12 +713,13 @@ fun VZoneScreen() {
                         power = handlePower,
                         isShooting = isShooting,
                         rightShootGuided = gameLoop.rightShootGuided,
+                        isHanemono = isHanemonoActive,
                         onPowerDrag = { p, firing ->
                             setPowerAndHandle(p, firing || isHoldLocked)
                         }
                     )
 
-                    // Row 2: Instant Aim Chips (auto-fires on 右打ち during BONUS/RUSH!) + 固定 + 単発 + 玉貸し + 演習
+                    // Row 2: Instant Aim Chips (auto-fires on 右打ち or 羽根狙い during BONUS/RUSH!) + 固定 + 単発 + 玉貸し + 演習
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -688,16 +729,26 @@ fun VZoneScreen() {
                             AimChip("左打ち", 0.50f, handlePower, Color(0xFF3BE8B0)) { p ->
                                 setPowerAndHandle(p, isShooting)
                             }
-                            AimChip("天打ち", 0.70f, handlePower, Color(0xFFFFC145)) { p ->
-                                setPowerAndHandle(p, isShooting)
+                            AimChip(
+                                label = if (isHanemonoActive && gameLoop.rightShootGuided) "▶羽根狙い!!" else "天打ち",
+                                targetPower = if (isHanemonoActive && gameLoop.rightShootGuided) 0.58f else 0.70f,
+                                currentPower = handlePower,
+                                accent = if (isHanemonoActive && gameLoop.rightShootGuided) Color(0xFF3BE8B0) else Color(0xFFFFC145)
+                            ) { p ->
+                                if (isHanemonoActive && gameLoop.rightShootGuided) {
+                                    isHoldLocked = true
+                                    setPowerAndHandle(p, true)
+                                } else {
+                                    setPowerAndHandle(p, isShooting)
+                                }
                             }
                             AimChip(
-                                label = if (gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
+                                label = if (!isHanemonoActive && gameLoop.rightShootGuided) "▶右打ち!!" else "右打ち",
                                 targetPower = 0.92f,
                                 currentPower = handlePower,
                                 accent = Color(0xFFFF365E)
                             ) { p ->
-                                if (gameLoop.rightShootGuided) {
+                                if (!isHanemonoActive && gameLoop.rightShootGuided) {
                                     isHoldLocked = true
                                     setPowerAndHandle(p, true)
                                 } else {
@@ -761,6 +812,7 @@ private fun ParlorTorqueSliderBar(
     power: Float,
     isShooting: Boolean,
     rightShootGuided: Boolean,
+    isHanemono: Boolean = false,
     onPowerDrag: (Float, Boolean) -> Unit
 ) {
     val activeColor = when {
@@ -801,12 +853,14 @@ private fun ParlorTorqueSliderBar(
             ) {
                 val trackW = maxWidth
                 Text(
-                    text = "左 50%",
-                    color = Color(0xAA58E8C0),
+                    text = if (isHanemono && rightShootGuided) "羽根 58%" else "左 50%",
+                    color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else Color(0xAA58E8C0),
                     fontSize = 7.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = if (isHanemono && rightShootGuided) FontWeight.Black else FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.offset(x = (trackW * 0.50f - 14.dp).coerceIn(0.dp, trackW - 36.dp))
+                    modifier = Modifier.offset(
+                        x = (trackW * (if (isHanemono && rightShootGuided) 0.58f else 0.50f) - 16.dp).coerceIn(0.dp, trackW - 40.dp)
+                    )
                 )
                 Text(
                     text = "天 70%",
@@ -818,7 +872,7 @@ private fun ParlorTorqueSliderBar(
                 )
                 Text(
                     text = "右 92%",
-                    color = if (rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
+                    color = if (!isHanemono && rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
                     fontSize = 7.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = FontFamily.Monospace,
@@ -867,14 +921,23 @@ private fun ParlorTorqueSliderBar(
                         size = Size(w, barH),
                         cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
                     )
-                    // P2: Highlight the 85..96% Right-Shooting target zone when rightShootGuided!
+                    // Highlight target zone: 50..66% Wing Scoop on Hanemono, 84..98% Right-Shooting Highway on Digipachi!
                     if (rightShootGuided) {
-                        drawRoundRect(
-                            color = Color(0x99FF365E),
-                            topLeft = Offset(w * 0.84f, topY - 2.dp.toPx()),
-                            size = Size(w * 0.14f, barH + 4.dp.toPx()),
-                            cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
-                        )
+                        if (isHanemono) {
+                            drawRoundRect(
+                                color = Color(0x993BE8B0),
+                                topLeft = Offset(w * 0.50f, topY - 2.dp.toPx()),
+                                size = Size(w * 0.16f, barH + 4.dp.toPx()),
+                                cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
+                            )
+                        } else {
+                            drawRoundRect(
+                                color = Color(0x99FF365E),
+                                topLeft = Offset(w * 0.84f, topY - 2.dp.toPx()),
+                                size = Size(w * 0.14f, barH + 4.dp.toPx()),
+                                cornerRadius = CornerRadius(barH * 0.6f, barH * 0.6f)
+                            )
+                        }
                     }
                     val fillW = (w * power).coerceAtLeast(barH)
                     drawRoundRect(
@@ -885,15 +948,16 @@ private fun ParlorTorqueSliderBar(
                         size = Size(fillW, barH),
                         cornerRadius = CornerRadius(barH * 0.5f, barH * 0.5f)
                     )
-                    val ticks = floatArrayOf(0.50f, 0.56f, 0.70f, 0.92f)
+                    val ticks = floatArrayOf(0.50f, 0.58f, 0.70f, 0.92f)
                     ticks.forEach { t ->
                         val tx = w * t
-                        val isRight = t > 0.85f
+                        val highlight = (isHanemono && rightShootGuided && t == 0.58f) ||
+                            (!isHanemono && rightShootGuided && t > 0.85f)
                         drawLine(
-                            color = if (isRight && rightShootGuided) Color(0xFFFFE57F) else Color(0xBBFFFFFF),
+                            color = if (highlight) Color(0xFFFFE57F) else Color(0xBBFFFFFF),
                             start = Offset(tx, topY - 2.5.dp.toPx()),
                             end = Offset(tx, topY + barH + 2.5.dp.toPx()),
-                            strokeWidth = if (isRight && rightShootGuided) 2.2.dp.toPx() else 1.2.dp.toPx()
+                            strokeWidth = if (highlight) 2.2.dp.toPx() else 1.2.dp.toPx()
                         )
                     }
                     val knobX = (w * power).coerceIn(8.dp.toPx(), w - 8.dp.toPx())

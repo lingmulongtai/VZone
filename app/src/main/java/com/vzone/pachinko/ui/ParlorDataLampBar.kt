@@ -12,7 +12,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +21,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -248,6 +250,7 @@ fun ParlorDataLampBar(
                     ) {
                         MiniSlumpSparkline(
                             points = dataLamp.slumpHistory,
+                            hasActivity = dataLamp.totalBallsSpent > 0 || gameLoop.totalSpins > 0 || gameLoop.totalJackpots > 0,
                             modifier = Modifier.size(width = 66.dp, height = 20.dp)
                         )
                     }
@@ -471,10 +474,10 @@ private fun SevenSegmentLedNumber(
         val w = digitW.toPx()
         val h = size.height
         val g = gap.toPx()
-        val t = (h * 0.145f).coerceAtLeast(1.7f)
-        // P0-7: Neutral dark slate unlit ghost so red/yellow/cyan lit digits pop at max contrast!
-        val ghost = Color(0xFF202636).copy(alpha = 0.42f)
-        val glow = bloomColor.copy(alpha = 0.44f)
+        // Slightly thicker crisp 7-seg bars + vivid halo so narrow digits like '1' never look dim or unlit!
+        val t = (h * 0.175f).coerceAtLeast(2.1f)
+        val ghost = Color(0xFF1C2232).copy(alpha = 0.36f)
+        val glow = bloomColor.copy(alpha = 0.56f)
 
         val padded = text.padStart(displaySlots, ' ')
         padded.forEachIndexed { idx, ch ->
@@ -533,7 +536,11 @@ private fun SevenSegmentLedNumber(
 }
 
 @Composable
-private fun MiniSlumpSparkline(points: List<Int>, modifier: Modifier = Modifier) {
+private fun MiniSlumpSparkline(
+    points: List<Int>,
+    hasActivity: Boolean = true,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -545,7 +552,7 @@ private fun MiniSlumpSparkline(points: List<Int>, modifier: Modifier = Modifier)
         }
         // ±0 horizontal baseline
         drawLine(Color(0x558AA4D4), Offset(0f, midY), Offset(w, midY), strokeWidth = 1f)
-        if (points.size < 2) return@Canvas
+        if (!hasActivity || points.size < 2) return@Canvas
         val maxAbs = maxOf(80, points.maxOfOrNull { abs(it) } ?: 80).toFloat()
         val lineCol = if (points.last() >= 0) Color(0xFF3BE8B0) else Color(0xFFFF5274)
         val path = Path()
@@ -665,12 +672,13 @@ fun MachineSelectorSheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scrollState = rememberScrollState()
     val machines = PachinkoMachineCatalog.machines
-    val scrollFrac = if (scrollState.maxValue > 0) {
-        (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-    val activeDot = (scrollFrac * (machines.size - 1)).roundToInt().coerceIn(0, machines.lastIndex)
+    val seatedIndex = machines.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = seatedIndex)
+    LaunchedEffect(currentId) {
+        listState.scrollToItem(seatedIndex)
+    }
+    val activeDot = listState.firstVisibleItemIndex.coerceIn(0, machines.lastIndex)
 
     Column(
         modifier = modifier
@@ -712,19 +720,18 @@ fun MachineSelectorSheet(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState),
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            machines.forEach { m ->
+            items(machines, key = { it.id.name }) { m ->
                 val selected = m.id == currentId
                 val accent = Color(m.theme.accentHex)
                 val sec = Color(m.theme.secondaryHex)
                 Column(
                     modifier = Modifier
-                        .width(204.dp)
+                        .width(228.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(
                             if (selected) Brush.verticalGradient(listOf(accent.copy(alpha = 0.28f), sec.copy(alpha = 0.14f), Color(0xFF0A0F20)))
@@ -748,31 +755,59 @@ fun MachineSelectorSheet(
                             .background(Brush.horizontalGradient(listOf(accent, sec)))
                     )
                     Column(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        val emblemMark = when (m.id) {
+                            MachineId.ONIGAKARI_2 -> "✦"
+                            MachineId.EVA_IMPACT -> "⬡"
+                            MachineId.GARO_GOLD -> "⚔"
+                            MachineId.OCEAN_PARADISE -> "◎"
+                            MachineId.NEON_CYBER -> "▲"
+                            MachineId.HANEMONO_CLASSIC -> "V"
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(Brush.horizontalGradient(listOf(accent, sec)))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = m.typeTag,
-                                    color = Color(0xFF070A14),
-                                    fontSize = 8.8.sp,
-                                    fontWeight = FontWeight.Black
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(accent.copy(alpha = 0.24f))
+                                        .border(1.dp, accent, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = emblemMark,
+                                        color = accent,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(Brush.horizontalGradient(listOf(accent, sec)))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = m.typeTag,
+                                        color = Color(0xFF070A14),
+                                        fontSize = 8.8.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                }
                             }
                             Text(
-                                text = if (selected) "着席中" else "着席 ▶",
+                                text = if (selected) "● 着席中" else "着席 ▶",
                                 color = if (selected) accent else Color(0xFFC4D6F5),
-                                fontSize = 9.5.sp,
+                                fontSize = 9.2.sp,
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -782,25 +817,24 @@ fun MachineSelectorSheet(
                             color = Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            maxLines = 2,
-                            lineHeight = 14.sp,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = m.subtitle,
                             color = Color(0xFFAEC0E0),
-                            fontSize = 9.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 12.sp
+                            fontSize = 8.8.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = m.specBadge,
                             color = accent,
-                            fontSize = 9.sp,
+                            fontSize = 8.8.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         val rec = lifetimeRecords[m.id]
                         val hasHistory = rec != null && (rec.totalJackpots > 0 || rec.totalSpins > 0)
@@ -810,7 +844,8 @@ fun MachineSelectorSheet(
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
