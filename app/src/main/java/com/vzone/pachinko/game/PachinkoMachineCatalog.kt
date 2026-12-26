@@ -1,19 +1,20 @@
 package com.vzone.pachinko.game
 
-enum class MachineId(val themeIndex: Int) {
+enum class MachineId(val themeIndex: Int, val isHanemono: Boolean = false) {
     ONIGAKARI_2(0),
     EVA_IMPACT(1),
     GARO_GOLD(2),
     OCEAN_PARADISE(3),
     NEON_CYBER(4),
-    HANEMONO_CLASSIC(5),
+    HANEMONO_CLASSIC(5, isHanemono = true),
     HAOU_FIST(6),
     LUPIN_TRIGGER(7),
     SENGOKU_ZAN(8),
     STELLAR_ANGEL(9),
     RAIJIN_GOD(10),
     DRAGON_PHOENIX(11),
-    CRIMSON_VALKYRIE(12)
+    CRIMSON_VALKYRIE(12),
+    ROYAL_PHARAOH(13, isHanemono = true)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -529,6 +530,41 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.98f, 0.16f, 0.30f),
                 accentHex = 0xFFFF244E,
                 secondaryHex = 0xFFD8E8FF
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.ROYAL_PHARAOH,
+            title = "P 羽根モノ・ロイヤルファラオ 16R",
+            shortTitle = "ファラオ16R",
+            subtitle = "王宮ラピス蒼玉×24K古代金枠 · 3穴クルーン物理V",
+            typeTag = "羽根ファラオ",
+            specBadge = "1/24 物理V · 16R連チャン · 4800発",
+            authenticNormalProb = 1f / 24.0f,
+            practiceNormalProb = 1f / 8f,
+            authenticRushProb = 1f / 11.0f,
+            practiceRushProb = 1f / 2.6f,
+            stSpins = 32,
+            rushEntryRate = 0.82f,
+            sakiBareCallout = "PHARAOH GATE!! 王宮羽根全開!!",
+            cutInCallout = "黄金神殿クルーン!! V入賞大チャンス!!",
+            spReachTitle = "太陽神の宝物殿 · 3穴クルーン決戦",
+            rushTitle = "ROYAL PHARAOH 16R RUSH!!",
+            bonusTiers = listOf(1200, 2400, 4800),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.08f, 0.14f, 0.34f),
+                armorAccent = floatArrayOf(0.08f, 0.78f, 0.84f),
+                upperFrame = floatArrayOf(0.95f, 0.76f, 0.22f),
+                gimmickMetal = floatArrayOf(0.98f, 0.80f, 0.24f),
+                handleKnob = floatArrayOf(0.88f, 0.66f, 0.18f),
+                ledIdleA = floatArrayOf(1.0f, 0.80f, 0.24f),
+                ledIdleB = floatArrayOf(0.14f, 0.88f, 0.94f),
+                pushCoreIdle = floatArrayOf(0.18f, 0.90f, 0.96f),
+                throughColor = floatArrayOf(0.16f, 0.92f, 0.96f),
+                denchuColor = floatArrayOf(1.0f, 0.78f, 0.24f),
+                hesoColor = floatArrayOf(0.96f, 0.74f, 0.20f),
+                accentHex = 0xFFFFC83D,
+                secondaryHex = 0xFF1EE8F5
             )
         )
     )

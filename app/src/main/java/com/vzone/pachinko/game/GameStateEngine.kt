@@ -233,7 +233,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val m = settings.machine
         // Authentic Hanemono (羽根モノ): 1-Chucker opens the mechanical wings in C++ physics!
         // NEVER run a fake Digipachi RNG jackpot lottery from Heso — ONLY physical 3-Hole Kruun V-Zone wins!
-        if (m.id == MachineId.HANEMONO_CLASSIC) {
+        if (m.id.isHanemono) {
             if (state.phase == SpinPhase.IDLE) {
                 state = state.copy(
                     totalSpins = state.totalSpins + 1,
@@ -288,7 +288,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     fun onKruunEntry(count: Int): GameLoopTriggers {
         if (count <= 0) return GameLoopTriggers()
         val m = settings.machine
-        if (m.id == MachineId.HANEMONO_CLASSIC && state.phase == SpinPhase.RUSH_ST) {
+        if (m.id.isHanemono && state.phase == SpinPhase.RUSH_ST) {
             val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
             if (nextLeft <= 0) {
                 state = state.copy(
@@ -564,7 +564,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         reachStarted = true
                         nextBgm = BGM_SP_BATTLE
                         nextHeadline = m.spReachTitle
-                        nextSubline = if (m.id == MachineId.HANEMONO_CLASSIC) "V入賞で大当り!!" else "撃破で大当り!!"
+                        nextSubline = if (m.id.isHanemono) "V入賞で大当り!!" else "撃破で大当り!!"
                         nextBannerText = "SP リーチ!!"
                         nextBannerTimer = 1.3f
                     } else {
@@ -760,6 +760,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.RAIJIN_GOD -> "雷神昇格!! $valNow!!"
                                 MachineId.DRAGON_PHOENIX -> "龍凰Ω 昇格!! $valNow!!"
                                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 昇格!! $valNow!!"
+                                MachineId.ROYAL_PHARAOH -> "ファラオV昇格!! $valNow!!"
                             }
                         }
                         state = state.copy(
@@ -979,9 +980,9 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             else -> "${balls} BONUS!!"
         }
         val maxRounds = when {
-            m.id == MachineId.HANEMONO_CLASSIC && balls >= 2400 -> 16
-            m.id == MachineId.HANEMONO_CLASSIC && balls >= 1200 -> 10
-            m.id == MachineId.HANEMONO_CLASSIC -> 6
+            m.id.isHanemono && balls >= 2400 -> 16
+            m.id.isHanemono && balls >= 1200 -> 10
+            m.id.isHanemono -> 6
             balls >= 9000 -> 10
             balls >= 6000 -> 10
             balls >= 3000 -> 10
@@ -1029,7 +1030,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     }
 
     private fun enterBonusPayout() {
-        val isHanemono = settings.machineId == MachineId.HANEMONO_CLASSIC
+        val isHanemono = settings.machineId.isHanemono
         state = state.copy(
             phase = SpinPhase.BONUS_PAYOUT,
             phaseElapsed = 0f,

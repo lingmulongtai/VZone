@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(13, PachinkoMachineCatalog.machines.size)
+        assertEquals(14, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 13 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 14 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(13, cutIns.size)
+        assertEquals(14, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -164,6 +164,17 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(144, engine.settings.machine.stSpins)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.ROYAL_PHARAOH)
+        assertEquals(MachineId.ROYAL_PHARAOH, engine.state.machineId)
+        assertTrue(MachineId.ROYAL_PHARAOH.isHanemono)
+        assertEquals(4800, engine.settings.machine.bonusTiers.last())
+        // Authentic Hanemono parity: Heso (1-Chucker) MUST NEVER trigger digital jackpot without physical V!
+        repeat(60) {
+            val trig = engine.onHesoEntry()
+            assertFalse("Royal Pharaoh 1-Chucker must never fire digital jackpot", trig.jackpotWon)
+        }
+        assertEquals(0, engine.state.totalJackpots)
     }
 
     @Test
@@ -322,7 +333,7 @@ class GameStateEngineTest {
 
     @Test
     fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
-        assertEquals(13, PachinkoMachineCatalog.machines.size)
+        assertEquals(14, PachinkoMachineCatalog.machines.size)
         val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, lupin.id.themeIndex)
         val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
@@ -373,9 +384,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 13 machines have unique theme indices 0..12 and positive specs
+        // Verify all 14 machines have unique theme indices 0..13 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..12).toSet(), indices)
+        assertEquals((0..13).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
