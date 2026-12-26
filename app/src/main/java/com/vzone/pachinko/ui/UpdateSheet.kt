@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -101,14 +100,15 @@ fun GitHubUpdateSheet(
                     text = "GITHUB アプリ内アップデート",
                     color = Color(0xFFFFD466),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont,
+                    letterSpacing = 0.6.sp
                 )
                 Text(
                     text = "現在 v$currentVersion · ${GitHubApkUpdater.REPOSITORY}",
                     color = Color(0xFF93A8CE),
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -116,6 +116,7 @@ fun GitHubUpdateSheet(
                 color = Color(0xFFBBD0F0),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x332B3A59))
@@ -152,12 +153,14 @@ fun GitHubUpdateSheet(
                         },
                         color = if (savedTokenMask.isNotEmpty()) Color(0xFF52F2BF) else Color(0xFFFFD466),
                         fontSize = 9.8.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PachinkoUiFont
                     )
                     Text(
                         text = "Fine-grained PAT (Contents: Read) を端末内のみに保存",
                         color = Color(0xFF8399BE),
-                        fontSize = 8.4.sp
+                        fontSize = 8.4.sp,
+                        fontFamily = PachinkoUiFont
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -167,6 +170,7 @@ fun GitHubUpdateSheet(
                             color = if (authBusy) Color(0xFF6B7B96) else Color(0xFFFF8AA0),
                             fontSize = 9.2.sp,
                             fontWeight = FontWeight.Bold,
+                            fontFamily = PachinkoUiFont,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(Color(0x28FF365E))
@@ -184,6 +188,7 @@ fun GitHubUpdateSheet(
                         color = if (authBusy) Color(0xFF6B7B96) else Color(0xFF6FE4FF),
                         fontSize = 9.2.sp,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(0x2845D2FF))
@@ -213,7 +218,7 @@ fun GitHubUpdateSheet(
                                 text = "github_pat_... を貼り付け",
                                 color = Color(0xFF5D7094),
                                 fontSize = 10.5.sp,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = PachinkoUiFont
                             )
                         }
                         BasicTextField(
@@ -230,7 +235,7 @@ fun GitHubUpdateSheet(
                             textStyle = TextStyle(
                                 color = Color.White,
                                 fontSize = 10.5.sp,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = PachinkoUiFont
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -256,7 +261,8 @@ fun GitHubUpdateSheet(
                             text = "保存",
                             color = if (!authBusy && tokenInput.isNotBlank()) Color(0xFFFFE57F) else Color(0xFF6B7D9E),
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = PachinkoUiFont
                         )
                     }
                 }
@@ -268,7 +274,8 @@ fun GitHubUpdateSheet(
                 Text(
                     text = "GitHub Releases から最新 APK を自動検証（URL/サイズ/SHA-256）してアプリ内で直接インストールできます。",
                     color = Color(0xFFC5D4EE),
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton("最新リリースを確認", Color(0xFF45D2FF), onCheckNow)
             }
@@ -278,7 +285,8 @@ fun GitHubUpdateSheet(
                     text = "GitHub Releases を確認中...",
                     color = Color(0xFF6FE4FF),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
             }
 
@@ -287,7 +295,8 @@ fun GitHubUpdateSheet(
                     text = "最新バージョン (v$currentVersion) を使用中です。",
                     color = Color(0xFF3BE8B0),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton("もう一度確認", Color(0xFF45D2FF), onCheckNow)
             }
@@ -297,7 +306,8 @@ fun GitHubUpdateSheet(
                     text = state.message,
                     color = Color(0xFFFFD466),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton("認証後に再確認", Color(0xFF45D2FF), onCheckNow)
             }
@@ -308,13 +318,15 @@ fun GitHubUpdateSheet(
                     text = "新バージョン v${u.version} が利用可能です！",
                     color = Color(0xFFFFD84D),
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont
                 )
                 if (u.releaseNotes.isNotBlank()) {
                     Text(
                         text = u.releaseNotes,
                         color = Color(0xFFC7D6F0),
                         fontSize = 11.sp,
+                        fontFamily = PachinkoUiFont,
                         maxLines = 4
                     )
                 }
@@ -326,7 +338,7 @@ fun GitHubUpdateSheet(
                     text = sizeInfo,
                     color = Color(0xFF8EA4CC),
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton(
                     label = "ダウンロード＆自動インストール (v${u.version})",
@@ -342,7 +354,7 @@ fun GitHubUpdateSheet(
                         .format(state.downloadedMb, state.totalMb),
                     color = Color(0xFF6FE4FF),
                     fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PachinkoDisplayFont,
                     fontWeight = FontWeight.Bold
                 )
                 Box(
@@ -369,7 +381,8 @@ fun GitHubUpdateSheet(
                 Text(
                     text = "Android の「不明なアプリのインストール」を許可してから、下のボタンでインストールを続行してください。",
                     color = Color(0xFFFFC847),
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton(
                     label = "インストールを続行",
@@ -382,7 +395,8 @@ fun GitHubUpdateSheet(
                 Text(
                     text = state.message,
                     color = Color(0xFFFF6688),
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    fontFamily = PachinkoUiFont
                 )
                 UpdateActionButton("再試行", Color(0xFF45D2FF), onCheckNow)
             }
@@ -406,7 +420,8 @@ private fun UpdateActionButton(label: String, accent: Color, onClick: () -> Unit
             text = label,
             color = accent,
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = PachinkoUiFont
         )
     }
 }

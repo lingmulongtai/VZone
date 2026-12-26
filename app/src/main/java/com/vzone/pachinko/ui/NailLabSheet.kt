@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,12 +61,14 @@ fun NailLabSheet(
                     text = "釘調整ラボ · 0.1 mm 精密調整",
                     color = Color(0xFF45D8FF),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont
                 )
                 Text(
                     text = "現在回転率 %.1f /1k · 盤面のシアンリングが調整対象".format(spinsPer1k),
                     color = Color(0xFF8EA4CC),
-                    fontSize = 9.sp
+                    fontSize = 9.sp,
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -75,6 +76,7 @@ fun NailLabSheet(
                 color = Color(0xFFD8E4FF),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x442B3E61))
@@ -110,7 +112,8 @@ fun NailLabSheet(
                         text = group.label,
                         color = if (selected) Color.White else Color(0xFFB4C5E4),
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont
                     )
                     Text(
                         text = "$dSign%.1fmm".format(delta),
@@ -120,7 +123,7 @@ fun NailLabSheet(
                             else -> Color(0xFF8EA4CC)
                         },
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PachinkoDisplayFont,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -145,14 +148,15 @@ fun NailLabSheet(
                 Text(
                     text = "$sign%.1f mm".format(activeVal),
                     color = Color(0xFFF3F7FF),
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoDisplayFont
                 )
                 Text(
                     text = state.selectedGroup.baseDesc,
                     color = Color(0xFF849AC2),
-                    fontSize = 9.sp
+                    fontSize = 9.sp,
+                    fontFamily = PachinkoUiFont
                 )
             }
 
@@ -185,7 +189,8 @@ fun NailLabSheet(
                         text = preset.label,
                         color = accent,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PachinkoUiFont
                     )
                 }
             }
@@ -209,7 +214,7 @@ private fun HammerButton(label: String, accent: Color, onClick: () -> Unit) {
             color = accent,
             fontSize = 12.sp,
             fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace
+            fontFamily = PachinkoDisplayFont
         )
     }
 }

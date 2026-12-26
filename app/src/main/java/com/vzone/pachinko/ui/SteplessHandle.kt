@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -245,15 +244,16 @@ fun SteplessPachinkoHandle(
             Text(
                 text = "${(power * 100).toInt()}%",
                 color = Color(0xFFF5F8FF),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = PachinkoDisplayFont
             )
             Text(
                 text = zoneLabel,
                 color = zoneColor,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = PachinkoImpactFont
             )
         }
     }

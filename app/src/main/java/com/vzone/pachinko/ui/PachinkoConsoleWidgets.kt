@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -155,14 +154,15 @@ fun SakiBareOrbLamp(
                 text = if (hot > 0.15f) "鳴!!" else "先バレ",
                 color = if (hot > 0.15f) Color.White else if (enabled) Color(0xFFFFC5D0) else Color(0xFF7B88A3),
                 fontSize = if (hot > 0.15f) 13.sp else 9.sp,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.Black,
+                fontFamily = PachinkoImpactFont
             )
             Text(
                 text = if (enabled) "ON" else "OFF",
                 color = if (enabled) Color(0xFFFF7A94) else Color(0xFF5D6982),
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = PachinkoDisplayFont
             )
         }
     }
@@ -291,14 +291,15 @@ fun GiantCabinetPushButton(
                 color = if (active || isFever) Color.White else Color(0xFFB5C4E0),
                 fontSize = if (active) 15.sp else 12.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp
+                fontFamily = PachinkoDisplayFont,
+                letterSpacing = 0.8.sp
             )
             Text(
                 text = if (active) "激押し!!" else if (isFever) "RUSH" else "V-CTRL",
                 color = if (active) Color(0xFFFFEB85) else if (isFever) Color(0xFFFFDF73) else Color(0xFF6C7E9E),
                 fontSize = 8.sp,
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = if (active) PachinkoImpactFont else PachinkoDisplayFont
             )
         }
     }
@@ -333,13 +334,15 @@ fun MachineCustomSheet(
                     text = "機種カスタム · 練習ガイド",
                     color = Color(0xFFFF7A98),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont,
+                    letterSpacing = 0.6.sp
                 )
                 Text(
                     text = "e Re:鬼がかりスタイル · 実戦練習対応",
                     color = Color(0xFF93A8CE),
-                    fontSize = 10.sp
+                    fontSize = 10.sp,
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -347,6 +350,7 @@ fun MachineCustomSheet(
                 color = Color(0xFFBBD0F0),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x332B3A59))
@@ -379,13 +383,14 @@ fun MachineCustomSheet(
                         text = mode.label,
                         color = if (selected) Color(0xFFFFD866) else Color(0xFFD5E1F7),
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PachinkoUiFont
                     )
                     Text(
                         text = "確率 ${mode.denomDesc}",
                         color = if (selected) Color(0xFFFF96AC) else Color(0xFF8CA0C4),
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PachinkoDisplayFont
                     )
                 }
             }
@@ -426,23 +431,27 @@ fun MachineCustomSheet(
                 text = "実機パチンコの基本手順（3ステップ）",
                 color = Color(0xFF6FE4FF),
                 fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = PachinkoDisplayFont
             )
             Text(
                 text = "① 通常時：左打ち「ブッコミ (50%)」で中央下のヘソを狙う",
                 color = Color(0xFFD0DCF2),
-                fontSize = 10.sp
+                fontSize = 10.sp,
+                fontFamily = PachinkoUiFont
             )
             Text(
                 text = "② 演出中：先バレ「ポキューン!!」→ 擬似連 → SP リーチで「PUSH」を連打/一撃！",
                 color = Color(0xFFD0DCF2),
-                fontSize = 10.sp
+                fontSize = 10.sp,
+                fontFamily = PachinkoUiFont
             )
             Text(
                 text = "③ 大当り・RUSH中：「右打ち (92%)」に回して右下アタッカー＆3穴クルーン V を狙う！",
                 color = Color(0xFFFFD866),
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont
             )
         }
     }
@@ -470,14 +479,15 @@ private fun CustomToggleChip(
             text = label,
             color = if (enabled) Color.White else Color(0xFF93A6C8),
             fontSize = 10.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            fontFamily = PachinkoUiFont
         )
         Text(
             text = if (enabled) "ON" else "OFF",
             color = if (enabled) accent else Color(0xFF647594),
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
-            fontFamily = FontFamily.Monospace
+            fontFamily = PachinkoDisplayFont
         )
     }
 }
