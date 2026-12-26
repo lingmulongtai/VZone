@@ -60,6 +60,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgGaro: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_garo_sanctuary)
     private val bgOcean: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_ocean_reef)
     private val bgCyber: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_cyber_stage)
+    private val bgHanemono: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_hanemono_classic)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -163,7 +164,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     fun destroy() {
         engine.destroyTexture(texture)
         surfaceBmp.recycle()
-        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber).forEach { it?.recycle() }
+        listOf(bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber, bgHanemono).forEach { it?.recycle() }
     }
 
     private fun drawBackdrop(state: GameLoopState, timeSec: Float) {
@@ -179,6 +180,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.GARO_GOLD -> bgGaro ?: bgOni
             MachineId.OCEAN_PARADISE -> bgOcean ?: bgNormal
             MachineId.NEON_CYBER -> if (state.phase == SpinPhase.RUSH_ST) bgRush ?: bgCyber else bgCyber
+            MachineId.HANEMONO_CLASSIC -> bgHanemono ?: bgNormal
         }
 
         if (activeBmp != null) {
@@ -198,7 +200,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.GARO_GOLD -> Color.argb(72, 255, 165, 16)
                 MachineId.OCEAN_PARADISE -> Color.argb(65, 255, 130, 32)
                 MachineId.NEON_CYBER -> Color.argb(70, 255, 24, 150)
-                else -> Color.TRANSPARENT
+                MachineId.HANEMONO_CLASSIC -> Color.argb(66, 255, 198, 52)
+                MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
             fillPaint.color = tint
@@ -510,6 +513,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 fillPaint.shader = LinearGradient(
                     0f, 90f, LCD_W.toFloat(), 360f,
                     intArrayOf(Color.argb(alpha, 0, 224, 255), Color.argb(alpha, 255, 28, 156), Color.argb(alpha, 82, 18, 175)),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+            }
+            MachineId.HANEMONO_CLASSIC -> {
+                // Vintage Art-Deco Emerald-Velvet & Molten Antique Brass spotlight burst!
+                fillPaint.shader = LinearGradient(
+                    0f, 90f, LCD_W.toFloat(), 360f,
+                    intArrayOf(Color.argb(alpha, 24, 148, 92), Color.argb(alpha, 255, 206, 68), Color.argb(alpha, 132, 24, 34)),
                     floatArrayOf(0f, 0.5f, 1f),
                     Shader.TileMode.CLAMP
                 )
@@ -952,6 +966,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(16, 6, 46),
                 Color.rgb(34, 244, 255)
             )
+            MachineId.HANEMONO_CLASSIC -> CalloutStyle(
+                Color.rgb(255, 252, 212),
+                Color.rgb(66, 238, 152),
+                Color.rgb(36, 12, 12),
+                Color.rgb(255, 212, 88)
+            )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),
                 Color.rgb(255, 44, 108),
@@ -1353,6 +1373,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             val crest = when (machineId) {
                 MachineId.ONIGAKARI_2 -> "鬼"
                 MachineId.OCEAN_PARADISE -> "★"
+                MachineId.HANEMONO_CLASSIC -> "V"
                 else -> "激"
             }
             textPaint.textAlign = Paint.Align.CENTER

@@ -90,7 +90,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 4)
+        val clampedTheme = themeIndex.coerceIn(0, 5)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -313,6 +313,52 @@ object BoardArtworkGenerator {
             portalTrimInner = Color.argb(180, 255, 56, 166)
         )
 
+        // 5: P 羽根モノ・V-ZONE クラシック — Deep Emerald-Mahogany Vintage Parlor + Antique Brass Art-Deco
+        5 -> BoardPalette(
+            outerSurround = Color.rgb(12, 8, 6),
+            baseCenter = Color.rgb(20, 48, 38),
+            baseMid = Color.rgb(14, 32, 26),
+            baseRim = Color.rgb(18, 12, 12),
+            baseEdge = Color.rgb(10, 6, 6),
+            leftTintTop = Color.argb(28, 232, 184, 72),
+            leftTintMid = Color.argb(24, 42, 196, 124),
+            leftTintBot = Color.argb(22, 186, 56, 48),
+            aimArcColor = Color.argb(210, 246, 204, 96),
+            aimTickColor = Color.argb(220, 58, 224, 148),
+            warpAccent = Color.rgb(52, 232, 146),
+            windmillOuter = Color.rgb(246, 204, 96),
+            windmillInner = Color.rgb(52, 228, 142),
+            highwayFillTop = Color.argb(122, 108, 24, 24),
+            highwayFillMid = Color.argb(136, 136, 86, 22),
+            highwayFillBot = Color.argb(138, 96, 20, 22),
+            highwayRailOuter = Color.argb(242, 248, 212, 108),
+            highwayRailInner = Color.argb(210, 56, 228, 142),
+            highwayChevronPrimary = Color.rgb(252, 216, 102),
+            highwayChevronSecondary = Color.rgb(56, 234, 148),
+            throughInner = Color.rgb(66, 238, 152),
+            throughOuter = Color.rgb(18, 126, 76),
+            denchuInner = Color.rgb(248, 198, 74),
+            denchuOuter = Color.rgb(154, 92, 18),
+            attackerInner = Color.rgb(255, 214, 88),
+            attackerOuter = Color.rgb(188, 42, 34),
+            vLampInner = Color.rgb(255, 224, 98),
+            vLampOuter = Color.rgb(196, 36, 36),
+            hesoInner = Color.rgb(238, 52, 48),
+            hesoOuter = Color.rgb(154, 18, 20),
+            leftPocketInner = Color.rgb(248, 208, 98),
+            leftPocketOuter = Color.rgb(142, 92, 24),
+            stageGlowInner = Color.argb(106, 255, 222, 134),
+            stageGlowOuter = Color.argb(48, 42, 204, 128),
+            medalRimLight = Color.rgb(255, 234, 156),
+            medalRimDark = Color.rgb(144, 102, 36),
+            medalPlateTop = Color.rgb(34, 16, 14),
+            medalPlateBot = Color.rgb(16, 8, 8),
+            medalText = Color.rgb(255, 242, 196),
+            medalJewel = Color.rgb(42, 224, 138),
+            portalTrimOuter = Color.argb(238, 248, 208, 102),
+            portalTrimInner = Color.argb(176, 48, 218, 136)
+        )
+
         // 0: e Re:鬼がかり 2 — Royal Crimson + Champagne Gold + Violet
         else -> BoardPalette(
             outerSurround = Color.rgb(9, 6, 18),
@@ -396,6 +442,7 @@ object BoardArtworkGenerator {
             2 -> drawGaroMakaiBackdrop(c, portalCx, portalCy, portalR)
             3 -> drawOceanLagoonBackdrop(c, portalCx, portalCy, portalR)
             4 -> drawNeonCyberBackdrop(c, portalCx, portalCy, portalR)
+            5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
         }
 
         // 4. Subtle satin Left Normal-Shooting Zone glaze (low alpha to keep pin contrast razor-sharp)
@@ -1422,6 +1469,45 @@ object BoardArtworkGenerator {
                 cy + (sin(rad) * (r - tickLen)).toFloat(),
                 cx + (cos(rad) * (r + tickLen * 0.5f)).toFloat(),
                 cy + (sin(rad) * (r + tickLen * 0.5f)).toFloat(),
+                p
+            )
+        }
+    }
+
+    /**
+     * Theme 5: P 羽根モノ・V-ZONE クラシック — Subtle Art-Deco radial brass fan rays & clockwork gear rings
+     * strictly at alpha <= 32 over deep emerald-mahogany parlor velvet!
+     */
+    private fun drawHanemonoArtDecoBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Subtle Art-Deco sunburst fan arcs (brass gold alpha=26)
+        p.color = Color.argb(26, 248, 206, 102)
+        p.strokeWidth = 2.0f
+        for (i in 0 until 18) {
+            val a = i * (PI / 9.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.34f).toFloat(),
+                cy + (sin(a) * r * 0.34f).toFloat(),
+                cx + (cos(a) * r * 0.94f).toFloat(),
+                cy + (sin(a) * r * 0.94f).toFloat(),
+                p
+            )
+        }
+        // Concentric Art-Deco gear guilloché rings (emerald & brass alpha<=30)
+        p.color = Color.argb(30, 56, 228, 146)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.86f, p)
+        p.color = Color.argb(28, 248, 206, 102)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+        // Subtle toothed gear pips around outer brass track
+        for (i in 0 until 32) {
+            val a = i * (2.0 * PI / 32.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.82f).toFloat(),
+                cy + (sin(a) * r * 0.82f).toFloat(),
+                cx + (cos(a) * r * 0.89f).toFloat(),
+                cy + (sin(a) * r * 0.89f).toFloat(),
                 p
             )
         }
