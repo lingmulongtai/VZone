@@ -110,15 +110,13 @@ object BoardArtworkGenerator {
             .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
             .build(engine)
 
-        texture.setImage(
-            engine,
-            0,
-            Texture.PixelBufferDescriptor(
-                buffer,
-                Texture.Format.RGBA,
-                Texture.Type.UBYTE
-            )
+        @Suppress("DEPRECATION") // Filament 1.82.0 Texture.setImage still requires Texture.PixelBufferDescriptor
+        val descriptor = Texture.PixelBufferDescriptor(
+            buffer,
+            Texture.Format.RGBA,
+            Texture.Type.UBYTE
         )
+        texture.setImage(engine, 0, descriptor)
         texture.generateMipmaps(engine)
         return texture
     }

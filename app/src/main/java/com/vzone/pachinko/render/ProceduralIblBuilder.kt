@@ -183,15 +183,13 @@ object ProceduralIblBuilder {
             .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
             .build(engine)
 
-        tex.setImage(
-            engine,
-            0,
-            Texture.PixelBufferDescriptor(
-                data,
-                Texture.Format.RGBA,
-                Texture.Type.HALF
-            )
+        @Suppress("DEPRECATION") // Filament 1.82.0 Texture.setImage still requires Texture.PixelBufferDescriptor
+        val descriptor = Texture.PixelBufferDescriptor(
+            data,
+            Texture.Format.RGBA,
+            Texture.Type.HALF
         )
+        tex.setImage(engine, 0, descriptor)
         tex.generateMipmaps(engine)
         return tex
     }

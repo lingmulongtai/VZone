@@ -162,11 +162,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         uploadBuffer.clear()
         surfaceBmp.copyPixelsToBuffer(uploadBuffer)
         uploadBuffer.flip()
-        texture.setImage(
-            engine,
-            0,
-            Texture.PixelBufferDescriptor(uploadBuffer, Texture.Format.RGBA, Texture.Type.UBYTE)
-        )
+        @Suppress("DEPRECATION") // Filament 1.82.0 Texture.setImage still requires Texture.PixelBufferDescriptor
+        val descriptor = Texture.PixelBufferDescriptor(uploadBuffer, Texture.Format.RGBA, Texture.Type.UBYTE)
+        texture.setImage(engine, 0, descriptor)
     }
 
     fun destroy() {

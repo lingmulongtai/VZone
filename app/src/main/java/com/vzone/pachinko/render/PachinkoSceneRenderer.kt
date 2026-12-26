@@ -1898,8 +1898,9 @@ class PachinkoSceneRenderer(
         )
 
         // 3. Update GPU transforms for all steel balls, 48 3D spark shards, and ALL 3D moving cabinet hardware!
+        // All dynamic entities are root transforms (zero parent-child TransformManager hierarchy), so direct
+        // setTransform avoids Filament 1.82.0's deprecated openLocalTransformTransaction/commitLocalTransformTransaction.
         val tm = engine.transformManager
-        tm.openLocalTransformTransaction()
 
         var trailIdx = 0
         for (i in 0 until VZoneNative.MAX_ACTIVE_BALLS) {
@@ -2313,8 +2314,6 @@ class PachinkoSceneRenderer(
             Matrix.rotateM(tempMat, 0, handleDeg, 0f, 0f, 1f)
             tm.setTransform(tm.getInstance(handleKnobEntity), tempMat)
         }
-
-        tm.commitLocalTransformTransaction()
 
         // 4. Animate ALL dynamic PBR emissives & 3D point lights!
         materials.updateDynamicLights(
