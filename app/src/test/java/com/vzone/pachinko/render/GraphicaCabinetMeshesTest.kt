@@ -238,7 +238,8 @@ class GraphicaCabinetMeshesTest {
             "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw(),
             "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw(),
             "DragonPhoenixGimmick" to GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw(),
-            "CrimsonValkyrieGimmick" to GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw()
+            "CrimsonValkyrieGimmick" to GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw(),
+            "RoyalPharaohGimmick" to GraphicaCabinetMeshes.buildRoyalPharaohGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -360,6 +361,7 @@ class GraphicaCabinetMeshesTest {
         val raijin = auditRawMesh("RaijinPushCap", GraphicaCabinetMeshes.buildRaijinPushCapRaw())
         val dragonPhoenix = auditRawMesh("DragonPhoenixPushCap", GraphicaCabinetMeshes.buildDragonPhoenixPushCapRaw())
         val crimsonValkyrie = auditRawMesh("CrimsonValkyriePushCap", GraphicaCabinetMeshes.buildCrimsonValkyriePushCapRaw())
+        val royalPharaoh = auditRawMesh("RoyalPharaohPushCap", GraphicaCabinetMeshes.buildRoyalPharaohPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -370,8 +372,9 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("RaijinPushCap", raijin)
         assertWatertightSolid("DragonPhoenixPushCap", dragonPhoenix)
         assertWatertightSolid("CrimsonValkyriePushCap", crimsonValkyrie)
+        assertWatertightSolid("RoyalPharaohPushCap", royalPharaoh)
 
-        // Exact outer diameter & height match across all 13 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 14 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
@@ -379,7 +382,8 @@ class GraphicaCabinetMeshesTest {
             "StellarAngelPushCap" to stellarAngel,
             "RaijinPushCap" to raijin,
             "DragonPhoenixPushCap" to dragonPhoenix,
-            "CrimsonValkyriePushCap" to crimsonValkyrie
+            "CrimsonValkyriePushCap" to crimsonValkyrie,
+            "RoyalPharaohPushCap" to royalPharaoh
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -1560,6 +1564,47 @@ class GraphicaCabinetMeshesTest {
         assertTrue(
             "CrimsonValkyriePushCap triangle count should be in [4000, 6500] (was ${stats.triangles})",
             stats.triangles in 4000..6500
+        )
+    }
+
+    @Test
+    fun royalPharaohGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildRoyalPharaohGimmickRaw()
+        val stats = auditRawMesh("RoyalPharaohGimmick", raw)
+        assertWatertightSolid("RoyalPharaohGimmick", stats)
+
+        // Exact envelope parity with CrimsonValkyrieGimmick / DragonPhoenixGimmick:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("RoyalPharaohGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("RoyalPharaohGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("RoyalPharaohGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("RoyalPharaohGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("RoyalPharaohGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("RoyalPharaohGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Art-Deco Falcon Wings must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Royal Crown & Ankh Obelisk must span exact symmetric Y", abs(stats.minY + stats.maxY) < 1e-5f)
+        assertTrue(
+            "RoyalPharaohGimmick triangle count should be in [5000, 8000] (was ${stats.triangles})",
+            stats.triangles in 5000..8000
+        )
+    }
+
+    @Test
+    fun royalPharaohPushCapIsWatertightAndMatchesAllPushCapBounds() {
+        val raw = GraphicaCabinetMeshes.buildRoyalPharaohPushCapRaw()
+        val stats = auditRawMesh("RoyalPharaohPushCap", raw)
+        assertWatertightSolid("RoyalPharaohPushCap", stats)
+
+        val crimson = auditRawMesh("CrimsonValkyriePushCap_Ref", GraphicaCabinetMeshes.buildCrimsonValkyriePushCapRaw())
+        assertEquals("RoyalPharaohPushCap minX vs CrimsonValkyrie", crimson.minX, stats.minX, 1e-5f)
+        assertEquals("RoyalPharaohPushCap maxX vs CrimsonValkyrie", crimson.maxX, stats.maxX, 1e-5f)
+        assertEquals("RoyalPharaohPushCap minY vs CrimsonValkyrie", crimson.minY, stats.minY, 1e-5f)
+        assertEquals("RoyalPharaohPushCap maxY vs CrimsonValkyrie", crimson.maxY, stats.maxY, 1e-5f)
+        assertEquals("RoyalPharaohPushCap minZ vs CrimsonValkyrie", crimson.minZ, stats.minZ, 1e-5f)
+        assertEquals("RoyalPharaohPushCap maxZ vs CrimsonValkyrie", crimson.maxZ, stats.maxZ, 1e-5f)
+        assertTrue(
+            "RoyalPharaohPushCap triangle count should be in [4500, 6500] (was ${stats.triangles})",
+            stats.triangles in 4500..6500
         )
     }
 }

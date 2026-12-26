@@ -3196,6 +3196,356 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9m. Royal Pharaoh PUSH Cap (P 羽根モノ・ロイヤルファラオ 16R):
+    //     Shared 36-flute CNC knurled outer bezel, 3-tier Stepped Octagonal
+    //     Pyramid Gold Temple Bezel Ring with 8 perimeter relief lotus studs,
+    //     recessed sun-ray temple chamber, and a raised sculpted Royal Scarab
+    //     Medallion & Eye-of-Horus Crest peaking crisply at z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildRoyalPharaohPushCapMesh(engine: Engine): MeshData =
+        buildRoyalPharaohPushCapRaw().upload(engine)
+
+    internal fun buildRoyalPharaohPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed temple chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Stepped Octagonal Stepped-Pyramid Gold Temple Bezel Ring (3 concentric ziggurat steps)
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0306f,
+            rOuter = 0.0362f,
+            zLow = 0.0142f,
+            zHigh = 0.0196f,
+            phaseDeg = 22.5f
+        )
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0284f,
+            rOuter = 0.0338f,
+            zLow = 0.0186f,
+            zHigh = 0.0216f,
+            phaseDeg = 22.5f
+        )
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0268f,
+            rOuter = 0.0312f,
+            zLow = 0.0206f,
+            zHigh = 0.0228f,
+            phaseDeg = 22.5f
+        )
+
+        // 8 Perimeter Relief Egyptian Lotus Studs anchoring the octagonal temple corners
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val tx = -s
+            val ty = c
+
+            // Stepped outer collar clasp lug bridging the knurled bezel to the temple plinth
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0330f, s * 0.0330f), 0.0022f, 1.00f),
+                    CabCut(V2(c * 0.0418f, s * 0.0418f), 0.0025f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = 0.0180f,
+                bevel = 0.42f
+            )
+            // Central pointed Egyptian lotus relief petal
+            dragonScaleShield(
+                cx = c * 0.0366f,
+                cy = s * 0.0366f,
+                angleRad = a.toFloat(),
+                halfL = 0.0046f,
+                halfW = 0.0022f,
+                zBack = 0.0150f,
+                zEdge = 0.0198f,
+                zRidge = 0.0234f
+            )
+            // Twin fanned flanking lotus petals
+            for (side in listOf(-1f, 1f)) {
+                dragonScaleShield(
+                    cx = c * 0.0352f + tx * (side * 0.0020f),
+                    cy = s * 0.0352f + ty * (side * 0.0020f),
+                    angleRad = (a + side * 0.48).toFloat(),
+                    halfL = 0.0036f,
+                    halfW = 0.0017f,
+                    zBack = 0.0152f,
+                    zEdge = 0.0194f,
+                    zRidge = 0.0226f
+                )
+            }
+            // Faceted lotus-calyx jewel seated cleanly at each octagonal cornice corner
+            diamondGem(
+                cx = c * 0.0318f,
+                cy = s * 0.0318f,
+                cz = 0.0220f,
+                rx = 0.0020f,
+                ry = 0.0020f,
+                depthFront = 0.0016f,
+                depthBack = 0.0014f,
+                uBase = 0.5f
+            )
+        }
+
+        // Recessed Temple Chamber: 8 radial golden floor sun-ray buttress ribs + inner octagonal sanctuary collar
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0156f, s * 0.0156f), 0.0012f, 0.92f),
+                    CabCut(V2(c * 0.0266f, s * 0.0266f), 0.0014f, 1.00f)
+                ),
+                low = 0.0144f,
+                high = 0.0182f,
+                bevel = 0.42f
+            )
+        }
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0168f,
+            rOuter = 0.0194f,
+            zLow = 0.0144f,
+            zHigh = 0.0194f,
+            phaseDeg = 22.5f
+        )
+        // Raised central Royal Medallion Stage backing the Scarab & Eye-of-Horus Crest
+        boss(V3.ZERO, r = 0.0162f, low = 0.0142f, high = 0.0184f, sides = 16, bevel = 0.24f)
+
+        // Twin Outstretched 3-Tier Art-Deco Royal Scarab Falcon Wings fanning across the temple chamber
+        for (sign in listOf(-1f, 1f)) {
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0070f, 0.0015f),
+                tip = V2(sign * 0.0236f, 0.0055f),
+                archSign = sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0020f,
+                tipHalfW = 0.0024f,
+                zBack = 0.0156f,
+                zEdge = 0.0190f,
+                zCrown = 0.0212f,
+                zRidge = 0.0226f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0075f, -0.0028f),
+                tip = V2(sign * 0.0226f, -0.0024f),
+                archSign = sign,
+                archAmt = 0.0009f,
+                rootHalfW = 0.0019f,
+                tipHalfW = 0.0022f,
+                zBack = 0.0156f,
+                zEdge = 0.0188f,
+                zCrown = 0.0208f,
+                zRidge = 0.0222f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0068f, -0.0070f),
+                tip = V2(sign * 0.0194f, -0.0098f),
+                archSign = -sign,
+                archAmt = 0.0008f,
+                rootHalfW = 0.0017f,
+                tipHalfW = 0.0020f,
+                zBack = 0.0156f,
+                zEdge = 0.0184f,
+                zCrown = 0.0204f,
+                zRidge = 0.0216f,
+                steps = 5
+            )
+
+            // Articulated Scarab Forelegs sweeping wide to frame the Eye-of-Horus Crest cleanly
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0068f, 0.0030f), 0.00105f, 0.94f),
+                    CabCut(V2(sign * 0.0124f, 0.0064f), 0.00105f, 1.00f),
+                    CabCut(V2(sign * 0.0144f, 0.0118f), 0.00100f, 0.98f),
+                    CabCut(V2(sign * 0.0124f, 0.0168f), 0.00090f, 0.90f)
+                ),
+                low = 0.0176f,
+                high = 0.0222f,
+                bevel = 0.42f
+            )
+            // Articulated Scarab Hindlegs curving gracefully below the carapace
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0062f, -0.0104f), 0.00105f, 0.94f),
+                    CabCut(V2(sign * 0.0090f, -0.0144f), 0.00105f, 1.00f),
+                    CabCut(V2(sign * 0.0074f, -0.0178f), 0.00100f, 0.94f),
+                    CabCut(V2(sign * 0.0034f, -0.0194f), 0.00090f, 0.88f)
+                ),
+                low = 0.0176f,
+                high = 0.0222f,
+                bevel = 0.42f
+            )
+        }
+
+        // Sculpted Royal Scarab Beetle Body (Domed Elytra Carapace + Dorsal Seam + Pronotum Thorax + Head)
+        ovalDome(
+            cx = 0f,
+            cy = -0.0064f,
+            rx = 0.0076f,
+            ry = 0.0086f,
+            zBack = 0.0176f,
+            zShoulder = 0.0196f,
+            zPeak = 0.0238f,
+            segments = 16,
+            domeSteps = 4
+        )
+        // Raised beveled dorsal elytra wing-seam ridge dividing the twin scarab wing cases
+        sweep(
+            listOf(
+                CabCut(V2(0f, -0.0144f), 0.0008f, 0.90f),
+                CabCut(V2(0f, -0.0014f), 0.0009f, 1.00f)
+            ),
+            low = 0.0210f,
+            high = 0.0243f,
+            bevel = 0.44f
+        )
+        // Sculpted Scarab Pronotum / Thorax Shield Plate + Central Royal Thorax Glint Jewel
+        val scarabThorax = listOf(
+            V2(-0.0080f, -0.0012f),
+            V2(-0.0044f, -0.0022f),
+            V2(0.0044f, -0.0022f),
+            V2(0.0080f, -0.0012f),
+            V2(0.0072f, 0.0026f),
+            V2(0.0038f, 0.0046f),
+            V2(-0.0038f, 0.0046f),
+            V2(-0.0072f, 0.0026f)
+        )
+        extrudeBeveledPoly(scarabThorax, zBack = 0.0178f, zFront = 0.0235f, bevelXY = 0.0008f, bevelZ = 0.0012f)
+        diamondGem(
+            cx = 0f,
+            cy = 0.0012f,
+            cz = 0.0226f,
+            rx = 0.0028f,
+            ry = 0.0018f,
+            depthFront = 0.0018f,
+            depthBack = 0.0012f,
+            uBase = 0.5f
+        )
+        // Serrated Scarab Head / Clypeus Crown
+        val scarabHead = listOf(
+            V2(-0.0040f, 0.0036f),
+            V2(0.0040f, 0.0036f),
+            V2(0.0034f, 0.0062f),
+            V2(0.0000f, 0.0070f),
+            V2(-0.0034f, 0.0062f)
+        )
+        extrudeBeveledPoly(scarabHead, zBack = 0.0180f, zFront = 0.0226f, bevelXY = 0.0005f, bevelZ = 0.0009f)
+
+        // Raised Eye-of-Horus (Wedjat) Crest nestled above the Scarab peaking crisply at EXACT z = +0.02480m!
+        // Subtle oval sclera cushion backing the Eye-of-Horus almond aperture
+        ovalDome(
+            cx = 0f,
+            cy = 0.0120f,
+            rx = 0.0088f,
+            ry = 0.0046f,
+            zBack = 0.0176f,
+            zShoulder = 0.0192f,
+            zPeak = 0.0216f,
+            segments = 16,
+            domeSteps = 3
+        )
+        // Graceful Arched Horus Eyebrow Sweep
+        sweep(
+            listOf(
+                CabCut(V2(-0.0102f, 0.0150f), 0.00085f, 0.90f),
+                CabCut(V2(-0.0066f, 0.0174f), 0.00095f, 0.96f),
+                CabCut(V2(-0.0026f, 0.0186f), 0.00105f, 1.00f),
+                CabCut(V2(0.0018f, 0.0186f), 0.00105f, 1.00f),
+                CabCut(V2(0.0064f, 0.0176f), 0.00095f, 0.96f),
+                CabCut(V2(0.0114f, 0.0156f), 0.00085f, 0.90f)
+            ),
+            low = 0.0198f,
+            high = 0.0240f,
+            bevel = 0.44f
+        )
+        // Crisp Beveled Upper & Lower Almond Eyelid Arcs
+        sweep(
+            listOf(
+                CabCut(V2(-0.0082f, 0.0120f), 0.00085f, 0.90f),
+                CabCut(V2(-0.0042f, 0.0146f), 0.00095f, 0.98f),
+                CabCut(V2(0.0000f, 0.0154f), 0.00100f, 1.00f),
+                CabCut(V2(0.0042f, 0.0146f), 0.00095f, 0.98f),
+                CabCut(V2(0.0082f, 0.0120f), 0.00085f, 0.90f)
+            ),
+            low = 0.0200f,
+            high = 0.0242f,
+            bevel = 0.44f
+        )
+        sweep(
+            listOf(
+                CabCut(V2(-0.0078f, 0.0117f), 0.00080f, 0.90f),
+                CabCut(V2(-0.0040f, 0.0096f), 0.00090f, 0.98f),
+                CabCut(V2(0.0000f, 0.0088f), 0.00095f, 1.00f),
+                CabCut(V2(0.0040f, 0.0096f), 0.00090f, 0.98f),
+                CabCut(V2(0.0078f, 0.0117f), 0.00080f, 0.90f)
+            ),
+            low = 0.0202f,
+            high = 0.0240f,
+            bevel = 0.44f
+        )
+        // Extended Outer Cosmetic Kohl Tail Line (sweeping right, cleanly inside right foreleg)
+        sweep(
+            listOf(
+                CabCut(V2(0.0074f, 0.0120f), 0.00085f, 0.96f),
+                CabCut(V2(0.0122f, 0.0114f), 0.00075f, 0.90f)
+            ),
+            low = 0.0198f,
+            high = 0.0238f,
+            bevel = 0.44f
+        )
+        // Characteristic Vertical Falcon Cheek Drop-Bar under the Eye
+        sweep(
+            listOf(
+                CabCut(V2(0.0008f, 0.0092f), 0.00085f, 1.00f),
+                CabCut(V2(0.0008f, 0.0052f), 0.00100f, 0.92f)
+            ),
+            low = 0.0200f,
+            high = 0.0238f,
+            bevel = 0.44f
+        )
+        // Characteristic Curled Falcon Spiral Cheek Tail + Terminal Gold Bead (cleanly inside left foreleg)
+        sweep(
+            listOf(
+                CabCut(V2(-0.0016f, 0.0094f), 0.00080f, 0.96f),
+                CabCut(V2(-0.0044f, 0.0076f), 0.00080f, 1.00f),
+                CabCut(V2(-0.0074f, 0.0070f), 0.00080f, 0.98f),
+                CabCut(V2(-0.0098f, 0.0080f), 0.00075f, 0.94f),
+                CabCut(V2(-0.0104f, 0.0098f), 0.00070f, 0.90f)
+            ),
+            low = 0.0200f,
+            high = 0.0238f,
+            bevel = 0.44f
+        )
+        boss(V3(-0.0102f, 0.0100f, 0f), r = 0.00115f, low = 0.0202f, high = 0.0240f, sides = 6, bevel = 0.30f)
+
+        // Hero Convex Eye-of-Horus Solar Pupil Dome peaking crisply at EXACT z = +0.02480m!
+        ovalDome(
+            cx = 0f,
+            cy = 0.0120f,
+            rx = 0.0032f,
+            ry = 0.0032f,
+            zBack = 0.0196f,
+            zShoulder = 0.0226f,
+            zPeak = 0.0248f,
+            segments = 16,
+            domeSteps = 4
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. GRAPHICA Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -8285,6 +8635,503 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21f4. Machine Gimmick #14: Royal Pharaoh Winged Sun-Disk Crown Emblem
+    //       (P 羽根モノ・ロイヤルファラオ 16R):
+    //       Central raised domed golden solar orb surrounded by a beveled
+    //       cartouche halo ring, flanked by symmetrical twin flared Art-Deco
+    //       Falcon Wings (multi-tiered stepped golden feather blades), twin
+    //       rearing Uraeus Cobra Hood Finials crowning the top arc, and a
+    //       sharp Ankh / Obelisk keystone pendant anchoring the bottom center!
+    //       Exact envelope parity with CrimsonValkyrieGimmick / DragonPhoenixGimmick:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildRoyalPharaohGimmickMesh(engine: Engine): MeshData =
+        buildRoyalPharaohGimmickRaw().upload(engine)
+
+    internal fun buildRoyalPharaohGimmickRaw(): RawMesh = rawMesh {
+        // 21f4-a. Central Raised Domed Golden Solar Orb & Beveled Cartouche Halo Ring
+        // Grounded stepped solar medallion plinth seated cleanly at z = 0.0142m
+        boss(V3.ZERO, r = 0.0188f, low = 0.0142f, high = 0.0196f, sides = 32, bevel = 0.24f)
+
+        // 16-Ray Golden Solar Corona Bezel Collar encircling the domed solar orb
+        val solarCorona = List(32) { i ->
+            val ang = (i * 11.25) * PI / 180.0
+            val r = if (i % 2 == 0) 0.0176f else 0.0138f
+            V2(cos(ang).toFloat() * r, sin(ang).toFloat() * r)
+        }
+        extrudeBeveledPoly(solarCorona, zBack = 0.0188f, zFront = 0.0214f, bevelXY = 0.0005f, bevelZ = 0.0007f)
+
+        // Hero Raised Smooth Domed Golden Solar Orb (Ra Sun-Disk) peaking at EXACT z = +0.0260m!
+        ovalDome(
+            cx = 0f,
+            cy = 0f,
+            rx = 0.0134f,
+            ry = 0.0134f,
+            zBack = 0.0176f,
+            zShoulder = 0.0200f,
+            zPeak = 0.0260f,
+            segments = 32,
+            domeSteps = 7
+        )
+
+        // Outer & Inner Beveled Royal Cartouche Halo Rings (openwork golden gallery between halos)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0308f,
+            width = 0.0019f,
+            low = 0.0146f,
+            high = 0.0220f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0206f,
+            width = 0.0016f,
+            low = 0.0154f,
+            high = 0.0228f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // 8 Symmetrical Radiant Lotus-Papyrus Openwork Halo Spokes & Gold Cartouche Studs
+        for (i in 0 until 8) {
+            val ang = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(ang).toFloat()
+            val s = sin(ang).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0204f, s * 0.0204f), 0.0013f, 0.94f),
+                    CabCut(V2(c * 0.0310f, s * 0.0310f), 0.0015f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0218f,
+                bevel = 0.42f
+            )
+            boss(
+                V3(c * 0.0308f, s * 0.0308f, 0f),
+                r = 0.0019f,
+                low = 0.0186f,
+                high = 0.0234f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // 21f4-b. Twin Rearing Uraeus Cobra Hood Finials & Royal Solar-Crown Spire (EXACT yMax = +0.0432m!)
+        // Compact Stepped Egyptian Temple Cornice Seat cradling the central Solar Pyramidion
+        val crownCornice = listOf(
+            V2(-0.0092f, 0.0286f),
+            V2(0.0092f, 0.0286f),
+            V2(0.0076f, 0.0346f),
+            V2(0.0000f, 0.0362f),
+            V2(-0.0076f, 0.0346f)
+        )
+        extrudeBeveledPoly(crownCornice, zBack = 0.0144f, zFront = 0.0218f, bevelXY = 0.0008f, bevelZ = 0.0014f)
+
+        // Central Royal Solar Pyramidion Crown Spire peaking cleanly at EXACT y = +0.0432m!
+        facetedCrystalPlume(
+            root = V2(0f, 0.0282f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0.0f,
+            maxHalfW = 0.0040f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0234f,
+            zRidge = 0.0250f,
+            steps = 6
+        )
+
+        // Twin Symmetrical Rearing Uraeus Cobras with flared spade hoods flanking the top crown arc
+        for (sign in listOf(-1f, 1f)) {
+            // Iconic Flared Teardrop/Spade Uraeus Cobra Hood Shield rising cleanly from the upper cartouche arc
+            val cobraHood = listOf(
+                V2(sign * 0.0132f, 0.0258f),
+                V2(sign * 0.0204f, 0.0268f),
+                V2(sign * 0.0246f, 0.0324f),
+                V2(sign * 0.0236f, 0.0372f),
+                V2(sign * 0.0182f, 0.0402f),
+                V2(sign * 0.0124f, 0.0384f),
+                V2(sign * 0.0110f, 0.0330f)
+            )
+            extrudeBeveledPoly(cobraHood, zBack = 0.0146f, zFront = 0.0216f, bevelXY = 0.0008f, bevelZ = 0.0013f)
+
+            // Smooth S-Rearing Uraeus Cobra Spine rising through the center of the flared hood to regal arched head
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0156f, 0.0220f), 0.0019f, 0.90f),
+                    CabCut(V2(sign * 0.0176f, 0.0268f), 0.0021f, 0.96f),
+                    CabCut(V2(sign * 0.0182f, 0.0322f), 0.0022f, 1.00f),
+                    CabCut(V2(sign * 0.0170f, 0.0368f), 0.0020f, 1.00f),
+                    CabCut(V2(sign * 0.0138f, 0.0394f), 0.0017f, 0.96f),
+                    CabCut(V2(sign * 0.0102f, 0.0390f), 0.0014f, 0.92f)
+                ),
+                low = 0.0160f,
+                high = 0.0240f,
+                bevel = 0.44f
+            )
+
+            // 3 Sculpted Horizontal Golden Cloisonne Uraeus Hood Rib Chevrons inset cleanly across each cobra hood
+            val ribSpecs = arrayOf(
+                Triple(0.0130f, 0.0222f, 0.0306f),
+                Triple(0.0126f, 0.0230f, 0.0336f),
+                Triple(0.0134f, 0.0218f, 0.0364f)
+            )
+            for ((xIn, xOut, yRib) in ribSpecs) {
+                sweep(
+                    listOf(
+                        CabCut(V2(sign * xIn, yRib), 0.00080f, 0.94f),
+                        CabCut(V2(sign * xOut, yRib + 0.0003f), 0.00085f, 1.00f)
+                    ),
+                    low = 0.0204f,
+                    high = 0.0232f,
+                    bevel = 0.42f
+                )
+            }
+
+            // Crowned Mini Solar-Disk Finial perched cleanly atop each rearing Uraeus cobra head
+            boss(
+                V3(sign * 0.0146f, 0.0410f, 0f),
+                r = 0.0019f,
+                low = 0.0188f,
+                high = 0.0244f,
+                sides = 10,
+                bevel = 0.30f
+            )
+            // Gleaming Faceted Uraeus Cobra Eye Glint
+            diamondGem(
+                cx = sign * 0.0130f,
+                cy = 0.0384f,
+                cz = 0.0234f,
+                rx = 0.0012f,
+                ry = 0.0014f,
+                depthFront = 0.0014f,
+                depthBack = 0.0010f,
+                uBase = 0.5f
+            )
+        }
+
+        // 21f4-c. Sharp Ankh / Obelisk Keystone Pendant Anchoring the Bottom Center (EXACT yMin = -0.0432m!)
+        // Royal Cartouche Shen-Knot Horizontal Base Bar with Twin Gold End-Clasps
+        sweep(
+            listOf(
+                CabCut(V2(-0.0156f, -0.0278f), 0.0021f, 0.96f),
+                CabCut(V2(0.0156f, -0.0278f), 0.0021f, 0.96f)
+            ),
+            low = 0.0152f,
+            high = 0.0226f,
+            bevel = 0.44f
+        )
+        for (sign in listOf(-1f, 1f)) {
+            boss(V3(sign * 0.0160f, -0.0278f, 0f), r = 0.0023f, low = 0.0152f, high = 0.0232f, sides = 8, bevel = 0.30f)
+        }
+
+        // Genuinely Pierced Sculpted 3D Royal Ankh (☥) Oval Loop crowning the Shen-Knot crossbar
+        val ankhSegs = 16
+        val ankhLoop = List(ankhSegs + 1) { k ->
+            val step = if (k == ankhSegs) 0 else k
+            val ang = (2.0 * PI * step / ankhSegs)
+            val rx = 0.0044f * (1f + 0.14f * sin(ang).toFloat())
+            val px = cos(ang).toFloat() * rx
+            val py = -0.0234f + sin(ang).toFloat() * 0.0044f
+            CabCut(V2(px, py), 0.00125f, 1.0f)
+        }
+        sweep(ankhLoop, low = 0.0172f, high = 0.0238f, bevel = 0.42f, closed = true)
+
+        // Flared Art-Deco Ankh Horizontal Crossbar Arms
+        val ankhCrossbar = listOf(
+            V2(-0.0124f, -0.0294f),
+            V2(0.0124f, -0.0294f),
+            V2(0.0110f, -0.0266f),
+            V2(-0.0110f, -0.0266f)
+        )
+        extrudeBeveledPoly(ankhCrossbar, zBack = 0.0154f, zFront = 0.0236f, bevelXY = 0.0007f, bevelZ = 0.0012f)
+
+        // Stepped Obelisk Keystone Backing Apron
+        val obeliskApron = listOf(
+            V2(-0.0108f, -0.0290f),
+            V2(-0.0128f, -0.0342f),
+            V2(-0.0068f, -0.0378f),
+            V2(0.0000f, -0.0366f),
+            V2(0.0068f, -0.0378f),
+            V2(0.0128f, -0.0342f),
+            V2(0.0108f, -0.0290f)
+        )
+        extrudeBeveledPoly(obeliskApron, zBack = 0.0144f, zFront = 0.0216f, bevelXY = 0.0009f, bevelZ = 0.0014f)
+
+        // Sharp Royal Obelisk Keystone Pendant Spire descending to EXACT y = -0.0432m!
+        facetedCrystalPlume(
+            root = V2(0f, -0.0268f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0.0f,
+            maxHalfW = 0.0040f,
+            zBack = 0.0148f,
+            zEdge = 0.0194f,
+            zCrown = 0.0232f,
+            zRidge = 0.0250f,
+            steps = 7
+        )
+        // Twin flanking Papyrus / Lotus Pendant Guard Blades + Central Ankh Knot Diamond Jewel
+        for (sign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(sign * 0.0076f, -0.0296f),
+                tip = V2(sign * 0.0150f, -0.0386f),
+                archSign = sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0019f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zCrown = 0.0218f,
+                zRidge = 0.0232f,
+                steps = 5
+            )
+        }
+        diamondGem(
+            cx = 0f,
+            cy = -0.0282f,
+            cz = 0.0228f,
+            rx = 0.0030f,
+            ry = 0.0034f,
+            depthFront = 0.0020f,
+            depthBack = 0.0014f,
+            uBase = 0.5f
+        )
+
+        // 21f4-d. Symmetrical Twin Flared Art-Deco Falcon Wings (Multi-Tiered Stepped Golden Feather Blades!)
+        for (sign in listOf(-1f, 1f)) {
+            // Stepped Golden Wing-Shoulder Pectoral Mantle seated cleanly at z = 0.0142m
+            val wingMantle = listOf(
+                V2(sign * 0.0258f, 0.0205f),
+                V2(sign * 0.0468f, 0.0246f),
+                V2(sign * 0.0588f, 0.0135f),
+                V2(sign * 0.0545f, -0.0065f),
+                V2(sign * 0.0428f, -0.0175f),
+                V2(sign * 0.0258f, -0.0155f)
+            )
+            extrudeBeveledPoly(wingMantle, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0013f, bevelZ = 0.0017f)
+
+            // Double Stepped Leading-Edge Wing-Bow Golden Cornice Bars (classic Egyptian winged sun-disk collar)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0280f, 0.0195f), 0.0024f, 0.94f),
+                    CabCut(V2(sign * 0.0455f, 0.0238f), 0.0028f, 1.00f),
+                    CabCut(V2(sign * 0.0595f, 0.0195f), 0.0025f, 0.96f),
+                    CabCut(V2(sign * 0.0715f, 0.0245f), 0.0020f, 0.90f)
+                ),
+                low = 0.0188f,
+                high = 0.0244f,
+                bevel = 0.44f
+            )
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0285f, 0.0138f), 0.0020f, 0.92f),
+                    CabCut(V2(sign * 0.0445f, 0.0168f), 0.0023f, 1.00f),
+                    CabCut(V2(sign * 0.0550f, 0.0092f), 0.0021f, 0.96f),
+                    CabCut(V2(sign * 0.0480f, -0.0082f), 0.0018f, 0.88f)
+                ),
+                low = 0.0180f,
+                high = 0.0234f,
+                bevel = 0.44f
+            )
+
+            // TIER 1: Primary Cascading Art-Deco Golden Flight-Feather Blades (8 stepped graduated blades!)
+            // Upper Leading-Edge Royal Pinion Flare
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0275f, 0.0215f),
+                tip = V2(sign * 0.0815f, 0.0372f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0038f,
+                zBack = 0.0146f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+            // HERO LONGEST PRIMARY FALCON PINION #1 — reaching EXACT x = ±0.0868m!
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0305f, 0.0155f),
+                tip = V2(sign * 0.0868f, 0.0225f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                rootHalfW = 0.0038f,
+                tipHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0234f,
+                zRidge = 0.0250f,
+                steps = 7
+            )
+            // Primary Stepped Pinion #2
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0320f, 0.0085f),
+                tip = V2(sign * 0.0825f, 0.0102f),
+                archSign = sign,
+                archAmt = 0.0020f,
+                rootHalfW = 0.0036f,
+                tipHalfW = 0.0041f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            // Primary Stepped Pinion #3
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0320f, 0.0012f),
+                tip = V2(sign * 0.0770f, -0.0012f),
+                archSign = sign,
+                archAmt = 0.0018f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0039f,
+                zBack = 0.0144f,
+                zEdge = 0.0192f,
+                zCrown = 0.0226f,
+                zRidge = 0.0242f,
+                steps = 6
+            )
+            // Primary Stepped Pinion #4
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0310f, -0.0055f),
+                tip = V2(sign * 0.0705f, -0.0118f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                rootHalfW = 0.0033f,
+                tipHalfW = 0.0037f,
+                zBack = 0.0144f,
+                zEdge = 0.0188f,
+                zCrown = 0.0222f,
+                zRidge = 0.0236f,
+                steps = 6
+            )
+            // Lower Stepped Graduated Feather #5
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0295f, -0.0112f),
+                tip = V2(sign * 0.0628f, -0.0215f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                rootHalfW = 0.0031f,
+                tipHalfW = 0.0035f,
+                zBack = 0.0142f,
+                zEdge = 0.0186f,
+                zCrown = 0.0218f,
+                zRidge = 0.0232f,
+                steps = 6
+            )
+            // Lower Stepped Graduated Feather #6
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0275f, -0.0158f),
+                tip = V2(sign * 0.0535f, -0.0298f),
+                archSign = -sign,
+                archAmt = 0.0015f,
+                rootHalfW = 0.0029f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0142f,
+                zEdge = 0.0184f,
+                zCrown = 0.0214f,
+                zRidge = 0.0226f,
+                steps = 5
+            )
+            // Lower Inner Stepped Feather #7
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0248f, -0.0195f),
+                tip = V2(sign * 0.0425f, -0.0348f),
+                archSign = -sign,
+                archAmt = 0.0014f,
+                rootHalfW = 0.0026f,
+                tipHalfW = 0.0029f,
+                zBack = 0.0142f,
+                zEdge = 0.0182f,
+                zCrown = 0.0210f,
+                zRidge = 0.0222f,
+                steps = 5
+            )
+
+            // TIER 2: Proud Overlapping Stepped Cloisonne Mid-Covert Feather Blades (4 blades per wing)
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, 0.0152f),
+                tip = V2(sign * 0.0645f, 0.0208f),
+                archSign = sign,
+                archAmt = 0.0014f,
+                rootHalfW = 0.0028f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0182f,
+                zEdge = 0.0212f,
+                zCrown = 0.0238f,
+                zRidge = 0.0252f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0325f, 0.0072f),
+                tip = V2(sign * 0.0605f, 0.0084f),
+                archSign = sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0027f,
+                tipHalfW = 0.0031f,
+                zBack = 0.0182f,
+                zEdge = 0.0210f,
+                zCrown = 0.0236f,
+                zRidge = 0.0250f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, -0.0008f),
+                tip = V2(sign * 0.0555f, -0.0032f),
+                archSign = -sign,
+                archAmt = 0.0011f,
+                rootHalfW = 0.0026f,
+                tipHalfW = 0.0029f,
+                zBack = 0.0180f,
+                zEdge = 0.0208f,
+                zCrown = 0.0234f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0295f, -0.0082f),
+                tip = V2(sign * 0.0490f, -0.0138f),
+                archSign = -sign,
+                archAmt = 0.0010f,
+                rootHalfW = 0.0024f,
+                tipHalfW = 0.0027f,
+                zBack = 0.0178f,
+                zEdge = 0.0204f,
+                zCrown = 0.0228f,
+                zRidge = 0.0242f,
+                steps = 5
+            )
+
+            // Twin Faceted Royal Lapis-Gold Shoulder Jewels seated proudly on the upper wing-bow arch
+            diamondGem(
+                cx = sign * 0.0385f,
+                cy = 0.0218f,
+                cz = 0.0236f,
+                rx = 0.0024f,
+                ry = 0.0028f,
+                depthFront = 0.0019f,
+                depthBack = 0.0014f,
+                uBase = 0.35f
+            )
+            diamondGem(
+                cx = sign * 0.0510f,
+                cy = 0.0226f,
+                cz = 0.0236f,
+                rx = 0.0022f,
+                ry = 0.0026f,
+                depthFront = 0.0018f,
+                depthBack = 0.0014f,
+                uBase = 0.65f
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 21g. Multi-Material Articulated Kinetic Crystal Wing / Lightning-Feather Half
     //      Anchored cleanly at pivot (0, 0, 0), extending outward to +X when isRight = true:
     //      x in [0.008, 0.084], y in [-0.022, +0.028], z in [0.0175, 0.0268]
@@ -11680,6 +12527,162 @@ private class CabinetMeshBuilder {
 
         // Sharp pointed dragon horn tip (+fwd outward at EXACT pts.last()!)
         val tipPt = V3(pts[steps].x, pts[steps].y, zEdge + (zRidge - zEdge) * 0.16f)
+        val lastRing = rings.last()
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(lastRing[j], lastRing[k], tipPt, 1f, 0.5f)
+        }
+    }
+
+    /**
+     * Watertight turned elliptical convex dome (circular when [rx] == [ry]) rising smoothly
+     * from flat back [zBack] through cylindrical shoulder [zShoulder] to exact apex [zPeak]
+     * with analytical outward normals and seamless quantized seam welding.
+     */
+    fun ovalDome(
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        zBack: Float,
+        zShoulder: Float,
+        zPeak: Float,
+        segments: Int = 24,
+        domeSteps: Int = 6
+    ) {
+        require(segments >= 8 && domeSteps >= 2)
+        val h = (zPeak - zShoulder).coerceAtLeast(1e-4f)
+        val bCut = minOf((zShoulder - zBack) * 0.25f, min(rx, ry) * 0.08f)
+        val profile = buildList {
+            add(Triple(0.00f, zBack, 0f to -1f))
+            add(Triple(0.94f, zBack, 0f to -1f))
+            add(Triple(1.00f, zBack + bCut, 1f to 0f))
+            add(Triple(1.00f, zShoulder, 1f to 0f))
+            for (k in 1 until domeSteps) {
+                val phi = PI * 0.5 * k / domeSteps
+                val s = cos(phi).toFloat()
+                val z = zShoulder + h * sin(phi).toFloat()
+                add(Triple(s, z, (h * cos(phi).toFloat()) to sin(phi).toFloat()))
+            }
+            add(Triple(0.00f, zPeak, 0f to 1f))
+        }
+
+        val radial = Array(segments + 1) { i ->
+            val ang = 2.0 * PI * (i % segments) / segments
+            cos(ang).toFloat() to sin(ang).toFloat()
+        }
+
+        var previous = 0
+        for ((row, entry) in profile.withIndex()) {
+            val (s, z, nWeights) = entry
+            val start = vertexCount
+            val v = row.toFloat() / profile.lastIndex
+            if (s == 0f) {
+                vertex(V3(cx, cy, z), V3(0f, 0f, if (nWeights.second < 0f) -1f else 1f), 0.5f, v)
+            } else {
+                for ((i, cs) in radial.withIndex()) {
+                    val (c, sn) = cs
+                    val px = cx + c * rx * s
+                    val py = cy + sn * ry * s
+                    val n = V3((nWeights.first / rx) * c, (nWeights.first / ry) * sn, nWeights.second).unit()
+                    vertex(V3(px, py, z), n, i.toFloat() / segments, v)
+                }
+            }
+            if (row > 0) {
+                val prevS = profile[row - 1].first
+                repeat(segments) { i ->
+                    val a = previous + i
+                    val b = start + i
+                    when {
+                        prevS == 0f && s == 0f -> Unit
+                        prevS == 0f -> triangle(previous, b + 1, b)
+                        s == 0f -> triangle(a, a + 1, start)
+                        else -> quad(a, a + 1, b + 1, b)
+                    }
+                }
+            }
+            previous = start
+        }
+    }
+
+    /**
+     * Watertight 8-faceted Art-Deco Egyptian falcon feather blade sweeping from [root] to a crisp
+     * geometric chevron spear tip at exact [tip], holding broad architectural stepped bevel shoulders
+     * along its mid-shaft before chiseling cleanly to the spear apex.
+     */
+    fun artDecoFeatherBlade(
+        root: V2,
+        tip: V2,
+        archSign: Float,
+        archAmt: Float,
+        rootHalfW: Float,
+        tipHalfW: Float,
+        zBack: Float,
+        zEdge: Float,
+        zCrown: Float,
+        zRidge: Float,
+        steps: Int = 6
+    ) {
+        require(steps >= 4)
+        val chord = tip - root
+        val uDir = chord.unit()
+        val archDir = uDir.left() * (if (archSign >= 0f) 1f else -1f)
+
+        val pts = Array(steps + 1) { i ->
+            val t = i.toFloat() / steps
+            val arch = sin(t * PI.toFloat()).coerceAtLeast(0f) * (1f - 0.20f * t)
+            root + chord * t + archDir * (archAmt * arch)
+        }
+
+        val rings = Array(steps) { i ->
+            val t = i.toFloat() / steps
+            val c = pts[i]
+            val fwd = (pts[min(steps, i + 1)] - pts[max(0, i - 1)]).unit()
+            val left = fwd.left()
+            val hw = if (t <= 0.78f) {
+                val u = t / 0.78f
+                rootHalfW + (tipHalfW - rootHalfW) * smoothstep(0f, 1f, u)
+            } else {
+                val u = (t - 0.78f) / 0.22f
+                tipHalfW * (1f - 0.32f * u)
+            }
+            val thickEnv = 1.0f - 0.20f * t * t
+            val zR = zEdge + (zRidge - zEdge) * thickEnv
+            val zC = zEdge + (zCrown - zEdge) * thickEnv
+            val zB = zEdge - (zEdge - zBack) * thickEnv
+            val zP = zB + (zEdge - zB) * 0.40f
+
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+            arrayOf(
+                p(0f, zB),
+                p(hw * 0.62f, zP),
+                p(hw, zEdge),
+                p(hw * 0.56f, zC),
+                p(0f, zR),
+                p(-hw * 0.56f, zC),
+                p(-hw, zEdge),
+                p(-hw * 0.62f, zP)
+            )
+        }
+
+        for (i in 0 until steps - 1) {
+            val rA = rings[i]
+            val rB = rings[i + 1]
+            val u0 = i.toFloat() / steps
+            val u1 = (i + 1).toFloat() / steps
+            for (j in 0 until 8) {
+                val k = (j + 1) % 8
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 8f, u1, (j + 1) / 8f)
+            }
+        }
+
+        val rootCenter = V3(pts[0].x, pts[0].y, (zBack + zRidge) * 0.5f)
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(rings[0][k], rings[0][j], rootCenter, 0f, 0.5f)
+        }
+
+        val tipPt = V3(pts[steps].x, pts[steps].y, zEdge + (zRidge - zEdge) * 0.18f)
         val lastRing = rings.last()
         for (j in 0 until 8) {
             val k = (j + 1) % 8
