@@ -43,7 +43,12 @@ data class GameCustomSettings(
     val rushWinProb: Float
         get() = if (specMode == MachineSpecMode.PRACTICE) machine.practiceRushProb else machine.authenticRushProb
     val specChipLabel: String
-        get() = if (specMode == MachineSpecMode.PRACTICE) "1/${(1f / normalWinProb).roundToInt()}" else "実機"
+        get() = when {
+            machineId.isHanemono && specMode == MachineSpecMode.PRACTICE -> "羽根V"
+            machineId.isHanemono -> "物理V"
+            specMode == MachineSpecMode.PRACTICE -> "1/${(1f / normalWinProb).roundToInt()}"
+            else -> "実機"
+        }
 }
 
 data class GameLoopState(
@@ -289,12 +294,14 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         if (count <= 0) return GameLoopTriggers()
         val m = settings.machine
         if (m.id.isHanemono && state.phase == SpinPhase.RUSH_ST) {
+            val consumed = count.coerceAtMost(state.rushSpinsLeft)
             val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
             if (nextLeft <= 0) {
                 state = state.copy(
                     phase = SpinPhase.IDLE,
                     feverCombo = 0,
                     rushSpinsLeft = 0,
+                    totalSpins = state.totalSpins + consumed,
                     denchuOpen = false,
                     denchuOpenTimer = 0f,
                     attackerOpen = false,

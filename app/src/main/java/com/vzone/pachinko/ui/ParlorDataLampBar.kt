@@ -962,21 +962,30 @@ fun ParlorCustomSheet(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             MachineSpecMode.entries.forEach { mode ->
                 val selected = settings.specMode == mode
-                val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
-                    1f / m.practiceNormalProb
+                val modeTitle = if (m.id.isHanemono) {
+                    if (mode == MachineSpecMode.PRACTICE) "体験開放モード" else "実機物理Vモード"
                 } else {
-                    1f / m.authenticNormalProb
+                    mode.label
                 }
-                val denomRounded = (rawDenom * 10f).roundToInt() / 10f
-                val denomStr = if (abs(denomRounded - denomRounded.roundToInt()) < 0.05f) {
-                    denomRounded.roundToInt().toString()
+                val probLabel = if (m.id.isHanemono) {
+                    if (mode == MachineSpecMode.PRACTICE) "羽根ワイド開放 · 練習OK" else "デジタル0% · 物理V専用"
                 } else {
-                    String.format(java.util.Locale.US, "%.1f", denomRounded)
-                }
-                val probLabel = if (mode == MachineSpecMode.PRACTICE) {
-                    "体験確率 1/$denomStr"
-                } else {
-                    "実機確率 1/$denomStr"
+                    val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
+                        1f / m.practiceNormalProb
+                    } else {
+                        1f / m.authenticNormalProb
+                    }
+                    val denomRounded = (rawDenom * 10f).roundToInt() / 10f
+                    val denomStr = if (abs(denomRounded - denomRounded.roundToInt()) < 0.05f) {
+                        denomRounded.roundToInt().toString()
+                    } else {
+                        String.format(java.util.Locale.US, "%.1f", denomRounded)
+                    }
+                    if (mode == MachineSpecMode.PRACTICE) {
+                        "体験確率 1/$denomStr"
+                    } else {
+                        "実機確率 1/$denomStr"
+                    }
                 }
                 Column(
                     modifier = Modifier
@@ -987,26 +996,50 @@ fun ParlorCustomSheet(
                         .clickable { onUpdate(settings.copy(specMode = mode)) }
                         .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
-                    Text(mode.label, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(modeTitle, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                 }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            RushStyle.entries.forEach { style ->
-                val selected = settings.rushStyle == style
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) Color(0x38FFD046) else Color(0xFF0E1528))
-                        .border(1.dp, if (selected) Color(0xFFFFD046) else Color(0x33657CA6), RoundedCornerShape(9.dp))
-                        .clickable { onUpdate(settings.copy(rushStyle = style)) }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+        if (m.id.isHanemono) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color(0x28FFD046))
+                    .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "✦ 物理64°機械羽根 · 実3D 3穴クルーン · 物理V入賞専用機",
+                    color = Color(0xFFFFE580),
+                    fontSize = 9.8.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "1/2チャッカー → 羽根開放 → 中央V穴落下で16R大当り（デジタル抽選なし）",
+                    color = Color(0xFFBBD0F0),
+                    fontSize = 8.8.sp
+                )
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                RushStyle.entries.forEach { style ->
+                    val selected = settings.rushStyle == style
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (selected) Color(0x38FFD046) else Color(0xFF0E1528))
+                            .border(1.dp, if (selected) Color(0xFFFFD046) else Color(0x33657CA6), RoundedCornerShape(9.dp))
+                            .clickable { onUpdate(settings.copy(rushStyle = style)) }
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }
