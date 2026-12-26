@@ -746,13 +746,15 @@ class PachinkoSceneRenderer(
             mesh: MeshData,
             material: MaterialInstance,
             castShadows: Boolean = true,
-            receiveShadows: Boolean = true
+            receiveShadows: Boolean = true,
+            priority: Int = 4
         ): Int {
             val e = em.create()
             RenderableManager.Builder(1)
                 .boundingBox(mesh.boundingBox)
                 .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
                 .material(0, material)
+                .priority(priority)
                 .culling(false)
                 .castShadows(castShadows)
                 .receiveShadows(receiveShadows)
@@ -763,7 +765,9 @@ class PachinkoSceneRenderer(
         }
 
         // Extruded 3D C++ Rails for active board mode
-        // Exclude Heso U-cup rails on Digipachi since hesoCupMesh already sculpts the full 3D chamfered Heso pocket!
+        // Exclude Heso U-cup rails (sculpted by hesoCupMesh) and all Digipachi upper/mid playfield
+        // polycarbonate guides/stage/right-highway chutes now sculpted cleanly by translucent
+        // buildPlayfieldPlasticGuidesMesh + chrome trim + stageHighwayMesh (zero Z-fighting!).
         val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
         val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
         val yakumonoRails = geometry.rails.filter {
@@ -772,11 +776,7 @@ class PachinkoSceneRenderer(
             } else {
                 val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
                     maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
-                // Exclude Digipachi curved-stage & warp-floor collision segments already sculpted by smooth beveled stageHighwayMesh!
-                val isCurvedStageDeck = maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) <= 0.089f &&
-                    maxOf(it.ay, it.by) <= 0.258f &&
-                    minOf(it.ay, it.by) in 0.180f..0.226f
-                !isHesoCup && !isCurvedStageDeck
+                maxOf(it.ay, it.by) < 0.148f && !isHesoCup
             }
         }
         if (outerRails.isNotEmpty()) {
@@ -791,6 +791,28 @@ class PachinkoSceneRenderer(
             val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails).also { boardLayoutMeshes.add(it) }
             addLayoutRenderable(mesh, if (isHanemono) materials.graphicaUpperGold else materials.yakumonoAcrylic)
         }
+
+        // Sculpted 3D molded translucent polycarbonate playfield guides & CNC chrome trim/rivets
+        // (registered in boardLayoutMeshes & boardLayoutEntities for leak-free mode switches!)
+        val plasticGuidesMesh = ProceduralMeshes.buildPlayfieldPlasticGuidesMesh(engine, isHanemono).also {
+            boardLayoutMeshes.add(it)
+        }
+        addLayoutRenderable(
+            mesh = plasticGuidesMesh,
+            material = materials.upperTrayClearGuard,
+            castShadows = false,
+            receiveShadows = true,
+            priority = 6
+        )
+        val plasticTrimMesh = ProceduralMeshes.buildPlayfieldPlasticTrimMesh(engine, isHanemono).also {
+            boardLayoutMeshes.add(it)
+        }
+        addLayoutRenderable(
+            mesh = plasticTrimMesh,
+            material = materials.graphicaChromeHardware,
+            castShadows = true,
+            receiveShadows = true
+        )
 
         // Brass Pins + Matte Contact-Shadow Socket Collars + Pooled Nail Lab Highlight Rings for active board mode
         for (pin in geometry.pins) {
@@ -980,7 +1002,11 @@ class PachinkoSceneRenderer(
         val trig = gameEngine.onPushButtonPressed()
         if (trig.pushMashProgress >= 0f) {
             nativeSim.triggerPushMashAudio(trig.pushMashProgress)
-            haptics.onHesoEntry()
+            if (trig.pushMashProgress > 0f) {
+                haptics.onPushMashHit(trig.pushMashProgress)
+            } else {
+                haptics.onHesoEntry()
+            }
         } else if (trig.blackoutTriggered) {
             nativeSim.triggerBlackoutPuchunAudio()
             haptics.onSakiBareAlert()
@@ -988,7 +1014,7 @@ class PachinkoSceneRenderer(
             slowMoTimer = 0.45f
             nativeSim.triggerGimmickCrashAudio()
             nativeSim.triggerFeverFanfareAudio()
-            haptics.onVZoneFever()
+            haptics.onGimmickSlam()
             spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
         } else {
             haptics.onHesoEntry()
@@ -2119,7 +2145,7 @@ class PachinkoSceneRenderer(
         if (telemetry.frameKruunEntries > 0) {
             gameEngine.onKruunEntry(telemetry.frameKruunEntries)
             spawnSparkBurst(0f, 0.258f, 0.020f, count = 12, speed = 0.72f)
-            haptics.onHesoEntry()
+            haptics.onKruunEntry()
         }
         var leftShootWarnTriggered = false
         if (telemetry.frameThroughEntries > 0) {
@@ -2150,7 +2176,7 @@ class PachinkoSceneRenderer(
                 slowMoTimer = 0.45f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
-                haptics.onVZoneFever()
+                haptics.onGimmickSlam()
                 spawnSparkBurst(0f, 0.328f, 0.028f, count = 28, speed = 1.1f)
             } else {
                 haptics.onHesoEntry()
@@ -2188,7 +2214,7 @@ class PachinkoSceneRenderer(
                 slowMoTimer = 0.52f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
-                haptics.onVZoneFever()
+                haptics.onGimmickSlam()
                 spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
             } else if (trig.attackerRoundBonus > 0) {
                 haptics.onSidePocketEntry()
@@ -2207,7 +2233,7 @@ class PachinkoSceneRenderer(
                 slowMoTimer = 0.45f
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
-                haptics.onVZoneFever()
+                haptics.onGimmickSlam()
             } else {
                 haptics.onSidePocketEntry()
             }
@@ -2233,23 +2259,29 @@ class PachinkoSceneRenderer(
             haptics.onSakiBareAlert()
             spawnSparkBurst(pushCapBase[0], pushCapBase[1], pushCapBase[2] + 0.022f, count = 18, speed = 0.95f)
         }
+        if (loopTriggers.pushMashProgress > 0f) {
+            haptics.onPushMashHit(loopTriggers.pushMashProgress)
+        }
         if (loopTriggers.blackoutTriggered) {
             nativeSim.triggerBlackoutPuchunAudio()
             haptics.onSakiBareAlert()
         }
         if (loopTriggers.rainbowUpgradeStep) {
             nativeSim.triggerRainbowUpgradeAudio()
-            haptics.onVZoneFever()
+            haptics.onBonusUpgradeTier()
             spawnSparkBurst(0f, 0.328f, 0.028f, count = 24, speed = 1.10f)
         }
         if (loopTriggers.gimmickCrashed) {
             slowMoTimer = 0.45f
             nativeSim.triggerGimmickCrashAudio()
+            haptics.onGimmickSlam()
             spawnSparkBurst(0f, 0.328f, 0.028f, count = 30, speed = 1.15f)
         }
         if (loopTriggers.jackpotWon) {
             nativeSim.triggerFeverFanfareAudio()
-            haptics.onVZoneFever()
+            if (!loopTriggers.gimmickCrashed) {
+                haptics.onVZoneFever()
+            }
         }
         if (loopTriggers.leftShootWarningTriggered) {
             leftShootWarnTriggered = true

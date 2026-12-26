@@ -1707,4 +1707,77 @@ class GraphicaCabinetMeshesTest {
         assertEquals("Collar bottom Y", -0.0220f, collar.minY, 1e-5f)
         assertEquals("Collar top Y", -0.0040f, collar.maxY, 1e-5f)
     }
+
+    @Test
+    fun playfieldPlasticGuidesAndTrimAreWatertightWithClearPlayfieldBounds() {
+        val digiGuidesRaw = ProceduralMeshes.buildPlayfieldPlasticGuidesRaw(isHanemono = false)
+        val haneGuidesRaw = ProceduralMeshes.buildPlayfieldPlasticGuidesRaw(isHanemono = true)
+        val digiTrimRaw = ProceduralMeshes.buildPlayfieldPlasticTrimRaw(isHanemono = false)
+        val haneTrimRaw = ProceduralMeshes.buildPlayfieldPlasticTrimRaw(isHanemono = true)
+
+        val digiGuides = auditRawMesh("PlayfieldPlasticGuides_Digipachi", digiGuidesRaw)
+        val haneGuides = auditRawMesh("PlayfieldPlasticGuides_Hanemono", haneGuidesRaw)
+        val digiTrim = auditRawMesh("PlayfieldPlasticTrim_Digipachi", digiTrimRaw)
+        val haneTrim = auditRawMesh("PlayfieldPlasticTrim_Hanemono", haneTrimRaw)
+
+        assertWatertightSolid("PlayfieldPlasticGuides_Digipachi", digiGuides)
+        assertWatertightSolid("PlayfieldPlasticGuides_Hanemono", haneGuides)
+        assertWatertightSolid("PlayfieldPlasticTrim_Digipachi", digiTrim)
+        assertWatertightSolid("PlayfieldPlasticTrim_Hanemono", haneTrim)
+
+        // All molded plastic guides & chrome trim sit strictly inside glass clearance (z <= 0.0140 m) above board face
+        for ((name, stats) in listOf(
+            "PlayfieldPlasticGuides_Digipachi" to digiGuides,
+            "PlayfieldPlasticGuides_Hanemono" to haneGuides
+        )) {
+            assertTrue("$name minZ >= 0.0009 (was ${stats.minZ})", stats.minZ >= 0.0009f)
+            assertTrue("$name maxZ <= 0.0136 (was ${stats.maxZ})", stats.maxZ <= 0.0136f)
+        }
+        for ((name, stats) in listOf(
+            "PlayfieldPlasticTrim_Digipachi" to digiTrim,
+            "PlayfieldPlasticTrim_Hanemono" to haneTrim
+        )) {
+            assertTrue("$name minZ >= 0.0012 (was ${stats.minZ})", stats.minZ >= 0.0012f)
+            assertTrue("$name maxZ <= 0.0140 (was ${stats.maxZ})", stats.maxZ <= 0.0140f)
+        }
+
+        // Digipachi guides & trim never protrude outside outer steel dome (r <= 0.2020 m about (0, 0.335))
+        // and never intrude into the visible recessed LCD screen (excluding the C++-synced lower-left
+        // Left-Warp diagonal bevel (-0.088, 0.282) -> (-0.056, 0.234) with 4 mm molding thickness).
+        for ((name, raw) in listOf(
+            "PlayfieldPlasticGuides_Digipachi" to digiGuidesRaw,
+            "PlayfieldPlasticTrim_Digipachi" to digiTrimRaw
+        )) {
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]
+                if (py >= 0.335f) {
+                    val rDome = sqrt(px * px + (py - 0.335f) * (py - 0.335f))
+                    assertTrue("$name vertex ($px, $py) exceeds outer dome r=0.2020 (was $rDome)", rDome <= 0.2020f + 1e-4f)
+                }
+                val inLeftWarpCorner = px <= -0.053f && py <= 0.286f && py <= 0.286f - 1.5f * (px + 0.088f)
+                val insideLcd = !inLeftWarpCorner && px > -0.0875f && px < 0.0835f && py > 0.2325f && py < 0.4235f
+                assertTrue("$name vertex ($px, $py) intrudes into Digipachi LCD opening", !insideLcd)
+            }
+        }
+
+        // Hanemono guides & trim keep the 3-Hole Kruun saucer (center (0, 0.258), r < 0.044 m) 100% open
+        for ((name, raw) in listOf(
+            "PlayfieldPlasticGuides_Hanemono" to haneGuidesRaw,
+            "PlayfieldPlasticTrim_Hanemono" to haneTrimRaw
+        )) {
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]
+                if (py >= 0.335f) {
+                    val rDome = sqrt(px * px + (py - 0.335f) * (py - 0.335f))
+                    assertTrue("$name vertex ($px, $py) exceeds outer dome r=0.2020 (was $rDome)", rDome <= 0.2020f + 1e-4f)
+                }
+                val rKruun = sqrt(px * px + (py - 0.258f) * (py - 0.258f))
+                assertTrue("$name vertex ($px, $py) intrudes into Hanemono 3-Hole Kruun (r=$rKruun)", rKruun >= 0.044f - 1e-4f)
+            }
+        }
+    }
 }
