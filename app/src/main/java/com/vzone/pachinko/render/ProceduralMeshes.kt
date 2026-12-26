@@ -1183,6 +1183,112 @@ object ProceduralMeshes {
         lathe(36, boreRings, ORIGIN)
     }
 
+    /**
+     * Closed 24-segment curved convex optical infrared sensor lens dome (`radius = 0.0024 m`,
+     * `z in [0.00085, 0.00165]`, centered at `(0, 0)` for translation to `(0.0, 0.132)` inside the
+     * Heso pocket optical bore). Base seats cleanly above the cup well floor (`z = 0.00080 m`) and
+     * embeds snugly into the pitch-black bore floor (`z = 0.00110..0.00113 m`), exposing a smooth
+     * spherical optical dome (`+0.52 mm` proud, recessed `0.55 mm` below the `z = 0.00220 m` dark bore lip).
+     * Bind to dark refractive gemstone (`materials.crystalSideJewel`) for realistic 28-deg macro lens glints!
+     */
+    fun buildHesoOpticalLensMesh(engine: Engine): MeshData = buildHesoOpticalLensRaw().upload(engine)
+
+    internal fun buildHesoOpticalLensRaw(): RawMesh = rawProceduralMesh {
+        val radius = 0.00240f
+        val zMin = 0.00085f
+        val zMax = 0.00165f
+        val domeBaseR = 0.00236f
+        val domeBaseZ = 0.00117f
+        val sagitta = zMax - domeBaseZ // 0.00048 m convex optical dome rise
+        val sphereR = (domeBaseR * domeBaseR + sagitta * sagitta) / (2f * sagitta)
+        val zSphereCenter = zMax - sphereR
+        val thetaMax = atan2(domeBaseR.toDouble(), (sphereR - sagitta).toDouble())
+        val domeSteps = 8
+
+        val profile = buildList {
+            // Closed machined seating underside cleanly clearing cup well floor (0.00080 m)
+            add(0f to zMin)
+            add(0.00230f to zMin)
+            // Outer cylindrical optical lens bezel skirt emerging cleanly past the pitch-black bore floor (0.00113 m)
+            add(radius to 0.00092f)
+            add(radius to 0.00112f)
+            // Smooth 8-step spherical convex optical IR dome peaking cleanly at (0, 0, 0.00165)
+            for (k in 0 until domeSteps) {
+                val theta = thetaMax * (1.0 - k.toDouble() / domeSteps)
+                val r = sphereR * sin(theta).toFloat()
+                val z = zSphereCenter + sphereR * cos(theta).toFloat()
+                add(r to z)
+            }
+            add(0f to zMax)
+        }
+
+        // Analytical outward lathe normals (+dz, -dr) averaged smoothly per ring -> zero inverted normals
+        val rings = profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == profile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(24, rings, ORIGIN)
+    }
+
+    /**
+     * Closed 24-segment ultra-thin annular chamfered flash halo ring (`innerR = 0.0020 m`,
+     * `outerR = 0.0048 m`, `z in [0.0000, 0.00045]`, centered at `(0, 0)`), rendered in
+     * `materials.sparkShard` for crisp 82 ms gold-white impact flashes at high-velocity brass pin collisions.
+     */
+    fun buildImpactFlashRingMesh(engine: Engine): MeshData = buildImpactFlashRingRaw().upload(engine)
+
+    internal fun buildImpactFlashRingRaw(): RawMesh = rawProceduralMesh {
+        val innerR = 0.00200f
+        val outerR = 0.00480f
+        val zMin = 0.00000f
+        val zMax = 0.00045f
+
+        val profile = listOf(
+            (innerR + 0.00022f) to zMin,   // 0: inner bottom seating corner
+            (outerR - 0.00028f) to zMin,   // 1: outer bottom seating corner
+            outerR to 0.00010f,            // 2: outer knife-chamfer lower edge
+            outerR to 0.00018f,            // 3: outer knife-chamfer upper edge
+            0.00436f to 0.00034f,          // 4: outer luminous halo bevel slope
+            0.00372f to zMax,              // 5: outer peak halo ridge crest
+            0.00296f to zMax,              // 6: inner peak halo ridge crest
+            0.00240f to 0.00033f,          // 7: inner luminous halo bevel slope
+            innerR to 0.00018f,            // 8: inner aperture upper edge
+            innerR to 0.00010f             // 9: inner aperture lower edge
+        )
+
+        val n = profile.size
+        // Closed cyclic annular ring loop with analytical outward normals (+dz, -dr)
+        val rings = List(n + 1) { idx ->
+            val i = idx % n
+            val (r, z) = profile[i]
+            val (rp, zp) = profile[(i + n - 1) % n]
+            val (rn, zn) = profile[(i + 1) % n]
+            val d1r = r - rp; val d1z = z - zp
+            val d2r = rn - r; val d2z = zn - z
+            val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+            val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+            val nr = d1z / l1 + d2z / l2
+            val nz = -d1r / l1 - d2r / l2
+            val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+            Ring(r, z, nr / nl, nz / nl)
+        }
+        lathe(24, rings, ORIGIN)
+    }
+
     fun buildBoardPlateMesh(
         engine: Engine,
         width: Float = 0.428f,

@@ -968,4 +968,160 @@ class GraphicaCabinetMeshesTest {
             }
         }
     }
+
+    @Test
+    fun lowerDeckChromeTrimIsWatertightAndClearsLowerFasciaWithoutZFighting() {
+        val raw = GraphicaCabinetMeshes.buildLowerDeckChromeTrimRaw()
+        val stats = auditRawMesh("LowerDeckChromeTrim", raw)
+        assertWatertightSolid("LowerDeckChromeTrim", stats)
+
+        // Exact symmetric lower-deck chrome trim envelope cleanly inside cabinet bounds [-0.258, +0.258] x [-0.395, -0.240] x [-0.045, +0.105]
+        assertEquals("LowerDeckChromeTrim minX", -0.2544f, stats.minX, 1e-5f)
+        assertEquals("LowerDeckChromeTrim maxX", 0.2544f, stats.maxX, 1e-5f)
+        assertEquals("LowerDeckChromeTrim minY", -0.3854f, stats.minY, 1e-5f)
+        assertEquals("LowerDeckChromeTrim maxY", -0.2586f, stats.maxY, 1e-5f)
+        assertEquals("LowerDeckChromeTrim minZ", 0.0495f, stats.minZ, 1e-5f)
+        assertEquals("LowerDeckChromeTrim maxZ", 0.1040f, stats.maxZ, 1e-5f)
+        assertTrue("LowerDeckChromeTrim must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+
+        val v = raw.vertices
+
+        // 1. Verify beveled front lip highlight rail hugs the curved lower ball tray scoop & clears dark lip/bead (zMax <= 0.1020)
+        var centerLipMaxZ = Float.NEGATIVE_INFINITY
+        var centerLipMaxY = Float.NEGATIVE_INFINITY
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            if (abs(px) < 0.001f && py in -0.330f..-0.315f) {
+                centerLipMaxZ = max(centerLipMaxZ, pz)
+                centerLipMaxY = max(centerLipMaxY, py)
+            }
+            // Verify front lip rail vertices (|x| <= 0.145) clear dark side wall (0.0915) on front face & stay out of speaker zones
+            if (abs(px) in 0.1455f..0.1575f) {
+                assertTrue("Unexpected geometry bridging gap between lower tray lip and speaker frame at x=$px", false)
+            }
+        }
+        assertEquals("Center lip chrome rail front Z clears tray lip (0.1020)", 0.1040f, centerLipMaxZ, 1e-5f)
+        assertEquals("Center lip chrome rail top Y clears dark bead (-0.3214)", -0.3200f, centerLipMaxY, 1e-5f)
+
+        // 2. Verify left & right chamfered rectangular speaker bezel picture-frames frame (±0.198, -0.324) cleanly
+        //    with proud mirror crown z = 0.0686 (> dark speaker bezel 0.0650) and 100% unobstructed twin louver bays!
+        for (sign in listOf(-1f, 1f)) {
+            val cx = sign * 0.198f
+            val cy = -0.324f
+            var frameMaxZ = Float.NEGATIVE_INFINITY
+            var frameMinZ = Float.POSITIVE_INFINITY
+            var frameVerts = 0
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+                val dx = abs(px - cx)
+                val dy = abs(py - cy)
+                if (dx <= 0.041f && dy <= 0.038f) {
+                    frameVerts++
+                    frameMaxZ = max(frameMaxZ, pz)
+                    frameMinZ = min(frameMinZ, pz)
+                    // Inner louver opening (±0.0324 x ±0.0294) must stay 100% clear!
+                    assertTrue(
+                        "Speaker bezel chrome frame at cx=$cx must leave louver bay clear (found vertex dx=$dx, dy=$dy)",
+                        dx >= 0.0330f || dy >= 0.0298f
+                    )
+                }
+            }
+            assertTrue("Expected chamfered speaker picture-frame at cx=$cx (got $frameVerts verts)", frameVerts >= 200)
+            assertEquals("Speaker bezel chrome front crown clears dark bezel 0.0650", 0.0686f, frameMaxZ, 1e-5f)
+            assertEquals("Speaker bezel chrome rear skirt seats into cheek (< 0.0520)", 0.0495f, frameMinZ, 1e-5f)
+        }
+
+        // 3. Verify all 4 subtle mirror-chrome corner rivets at (±0.251, -0.262) & (±0.251, -0.382)
+        val rivetExpected = listOf(
+            Triple(-0.251f, -0.262f, 0.0566f),
+            Triple(0.251f, -0.262f, 0.0566f),
+            Triple(-0.251f, -0.382f, 0.0620f),
+            Triple(0.251f, -0.382f, 0.0620f)
+        )
+        for ((rx, ry, expectedPeakZ) in rivetExpected) {
+            var foundApex = false
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                if (abs(v[b] - rx) < 1e-5f && abs(v[b + 1] - ry) < 1e-5f && abs(v[b + 2] - expectedPeakZ) < 1e-5f) {
+                    foundApex = true
+                    break
+                }
+            }
+            assertTrue("Expected domed chrome corner rivet apex at ($rx, $ry, $expectedPeakZ)", foundApex)
+        }
+    }
+
+    @Test
+    fun hesoOpticalLensIsWatertightConvexDomeSeatedInSensorBore() {
+        val raw = ProceduralMeshes.buildHesoOpticalLensRaw()
+        val stats = auditRawMesh("HesoOpticalLens", raw)
+        assertWatertightSolid("HesoOpticalLens", stats)
+
+        // Exact optical lens bounds: radius = 0.0024 m, z in [0.00085, 0.00165], centered at (0, 0)
+        assertEquals("HesoOpticalLens minX", -0.00240f, stats.minX, 1e-6f)
+        assertEquals("HesoOpticalLens maxX", 0.00240f, stats.maxX, 1e-6f)
+        assertEquals("HesoOpticalLens minY", -0.00240f, stats.minY, 1e-6f)
+        assertEquals("HesoOpticalLens maxY", 0.00240f, stats.maxY, 1e-6f)
+        assertEquals("HesoOpticalLens minZ", 0.00085f, stats.minZ, 1e-6f)
+        assertEquals("HesoOpticalLens maxZ", 0.00165f, stats.maxZ, 1e-6f)
+
+        // Verify 24-segment circular perimeter strictly inside Heso optical bore inner radius (~0.0040 m)
+        // and convex dome apex protruding cleanly above dark bore floor (0.00110 m) & below bore lip (0.00220 m)
+        var maxR = 0f
+        var foundApex = false
+        var midRingZ = 0f
+        var midRingCount = 0
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            val r = sqrt(px * px + py * py)
+            maxR = max(maxR, r)
+            if (r < 1e-6f && abs(pz - 0.00165f) < 1e-6f) {
+                foundApex = true
+            }
+            if (r in 0.00115f..0.00125f && pz > 0.0010f) {
+                midRingZ += pz
+                midRingCount++
+            }
+        }
+        assertEquals("HesoOpticalLens outer radius", 0.00240f, maxR, 1e-5f)
+        assertTrue("HesoOpticalLens must fit comfortably inside Heso bore inner radius (0.00398 m)", maxR < 0.0039f)
+        assertTrue("Expected convex optical dome apex at (0, 0, 0.00165)", foundApex)
+        assertTrue("Expected 24-segment intermediate dome ring (got $midRingCount verts)", midRingCount >= 24)
+        val avgMidZ = midRingZ / midRingCount
+        assertTrue("Optical dome curvature must be strictly convex between shoulder (0.00117) and apex (0.00165), got $avgMidZ", avgMidZ in 0.00145f..0.00160f)
+    }
+
+    @Test
+    fun impactFlashRingIsWatertightAnnularHaloWithExactBounds() {
+        val raw = ProceduralMeshes.buildImpactFlashRingRaw()
+        val stats = auditRawMesh("ImpactFlashRing", raw)
+        assertWatertightSolid("ImpactFlashRing", stats)
+
+        // Exact ultra-thin annular flash halo ring bounds: innerR = 0.0020 m, outerR = 0.0048 m, z in [0.0000, 0.00045]
+        assertEquals("ImpactFlashRing minX", -0.00480f, stats.minX, 1e-6f)
+        assertEquals("ImpactFlashRing maxX", 0.00480f, stats.maxX, 1e-6f)
+        assertEquals("ImpactFlashRing minY", -0.00480f, stats.minY, 1e-6f)
+        assertEquals("ImpactFlashRing maxY", 0.00480f, stats.maxY, 1e-6f)
+        assertEquals("ImpactFlashRing minZ", 0.00000f, stats.minZ, 1e-6f)
+        assertEquals("ImpactFlashRing maxZ", 0.00045f, stats.maxZ, 1e-6f)
+
+        var minR = Float.POSITIVE_INFINITY
+        var maxR = 0f
+        var crestVerts = 0
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val r = sqrt(v[b] * v[b] + v[b + 1] * v[b + 1])
+            minR = min(minR, r)
+            maxR = max(maxR, r)
+            if (abs(v[b + 2] - 0.00045f) < 1e-6f) crestVerts++
+        }
+        assertEquals("ImpactFlashRing innerR", 0.00200f, minR, 1e-5f)
+        assertEquals("ImpactFlashRing outerR", 0.00480f, maxR, 1e-5f)
+        assertTrue("Expected 24-segment twin-ring flash crest at z=0.00045 (got $crestVerts verts)", crestVerts >= 48)
+    }
 }

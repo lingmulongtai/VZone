@@ -4465,6 +4465,164 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 16d. CNC Mirror-Chrome Lower Deck Trim Assembly (下皿リップ・スピーカー枠・四隅リベット)
+    //      Rendered in `materials.graphicaChromeHardware` at identity transform,
+    //      hugging buildLowerBallTrayAndFasciaRaw() cleanly with zero z-fighting!
+    //      x in [-0.2544, +0.2544], y in [-0.3854, -0.2586], z in [+0.0495, +0.1040]
+    // -------------------------------------------------------------------------
+
+    fun buildLowerDeckChromeTrimMesh(engine: Engine): MeshData =
+        buildLowerDeckChromeTrimRaw().upload(engine)
+
+    internal fun buildLowerDeckChromeTrimRaw(): RawMesh = rawMesh {
+        // 1. Beveled mirror-chrome front lip highlight rail hugging the top-front edge of the lower ball tray scoop
+        //    Matches buildLowerBallTrayAndFasciaRaw() scoop curve yTop = -0.3245 + 0.0110 * nx^2 and
+        //    bow curve zLowerBow = 0.1012 - 0.0115 * nx^2, sitting cleanly proud of both the lip wall
+        //    (zMax <= 0.1020), the dark trim bead (zMax <= 0.1018, yTop <= -0.3214 -> -0.3104), and side walls (zMax = 0.0915).
+        val mainSteps = 28
+        val xMainHalf = 0.1428f
+        val xEndHalf = 0.1442f
+        val lipSections = buildList {
+            fun makeSection(x: Float, endInset: Float, bevel: Float): CabXSection {
+                val nx = (x / 0.145f).coerceIn(-1f, 1f)
+                val yCenter = -0.3230f + 0.0110f * nx * nx
+                val zFront = 0.1040f - 0.0102f * nx * nx
+                val zBack = zFront - 0.0046f
+                return CabXSection(
+                    x = x,
+                    yMin = yCenter - 0.0038f + endInset,
+                    yMax = yCenter + 0.0030f - endInset,
+                    zMin = zBack + endInset,
+                    zMax = zFront - endInset,
+                    bevel = bevel
+                )
+            }
+            add(makeSection(-xEndHalf, endInset = 0.0009f, bevel = 0.0006f))
+            for (i in 0..mainSteps) {
+                val t = -1f + 2f * i / mainSteps
+                add(makeSection(t * xMainHalf, endInset = 0f, bevel = 0.0013f))
+            }
+            add(makeSection(xEndHalf, endInset = 0.0009f, bevel = 0.0006f))
+        }
+        loftX(lipSections)
+
+        // 2. Left & right continuous 45-deg-mitered chamfered rectangular mirror-chrome speaker bezel picture-frames
+        //    Cleanly frames buildLowerBallTrayAndFasciaRaw() twin speaker grilles at (x = ±0.198, y = -0.324,
+        //    dark bezel outer ±0.037 x ±0.034, inner bay ±0.0324 x ±0.0294, z in [0.046, 0.065]).
+        //    Outer skirt seats deep into the curved lower cheek (z = 0.0495 < cheek zf >= 0.0520) while
+        //    the stepped CNC mirror crown rises cleanly to z = 0.0686 (+3.6 mm proud of dark bezel z = 0.0650).
+        val outerHalfW = 0.0398f
+        val outerHalfH = 0.0366f
+        val outerCornerCut = 0.0054f
+        val rimW = 0.0066f // Inner aperture: ±0.0332 x ±0.0300 (100% clears twin louver bays ±0.0324 x ±0.0294!)
+        val miterCutRatio = 2f - sqrt(2f) // Exact uniform perpendicular offset ratio for 45-deg corners
+
+        // Cyclic CNC watch-bezel profile: (inward offset d in [0..rimW], z in [0.0495..0.0686])
+        val frameProfile = listOf(
+            (rimW - 0.0004f) to 0.0495f, // 0: inner rear seating edge
+            0.0004f to 0.0495f,          // 1: outer rear seating edge
+            0.0000f to 0.0502f,          // 2: outer skirt lower lip
+            0.0000f to 0.0660f,          // 3: outer CNC vertical wall clearing dark bezel 0.0650
+            0.0009f to 0.0676f,          // 4: 45-deg outer mirror specular chamfer
+            0.0020f to 0.0686f,          // 5: outer flat specular crown crest
+            0.0044f to 0.0686f,          // 6: inner flat specular crown crest
+            0.0057f to 0.0674f,          // 7: 45-deg inner picture-frame reveal bevel
+            rimW to 0.0656f,             // 8: inner aperture crisp lip
+            rimW to 0.0502f              // 9: inner vertical reveal wall
+        )
+
+        for (sign in listOf(-1f, 1f)) {
+            val cx = sign * 0.198f
+            val cy = -0.324f
+
+            fun chamferedRectRing(d: Float, z: Float): Array<V3> {
+                val hw = outerHalfW - d
+                val hh = outerHalfH - d
+                val c = (outerCornerCut - miterCutRatio * d).coerceAtLeast(0.0008f)
+                // Strictly CCW 8-corner chamfered rectangle in XY plane
+                return arrayOf(
+                    V3(cx - hw + c, cy - hh, z),
+                    V3(cx + hw - c, cy - hh, z),
+                    V3(cx + hw, cy - hh + c, z),
+                    V3(cx + hw, cy + hh - c, z),
+                    V3(cx + hw - c, cy + hh, z),
+                    V3(cx - hw + c, cy + hh, z),
+                    V3(cx - hw, cy + hh - c, z),
+                    V3(cx - hw, cy - hh + c, z)
+                )
+            }
+
+            val rings = frameProfile.map { (d, z) -> chamferedRectRing(d, z) }
+            val nBands = rings.size
+            for (m in 0 until nBands) {
+                val r0 = rings[m]
+                val r1 = rings[(m + 1) % nBands]
+                val v0 = m.toFloat() / nBands
+                val v1 = (m + 1).toFloat() / nBands
+                for (k in 0 until 8) {
+                    val kn = (k + 1) % 8
+                    val u0 = k / 8f
+                    val u1 = (k + 1) / 8f
+                    facetQuad(r0[k], r0[kn], r1[kn], r1[k], u0, v0, u1, v1)
+                }
+            }
+        }
+
+        // 3. Four subtle CNC mirror-chrome domed corner rivets flanking the lower deck fascia
+        //    Vertically aligned at x = ±0.251 (matching upper cabinet corner rivets & outer armored stile center):
+        //    - Upper pair (y = -0.262): seated solidly into outer stile (zMax = 0.05286), peaking at z = 0.0566
+        //    - Lower pair (y = -0.382): seated solidly into bottom chin plinth (zMax = 0.05695..0.05874), peaking at z = 0.0620
+        val rivetSpecs = listOf(
+            Triple(-0.251f, -0.262f, 0.0510f to 0.0566f),
+            Triple(0.251f, -0.262f, 0.0510f to 0.0566f),
+            Triple(-0.251f, -0.382f, 0.0548f to 0.0620f),
+            Triple(0.251f, -0.382f, 0.0548f to 0.0620f)
+        )
+        val rivetR = 0.0034f
+        for ((rx, ry, zPair) in rivetSpecs) {
+            val z0 = zPair.first
+            val z1 = zPair.second
+            val dz = z1 - z0
+            val domeBaseR = rivetR * 0.78f
+            val domeBaseZ = z0 + dz * 0.74f
+            val domeRise = z1 - domeBaseZ
+            val profile = buildList {
+                add(0f to z0)
+                add(rivetR * 0.94f to z0)
+                add(rivetR to (z0 + dz * 0.08f))
+                add(rivetR to (z0 + dz * 0.62f))
+                add(rivetR * 0.92f to (z0 + dz * 0.72f))
+                add(domeBaseR to domeBaseZ)
+                val domeSteps = 5
+                for (i in 1 until domeSteps) {
+                    val phi = PI * 0.5 * i / domeSteps
+                    add((domeBaseR * cos(phi).toFloat()) to (domeBaseZ + domeRise * sin(phi).toFloat()))
+                }
+                add(0f to z1)
+            }
+            val rings = profile.mapIndexed { i, (r, z) ->
+                when {
+                    i == 0 -> CabRing(r, z, 0f, -1f)
+                    i == profile.lastIndex -> CabRing(r, z, 0f, 1f)
+                    else -> {
+                        val (rp, zp) = profile[i - 1]
+                        val (rn, zn) = profile[i + 1]
+                        val d1r = r - rp; val d1z = z - zp
+                        val d2r = rn - r; val d2z = zn - z
+                        val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                        val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                        val nr = d1z / l1 + d2z / l2
+                        val nz = -d1r / l1 - d2r / l2
+                        val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                        CabRing(r, z, nr / nl, nz / nl)
+                    }
+                }
+            }
+            lathe(segments = 20, rings = rings, center = V3(rx, ry, 0f))
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 17. Machine Gimmick #1: EVA-01 Cyber Twin-Horn V-Fin Crest & Hex AT-Field Core
     //     Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.050, +0.050], z in [+0.014, +0.026]
     // -------------------------------------------------------------------------
