@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -41,10 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.game.DataLampSnapshot
@@ -66,9 +65,10 @@ import kotlin.math.sin
 /**
  * Authentic Japanese Pachinko Parlor Overhead Data Lamp Unit ("BiGMO / デー太郎" style):
  * - Left & right glowing vertical Pato-Lamp Flash Beacons + top LED light rail
- * - High-luminance 7-Segment LED Canvas digits on neutral dark slate ghosts (P0-7 fixed!)
- * - Framed Mini Slump Graph Box with ±0 baseline & grid + 8-slot Big-Hit Dot History (P1-4 fixed!)
- * - Clean compact height so the 3D circular bezel crown clears the lamp cleanly (P2 fixed!)
+ * - Uncapped glowing PachinkoDisplayFont counters with blazing gold/crimson Japanese unit pill
+ *   (万 / 億 / 兆 / 京 / ... / 無量大数) for unlimited Zimbabwe-scale economies!
+ * - Framed Mini Slump Graph Box with ±0 baseline & grid + 8-slot Big-Hit Dot History
+ * - Optional IC Card Sand unit launcher badge in the control strip
  */
 @Composable
 fun ParlorDataLampBar(
@@ -91,6 +91,11 @@ fun ParlorDataLampBar(
     onToggleNailLab: () -> Unit,
     onToggleSettings: () -> Unit,
     onToggleMute: () -> Unit,
+    creditsDisplayText: String? = null,
+    creditsUnitLabel: String = "",
+    onOpenSandUnit: (() -> Unit)? = null,
+    showSandUnit: Boolean = false,
+    sandCardInserted: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val machine = customSettings.machine
@@ -98,9 +103,14 @@ fun ParlorDataLampBar(
     val secondaryColor = Color(machine.theme.secondaryHex)
 
     val animatedCredits by animateIntAsState(
-        targetValue = credits,
+        targetValue = credits.coerceAtLeast(0),
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "creditOdometer"
+    )
+    val (creditDigits, creditUnit) = resolveCreditsDisplay(
+        rawCredits = animatedCredits,
+        overrideText = creditsDisplayText,
+        overrideUnit = creditsUnitLabel
     )
 
     val inf = rememberInfiniteTransition(label = "bigmoLamp")
@@ -195,49 +205,52 @@ fun ParlorDataLampBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: High-Luminance 7-Segment LED Counters (持ち玉, 大当, 連, 回転)
+                // Left: Uncapped Glowing PachinkoDisplayFont Counters (持ち玉 + Unit Pill, 大当, 連, 回転)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SevenSegField(
+                    val creditsFontSize = when {
+                        creditUnit.length >= 3 || creditDigits.length >= 7 -> 11.sp
+                        creditUnit.isNotEmpty() || creditDigits.length >= 6 -> 12.sp
+                        else -> 13.sp
+                    }
+                    ParlorCounterField(
                         label = "持ち玉",
-                        value = animatedCredits.coerceIn(0, 99999),
-                        minDigits = 4,
-                        litColor = if (gameLoop.isFeverActive) Color(0xFFFFEA59) else Color(0xFFF5FBFF),
-                        bloomColor = if (gameLoop.isFeverActive) Color(0xFFFFAA00) else Color(0xFF70C8FF),
-                        digitHeight = 13.5.dp
+                        valueText = creditDigits,
+                        unitLabel = creditUnit,
+                        litColor = if (gameLoop.isFeverActive || creditUnit.isNotEmpty()) Color(0xFFFFEA59) else Color(0xFFF5FBFF),
+                        bloomColor = if (gameLoop.isFeverActive || creditUnit.isNotEmpty()) Color(0xFFFF9800) else Color(0xFF70C8FF),
+                        fontSize = creditsFontSize
                     )
-                    SevenSegField(
+                    ParlorCounterField(
                         label = "大当",
-                        value = gameLoop.totalJackpots.coerceIn(0, 99),
-                        minDigits = 2,
-                        litColor = Color(0xFFFF5E74),     // P0-7: Blazing LED crimson-coral core!
-                        bloomColor = Color(0xFFFF143C),   // Vivid red outer LED halo!
-                        digitHeight = 13.dp
+                        valueText = formatUncappedCount(gameLoop.totalJackpots),
+                        litColor = Color(0xFFFF667C),
+                        bloomColor = Color(0xFFFF143C),
+                        fontSize = 12.sp
                     )
-                    SevenSegField(
+                    ParlorCounterField(
                         label = "連",
-                        value = gameLoop.feverCombo.coerceIn(0, 99),
-                        minDigits = 2,
+                        valueText = formatUncappedCount(gameLoop.feverCombo),
                         litColor = if (gameLoop.feverCombo > 0) Color(0xFFFFDF59) else Color(0xFF7A90B8),
                         bloomColor = if (gameLoop.feverCombo > 0) Color(0xFFFF9800) else Color(0xFF425478),
-                        digitHeight = 13.dp
+                        fontSize = 12.sp
                     )
-                    SevenSegField(
+                    ParlorCounterField(
                         label = "回転",
-                        value = gameLoop.totalSpins.coerceIn(0, 9999),
-                        minDigits = 3,
+                        valueText = formatUncappedCount(gameLoop.totalSpins),
                         litColor = Color(0xFF56ECFF),
                         bloomColor = Color(0xFF00B8FF),
-                        digitHeight = 13.dp
+                        fontSize = 12.sp
                     )
                 }
 
-                // Right: Framed Mini Slump Graph + 8-Slot Hit History + Status Pill (P1-4!)
+                // Right: Framed Mini Slump Graph + 8-Slot Hit History + Status Pill
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier.clickable(onClick = onToggleDataLamp)
                 ) {
                     // Framed Slump Graph box with ±0 grid lines
@@ -251,7 +264,7 @@ fun ParlorDataLampBar(
                         MiniSlumpSparkline(
                             points = dataLamp.slumpHistory,
                             hasActivity = dataLamp.totalBallsSpent > 0 || gameLoop.totalSpins > 0 || gameLoop.totalJackpots > 0,
-                            modifier = Modifier.size(width = 66.dp, height = 20.dp)
+                            modifier = Modifier.size(width = 52.dp, height = 20.dp)
                         )
                     }
 
@@ -271,6 +284,7 @@ fun ParlorDataLampBar(
                                 color = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.08f) Color.White else statusColor,
                                 fontSize = 7.8.sp,
                                 fontWeight = FontWeight.Black,
+                                fontFamily = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.08f || gameLoop.pushPromptActive) PachinkoImpactFont else PachinkoUiFont,
                                 maxLines = 1
                             )
                         }
@@ -340,6 +354,7 @@ fun ParlorDataLampBar(
                         color = Color.White,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Black,
+                        fontFamily = PachinkoDisplayFont,
                         maxLines = 1
                     )
                 }
@@ -358,6 +373,33 @@ fun ParlorDataLampBar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onOpenSandUnit != null) {
+                    val icAccent = if (sandCardInserted) Color(0xFF34F5A4) else Color(0xFFFFB028)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (showSandUnit) icAccent.copy(alpha = 0.30f) else icAccent.copy(alpha = 0.16f))
+                            .border(1.dp, icAccent.copy(alpha = 0.88f), RoundedCornerShape(7.dp))
+                            .clickable(onClick = onOpenSandUnit)
+                            .padding(horizontal = 5.5.dp, vertical = 2.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(icAccent)
+                        )
+                        Text(
+                            text = "IC",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoDisplayFont
+                        )
+                    }
+                }
                 ParlorChip("グラフ", active = showDataLamp, Color(0xFFFFD466), onToggleDataLamp)
                 ParlorChip("釘ラボ", active = nailLabOpen, Color(0xFF45D8FF), onToggleNailLab)
 
@@ -425,109 +467,131 @@ private fun PatoBeaconPill(colors: List<Color>, pulse: Float, hot: Boolean) {
     )
 }
 
+private val JAPANESE_UNIT_SUFFIXES = listOf(
+    "無量大数", "不可思議", "那由他", "阿僧祇", "恒河沙",
+    "極", "載", "正", "澗", "溝", "穣", "𥝱", "垓", "京", "兆", "億", "万"
+)
+
+private fun resolveCreditsDisplay(
+    rawCredits: Int,
+    overrideText: String?,
+    overrideUnit: String
+): Pair<String, String> {
+    if (overrideText != null) {
+        if (overrideUnit.isNotBlank()) return overrideText to overrideUnit
+        val trimmed = overrideText.trim()
+        val matchedSuffix = JAPANESE_UNIT_SUFFIXES.firstOrNull { trimmed.endsWith(it) && trimmed.length > it.length }
+        if (matchedSuffix != null) {
+            return trimmed.removeSuffix(matchedSuffix).trimEnd() to matchedSuffix
+        }
+        val expIdx = trimmed.indexOf("10^")
+        if (expIdx > 0) {
+            return trimmed.substring(0, expIdx).trimEnd(' ', '×', 'x', '*') to trimmed.substring(expIdx)
+        }
+        return trimmed to ""
+    }
+    return formatFallbackJapaneseCredits(rawCredits.coerceAtLeast(0).toLong())
+}
+
+private fun formatFallbackJapaneseCredits(value: Long): Pair<String, String> {
+    if (value < 100_000L) {
+        return String.format(java.util.Locale.US, "%,d", value) to ""
+    }
+    val tiers = listOf(
+        10_000_000_000_000_000.0 to "京",
+        1_000_000_000_000.0 to "兆",
+        100_000_000.0 to "億",
+        10_000.0 to "万"
+    )
+    for ((divisor, unit) in tiers) {
+        if (value >= divisor) {
+            val scaled = value / divisor
+            val formatted = when {
+                scaled >= 100.0 -> String.format(java.util.Locale.US, "%.0f", scaled)
+                else -> String.format(java.util.Locale.US, "%.1f", scaled).removeSuffix(".0")
+            }
+            return formatted to unit
+        }
+    }
+    return String.format(java.util.Locale.US, "%,d", value) to ""
+}
+
+private fun formatUncappedCount(value: Int): String {
+    val safe = value.coerceAtLeast(0)
+    if (safe < 100_000) return safe.toString()
+    val (num, unit) = formatFallbackJapaneseCredits(safe.toLong())
+    return "$num$unit"
+}
+
 @Composable
-private fun SevenSegField(
+private fun ParlorCounterField(
     label: String,
-    value: Int,
-    minDigits: Int,
+    valueText: String,
     litColor: Color,
     bloomColor: Color,
-    digitHeight: Dp
+    fontSize: TextUnit,
+    unitLabel: String = ""
 ) {
-    Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(0.5.dp)) {
         Text(
             text = label,
             color = Color(0xB894ABD6),
-            fontSize = 7.2.sp,
+            fontSize = 7.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 8.sp
+            fontFamily = PachinkoUiFont,
+            lineHeight = 8.sp,
+            maxLines = 1
         )
-        SevenSegmentLedNumber(
-            value = value,
-            minDigits = minDigits,
-            litColor = litColor,
-            bloomColor = bloomColor,
-            digitHeight = digitHeight
-        )
-    }
-}
-
-/**
- * True Japanese Parlor High-Luminance 7-Segment LED Digit Canvas:
- * Neutral dark slate unlit ghosts (#1F2536) behind vivid glowing lit segments + bloom halo!
- */
-@Composable
-private fun SevenSegmentLedNumber(
-    value: Int,
-    minDigits: Int,
-    litColor: Color,
-    bloomColor: Color,
-    digitHeight: Dp
-) {
-    val text = value.toString()
-    val displaySlots = maxOf(minDigits, text.length)
-    val digitW = digitHeight * 0.56f
-    val gap = digitHeight * 0.16f
-    val totalW = digitW * displaySlots + gap * (displaySlots - 1).coerceAtLeast(0)
-
-    Canvas(modifier = Modifier.size(width = totalW, height = digitHeight)) {
-        val w = digitW.toPx()
-        val h = size.height
-        val g = gap.toPx()
-        // Slightly thicker crisp 7-seg bars + vivid halo so narrow digits like '1' never look dim or unlit!
-        val t = (h * 0.175f).coerceAtLeast(2.1f)
-        val ghost = Color(0xFF1C2232).copy(alpha = 0.36f)
-        val glow = bloomColor.copy(alpha = 0.56f)
-
-        val padded = text.padStart(displaySlots, ' ')
-        padded.forEachIndexed { idx, ch ->
-            val ox = idx * (w + g)
-            val mask = when (ch) {
-                '0' -> 0b1111110
-                '1' -> 0b0110000
-                '2' -> 0b1101101
-                '3' -> 0b1111001
-                '4' -> 0b0110011
-                '5' -> 0b1011011
-                '6' -> 0b1011111
-                '7' -> 0b1110000
-                '8' -> 0b1111111
-                '9' -> 0b1111011
-                else -> 0
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Box(contentAlignment = Alignment.CenterStart) {
+                Text(
+                    text = valueText,
+                    color = bloomColor.copy(alpha = 0.56f),
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont,
+                    lineHeight = fontSize,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.offset(x = 0.9.dp, y = 0.9.dp)
+                )
+                Text(
+                    text = valueText,
+                    color = litColor,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont,
+                    lineHeight = fontSize,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
-            val halfH = h * 0.5f
-            val segs = arrayOf(
-                Pair(Offset(ox + t * 0.75f, 0f), Size(w - t * 1.5f, t)),
-                Pair(Offset(ox + w - t, t * 0.65f), Size(t, halfH - t * 1.0f)),
-                Pair(Offset(ox + w - t, halfH + t * 0.35f), Size(t, halfH - t * 1.0f)),
-                Pair(Offset(ox + t * 0.75f, h - t), Size(w - t * 1.5f, t)),
-                Pair(Offset(ox, halfH + t * 0.35f), Size(t, halfH - t * 1.0f)),
-                Pair(Offset(ox, t * 0.65f), Size(t, halfH - t * 1.0f)),
-                Pair(Offset(ox + t * 0.75f, halfH - t * 0.5f), Size(w - t * 1.5f, t))
-            )
-            for (s in 0..6) {
-                val bit = 1 shl (6 - s)
-                val isLit = (mask and bit) != 0
-                val (pos, sz) = segs[s]
-                if (isLit) {
-                    drawRoundRect(
-                        color = glow,
-                        topLeft = Offset(pos.x - 1.5f, pos.y - 1.5f),
-                        size = Size(sz.width + 3f, sz.height + 3f),
-                        cornerRadius = CornerRadius(t, t)
-                    )
-                    drawRoundRect(
-                        color = litColor,
-                        topLeft = pos,
-                        size = sz,
-                        cornerRadius = CornerRadius(t * 0.55f, t * 0.55f)
-                    )
+            if (unitLabel.isNotBlank()) {
+                val isUltra = unitLabel.length >= 2 || unitLabel in setOf("兆", "京", "垓", "𥝱", "穣", "溝", "澗", "正", "載", "極")
+                val pillColors = if (isUltra) {
+                    listOf(Color(0xFFFF164E), Color(0xFFFF9800), Color(0xFFAA28FF))
                 } else {
-                    drawRoundRect(
-                        color = ghost,
-                        topLeft = pos,
-                        size = sz,
-                        cornerRadius = CornerRadius(t * 0.55f, t * 0.55f)
+                    listOf(Color(0xFFD9163C), Color(0xFFFF8C00))
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Brush.horizontalGradient(pillColors))
+                        .border(0.9.dp, Color(0xFFFFF099), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 3.5.dp, vertical = 0.5.dp)
+                ) {
+                    Text(
+                        text = unitLabel,
+                        color = Color(0xFFFFFCE0),
+                        fontSize = if (unitLabel.length >= 3) 7.2.sp else 8.2.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = PachinkoImpactFont,
+                        lineHeight = 9.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -654,7 +718,8 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
             text = label,
             color = if (active) Color.White else Color(0xFFC4D2EC),
             fontSize = 9.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = PachinkoUiFont
         )
     }
 }
@@ -709,12 +774,14 @@ fun MachineSelectorSheet(
                     text = "VZone パチンコ島 · 台移動（${machines.size}機種稼働中）",
                     color = Color(0xFFFFDA5C),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont
                 )
                 Text(
                     text = "横スワイプで全${machines.size}機種の3D筐体・専用役物・PUSH・BGMを即切替",
                     color = Color(0xFF9AB0D6),
-                    fontSize = 9.5.sp
+                    fontSize = 9.5.sp,
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -722,6 +789,7 @@ fun MachineSelectorSheet(
                 color = Color(0xFFC4D6F5),
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x382B3A59))
@@ -805,7 +873,8 @@ fun MachineSelectorSheet(
                                         text = emblemMark,
                                         color = accent,
                                         fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Black,
+                                        fontFamily = PachinkoDisplayFont
                                     )
                                 }
                                 Box(
@@ -818,7 +887,8 @@ fun MachineSelectorSheet(
                                         text = m.typeTag,
                                         color = Color(0xFF070A14),
                                         fontSize = 8.8.sp,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Black,
+                                        fontFamily = PachinkoUiFont
                                     )
                                 }
                             }
@@ -826,7 +896,8 @@ fun MachineSelectorSheet(
                                 text = if (selected) "● 着席中" else "着席 ▶",
                                 color = if (selected) accent else Color(0xFFC4D6F5),
                                 fontSize = 9.2.sp,
-                                fontWeight = FontWeight.Black
+                                fontWeight = FontWeight.Black,
+                                fontFamily = PachinkoUiFont
                             )
                         }
 
@@ -835,6 +906,7 @@ fun MachineSelectorSheet(
                             color = Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoDisplayFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -842,6 +914,7 @@ fun MachineSelectorSheet(
                             text = m.subtitle,
                             color = Color(0xFFAEC0E0),
                             fontSize = 8.8.sp,
+                            fontFamily = PachinkoUiFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -850,7 +923,7 @@ fun MachineSelectorSheet(
                             color = accent,
                             fontSize = 8.8.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PachinkoDisplayFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -861,7 +934,7 @@ fun MachineSelectorSheet(
                             color = if (hasHistory) Color(0xFFFFE078) else Color(0x668DA2CC),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PachinkoUiFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -937,13 +1010,14 @@ fun ParlorCustomSheet(
                     text = "${m.title} · 実戦カスタム",
                     color = accent,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont
                 )
                 Text(
                     text = m.specBadge,
                     color = Color(0xFF93A8CE),
                     fontSize = 9.5.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -951,6 +1025,7 @@ fun ParlorCustomSheet(
                 color = Color(0xFFBBD0F0),
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x332B3A59))
@@ -996,8 +1071,8 @@ fun ParlorCustomSheet(
                         .clickable { onUpdate(settings.copy(specMode = mode)) }
                         .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
-                    Text(modeTitle, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(modeTitle, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
+                    Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = PachinkoDisplayFont)
                 }
             }
         }
@@ -1016,12 +1091,14 @@ fun ParlorCustomSheet(
                     text = "✦ 物理64°機械羽根 · 実3D 3穴クルーン · 物理V入賞専用機",
                     color = Color(0xFFFFE580),
                     fontSize = 9.8.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = PachinkoUiFont
                 )
                 Text(
                     text = "1/2チャッカー → 羽根開放 → 中央V穴落下で16R大当り（デジタル抽選なし）",
                     color = Color(0xFFBBD0F0),
-                    fontSize = 8.8.sp
+                    fontSize = 8.8.sp,
+                    fontFamily = PachinkoUiFont
                 )
             }
         } else {
@@ -1038,7 +1115,7 @@ fun ParlorCustomSheet(
                             .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
                     }
                 }
             }
@@ -1067,7 +1144,8 @@ fun ParlorCustomSheet(
                     text = "♪ BGM ジュークボックス（全${MachineId.entries.size}ジャンル独立切替）",
                     color = Color(0xFF9EB6DE),
                     fontSize = 8.9.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
                 val autoSelected = bgmOverrideIndex == -1
                 Box(
@@ -1087,7 +1165,8 @@ fun ParlorCustomSheet(
                         text = if (autoSelected) "● 機種標準" else "機種標準",
                         color = if (autoSelected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
                         fontSize = 8.2.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PachinkoUiFont
                     )
                 }
             }
@@ -1150,6 +1229,7 @@ fun ParlorCustomSheet(
                                 },
                                 fontSize = if (isMachineNative) 8.3.sp else 8.9.sp,
                                 fontWeight = FontWeight.ExtraBold,
+                                fontFamily = PachinkoUiFont,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1170,6 +1250,7 @@ fun ParlorCustomSheet(
                                 color = Color(0xFF8AA4CF),
                                 fontSize = 8.0.sp,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = PachinkoUiFont,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1218,7 +1299,8 @@ fun ParlorCustomSheet(
                     text = "激アツ実戦演習（練習専用 · 戦績・実績には非加算）",
                     color = Color.White,
                     fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoImpactFont
                 )
             }
         } else {
@@ -1235,7 +1317,8 @@ fun ParlorCustomSheet(
                     text = "実機スペック稼働中 · 強制演習ロック（正統ホール記録モード）",
                     color = accent.copy(alpha = 0.90f),
                     fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
             }
         }
@@ -1284,14 +1367,15 @@ fun ParlorSettingsSheet(
                     text = "VZone システム設定 · 診断",
                     color = Color(0xFFEAF1FF),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont
                 )
                 val p95Text = String.format(java.util.Locale.US, "%.1f", frameTimeP95Ms)
                 Text(
                     text = "v$versionName · 実測 ${fps} FPS (P95 ${p95Text}ms) · 480Hz C++20",
                     color = if (fps >= 50) Color(0xFF47E6B1) else Color(0xFFFFAA44),
                     fontSize = 9.5.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoUiFont
                 )
             }
             Text(
@@ -1299,6 +1383,7 @@ fun ParlorSettingsSheet(
                 color = Color(0xFFBBD0F0),
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x332B3A59))
@@ -1323,14 +1408,16 @@ fun ParlorSettingsSheet(
                     text = "♪ 実機サウンドテスト（Oboe 生シンセ即試聴）",
                     color = Color(0xFF9EB6DE),
                     fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont
                 )
                 if (isMuted) {
                     Text(
                         text = "※ミュート中",
                         color = Color(0xFFFF6E8A),
                         fontSize = 8.4.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont
                     )
                 }
             }
@@ -1364,7 +1451,8 @@ fun ParlorSettingsSheet(
                     text = if (hasUpdateAvailable) "新バージョンあり · 更新 ▶" else "GitHub アップデート確認",
                     color = if (hasUpdateAvailable) Color(0xFFFFE57F) else Color(0xFFDCE6FA),
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoUiFont
                 )
             }
             Box(
@@ -1383,7 +1471,8 @@ fun ParlorSettingsSheet(
                     text = "台リセット",
                     color = Color(0xFFFFB0C0),
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoUiFont
                 )
             }
         }
@@ -1411,6 +1500,7 @@ private fun SoundTestButton(
             color = Color.White,
             fontSize = 8.8.sp,
             fontWeight = FontWeight.ExtraBold,
+            fontFamily = PachinkoUiFont,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1435,8 +1525,8 @@ private fun TogglePill(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = if (enabled) Color.White else Color(0xFF93A6C8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text(if (enabled) "ON" else "OFF", color = if (enabled) accent else Color(0xFF647594), fontSize = 9.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+        Text(label, color = if (enabled) Color.White else Color(0xFF93A6C8), fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = PachinkoUiFont)
+        Text(if (enabled) "ON" else "OFF", color = if (enabled) accent else Color(0xFF647594), fontSize = 9.sp, fontWeight = FontWeight.Black, fontFamily = PachinkoDisplayFont)
     }
 }
 
@@ -1473,7 +1563,8 @@ private fun ParlorLedVolumeMeter(
                 text = label,
                 color = Color(0xFFAEC2E6),
                 fontSize = 8.8.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontFamily = PachinkoUiFont
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1484,7 +1575,7 @@ private fun ParlorLedVolumeMeter(
                     color = if (isMuted) Color(0xFFFF5E7E) else accent,
                     fontSize = 8.8.sp,
                     fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PachinkoDisplayFont
                 )
                 Box(
                     modifier = Modifier
@@ -1498,7 +1589,8 @@ private fun ParlorLedVolumeMeter(
                         text = if (isMuted) "戻す" else "消音",
                         color = if (isMuted) Color(0xFFFFB8C8) else Color(0xFF9EB4D8),
                         fontSize = 7.2.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont
                     )
                 }
             }
