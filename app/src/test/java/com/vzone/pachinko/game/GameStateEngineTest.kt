@@ -62,6 +62,16 @@ class GameStateEngineTest {
         assertEquals(2, engine.state.feverCombo)
         assertEquals(6000, engine.state.bonusTargetBalls)
         assertTrue(engine.state.bonusTypeLabel.contains("6000"))
+        assertTrue(engine.state.vLampLit)
+    }
+
+    @Test
+    fun throughGateOpensDenchuAndDrivesRightShootingRush() {
+        val engine = GameStateEngine(Random(99))
+        assertFalse(engine.state.denchuOpen)
+        engine.onThroughGatePass(1)
+        assertTrue(engine.state.denchuOpen)
+        assertTrue(engine.state.denchuOpenTimer > 1.0f)
     }
 
     @Test

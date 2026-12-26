@@ -48,10 +48,15 @@ data class GameLoopState(
     val sakiBareFlash: Float = 0f,            // Physical crimson Po-kyuin lamp intensity (0..1)
     val glassShatterFlash: Float = 0f,        // Shatter burst timer (0..1)
     val gimmickDropProgress: Float = 0f,      // 0.0 = parked at top, 1.0 = SLAMMED DOWN across center!
+    val shutterCloseProgress: Float = 0f,     // 0.0 = open wide, 1.0 = dual 3D shutters SLAMMED SHUT!
+    val ochiburuDrop: Float = 0f,             // 0.0..1.0 physical 3D Crystal PUSH cap drop + tremor!
     val cameraShake: Float = 0f,              // 0..1 3D camera impact tremor!
     val pushPromptActive: Boolean = false,
     val pushCountdown: Float = 0f,            // 1.0 -> 0.0 countdown ring on PUSH button
-    val attackerOpen: Boolean = false,
+    val denchuOpen: Boolean = false,          // Motorized right-highway Denchu (特図2) open state
+    val denchuOpenTimer: Float = 0f,
+    val attackerOpen: Boolean = false,        // Giant 58 mm motorized right-highway Attacker open state
+    val vLampLit: Boolean = false,            // Bottom-right 3D Star V-Lamp confirmation glow
     val rightShootGuided: Boolean = false,
     val headlineText: String = "",
     val sublineText: String = "",
@@ -171,7 +176,68 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         return resolvePushClimax()
     }
 
-    /** Called when right-shot steel balls pour into the motorized Right Attacker during BONUS/RUSH! */
+    /** Called when a right-shot steel ball passes the upper-right Through-Gate sensor! */
+    fun onThroughGatePass(count: Int): GameLoopTriggers {
+        if (count <= 0) return GameLoopTriggers()
+        // Authentic pachinko普図: passing Through-Gate opens the motorized right-lane Denchu!
+        val openDuration = when (state.phase) {
+            SpinPhase.RUSH_ST -> 4.5f
+            SpinPhase.BONUS_PAYOUT -> 2.5f
+            else -> if (settings.specMode == MachineSpecMode.PRACTICE) 2.2f else 1.1f
+        }
+        state = state.copy(
+            denchuOpen = true,
+            denchuOpenTimer = maxOf(state.denchuOpenTimer, openDuration)
+        )
+        return GameLoopTriggers()
+    }
+
+    /** Called when right-shot steel balls enter the open motorized Right Denchu (特図2始動口)! */
+    fun onDenchuEntry(count: Int): GameLoopTriggers {
+        if (count <= 0) return GameLoopTriggers()
+        if (state.phase == SpinPhase.RUSH_ST) {
+            // Fast RUSH ST right-shooting lottery (25% 6000 BONUS / 75% 1500 BONUS on win!)
+            val won = rng.nextFloat() < settings.specMode.rushWinProb
+            if (won) {
+                val is6000 = rng.nextFloat() < 0.25f
+                return triggerGimmickCrashAndBonus(
+                    balls = if (is6000) 6000 else 1500,
+                    entersRush = true,
+                    digit = if (is6000) 7 else 3
+                )
+            } else {
+                val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
+                if (nextLeft <= 0) {
+                    state = state.copy(
+                        phase = SpinPhase.IDLE,
+                        rushSpinsLeft = 0,
+                        denchuOpen = false,
+                        denchuOpenTimer = 0f,
+                        attackerOpen = false,
+                        vLampLit = false,
+                        rightShootGuided = false,
+                        headlineText = "鬼がかり RUSH 終了",
+                        sublineText = "左打ちに戻してください",
+                        bannerText = "RUSH 終了 · 左打ちへ",
+                        bannerTimer = 2.0f
+                    )
+                } else {
+                    state = state.copy(rushSpinsLeft = nextLeft)
+                }
+            }
+            return GameLoopTriggers()
+        }
+        if (state.phase == SpinPhase.BONUS_PAYOUT) {
+            return onAttackerEntry(count)
+        }
+        // Exploring right-shoot in Practice mode: Denchu entry triggers an exciting rapid right-lane spin!
+        if (settings.specMode == MachineSpecMode.PRACTICE && state.phase == SpinPhase.IDLE) {
+            return onHesoEntry()
+        }
+        return GameLoopTriggers()
+    }
+
+    /** Called when right-shot steel balls pour into the motorized Giant 58 mm Right Attacker during BONUS/RUSH! */
     fun onAttackerEntry(count: Int): GameLoopTriggers {
         if (count <= 0) return GameLoopTriggers()
         if (state.phase == SpinPhase.BONUS_PAYOUT) {
@@ -188,32 +254,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             }
             return GameLoopTriggers(attackerRoundBonus = count * 15)
         } else if (state.phase == SpinPhase.RUSH_ST) {
-            // Right-shooting during ST 144 RUSH rolls fast RUSH lotteries!
-            val won = rng.nextFloat() < settings.specMode.rushWinProb
-            if (won) {
-                val is6000 = rng.nextFloat() < 0.25f
-                return triggerGimmickCrashAndBonus(
-                    balls = if (is6000) 6000 else 1500,
-                    entersRush = true,
-                    digit = if (is6000) 7 else 3
-                )
-            } else {
-                val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
-                if (nextLeft <= 0) {
-                    state = state.copy(
-                        phase = SpinPhase.IDLE,
-                        rushSpinsLeft = 0,
-                        attackerOpen = false,
-                        rightShootGuided = false,
-                        headlineText = "鬼がかり RUSH 終了",
-                        sublineText = "左打ちに戻してください",
-                        bannerText = "RUSH 終了 · 左打ちへ",
-                        bannerTimer = 2.0f
-                    )
-                } else {
-                    state = state.copy(rushSpinsLeft = nextLeft)
-                }
-            }
+            return onDenchuEntry(count)
         }
         return GameLoopTriggers()
     }
@@ -231,6 +272,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val nextShake = (state.cameraShake - dt * 2.4f).coerceAtLeast(0f)
         var nextBannerTimer = (state.bannerTimer - dt).coerceAtLeast(0f)
         var nextBannerText = if (nextBannerTimer <= 0f) "" else state.bannerText
+        val nextDenchuTimer = (state.denchuOpenTimer - dt).coerceAtLeast(0f)
+        val nextDenchuOpen = (state.phase == SpinPhase.RUSH_ST) || nextDenchuTimer > 0f
 
         var nextPhase = state.phase
         var nextElapsed = state.phaseElapsed + dt
@@ -238,6 +281,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         var nextScroll = (state.reelScrollOffset + dt * 6.5f) % 1.0f
         var nextPseudo = state.pseudoCount
         var nextGimmick = state.gimmickDropProgress
+        var nextShutter = (state.shutterCloseProgress - dt * 4.5f).coerceAtLeast(0f)
+        var nextOchiburu = (state.ochiburuDrop - dt * 3.0f).coerceAtLeast(0f)
         var nextPushActive = state.pushPromptActive
         var nextPushCountdown = state.pushCountdown
         var nextHeadline = state.headlineText
@@ -286,6 +331,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextSubline = "まだまだ続く!!"
                         nextBannerText = "擬似連 ×2!!"
                         nextBannerTimer = 1.1f
+                        nextShutter = 1.0f
                         state = state.copy(glassShatterFlash = 1.0f, cameraShake = 0.55f)
                     } else if (currentHasSpReach) {
                         nextPhase = SpinPhase.SP_REACH_BATTLE
@@ -322,6 +368,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextSubline = "激アツ覚醒!!"
                         nextBannerText = "擬似 ×3 鬼がかり!!"
                         nextBannerTimer = 1.2f
+                        nextShutter = 1.0f
                         state = state.copy(glassShatterFlash = 1.0f, cameraShake = 0.78f)
                     } else {
                         nextPhase = SpinPhase.SP_REACH_BATTLE
@@ -373,6 +420,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                     nextBannerText = "激押し PUSH!!"
                     nextBannerTimer = 2.2f
                     if (settings.ochiburuEnabled && currentWillWin) {
+                        nextOchiburu = 1.0f
                         state = state.copy(cameraShake = 0.65f)
                     }
                 }
@@ -380,6 +428,9 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
             SpinPhase.PUSH_CLIMAX -> {
                 nextPushActive = true
+                if (settings.ochiburuEnabled && currentWillWin) {
+                    nextOchiburu = 1.0f
+                }
                 val pushWindow = 2.4f
                 nextPushCountdown = (1f - nextElapsed / pushWindow).coerceIn(0f, 1f)
                 nextDigits = Triple(targetDigit, ((targetDigit + 8) % 9) + 1, targetDigit)
@@ -449,6 +500,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             reelScrollOffset = nextScroll,
             pseudoCount = nextPseudo,
             gimmickDropProgress = nextGimmick,
+            shutterCloseProgress = nextShutter,
+            ochiburuDrop = nextOchiburu,
+            denchuOpen = nextDenchuOpen,
+            denchuOpenTimer = nextDenchuTimer,
             pushPromptActive = nextPushActive,
             pushCountdown = nextPushCountdown,
             sakiBareFlash = nextSakiFlash,
@@ -541,9 +596,14 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             bonusPaidBalls = 0,
             pushPromptActive = false,
             gimmickDropProgress = 0.05f,
+            shutterCloseProgress = 0.85f,
+            ochiburuDrop = 0f,
             cameraShake = 1.0f,
             glassShatterFlash = 0.9f,
+            denchuOpen = true,
+            denchuOpenTimer = 4.0f,
             attackerOpen = true,
+            vLampLit = balls >= 3000,
             rightShootGuided = true,
             headlineText = label,
             sublineText = if (nextCombo > 1) "${nextCombo}連チャン!! 脳が震える!!" else "巨大役物落下!! 大当り!!",
@@ -559,7 +619,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 phase = SpinPhase.RUSH_ST,
                 phaseElapsed = 0f,
                 rushSpinsLeft = RUSH_ST_SPINS,
-                attackerOpen = true,
+                denchuOpen = true,
+                denchuOpenTimer = 6.0f,
+                attackerOpen = false,
+                vLampLit = false,
                 rightShootGuided = true,
                 headlineText = "脳が震える RUSH 突入!!",
                 sublineText = "右打ち継続 · ST ${RUSH_ST_SPINS}回 (25%で6000!)",
@@ -570,7 +633,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             state = state.copy(
                 phase = SpinPhase.IDLE,
                 phaseElapsed = 0f,
+                denchuOpen = false,
+                denchuOpenTimer = 0f,
                 attackerOpen = false,
+                vLampLit = false,
                 rightShootGuided = false,
                 headlineText = "BONUS 終了",
                 sublineText = "左打ちに戻してください",
