@@ -146,4 +146,24 @@ class GitHubApkUpdaterTest {
         assertTrue(GitHubApkUpdater.parseReleaseJson(sameJson, "0.1.0") is GitHubApkUpdater.CheckResult.UpToDate)
         assertNull(GitHubApkUpdater.parseSha256Digest("md5:1234"))
     }
+
+    @Test
+    fun updateSheetProgressAndSizeFormattingNeverThrowOnPercentLiteral() {
+        assertEquals(
+            "v2.0.2 ダウンロード中... 0% (0.0 / 72.3 MB)",
+            com.vzone.pachinko.ui.formatDownloadProgress("2.0.2", 0f, 0f, 72.33f)
+        )
+        assertEquals(
+            "v2.0.2 ダウンロード中... 64% (46.3 / 72.3 MB)",
+            com.vzone.pachinko.ui.formatDownloadProgress("2.0.2", 0.64f, 46.3f, 72.33f)
+        )
+        assertEquals(
+            "v2.0.2 ダウンロード中... 100% (72.3 / 72.3 MB)",
+            com.vzone.pachinko.ui.formatDownloadProgress("2.0.2", 1.2f, 72.33f, 72.33f)
+        )
+        assertEquals(
+            "72.3 MB · SHA-256 検証あり",
+            com.vzone.pachinko.ui.formatApkSizeInfo(75_841_258L, hasSha256 = true)
+        )
+    }
 }

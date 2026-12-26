@@ -34,6 +34,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vzone.pachinko.update.GitHubApkUpdater
 import java.io.File
+import java.util.Locale
+
+internal fun formatApkSizeInfo(sizeBytes: Long, hasSha256: Boolean): String {
+    val verifyLabel = if (hasSha256) "SHA-256 検証あり" else "サイズ・HTTPS 検証あり"
+    return String.format(Locale.US, "%.1f MB · %s", sizeBytes / (1024f * 1024f), verifyLabel)
+}
+
+internal fun formatDownloadProgress(
+    version: String,
+    fraction: Float,
+    downloadedMb: Float,
+    totalMb: Float
+): String {
+    val pct = (fraction.coerceIn(0f, 1f) * 100f).toInt()
+    return String.format(Locale.US, "v%s ダウンロード中... %d%% (%.1f / %.1f MB)", version, pct, downloadedMb, totalMb)
+}
 
 sealed class UpdateUiState {
     data object Idle : UpdateUiState()
@@ -331,8 +347,7 @@ fun GitHubUpdateSheet(
                     )
                 }
                 val sizeInfo = u.artifact?.let {
-                    val verifyLabel = if (it.sha256 != null) "SHA-256 検証あり" else "サイズ・HTTPS 検証あり"
-                    "%.1f MB · %s".format(it.sizeBytes / (1024f * 1024f), verifyLabel)
+                    formatApkSizeInfo(it.sizeBytes, it.sha256 != null)
                 } ?: "APK アセット未添付"
                 Text(
                     text = sizeInfo,
@@ -348,10 +363,13 @@ fun GitHubUpdateSheet(
             }
 
             is UpdateUiState.Downloading -> {
-                val pct = (state.fraction * 100f).toInt()
                 Text(
-                    text = "v${state.update.version} ダウンロード中... $pct% (%.1f / %.1f MB)"
-                        .format(state.downloadedMb, state.totalMb),
+                    text = formatDownloadProgress(
+                        version = state.update.version,
+                        fraction = state.fraction,
+                        downloadedMb = state.downloadedMb,
+                        totalMb = state.totalMb
+                    ),
                     color = Color(0xFF6FE4FF),
                     fontSize = 11.sp,
                     fontFamily = PachinkoDisplayFont,

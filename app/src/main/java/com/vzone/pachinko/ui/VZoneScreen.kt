@@ -861,7 +861,8 @@ fun VZoneScreen() {
                     },
                     onDownloadAndInstall = { avail ->
                         coroutineScope.launch {
-                            updateState = UpdateUiState.Downloading(avail, 0f, 0f, 1f)
+                            val initTotalMb = (avail.artifact?.sizeBytes ?: 1L).coerceAtLeast(1L) / (1024f * 1024f)
+                            updateState = UpdateUiState.Downloading(avail, 0f, 0f, initTotalMb)
                             val outcome = GitHubApkUpdater.downloadAndInstall(
                                 context = context,
                                 update = avail,
