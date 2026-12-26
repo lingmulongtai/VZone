@@ -28,7 +28,7 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
-## 実装済み機能（v2.0.1 — Cycles 級 PBR × 実機スペック完全準拠 × 全14種オリジナルオマージュ台 × 台間ICサンド＆無制限ジンバブエ出玉）
+## 実装済み機能（v2.0.2 — Cycles 級 PBR × 実機スペック完全準拠 × 全14種オリジナルオマージュ台 × 台間ICサンド＆無制限ジンバブエ出玉）
 
 - [x] **Cycles 級 Google Filament 1.82.0 PBR 描画パイプライン**:
   - **4x MSAA (Custom Resolve) + FXAA + Temporal Dithering**、16F HDR カラーバッファ + 高精度 ACES Filmic `ColorGrading`
