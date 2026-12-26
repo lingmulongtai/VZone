@@ -2532,17 +2532,17 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 16. Real 3D Physical Japanese Pachinko Upper Ball Tray (上皿) — 36-Ball HCP Pile
-    //     x in [-0.215, +0.215], y in [-0.246, -0.184], z in [+0.025, +0.128]
+    // 16. Real 3D Physical Japanese Pachinko Upper Ball Tray (上皿) — 60-Ball Full-Width HCP Pile
+    //     x in [-0.204, +0.204], y in [-0.246, -0.194], z in [+0.025, +0.128]
     // -------------------------------------------------------------------------
 
     /**
-     * Curved Japanese pachinko Upper Ball Tray (上皿) tuned for **36 organically close-packed
-     * 11.0 mm chrome steel balls (r = 5.5 mm)** arranged in 3 dense tetrahedral HCP staggered rows
-     * (`14 + 13 + 9` = 36 balls, tight `12.2 mm` ball-to-ball pitch):
-     * - Row 0 (front-bottom, 14 balls, `i = 0..13`): `x = -0.0340f + col * 0.0122f`, `z = 0.10820f`
-     * - Row 1 (rear-bottom, 13 balls, `i = 14..26`): `x = -0.0340f + (col + 0.5f) * 0.0122f`, `z = 0.09763f`
-     * - Row 2 (upper-mound, 9 balls, `i = 27..35`): `x = -0.0340f + (col + 2.5f) * 0.0122f`, `z = 0.10468f`, `y += 0.00996f`
+     * Curved Japanese pachinko Upper Ball Tray (上皿) tuned for **60 organically close-packed
+     * FULL-WIDTH 11.0 mm chrome steel balls (r = 5.5 mm)** arranged in 3 dense tetrahedral HCP
+     * staggered rows (`24 + 23 + 13 = 60` balls, tight `12.2 mm` pitch spanning `x in [-0.1550, +0.1256]`):
+     * - Row 0 (front-bottom, 24 balls, `i = 0..23`): `col = 23 - i`, `x = -0.1550f + col * 0.0122f`, `z = 0.10820f`
+     * - Row 1 (rear-bottom, 23 balls, `i = 24..46`): `col = 22 - (i - 24)`, `x = -0.1550f + (col + 0.5f) * 0.0122f`, `z = 0.09763f`
+     * - Row 2 (upper-mound, 13 balls, `i = 47..59`): `col = 12 - (i - 47)`, `x = -0.1550f + (col + 9.5f) * 0.0122f`, `z = 0.10468f`, `y += 0.00996f`
      * - Sloped floor baseline: `tSlope = ((x + 0.175f) / 0.330f).coerceIn(0f, 1f)`, `yBase = -0.2194f - 0.0024f * tSlope`
      */
     fun buildUpperBallTrayMesh(engine: Engine): MeshData =
@@ -2550,12 +2550,12 @@ object GraphicaCabinetMeshes {
 
     internal fun buildUpperBallTrayRaw(): RawMesh = rawMesh {
         // Ergonomic curved Upper Ball Tray (上皿) with lowered opaque metallic front lip (y_top ~ -0.222)
-        // and clean flush-blended end-cheeks (zero floating stub on left edge!) so 36 mirror-chrome steel balls
-        // (3 dense tetrahedral HCP staggered rows: 14 + 13 + 9, r = 0.0055 m, 12.2 mm tight pitch) gleam
-        // organically behind the smoked translucent crystal acrylic guard rail (buildUpperTrayClearGuardMesh)!
+        // and clean flush-blended end-cheeks (zero floating stub on left edge!) so 60 mirror-chrome steel balls
+        // (3 dense tetrahedral HCP staggered rows: 24 + 23 + 13, r = 0.0055 m, 12.2 mm tight pitch spanning
+        // FULL-WIDTH x in [-0.1550, +0.1256]) gleam organically behind the smoked crystal acrylic guard rail!
         fun zFrontHull(x: Float): Float {
             val nx = (x / 0.204f).coerceIn(-1f, 1f)
-            return 0.1260f - 0.0038f * nx * nx
+            return 0.1260f - 0.0028f * nx * nx
         }
 
         fun yFloorAt(x: Float): Float {
@@ -2566,8 +2566,11 @@ object GraphicaCabinetMeshes {
 
         // 16a. Main curved tray basin: smooth wide sloped ball bed (+Y) & sculpted ergonomic under-belly (-Y)
         // Convention: col increases along +X, row increases along -Z -> (+X) x (-Z) = +Y strictly outward!
-        val cols = 25
-        val rows = 8
+        // Non-uniform Z stations concentrate tessellation across the wide ball channel [0.088..0.118]
+        // so zero triangulated floor chord can ever rise toward Row 1 (z = 0.09763) or Row 0 (z = 0.10820).
+        val cols = 29
+        val vZStops = floatArrayOf(0.00f, 0.07f, 0.14f, 0.22f, 0.30f, 0.38f, 0.50f, 0.66f, 0.83f, 1.00f)
+        val rows = vZStops.size
         val floorTop = Array(rows) { Array(cols) { V3.ZERO } }
         val floorBot = Array(rows) { Array(cols) { V3.ZERO } }
         for (c in 0 until cols) {
@@ -2578,11 +2581,11 @@ object GraphicaCabinetMeshes {
             val zB = 0.0250f
             val yBase = yFloorAt(x)
             for (r in 0 until rows) {
-                val v = r.toFloat() / (rows - 1) // 0 = front apron, 1 = rear cabinet bulkhead
+                val v = vZStops[r] // 0 = front apron, 1 = rear cabinet bulkhead
                 val z = zF * (1f - v) + zB * v
-                // Wide flat-cradled 3-row chrome ball zone across z in [0.090, 0.115]
-                val inBallZone = smoothstep(0.086f, 0.093f, z) * (1f - smoothstep(0.113f, 0.119f, z))
-                val rearRise = smoothstep(0.085f, 0.045f, z) * 0.0085f
+                // Wide flat-cradled 3-row chrome ball zone across z in [0.088, 0.116]
+                val inBallZone = smoothstep(0.084f, 0.091f, z) * (1f - smoothstep(0.114f, 0.120f, z))
+                val rearRise = smoothstep(0.084f, 0.044f, z) * 0.0085f
                 val yTop = (yBase - 0.0005f * inBallZone + rearRise).coerceIn(-0.2298f, -0.2170f)
 
                 // Sleek curved outer under-belly peaking downward to y = -0.2455 at center front-mid
@@ -2597,7 +2600,7 @@ object GraphicaCabinetMeshes {
 
         // 16b. Rear angled inner back-wall chute guiding payout balls cleanly behind Row 1 (z <= 0.0840;
         //      Row 1 rear surface = 0.09213 m -> >= +8.1 mm guaranteed rear clearance!)
-        val backCols = 19
+        val backCols = 23
         val backRows = 5
         val rearFront = Array(backRows) { Array(backCols) { V3.ZERO } }
         val rearBack = Array(backRows) { Array(backCols) { V3.ZERO } }
@@ -2619,9 +2622,9 @@ object GraphicaCabinetMeshes {
         }
         sculptedShell(rearFront, rearBack, smoothFront = true)
 
-        // 16c. Lowered sleek metallic front retaining lip wall (y_top ~ -0.2225 across ball channel!)
-        // Inner face stays >= 0.1172 across all 36 balls (Row 0 front surface = 0.1137 m -> >= +3.5 mm gap!)
-        val lipCols = 25
+        // 16c. Lowered sleek metallic front retaining lip wall (y_top ~ -0.2225 across full 60-ball channel!)
+        // Inner face stays >= 0.1190 across ALL 60 balls (Row 0 front surface = 0.1137 m -> >= +5.3 mm gap!)
+        val lipCols = 29
         val lipRows = 5
         val lipFront = Array(lipRows) { Array(lipCols) { V3.ZERO } }
         val lipBack = Array(lipRows) { Array(lipCols) { V3.ZERO } }
@@ -2648,8 +2651,8 @@ object GraphicaCabinetMeshes {
         sculptedShell(lipFront, lipBack, smoothFront = true)
 
         // 16d. Flush-integrated chrome mounting clips at the left & right ends of the crystal guard rail
-        // Positioned strictly OUTSIDE the 36-ball channel (x = -0.181 and x = +0.161) so ZERO balls are occluded!
-        for (cx in floatArrayOf(-0.181f, 0.161f)) {
+        // Positioned strictly OUTSIDE the full-width 60-ball channel (x = -0.183 and x = +0.161) so ZERO balls are occluded!
+        for (cx in floatArrayOf(-0.183f, 0.161f)) {
             val zClip = zFrontHull(cx) - 0.0018f
             beveledBox(cx - 0.0055f, cx + 0.0055f, -0.2255f, -0.2005f, zClip - 0.0044f, zClip + 0.0012f, bevel = 0.0010f)
         }
@@ -2690,7 +2693,7 @@ object GraphicaCabinetMeshes {
                 CabXSection(-0.146f, -0.210f, -0.198f, 0.044f, 0.080f, 0.0018f)
             )
         )
-        // Right launch feeder throat collar (x in [+0.152, +0.184], safely clear of rightmost ball surface +0.1301!)
+        // Right launch feeder throat collar (x in [+0.152, +0.184], safely clear of rightmost ball surface +0.1311!)
         loftX(
             listOf(
                 CabXSection(0.152f, -0.226f, -0.205f, 0.072f, 0.114f, 0.0018f),
@@ -2703,22 +2706,22 @@ object GraphicaCabinetMeshes {
 
     // -------------------------------------------------------------------------
     // 16b. Curved Smoked Translucent Crystal Acrylic Upper Tray Guard Rail
-    //      x in [-0.175, +0.155], y in [-0.223, -0.200], z in [+0.116, +0.124]
+    //      x in [-0.178, +0.156], y in [-0.223, -0.200], z in [+0.117, +0.124]
     // -------------------------------------------------------------------------
 
     fun buildUpperTrayClearGuardMesh(engine: Engine): MeshData =
         buildUpperTrayClearGuardRaw().upload(engine)
 
     internal fun buildUpperTrayClearGuardRaw(): RawMesh = rawMesh {
-        // Curved sleek crystal acrylic guard rail sitting cleanly in front of all 36 tightly packed tray balls
-        // (Row 0 front-most surface = 0.1137 m; guard inner face >= 0.1162 m -> >= +2.5 mm guaranteed gap!).
-        // Tall crystal window y in [-0.2230, -0.2005] frames ALL 3 staggered rows (14 + 13 + 9) clearly!
-        val xMin = -0.175f
-        val xMax = 0.155f
-        val xMid = (xMin + xMax) * 0.5f // -0.010f
-        val halfSpan = (xMax - xMin) * 0.5f // 0.165f
+        // Curved sleek crystal acrylic guard rail sitting cleanly in front of ALL 60 tightly packed tray balls
+        // (Row 0 front-most surface = 0.1137 m; guard inner face >= 0.1178 m -> >= +4.1 mm guaranteed gap!).
+        // Wide crystal window x in [-0.178, +0.156], y in [-0.2230, -0.2005] frames ALL 3 rows (24 + 23 + 13)!
+        val xMin = -0.178f
+        val xMax = 0.156f
+        val xMid = (xMin + xMax) * 0.5f // -0.011f
+        val halfSpan = (xMax - xMin) * 0.5f // 0.167f
 
-        val cols = 25
+        val cols = 29
         val rows = 7
         val front = Array(rows) { Array(cols) { V3.ZERO } }
         val back = Array(rows) { Array(cols) { V3.ZERO } }
@@ -2733,9 +2736,9 @@ object GraphicaCabinetMeshes {
             val u = c.toFloat() / (cols - 1)
             val x = xMin + (xMax - xMin) * u
             val nx = ((x - xMid) / halfSpan).coerceIn(-1f, 1f)
-            // Smooth forward bow matching the curved upper ball tray apron, strictly inside z in [+0.116, +0.124]
-            val zOutBase = 0.1234f - 0.0030f * nx * nx
-            val zInBase = zOutBase - 0.0036f // 3.6 mm thick molded crystal acrylic (>= 0.1168 everywhere!)
+            // Gentle forward bow matching the curved upper ball tray apron across full width
+            val zOutBase = 0.1236f - 0.0022f * nx * nx
+            val zInBase = zOutBase - 0.0036f // 3.6 mm thick molded crystal acrylic (>= 0.1178 everywhere!)
             val yBot = -0.2230f
             // Gentle ergonomic crown rise toward the flanks, peaking cleanly at -0.2005
             val yTop = -0.2022f + 0.0017f * nx * nx
@@ -2743,8 +2746,8 @@ object GraphicaCabinetMeshes {
             for (r in 0 until rows) {
                 val t = vStops[r]
                 val y = yBot + (yTop - yBot) * t
-                val zf = (zOutBase + zOutDelta[r]).coerceIn(0.1180f, 0.1238f)
-                val zb = (zInBase + zInDelta[r]).coerceIn(0.1162f, zf - 0.0012f)
+                val zf = (zOutBase + zOutDelta[r]).coerceIn(0.1190f, 0.1240f)
+                val zb = (zInBase + zInDelta[r]).coerceIn(0.1174f, zf - 0.0012f)
                 front[r][c] = V3(x, y, zf)
                 back[r][c] = V3(x, y, zb)
             }
@@ -3834,6 +3837,445 @@ object GraphicaCabinetMeshes {
             depthBack = 0.0016f,
             uBase = 0.5f
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // 22. Vintage Hanemono Articulated Brass Mechanical Wing Paddle (羽根モノ 機械羽根)
+    //     Local pivot at (0, 0, 0) — mounted at (±0.068f, 0.372f, 0f), rotated around Z by ±wingOpenAngle
+    //     Length ~0.038 m extending inward/upward from pivot, z in [+0.002, +0.017]
+    // -------------------------------------------------------------------------
+
+    fun buildHanemonoMechanicalWingMesh(engine: Engine, isRight: Boolean): MeshData =
+        buildHanemonoMechanicalWingRaw(isRight).upload(engine)
+
+    internal fun buildHanemonoMechanicalWingRaw(isRight: Boolean): RawMesh = rawMesh {
+        // Left wing (isRight = false) mounts at (-0.068, 0.372) and extends inward (+X) & upward (+Y);
+        // Right wing (isRight = true) mounts at (+0.068, 0.372) and extends inward (-X) & upward (+Y).
+        val inward = if (isRight) -1f else 1f
+        // Unit spine vector pointing inward/upward: length ~0.038 m -> tip at (inward * 0.0220, +0.0310)
+        val spine = V2(inward * 0.5787f, 0.8155f)
+        // Perpendicular pointing toward the inner/lower ball-scooping trough edge (facing the funnel mouth)
+        val scoopDir = V2(inward * 0.8155f, -0.5787f)
+
+        fun pt(along: Float, acrossScoop: Float): V2 =
+            V2(
+                spine.x * along + scoopDir.x * acrossScoop,
+                spine.y * along + scoopDir.y * acrossScoop
+            )
+
+        // 22a. Turned Mechanical Brass Hinge Collar Barrel centered cleanly at local pivot (0, 0, 0)
+        //      Spans z in [0.0020, 0.0168] with stepped flanges, central bushing groove & hex axle cap!
+        lathe(
+            segments = 32,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0000f, 0.0020f, 0f, -1f),
+                CabRing(0.0056f, 0.0020f, 0f, -1f),
+                CabRing(0.0063f, 0.0027f, 0.72f, -0.69f),
+                CabRing(0.0064f, 0.0046f, 1f, 0f),
+                CabRing(0.0054f, 0.0054f, 0.85f, 0.53f),
+                CabRing(0.0054f, 0.0128f, 1f, 0f),
+                CabRing(0.0064f, 0.0136f, 0.85f, -0.53f),
+                CabRing(0.0064f, 0.0156f, 1f, 0f),
+                CabRing(0.0058f, 0.0164f, 0.68f, 0.73f),
+                CabRing(0.0045f, 0.0166f, 0f, 1f),
+                CabRing(0.0000f, 0.0166f, 0f, 1f)
+            )
+        )
+        // Proud machined hexagonal hinge axle bolt nut peaking cleanly at z = 0.0170
+        boss(V3.ZERO, r = 0.0033f, low = 0.0148f, high = 0.0170f, sides = 6, bevel = 0.28f)
+
+        // 22b. Primary Articulated Brass Wing Paddle Body (length ~0.038 m, concave inner scoop edge,
+        //      sweeping tapered outer Art-Deco silhouette; extrudeBeveledPoly guarantees CCW winding!)
+        val paddlePoly = listOf(
+            pt(0.0018f, -0.0048f),
+            pt(0.0040f, 0.0046f),
+            pt(0.0140f, 0.0036f),
+            pt(0.0255f, 0.0038f),
+            pt(0.0340f, 0.0048f),
+            pt(0.0382f, 0.0054f),
+            pt(0.0372f, 0.0012f),
+            pt(0.0315f, -0.0046f),
+            pt(0.0205f, -0.0074f),
+            pt(0.0095f, -0.0072f)
+        )
+        extrudeBeveledPoly(
+            paddlePoly,
+            zBack = 0.0034f,
+            zFront = 0.0152f,
+            bevelXY = 0.0009f,
+            bevelZ = 0.0016f
+        )
+
+        // 22c. Curved Inner Ball-Scooping Trough Edge (dual front & rear retaining flanges + hooked tip
+        //      cradling 11 mm steel balls as the wing opens and scoops them into the Kruun funnel!)
+        val troughCurve = listOf(
+            CabCut(pt(0.0042f, 0.0048f), width = 0.0015f, height = 0.88f),
+            CabCut(pt(0.0110f, 0.0039f), width = 0.0017f, height = 0.96f),
+            CabCut(pt(0.0190f, 0.0036f), width = 0.0018f, height = 1.00f),
+            CabCut(pt(0.0275f, 0.0041f), width = 0.0018f, height = 1.00f),
+            CabCut(pt(0.0342f, 0.0052f), width = 0.0016f, height = 0.94f),
+            CabCut(pt(0.0380f, 0.0062f), width = 0.0012f, height = 0.82f)
+        )
+        // Front retaining trough lip (proud z up to +0.0169)
+        sweep(troughCurve, low = 0.0130f, high = 0.0169f, bevel = 0.42f)
+        // Rear retaining trough guide lip (recessed z down to +0.0021)
+        sweep(troughCurve, low = 0.0021f, high = 0.0056f, bevel = 0.42f)
+
+        // Curved inner trough floor bridge spanning the paddle spine behind the lips
+        val troughBed = listOf(
+            CabCut(pt(0.0048f, 0.0034f), width = 0.0013f, height = 0.92f),
+            CabCut(pt(0.0155f, 0.0025f), width = 0.0015f, height = 1.00f),
+            CabCut(pt(0.0270f, 0.0028f), width = 0.0015f, height = 1.00f),
+            CabCut(pt(0.0365f, 0.0044f), width = 0.0011f, height = 0.85f)
+        )
+        sweep(troughBed, low = 0.0038f, high = 0.0146f, bevel = 0.38f)
+
+        // 22d. Three Articulated Overlapping Art-Deco Beveled Brass Feather Ribs along Outer Wing Flank
+        // Feather vane #1 (distal tip plume reaching 0.0382 m)
+        val feather1 = listOf(
+            pt(0.0205f, -0.0035f),
+            pt(0.0368f, 0.0018f),
+            pt(0.0380f, -0.0018f),
+            pt(0.0320f, -0.0068f),
+            pt(0.0225f, -0.0080f)
+        )
+        extrudeBeveledPoly(feather1, zBack = 0.0044f, zFront = 0.0158f, bevelXY = 0.0007f, bevelZ = 0.0014f)
+        sweep(
+            listOf(
+                CabCut(pt(0.0215f, -0.0046f), width = 0.0011f, height = 0.92f),
+                CabCut(pt(0.0295f, -0.0036f), width = 0.0013f, height = 1.00f),
+                CabCut(pt(0.0365f, -0.0008f), width = 0.0008f, height = 0.74f)
+            ),
+            low = 0.0140f,
+            high = 0.0168f,
+            bevel = 0.44f
+        )
+
+        // Feather vane #2 (mid-span overlapping brass vane)
+        val feather2 = listOf(
+            pt(0.0115f, -0.0038f),
+            pt(0.0255f, -0.0032f),
+            pt(0.0285f, -0.0082f),
+            pt(0.0210f, -0.0102f),
+            pt(0.0125f, -0.0088f)
+        )
+        extrudeBeveledPoly(feather2, zBack = 0.0040f, zFront = 0.0156f, bevelXY = 0.0007f, bevelZ = 0.0014f)
+        sweep(
+            listOf(
+                CabCut(pt(0.0125f, -0.0052f), width = 0.0011f, height = 0.92f),
+                CabCut(pt(0.0205f, -0.0062f), width = 0.0013f, height = 1.00f),
+                CabCut(pt(0.0272f, -0.0074f), width = 0.0008f, height = 0.74f)
+            ),
+            low = 0.0138f,
+            high = 0.0166f,
+            bevel = 0.44f
+        )
+
+        // Feather vane #3 (proximal covert vane near hinge shoulder)
+        val feather3 = listOf(
+            pt(0.0045f, -0.0042f),
+            pt(0.0155f, -0.0050f),
+            pt(0.0185f, -0.0098f),
+            pt(0.0115f, -0.0108f),
+            pt(0.0050f, -0.0084f)
+        )
+        extrudeBeveledPoly(feather3, zBack = 0.0038f, zFront = 0.0152f, bevelXY = 0.0007f, bevelZ = 0.0013f)
+        sweep(
+            listOf(
+                CabCut(pt(0.0058f, -0.0058f), width = 0.0010f, height = 0.90f),
+                CabCut(pt(0.0122f, -0.0074f), width = 0.0012f, height = 1.00f),
+                CabCut(pt(0.0172f, -0.0090f), width = 0.0007f, height = 0.74f)
+            ),
+            low = 0.0136f,
+            high = 0.0163f,
+            bevel = 0.44f
+        )
+
+        // Central dorsal stiffening spine rib & brass shoulder rivets
+        sweep(
+            listOf(
+                CabCut(pt(0.0052f, -0.0004f), width = 0.0015f, height = 0.95f),
+                CabCut(pt(0.0180f, -0.0006f), width = 0.0016f, height = 1.00f),
+                CabCut(pt(0.0320f, 0.0012f), width = 0.0011f, height = 0.80f)
+            ),
+            low = 0.0138f,
+            high = 0.0167f,
+            bevel = 0.44f
+        )
+        val r1 = pt(0.0088f, -0.0010f)
+        val r2 = pt(0.0145f, -0.0020f)
+        boss(V3(r1.x, r1.y, 0f), r = 0.0015f, low = 0.0144f, high = 0.0169f, sides = 10, bevel = 0.30f)
+        boss(V3(r2.x, r2.y, 0f), r = 0.0013f, low = 0.0144f, high = 0.0167f, sides = 10, bevel = 0.30f)
+    }
+
+    // -------------------------------------------------------------------------
+    // 23. Ornate Vintage Art-Deco Brass & Theater-Arch Hanemono Yakumono House (羽根モノ 役物ハウス)
+    //     Frames the open 3D Physical 3-Hole Kruun Saucer (center = (0, 0.258), R = 0.044 m)
+    //     GUARANTEED 100% OPEN & UNOBSTRUCTED interior over r <= 0.046 m around (0, 0.258)!
+    // -------------------------------------------------------------------------
+
+    fun buildHanemonoYakumonoHouseMesh(engine: Engine): MeshData =
+        buildHanemonoYakumonoHouseRaw().upload(engine)
+
+    internal fun buildHanemonoYakumonoHouseRaw(): RawMesh = rawMesh {
+        val kruunCx = 0.0f
+        val kruunCy = 0.258f
+
+        // 23a. Twin Side Fluted Brass Columns (x = ±0.072, y in [0.195, 0.375], z in [0.000, 0.0180])
+        for (sign in listOf(-1f, 1f)) {
+            val colX = sign * 0.072f
+
+            // Stepped Art-Deco column plinth base (y in [0.192, 0.210])
+            beveledBox(colX - 0.0088f, colX + 0.0088f, 0.1920f, 0.2015f, 0.0000f, 0.0172f, bevel = 0.0015f)
+            beveledBox(colX - 0.0074f, colX + 0.0074f, 0.2015f, 0.2105f, 0.0000f, 0.0164f, bevel = 0.0013f)
+
+            // Tall tapered column shaft core (y in [0.210, 0.360])
+            loftY(
+                listOf(
+                    YSection(0.2100f, colX - 0.0064f, colX + 0.0064f, 0.0000f, 0.0156f, 0.0015f),
+                    YSection(0.2850f, colX - 0.0060f, colX + 0.0060f, 0.0000f, 0.0158f, 0.0015f),
+                    YSection(0.3600f, colX - 0.0064f, colX + 0.0064f, 0.0000f, 0.0156f, 0.0015f)
+                )
+            )
+
+            // 3 crisp vertical Art-Deco brass flute ribs running up each column face
+            for (fx in floatArrayOf(-0.0036f, 0.0000f, 0.0036f)) {
+                val ribX = colX + fx
+                sweep(
+                    listOf(
+                        CabCut(V2(ribX, 0.2120f), width = 0.0011f, height = 0.88f),
+                        CabCut(V2(ribX, 0.2850f), width = 0.0013f, height = 1.00f),
+                        CabCut(V2(ribX, 0.3580f), width = 0.0011f, height = 0.88f)
+                    ),
+                    low = 0.0136f,
+                    high = 0.0176f,
+                    bevel = 0.44f
+                )
+            }
+
+            // Two ornamental mid-column machined brass collar bands (y = 0.258 & y = 0.312)
+            for (bandY in floatArrayOf(0.258f, 0.312f)) {
+                beveledBox(
+                    colX - 0.0076f, colX + 0.0076f,
+                    bandY - 0.0030f, bandY + 0.0030f,
+                    0.0005f, 0.0180f,
+                    bevel = 0.0010f
+                )
+            }
+
+            // Sculpted Art-Deco stepped column capital (y in [0.360, 0.376])
+            beveledBox(colX - 0.0076f, colX + 0.0076f, 0.3600f, 0.3680f, 0.0000f, 0.0168f, bevel = 0.0013f)
+            beveledBox(colX - 0.0092f, colX + 0.0092f, 0.3680f, 0.3765f, 0.0000f, 0.0176f, bevel = 0.0015f)
+
+            // Integrated recessed wing-hinge seating flange directly behind (±0.068, 0.372)
+            boss(V3(sign * 0.068f, 0.372f, 0f), r = 0.0066f, low = 0.0000f, high = 0.0026f, sides = 20, bevel = 0.22f)
+
+            // 23b. Upper Funnel Chute Walls feeding wing-scooped balls down to the Kruun (y ~ 0.315..0.365)
+            // Leaves a wide 44 mm central funnel throat (x in [-0.022, +0.022]) above Kruun top rim (y = 0.302);
+            // minimum distance to Kruun center (0, 0.258) is >= 0.056 m (100% clear of r <= 0.046)!
+            val funnelPath = listOf(
+                CabCut(V2(sign * 0.0650f, 0.3645f), width = 0.0032f, height = 0.96f),
+                CabCut(V2(sign * 0.0525f, 0.3490f), width = 0.0034f, height = 1.00f),
+                CabCut(V2(sign * 0.0385f, 0.3325f), width = 0.0032f, height = 0.98f),
+                CabCut(V2(sign * 0.0235f, 0.3175f), width = 0.0028f, height = 0.88f)
+            )
+            sweep(funnelPath, low = 0.0008f, high = 0.0156f, bevel = 0.40f)
+
+            // Raised decorative brass molding rib along the outer shoulder of each funnel chute wall
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0620f, 0.3540f), width = 0.0016f, height = 0.90f),
+                    CabCut(V2(sign * 0.0465f, 0.3360f), width = 0.0018f, height = 1.00f),
+                    CabCut(V2(sign * 0.0295f, 0.3200f), width = 0.0014f, height = 0.82f)
+                ),
+                low = 0.0128f,
+                high = 0.0168f,
+                bevel = 0.44f
+            )
+
+            // Sculpted Kruun amphitheater side cheek baffle curving gracefully at r = 0.0545 m (> 0.046!)
+            val sideArcSteps = 10
+            val sideStartDeg = if (sign > 0f) -32f else 148f
+            val sideEndDeg = if (sign > 0f) 32f else 212f
+            val sideArcPath = List(sideArcSteps + 1) { i ->
+                val t = i.toFloat() / sideArcSteps
+                val ang = (sideStartDeg + (sideEndDeg - sideStartDeg) * t) * PI / 180.0
+                val taper = 0.82f + 0.18f * sin(t * PI.toFloat())
+                CabCut(
+                    V2(kruunCx + cos(ang).toFloat() * 0.0545f, kruunCy + sin(ang).toFloat() * 0.0545f),
+                    width = 0.0030f * taper,
+                    height = 0.88f + 0.12f * sin(t * PI.toFloat())
+                )
+            }
+            sweep(sideArcPath, low = 0.0006f, high = 0.0152f, bevel = 0.40f)
+
+            // Twin horizontal structural brass tie struts bridging the Kruun cheek arc to the fluted column
+            for (tieY in floatArrayOf(0.236f, 0.280f)) {
+                val innerX = sign * 0.0535f
+                val outerX = sign * 0.0670f
+                val loX = min(innerX, outerX)
+                val hiX = max(innerX, outerX)
+                beveledBox(loX, hiX, tieY - 0.0028f, tieY + 0.0028f, 0.0010f, 0.0144f, bevel = 0.0009f)
+            }
+
+            // Curved lower theater gallery rail curving at r = 0.0540 m from column base to V-ZONE podium
+            val lowArcSteps = 8
+            val lowStartDeg = if (sign > 0f) 298f else 206f
+            val lowEndDeg = if (sign > 0f) 334f else 242f
+            val lowArcPath = List(lowArcSteps + 1) { i ->
+                val t = i.toFloat() / lowArcSteps
+                val ang = (lowStartDeg + (lowEndDeg - lowStartDeg) * t) * PI / 180.0
+                CabCut(
+                    V2(kruunCx + cos(ang).toFloat() * 0.0540f, kruunCy + sin(ang).toFloat() * 0.0540f),
+                    width = 0.0030f,
+                    height = 0.92f
+                )
+            }
+            sweep(lowArcPath, low = 0.0008f, high = 0.0148f, bevel = 0.40f)
+
+            // Lower diagonal wing brace anchoring column base (x = ±0.066, y = 0.197) into the V-ZONE podium
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0660f, 0.1975f), width = 0.0034f, height = 0.92f),
+                    CabCut(V2(sign * 0.0480f, 0.1995f), width = 0.0034f, height = 0.96f),
+                    CabCut(V2(sign * 0.0310f, 0.2015f), width = 0.0032f, height = 1.00f)
+                ),
+                low = 0.0008f,
+                high = 0.0152f,
+                bevel = 0.40f
+            )
+
+            // Decorative Art-Deco arch spandrel corner fin linking arch shoulder into column capital
+            val spandrelPoly = listOf(
+                V2(sign * 0.0630f, 0.3755f),
+                V2(sign * 0.0805f, 0.3755f),
+                V2(sign * 0.0775f, 0.3910f),
+                V2(sign * 0.0615f, 0.3995f)
+            )
+            extrudeBeveledPoly(spandrelPoly, zBack = 0.0020f, zFront = 0.0156f, bevelXY = 0.0012f, bevelZ = 0.0016f)
+        }
+
+        // 23c. Graceful Curved Top Brass Theater Archway (y ~ 0.375..0.415)
+        val archSteps = 28
+        val outerArchPath = List(archSteps + 1) { i ->
+            val t = i.toFloat() / archSteps
+            val ang = PI * (1.0 - t) // left (PI) over apex (PI/2) to right (0)
+            val crown = sin(t * PI.toFloat())
+            CabCut(
+                V2(cos(ang).toFloat() * 0.0720f, 0.3740f + sin(ang).toFloat() * 0.0385f),
+                width = 0.0044f + 0.0014f * crown,
+                height = 0.90f + 0.10f * crown
+            )
+        }
+        sweep(outerArchPath, low = 0.0008f, high = 0.0176f, bevel = 0.42f)
+
+        // Concentric stepped inner brass arch soffit molding
+        val innerArchPath = List(archSteps + 1) { i ->
+            val t = i.toFloat() / archSteps
+            val ang = PI * (1.0 - t)
+            val crown = sin(t * PI.toFloat())
+            CabCut(
+                V2(cos(ang).toFloat() * 0.0628f, 0.3740f + sin(ang).toFloat() * 0.0315f),
+                width = 0.0024f + 0.0006f * crown,
+                height = 0.92f + 0.08f * crown
+            )
+        }
+        sweep(innerArchPath, low = 0.0016f, high = 0.0158f, bevel = 0.42f)
+
+        // Ornate Art-Deco 5-ray sunburst keystone crest crowning the top arch apex (0, 0.4125)
+        val keystoneBase = listOf(
+            V2(-0.0155f, 0.4065f),
+            V2(0.0155f, 0.4065f),
+            V2(0.0195f, 0.4165f),
+            V2(0.0000f, 0.4220f),
+            V2(-0.0195f, 0.4165f)
+        )
+        extrudeBeveledPoly(keystoneBase, zBack = 0.0030f, zFront = 0.0174f, bevelXY = 0.0012f, bevelZ = 0.0018f)
+
+        val archRays = arrayOf(
+            floatArrayOf(0f, 0.0155f, 0.0024f),
+            floatArrayOf(-28f, 0.0135f, 0.0019f),
+            floatArrayOf(28f, 0.0135f, 0.0019f),
+            floatArrayOf(-52f, 0.0115f, 0.0016f),
+            floatArrayOf(52f, 0.0115f, 0.0016f)
+        )
+        for (ray in archRays) {
+            val rad = (90.0 - ray[0]) * PI / 180.0
+            val dir = V2(cos(rad).toFloat(), sin(rad).toFloat())
+            val orig = V2(0f, 0.4095f)
+            sweep(
+                listOf(
+                    CabCut(orig + dir * 0.0025f, width = ray[2], height = 0.96f),
+                    CabCut(orig + dir * ray[1], width = ray[2] * 0.55f, height = 0.80f)
+                ),
+                low = 0.0142f,
+                high = 0.0184f,
+                bevel = 0.44f
+            )
+        }
+        diamondGem(
+            cx = 0.0f,
+            cy = 0.4135f,
+            cz = 0.0156f,
+            rx = 0.0046f,
+            ry = 0.0054f,
+            depthFront = 0.0028f,
+            depthBack = 0.0014f,
+            uBase = 0.5f
+        )
+
+        // 23d. Proud Sculpted V-ZONE Ruby Podium Plinth directly beneath front-center V-hole at (0, 0.212)
+        //      All podium vertices strictly satisfy y <= 0.2108 -> dist to Kruun center (0, 0.258) >= 0.0472 m!
+        // Tier 1: Wide stepped brass Art-Deco podium base terrace
+        val podiumBasePoly = listOf(
+            V2(-0.0350f, 0.1915f),
+            V2(0.0350f, 0.1915f),
+            V2(0.0310f, 0.2065f),
+            V2(0.0190f, 0.2098f),
+            V2(-0.0190f, 0.2098f),
+            V2(-0.0310f, 0.2065f)
+        )
+        extrudeBeveledPoly(podiumBasePoly, zBack = 0.0000f, zFront = 0.0154f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+
+        // Tier 2: Raised beveled V-ZONE ruby pedestal crown sitting right under y = 0.212
+        val podiumCrownPoly = listOf(
+            V2(-0.0255f, 0.1945f),
+            V2(0.0255f, 0.1945f),
+            V2(0.0215f, 0.2078f),
+            V2(0.0120f, 0.2108f),
+            V2(-0.0120f, 0.2108f),
+            V2(-0.0215f, 0.2078f)
+        )
+        extrudeBeveledPoly(podiumCrownPoly, zBack = 0.0040f, zFront = 0.0170f, bevelXY = 0.0012f, bevelZ = 0.0016f)
+
+        // Proud sculpted Art-Deco "V" emblem framing the central ruby plinth jewel
+        sculptedArtDecoV(
+            cx = 0.0f,
+            cy = 0.2020f,
+            halfW = 0.0122f,
+            halfH = 0.0070f,
+            stroke = 0.0032f,
+            zLow = 0.0150f,
+            zMid = 0.0174f,
+            zHigh = 0.0184f
+        )
+
+        // Center faceted Ruby Diamond Jewel crowning the V-ZONE podium plinth (y_top = 0.2098 < 0.2115!)
+        diamondGem(
+            cx = 0.0f,
+            cy = 0.2044f,
+            cz = 0.0156f,
+            rx = 0.0046f,
+            ry = 0.0052f,
+            depthFront = 0.0029f,
+            depthBack = 0.0014f,
+            uBase = 0.5f
+        )
+
+        // Twin machined brass corner stud rivets flanking the V-ZONE podium plinth
+        boss(V3(-0.0195f, 0.2015f, 0f), r = 0.0024f, low = 0.0150f, high = 0.0180f, sides = 12, bevel = 0.30f)
+        boss(V3(0.0195f, 0.2015f, 0f), r = 0.0024f, low = 0.0150f, high = 0.0180f, sides = 12, bevel = 0.30f)
     }
 }
 

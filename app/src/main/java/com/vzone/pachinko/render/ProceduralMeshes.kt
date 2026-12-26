@@ -427,10 +427,156 @@ object ProceduralMeshes {
         }, Vec(0f, 0.304f))
     }
 
+    /**
+     * Parameterized 3D parabolic Kruun saucer mesh (default Hanemono center: `(0f, 0.258f)`, `radius = 0.044f`).
+     * Outer rim radius = `radius + 0.0005f`, parabolic inner bowl sloping down to `z = 0.0006 m`,
+     * with a central beveled deflector cone peaking at `z = 0.0042 m`.
+     */
+    fun buildKruunDishMesh(
+        engine: Engine,
+        centerX: Float,
+        centerY: Float,
+        radius: Float = 0.044f
+    ): MeshData = buildKruunDishRaw(centerX, centerY, radius).upload(engine)
+
+    internal fun buildKruunDishRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.304f,
+        radius: Float = 0.044f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.044f
+        val center = Vec(centerX, centerY)
+        val rInnerBed = 0.0150f * scale
+        val rBowlTop = 0.0410f * scale
+        val span = rBowlTop - rInnerBed
+        val zBed = 0.0006f
+        val dzBowl = 0.0040f
+        val parabolaSteps = 14
+
+        lathe(72, buildList {
+            // Closed underside + beveled outer cylindrical wall + specular top rim lip.
+            add(Ring(0f, 0f, 0f, -1f))
+            add(Ring(0.0439f * scale, 0f, 0f, -1f))
+            add(Ring(0.0445f * scale, 0.00055f, 1f, 0f))
+            add(Ring(0.0445f * scale, 0.00445f, 1f, 0f))
+            add(Ring(0.0440f * scale, 0.00505f, 0.65f, 0.76f))
+            add(Ring(0.0436f * scale, 0.00520f, 0f, 1f))
+            add(Ring(0.0419f * scale, 0.00520f, 0f, 1f))
+            add(Ring(0.0415f * scale, 0.00505f, -0.60f, 0.80f))
+            add(Ring(rBowlTop, zBed + dzBowl, -(2f * dzBowl / span), 1f))
+
+            // Smooth parabolic inner saucer bed sloping down to z = 0.0006 m at r = 0.015 * scale m.
+            for (i in 1..parabolaSteps) {
+                val t = 1f - i.toFloat() / parabolaSteps
+                val r = rInnerBed + span * t
+                val z = zBed + dzBowl * t * t
+                val slope = 2f * dzBowl * t / span
+                add(Ring(r, z, -slope, 1f))
+            }
+
+            // Inner saucer floor approaching center deflector boss.
+            add(Ring(0.0105f * scale, zBed, 0f, 1f))
+            add(Ring(0.0062f * scale, zBed, 0f, 1f))
+
+            // Sleek beveled center deflector cone/boss (radius 5.5 mm * scale, z = 0.0006..0.0042 m).
+            add(Ring(0.0055f * scale, 0.00068f, 0.35f, 0.94f))
+            add(Ring(0.0053f * scale, 0.00110f, 0.88f, 0.47f))
+            add(Ring(0.0038f * scale, 0.00245f, 0.67f, 0.74f))
+            add(Ring(0.0023f * scale, 0.00375f, 0.65f, 0.76f))
+            add(Ring(0.0017f * scale, 0.00408f, 0.48f, 0.88f))
+            add(Ring(0.0010f * scale, 0.00420f, 0.15f, 0.99f))
+            add(Ring(0f, 0.00420f, 0f, 1f))
+        }, center)
+    }
+
     fun buildKruunHolesTrimMesh(engine: Engine): MeshData = mesh(engine) {
         kruunTrim(
             vZoneCenter = Vec(0f, 0.270f), drainMidpoint = Vec(0f, 0.285f),
             drainOffset = 0.025f, vOuter = 0.0114f, base = 0.0008f, crown = 0.0042f, scale = 1f
+        )
+    }
+
+    /**
+     * Parameterized 3-hole Kruun collar trim mesh matching [buildKruunDishMesh] and C++ `board_layout.cpp`.
+     * For Hanemono (`center = (0f, 0.258f)`, `radius = 0.044f`):
+     * - Front-center V-ZONE hole: `(0.000f, 0.234f)` (`dy = -0.024f`, innerR = 7.8 mm, outerR = 11.2 mm)
+     * - Upper-left drain hole: `(-0.021f, 0.270f)` (`(-0.021f, +0.012f)`, innerR = 6.8 mm, outerR = 9.8 mm)
+     * - Upper-right drain hole: `(+0.021f, 0.270f)` (`(+0.021f, +0.012f)`, innerR = 6.8 mm, outerR = 9.8 mm)
+     */
+    fun buildKruunHolesTrimMesh(
+        engine: Engine,
+        centerX: Float,
+        centerY: Float,
+        radius: Float = 0.044f
+    ): MeshData = buildKruunHolesTrimRaw(centerX, centerY, radius).upload(engine)
+
+    /**
+     * Recessed jet-black drop-pit floor discs nested cleanly inside the 3 Kruun holes
+     * so every hole reads unmistakably as a deep physical 3D opening instead of a flat ring.
+     */
+    fun buildKruunDeepPitsMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.258f,
+        radius: Float = 0.044f
+    ): MeshData = mesh(engine) {
+        val scale = radius / 0.044f
+        fun pitDisc(cx: Float, cy: Float, r: Float, z: Float, segs: Int) {
+            lathe(segs, listOf(
+                Ring(0f, z - 0.0002f, 0f, -1f),
+                Ring(r, z - 0.0002f, 0f, -1f),
+                Ring(r, z, 0f, 1f),
+                Ring(0f, z, 0f, 1f)
+            ), Vec(cx, cy))
+        }
+        // V-Hole & twin upper drain pits seated snugly inside collar inner radii
+        pitDisc(centerX, centerY - 0.024f * scale, 0.0079f * scale, 0.0024f, 36)
+        pitDisc(centerX - 0.021f * scale, centerY + 0.012f * scale, 0.0069f * scale, 0.0024f, 32)
+        pitDisc(centerX + 0.021f * scale, centerY + 0.012f * scale, 0.0069f * scale, 0.0024f, 32)
+    }
+
+    /**
+     * Dedicated glowing ruby-gold beacon crown ring locked onto the front-center V-Hole of the 3-Hole Kruun.
+     */
+    fun buildKruunVZoneBeaconMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.258f,
+        radius: Float = 0.044f
+    ): MeshData = mesh(engine) {
+        val scale = radius / 0.044f
+        val vCenter = Vec(centerX, centerY - 0.024f * scale)
+        val rIn = 0.0080f * scale
+        val rOut = 0.0118f * scale
+        val zMin = 0.0032f
+        val zMax = 0.0046f
+        val cut = 0.0004f
+        lathe(48, listOf(
+            Ring(rIn + cut, zMin, 0f, -1f),
+            Ring(rOut - cut, zMin, 0f, -1f),
+            Ring(rOut, zMin + cut, 1f, 0f),
+            Ring(rOut, zMax - cut, 1f, 0f),
+            Ring(rOut - cut, zMax, 0f, 1f),
+            Ring(rIn + cut, zMax, 0f, 1f),
+            Ring(rIn, zMax - cut, -1f, 0f),
+            Ring(rIn, zMin + cut, -1f, 0f),
+            Ring(rIn + cut, zMin, 0f, -1f)
+        ), vCenter)
+    }
+
+    internal fun buildKruunHolesTrimRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.304f,
+        radius: Float = 0.044f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.044f
+        kruunTrim(
+            vZoneCenter = Vec(centerX, centerY - 0.024f * scale),
+            drainMidpoint = Vec(centerX, centerY + 0.012f * scale),
+            drainOffset = 0.021f * scale, vOuter = 0.0112f * scale,
+            base = 0.0004f, crown = 0.0040f, scale = scale
         )
     }
 
