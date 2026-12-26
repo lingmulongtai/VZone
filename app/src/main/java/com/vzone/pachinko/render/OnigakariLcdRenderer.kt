@@ -644,7 +644,11 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         val digits = listOf(state.reelDigits.first, state.reelDigits.second, state.reelDigits.third)
         val xs = listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
-        val baseY = LCD_H * 0.50f
+        // During RUSH_ST, lower reel centerline & clip cleanly below "ST 残り XX 回" (y=176) so ghost digits NEVER collide!
+        val isRush = state.phase == SpinPhase.RUSH_ST
+        val baseY = if (isRush) LCD_H * 0.555f else LCD_H * 0.50f
+        val clipTop = if (isRush) 178f else baseY - 106f
+        val clipBot = if (isRush) 372f else baseY + 106f
 
         val isSpinningAll = state.phase == SpinPhase.SPINNING || state.phase == SpinPhase.RUSH_ST
         val isCenterSpin = isSpinningAll || state.phase == SpinPhase.PSEUDO_2 ||
@@ -652,17 +656,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         for (i in 0..2) {
             val spinning = if (i == 1) isCenterSpin else isSpinningAll
-            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * 86f) else 0f
+            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * (if (isRush) 64f else 86f)) else 0f
             val digit = digits[i]
-            val scale = if (i == 1 && state.isHotSpin) 1.13f + 0.05f * sin(timeSec * 15f) else 1.0f
+            val scale = if (i == 1 && state.isHotSpin) 1.13f + 0.05f * sin(timeSec * 15f) else if (isRush) 0.90f else 1.0f
 
             canvas.save()
-            canvas.clipRect(xs[i] - 78f, baseY - 110f, xs[i] + 78f, baseY + 110f)
-            if (spinning) {
+            canvas.clipRect(xs[i] - 78f, clipTop, xs[i] + 78f, clipBot)
+            if (spinning && !isRush) {
                 val prevDigit = ((digit + 7) % 9) + 1
                 val nextDigit = (digit % 9) + 1
-                drawSingleReelDigit(prevDigit, xs[i], baseY + scrollY - 126f, scale * 0.85f, alpha = 115, state.machineId)
-                drawSingleReelDigit(nextDigit, xs[i], baseY + scrollY + 126f, scale * 0.85f, alpha = 115, state.machineId)
+                drawSingleReelDigit(prevDigit, xs[i], baseY + scrollY - 126f, scale * 0.85f, alpha = 85, state.machineId)
+                drawSingleReelDigit(nextDigit, xs[i], baseY + scrollY + 126f, scale * 0.85f, alpha = 85, state.machineId)
             }
             drawSingleReelDigit(digit, xs[i], baseY + scrollY, scale, alpha = 255, state.machineId)
             canvas.restore()

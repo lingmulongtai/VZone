@@ -24,6 +24,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     private val glassMaterial: Material
     private val clearAcrylicMaterial: Material
     private val ledEmissiveMaterial: Material
+    private val ballTrailMaterial: Material
 
     val chromeBall: MaterialInstance
     val brassPin: MaterialInstance
@@ -83,6 +84,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             glassMaterial = buildFrontGlassMaterial()
             clearAcrylicMaterial = buildClearAcrylicMaterial()
             ledEmissiveMaterial = buildLedEmissiveMaterial()
+            ballTrailMaterial = buildBallTrailMaterial()
         } finally {
             MaterialBuilder.shutdown()
         }
@@ -340,15 +342,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("opacity", 0.24f)
         }
 
-        // 11e5. Blazing Chrome-Gold 38 mm Comet Motion Trail behind fast-moving steel balls!
-        ballTrail = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 1.0f, 0.98f, 0.88f)
-            setParameter("metallic", 0.15f)
-            setParameter("roughness", 0.08f)
-            setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.5f)
-            setParameter("clearCoatRoughness", 0.04f)
-            setParameter("emissiveColor", 0.94f, 0.97f, 1.0f, 4.2f)
+        // 11e5. True Feathered Translucent Motion-Blur Streak (ZERO opaque white mouse-cursor cone!)
+        ballTrail = ballTrailMaterial.createInstance().apply {
+            setParameter("trailColor", 0.86f, 0.95f, 1.0f)
+            setParameter("trailAlpha", 0.42f)
         }
 
         // 11f. GRAPHICA Iconic Glossy Pearl-White / Metallic Automotive Clearcoat Lower Armor
@@ -384,21 +381,21 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11i. Ornate Champagne-Gold & Pearl-Rose Upper Frame Wings (silky brushed anodized sheen)
+        // 11i. Ornate Champagne-Gold & Pearl-Rose Upper Frame Wings (satin brushed sheen — zero highlight blowout!)
         graphicaUpperGold = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.96f, 0.80f, 0.42f)
+            setParameter("baseColor", 0.86f, 0.70f, 0.34f)
             setParameter("metallic", 0.88f)
-            setParameter("roughness", 0.26f)
-            setParameter("reflectance", 0.92f)
-            setParameter("clearCoat", 0.85f)
-            setParameter("clearCoatRoughness", 0.08f)
-            setParameter("emissiveColor", 0.42f, 0.18f, 0.24f, 0.06f)
+            setParameter("roughness", 0.34f)
+            setParameter("reflectance", 0.88f)
+            setParameter("clearCoat", 0.65f)
+            setParameter("clearCoatRoughness", 0.14f)
+            setParameter("emissiveColor", 0.32f, 0.14f, 0.18f, 0.04f)
         }
 
-        // 11j. Translucent Smoked-Crystal Acrylic PUSH Tower Housing (lets internal LED core shine through!)
+        // 11j. Optical Clear Acrylic PUSH Tower Housing (crystal transparent — ZERO milky gray haze!)
         crystalPushHousing = clearAcrylicMaterial.createInstance().apply {
-            setParameter("tintColor", 0.78f, 0.88f, 1.0f)
-            setParameter("opacity", 0.34f)
+            setParameter("tintColor", 0.86f, 0.93f, 1.0f)
+            setParameter("opacity", 0.13f)
         }
 
         // 11k. Internal Glowing Prism Core inside 3D Crystal PUSH Tower (Ice White -> Blinding Crimson 先バレ!)
@@ -571,7 +568,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
         val accentBright = aa[1] > 0.6f || (aa[0] > 0.8f && aa[2] > 0.4f)
         graphicaMatteBlack.setParameter("emissiveColor", aa[0], aa[1], aa[2], if (accentBright) 0.16f else 0f)
 
-        graphicaUpperGold.setParameter("baseColor", uf[0], uf[1], uf[2])
+        // Clamp upper frame gold/metallic base slightly <= 0.88 so 24K gold never clips white under studio IBL!
+        graphicaUpperGold.setParameter(
+            "baseColor",
+            (uf[0] * 0.88f).coerceAtMost(0.88f),
+            (uf[1] * 0.88f).coerceAtMost(0.88f),
+            (uf[2] * 0.88f).coerceAtMost(0.88f)
+        )
         giantGimmick.setParameter("baseColor", gm[0], gm[1], gm[2])
         yakumonoGold.setParameter("baseColor", uf[0], uf[1], uf[2])
         graphicaHandleKnob.setParameter("baseColor", hk[0], hk[1], hk[2])
@@ -648,28 +651,30 @@ class PbrMaterialLibrary(private val engine: Engine) {
             }
         }
 
-        // HERO 3D CRYSTAL PUSH TOWER CORE LED: Machine Theme Idle -> BLINDING CRIMSON 先バレ -> RAINBOW 6000/12000!
+        // HERO 3D CRYSTAL PUSH TOWER CORE LED:
+        // Core blazes vividly underneath, while Crystal PUSH Cap keeps low sculpted rim-underlight (<=0.32)
+        // so Wolf-Fang / 18-Tooth Gear / Scallop Pearl / Double-Hex reliefs NEVER blow out white during BONUS!
         when {
             sakiBareFlash > 0.04f -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.04f, 0.14f, 3.4f + 7.2f * sakiBareFlash)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.12f, 0.24f, 1.2f + 2.8f * sakiBareFlash)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.08f, 0.18f, 0.24f + 0.52f * sakiBareFlash)
             }
             rainbowStrobe -> {
                 crystalPushCoreLed.setParameter("emissiveColor", hueR, hueG, hueB, 4.2f + 3.2f * pulse)
-                crystalPushCap.setParameter("emissiveColor", hueB, hueR, hueG, 1.1f + 1.2f * pulse)
+                crystalPushCap.setParameter("emissiveColor", hueB, hueR, hueG, 0.18f + 0.16f * pulse)
             }
             pushPromptActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.18f, 0.22f, 3.8f + 3.4f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.62f, 0.16f, 1.2f + 1.4f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.22f + 0.24f * pulse)
             }
             feverActive -> {
                 crystalPushCoreLed.setParameter("emissiveColor", 1.0f, 0.74f, 0.18f, 2.8f + 2.2f * pulse)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.66f, 0.22f, 0.65f + 0.55f * pulse)
+                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.62f, 0.18f, 0.14f + 0.12f * pulse)
             }
             else -> {
                 val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 2.2f)
                 crystalPushCoreLed.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 1.65f + 0.55f * breathe)
-                crystalPushCap.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 0.24f + 0.12f * breathe)
+                crystalPushCap.setParameter("emissiveColor", idlePushCore[0], idlePushCore[1], idlePushCore[2], 0.08f + 0.05f * breathe)
             }
         }
 
@@ -765,6 +770,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         engine.destroyMaterial(glassMaterial)
         engine.destroyMaterial(clearAcrylicMaterial)
         engine.destroyMaterial(ledEmissiveMaterial)
+        engine.destroyMaterial(ballTrailMaterial)
     }
 
     private fun buildStandardPbrMaterial(): Material {
@@ -950,6 +956,39 @@ class PbrMaterialLibrary(private val engine: Engine) {
             )
             .build()
         return createFromPackage(pkg, "VZoneLedEmissive")
+    }
+
+    /**
+     * Feathered translucent optical motion-blur streak behind fast 11 mm chrome steel balls:
+     * UV.x = 0 at tail -> 1 at leading ball edge; UV.y = 0.5 along center spine.
+     * Smooth longitudinal falloff + Gaussian cross-section eliminates any opaque polygon/cursor edge!
+     */
+    private fun buildBallTrailMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .name("VZoneBallMotionBlur")
+            .shading(MaterialBuilder.Shading.UNLIT)
+            .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
+            .require(VertexAttributeUv0())
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "trailColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "trailAlpha")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float2 uv = getUV0();
+                    float along = pow(clamp(uv.x, 0.0, 1.0), 2.1) * (1.0 - smoothstep(0.86, 1.0, uv.x));
+                    float dy = (uv.y - 0.5) * 2.0;
+                    float across = exp(-5.2 * dy * dy);
+                    float specCore = exp(-18.0 * dy * dy) * along * 0.65;
+                    float alpha = clamp((along * across * materialParams.trailAlpha) + specCore * 0.35, 0.0, 0.58);
+                    float3 col = mix(materialParams.trailColor, float3(1.0, 0.96, 0.84), specCore);
+                    material.baseColor = float4(col * alpha, alpha);
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneBallMotionBlur")
     }
 
     private fun VertexAttributeUv0() = MaterialBuilder.VertexAttribute.UV0

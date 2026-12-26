@@ -445,62 +445,67 @@ object BoardArtworkGenerator {
             5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
         }
 
-        // 4. Subtle satin Left Normal-Shooting Zone glaze (low alpha to keep pin contrast razor-sharp)
-        val leftZoneRect = RectF(wx(-0.196f), wy(0.455f), wx(-0.088f), wy(0.075f))
-        p.style = Paint.Style.FILL
-        p.shader = LinearGradient(
-            leftZoneRect.left, leftZoneRect.top, leftZoneRect.right, leftZoneRect.bottom,
-            intArrayOf(pal.leftTintTop, pal.leftTintMid, pal.leftTintBot),
-            floatArrayOf(0f, 0.5f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        c.drawRect(leftZoneRect, p)
-        p.shader = null
+        if (themeIndex == 5) {
+            // 100% AUTHENTIC SYMMETRIC VINTAGE HANEMONO PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
+            drawHanemonoSymmetricPlayfield(c, pal)
+        } else {
+            // 4. Subtle satin Left Normal-Shooting Zone glaze (low alpha to keep pin contrast razor-sharp)
+            val leftZoneRect = RectF(wx(-0.196f), wy(0.455f), wx(-0.088f), wy(0.075f))
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(
+                leftZoneRect.left, leftZoneRect.top, leftZoneRect.right, leftZoneRect.bottom,
+                intArrayOf(pal.leftTintTop, pal.leftTintMid, pal.leftTintBot),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            c.drawRect(leftZoneRect, p)
+            p.shader = null
 
-        // Refined graduated metallic Bukkomi aiming arc (graphic-only, no debug text)
-        drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
+            // Refined graduated metallic Bukkomi aiming arc (graphic-only, no debug text)
+            drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
 
-        // Left Windmill precision rosette at (-0.132, 0.218)
-        drawWindmillRosette(c, -0.132f, 0.218f, 0.024f, pal.windmillOuter, pal.windmillInner)
+            // Left Windmill precision rosette at (-0.132, 0.218)
+            drawWindmillRosette(c, -0.132f, 0.218f, 0.024f, pal.windmillOuter, pal.windmillInner)
 
-        // Left Warp Gate inlaid portal icon at (-0.114, 0.272) (graphic-only, no debug text)
-        drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight)
+            // Left Warp Gate inlaid portal icon at (-0.114, 0.272) (graphic-only, no debug text)
+            drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight)
 
-        // 5. DEDICATED RIGHT-SHOOTING HIGHWAY (x in [+0.090, +0.200])
-        drawRightShootingHighway(c, themeIndex, pal)
+            // 5. DEDICATED RIGHT-SHOOTING HIGHWAY (x in [+0.090, +0.200])
+            drawRightShootingHighway(c, themeIndex, pal)
 
-        // 6. Glowing Right-Highway Station Halos + Integrated Parlor Micro-Emblems
-        drawPocketHalo(c, 0.148f, 0.352f, 0.030f, pal.throughInner, pal.throughOuter)
-        drawHaloMicroEmblem(c, 0.148f, 0.371f, "スルー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
+            // 6. Glowing Right-Highway Station Halos + Integrated Parlor Micro-Emblems
+            drawPocketHalo(c, 0.148f, 0.352f, 0.030f, pal.throughInner, pal.throughOuter)
+            drawHaloMicroEmblem(c, 0.148f, 0.371f, "スルー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
 
-        drawPocketHalo(c, 0.144f, 0.228f, 0.032f, pal.denchuInner, pal.denchuOuter)
-        drawHaloMicroEmblem(c, 0.144f, 0.249f, "電チュー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+            drawPocketHalo(c, 0.144f, 0.228f, 0.032f, pal.denchuInner, pal.denchuOuter)
+            drawHaloMicroEmblem(c, 0.144f, 0.249f, "電チュー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
 
-        drawPocketHalo(c, 0.162f, 0.180f, 0.026f, pal.vLampInner, pal.vLampOuter)
-        drawVLampJewelCrest(c, 0.162f, 0.180f, pal.vLampInner, pal.medalRimLight)
+            drawPocketHalo(c, 0.162f, 0.180f, 0.026f, pal.vLampInner, pal.vLampOuter)
+            drawVLampJewelCrest(c, 0.162f, 0.180f, pal.vLampInner, pal.medalRimLight)
 
-        drawPocketHalo(c, 0.126f, 0.142f, 0.048f, pal.attackerInner, pal.attackerOuter)
-        drawAttackerArmoredFrame(c, 0.126f, 0.142f, pal.attackerInner, pal.medalRimLight)
+            drawPocketHalo(c, 0.126f, 0.142f, 0.048f, pal.attackerInner, pal.attackerOuter)
+            drawAttackerArmoredFrame(c, 0.126f, 0.142f, pal.attackerInner, pal.medalRimLight)
 
-        // 7. CENTER LOWER STAGE CRADLE + HESO + INLAID START MEDALLION + OUT DRAIN
-        p.style = Paint.Style.FILL
-        p.shader = RadialGradient(
-            wx(0f), wy(0.142f), wr(0.088f),
-            intArrayOf(pal.stageGlowInner, pal.stageGlowOuter, Color.TRANSPARENT),
-            floatArrayOf(0f, 0.56f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        c.drawCircle(wx(0f), wy(0.142f), wr(0.088f), p)
-        p.shader = null
+            // 7. CENTER LOWER STAGE CRADLE + HESO + INLAID START MEDALLION + OUT DRAIN
+            p.style = Paint.Style.FILL
+            p.shader = RadialGradient(
+                wx(0f), wy(0.142f), wr(0.088f),
+                intArrayOf(pal.stageGlowInner, pal.stageGlowOuter, Color.TRANSPARENT),
+                floatArrayOf(0f, 0.56f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            c.drawCircle(wx(0f), wy(0.142f), wr(0.088f), p)
+            p.shader = null
 
-        drawStageCradleAccent(c, pal.medalRimLight, pal.hesoInner)
+            drawStageCradleAccent(c, pal.medalRimLight, pal.hesoInner)
 
-        drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
-        drawPocketHalo(c, -0.128f, 0.118f, 0.025f, pal.leftPocketInner, pal.leftPocketOuter)
-        drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
+            drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
+            drawPocketHalo(c, -0.128f, 0.118f, 0.025f, pal.leftPocketInner, pal.leftPocketOuter)
+            drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
 
-        // Authentic inlaid metallic START jewel medallion beneath Heso
-        drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
+            // Authentic inlaid metallic START jewel medallion beneath Heso
+            drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
+        }
 
         // 8. Double-beveled circular glass portal inner trim
         p.style = Paint.Style.STROKE
@@ -1511,5 +1516,87 @@ object BoardArtworkGenerator {
                 p
             )
         }
+    }
+
+    /**
+     * Symmetric Vintage Tokyo Hanemono Mechanical Playfield (Theme 5):
+     * Zero Digipachi right-shooting stickers; instead authentic left/right 2-chucker brass lanes,
+     * twin symmetric Windmill compass rosettes, central 1-chucker medallion, and the glowing
+     * 3-Hole Kruun Velvet Sanctuary Circle with ruby V-Zone beacon at (0.0, 0.258)!
+     */
+    private fun drawHanemonoSymmetricPlayfield(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Symmetric left & right mahogany-gold velvet side panels
+        for (side in floatArrayOf(-1f, 1f)) {
+            val x0 = if (side < 0f) wx(-0.196f) else wx(0.088f)
+            val x1 = if (side < 0f) wx(-0.088f) else wx(0.196f)
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(
+                x0, wy(0.455f), x1, wy(0.075f),
+                intArrayOf(pal.leftTintTop, pal.leftTintMid, pal.leftTintBot),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            c.drawRect(x0, wy(0.455f), x1, wy(0.075f), p)
+            p.shader = null
+        }
+
+        // Graduated aiming guides on BOTH upper shoulders
+        drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
+        drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 302f, 338f, pal.aimArcColor, pal.aimTickColor)
+
+        // Twin symmetric brass Windmill rosettes aligned with C++ board_layout.cpp (±0.134, 0.228)
+        drawWindmillRosette(c, -0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
+        drawWindmillRosette(c, +0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
+
+        // Central 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258), R = 0.058 m
+        val kcx = wx(0f)
+        val kcy = wy(0.258f)
+        val kr = wr(0.062f)
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            kcx, kcy, kr,
+            intArrayOf(
+                Color.argb(185, 86, 16, 22),
+                Color.argb(145, 38, 12, 18),
+                Color.argb(40, 248, 206, 98),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.62f, 0.85f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(kcx, kcy, kr, p)
+        p.shader = null
+
+        // Art-Deco concentric brass rings around Kruun sanctuary
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.6f
+        p.color = Color.argb(220, 248, 212, 108)
+        c.drawCircle(kcx, kcy, wr(0.052f), p)
+        p.strokeWidth = 1.8f
+        p.color = Color.argb(180, 56, 232, 146)
+        c.drawCircle(kcx, kcy, wr(0.046f), p)
+
+        // Blazing Ruby V-ZONE Halo right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
+        drawPocketHalo(c, 0.0f, 0.234f, 0.022f, Color.rgb(255, 48, 72), Color.rgb(196, 16, 36))
+        drawOutPocketDrainRing(c, -0.021f, 0.270f, 0.014f, pal)
+        drawOutPocketDrainRing(c, +0.021f, 0.270f, 0.014f, pal)
+        drawHaloMicroEmblem(c, 0.0f, 0.186f, "V-ZONE", Color.rgb(255, 224, 104), Color.rgb(72, 12, 16), pal.medalRimLight)
+
+        // Mechanical Wings open indicator centered cleanly inside upper arch
+        drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+
+        // Twin symmetric 2-Chucker side pocket halos + medallions aligned with C++ (±0.126, 0.134)
+        drawPocketHalo(c, -0.126f, 0.134f, 0.028f, pal.throughInner, pal.throughOuter)
+        drawHaloMicroEmblem(c, -0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
+        drawPocketHalo(c, +0.126f, 0.134f, 0.028f, pal.throughInner, pal.throughOuter)
+        drawHaloMicroEmblem(c, +0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
+
+        // Central 1-Chucker Heso halo + inlaid START medallion + Out drain (1チャッカー lifted above Inochi nails at y=0.172)
+        drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
+        drawHaloMicroEmblem(c, 0.0f, 0.172f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+        drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
+        drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
     }
 }

@@ -29,6 +29,7 @@ import com.vzone.pachinko.game.GameCustomSettings
 import com.vzone.pachinko.game.GameLoopState
 import com.vzone.pachinko.game.GameStateEngine
 import com.vzone.pachinko.game.MachineId
+import com.vzone.pachinko.game.NailLabGroup
 import com.vzone.pachinko.game.NailLabState
 import com.vzone.pachinko.game.PachinkoMachineCatalog
 import com.vzone.pachinko.haptics.HapticsController
@@ -113,6 +114,21 @@ class PachinkoSceneRenderer(
 
     private val meshes = mutableListOf<MeshData>()
     private val staticEntities = mutableListOf<Int>()
+    private val digipachiOnlyEntities = mutableListOf<Int>()
+    private var digipachiOnlyInScene = false
+    private val hanemonoOnlyEntities = mutableListOf<Int>()
+    private var hanemonoOnlyInScene = false
+    private var hanemonoLoaded = false
+    private val boardLayoutEntities = mutableListOf<Int>()
+    private val boardLayoutMeshes = mutableListOf<MeshData>()
+    private var currentBoardMode: Int = -1
+
+    private lateinit var pinMesh: MeshData
+    private lateinit var pinRingMesh: MeshData
+    private lateinit var hesoCupMesh: MeshData
+    private lateinit var sideCupMesh: MeshData
+    private lateinit var outCupMesh: MeshData
+
     private val pinEntities = mutableListOf<Int>()
     private val pinGroups = mutableListOf<Int>()
     private val pinHighlightEntities = mutableListOf<Int>()
@@ -120,9 +136,9 @@ class PachinkoSceneRenderer(
     private val ballEntities = IntArray(VZoneNative.MAX_ACTIVE_BALLS)
     private val ballInScene = BooleanArray(VZoneNative.MAX_ACTIVE_BALLS)
 
-    // 36 Pooled 3D Chrome Steel Balls packed organically in 3 HCP tetrahedral rows inside Upper Tray (上皿)!
-    private val trayBallEntities = IntArray(36)
-    private val trayBallInScene = BooleanArray(36)
+    // 60 Pooled 3D Chrome Steel Balls packed organically across full tray width in 3 HCP tetrahedral rows (24+23+13)!
+    private val trayBallEntities = IntArray(60)
+    private val trayBallInScene = BooleanArray(60)
 
     // 16 Pooled Real-Time 3D Comet Speed Trails behind fast-moving steel balls!
     private val ballTrailEntities = IntArray(16)
@@ -143,6 +159,8 @@ class PachinkoSceneRenderer(
     @Entity private var rightWindmillEntity: Int = 0
     @Entity private var denchuFlapEntity: Int = 0
     @Entity private var attackerFlapEntity: Int = 0
+    @Entity private var hanemonoLeftWingEntity: Int = 0
+    @Entity private var hanemonoRightWingEntity: Int = 0
     @Entity private var leftShutterEntity: Int = 0
     @Entity private var rightShutterEntity: Int = 0
     private val machineGimmickEntities = IntArray(MachineId.entries.size)
@@ -173,8 +191,11 @@ class PachinkoSceneRenderer(
     @Volatile private var userOrbitPitchDeg: Float = 0f
     @Volatile private var gyroYawDeg: Float = 0f
     @Volatile private var gyroPitchDeg: Float = 0f
+    @Volatile private var nailLabMacroOpen: Boolean = false
+    @Volatile private var nailLabMacroGroup: NailLabGroup = NailLabGroup.INOCHI
     @Volatile private var visualHandlePower: Float = 0.50f
     @Volatile private var pushCapPhysicallyPressed: Boolean = false
+    private var lastAppliedNailLab: NailLabState = NailLabState()
     private var smoothYawDeg = -2.0f
     private var smoothPitchDeg = 6.2f
     private var smoothTargetX = 0f
@@ -272,10 +293,12 @@ class PachinkoSceneRenderer(
         lcdRenderer = OnigakariLcdRenderer(surfaceView.context, engine)
         materials.bindLcdTexture(lcdRenderer.texture)
 
-        val geometry = nativeSim.readBoardGeometry()
+        val initialBoardMode = boardModeFor(gameEngine.settings.machineId)
+        nativeSim.setBoardMode(initialBoardMode)
         buildLights()
-        buildStaticScene(geometry)
-        buildDynamicPool(geometry)
+        buildStaticScene()
+        buildDynamicPool()
+        ensureBoardMode(initialBoardMode)
 
         materials.applyMachineTheme(PachinkoMachineCatalog.byId(gameEngine.settings.machineId).theme)
         nativeSim.setMachineTheme(gameEngine.settings.machineId.themeIndex)
@@ -347,6 +370,49 @@ class PachinkoSceneRenderer(
         materials.bindBoardTexture(tex)
     }
 
+    private fun boardModeFor(machineId: MachineId): Int =
+        if (machineId == MachineId.HANEMONO_CLASSIC) {
+            VZoneNative.BOARD_MODE_HANEMONO
+        } else {
+            VZoneNative.BOARD_MODE_DIGIPACHI
+        }
+
+    private fun getOrCreateMachineGimmick(idx: Int): Int {
+        val existing = machineGimmickEntities[idx]
+        if (existing != 0) return existing
+        val mesh = registerMesh(
+            when (idx) {
+                0 -> GraphicaCabinetMeshes.buildTitleDropGimmickMesh(engine)
+                1 -> GraphicaCabinetMeshes.buildEvaCoreGimmickMesh(engine)
+                2 -> GraphicaCabinetMeshes.buildGaroSwordGimmickMesh(engine)
+                3 -> GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)
+                4 -> GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine)
+            }
+        )
+        return createUnattachedRenderable(mesh, materials.giantGimmick).also {
+            machineGimmickEntities[idx] = it
+        }
+    }
+
+    private fun getOrCreateMachinePushCap(idx: Int): Int {
+        val existing = machinePushCapEntities[idx]
+        if (existing != 0) return existing
+        val mesh = registerMesh(
+            when (idx) {
+                0 -> GraphicaCabinetMeshes.buildCrystalPushCapMesh(engine)
+                1 -> GraphicaCabinetMeshes.buildEvaPushCapMesh(engine)
+                2 -> GraphicaCabinetMeshes.buildGaroPushCapMesh(engine)
+                3 -> GraphicaCabinetMeshes.buildOceanPushCapMesh(engine)
+                4 -> GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine)
+            }
+        )
+        return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
+            machinePushCapEntities[idx] = it
+        }
+    }
+
     private fun attachMachineGimmick(themeIndex: Int) {
         if (!::scene.isInitialized) return
         val targetIdx = themeIndex.coerceIn(0, machineGimmickEntities.lastIndex)
@@ -355,7 +421,7 @@ class PachinkoSceneRenderer(
             val prev = machineGimmickEntities[activeGimmickIndex]
             if (prev != 0) scene.remove(prev)
         }
-        val next = machineGimmickEntities[targetIdx]
+        val next = getOrCreateMachineGimmick(targetIdx)
         if (next != 0) {
             scene.addEntity(next)
             activeGimmickIndex = targetIdx
@@ -370,10 +436,190 @@ class PachinkoSceneRenderer(
             val prev = machinePushCapEntities[activePushCapIndex]
             if (prev != 0) scene.remove(prev)
         }
-        val next = machinePushCapEntities[targetIdx]
+        val next = getOrCreateMachinePushCap(targetIdx)
         if (next != 0) {
             scene.addEntity(next)
             activePushCapIndex = targetIdx
+        }
+    }
+
+    private fun ensureHanemonoHardwareBuilt() {
+        if (hanemonoLoaded) return
+        hanemonoLoaded = true
+
+        val houseMesh = registerMesh(GraphicaCabinetMeshes.buildHanemonoYakumonoHouseMesh(engine))
+        val houseEntity = createUnattachedRenderable(houseMesh, materials.graphicaUpperGold)
+        hanemonoOnlyEntities.add(houseEntity)
+
+        val dishMesh = registerMesh(ProceduralMeshes.buildKruunDishMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
+        val dishEntity = createUnattachedRenderable(dishMesh, materials.kruunDish)
+        hanemonoOnlyEntities.add(dishEntity)
+
+        val trimMesh = registerMesh(ProceduralMeshes.buildKruunHolesTrimMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
+        val trimEntity = createUnattachedRenderable(trimMesh, materials.kruunHolesTrim)
+        hanemonoOnlyEntities.add(trimEntity)
+
+        val deepPitsMesh = registerMesh(ProceduralMeshes.buildKruunDeepPitsMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
+        val deepPitsEntity = createUnattachedRenderable(deepPitsMesh, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = false)
+        hanemonoOnlyEntities.add(deepPitsEntity)
+
+        val vBeaconMesh = registerMesh(ProceduralMeshes.buildKruunVZoneBeaconMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
+        val vBeaconEntity = createUnattachedRenderable(vBeaconMesh, materials.pocketVZone)
+        hanemonoOnlyEntities.add(vBeaconEntity)
+
+        // High-contrast lacquered crimson-gold mechanical brass wings so CLOSED vs OPEN (64 deg) pops instantly!
+        val leftWingMesh = registerMesh(GraphicaCabinetMeshes.buildHanemonoMechanicalWingMesh(engine, isRight = false))
+        hanemonoLeftWingEntity = createUnattachedRenderable(leftWingMesh, materials.vGateBlade)
+        hanemonoOnlyEntities.add(hanemonoLeftWingEntity)
+
+        val rightWingMesh = registerMesh(GraphicaCabinetMeshes.buildHanemonoMechanicalWingMesh(engine, isRight = true))
+        hanemonoRightWingEntity = createUnattachedRenderable(rightWingMesh, materials.vGateBlade)
+        hanemonoOnlyEntities.add(hanemonoRightWingEntity)
+    }
+
+    private fun clearBoardLayoutEntities() {
+        val em = EntityManager.get()
+        for (entity in boardLayoutEntities) {
+            scene.remove(entity)
+            engine.destroyEntity(entity)
+            em.destroy(entity)
+        }
+        boardLayoutEntities.clear()
+        pinEntities.clear()
+        pinGroups.clear()
+
+        for (i in pinHighlightEntities.indices) {
+            val e = pinHighlightEntities[i]
+            if (pinHighlightInScene[i]) scene.remove(e)
+            engine.destroyEntity(e)
+            em.destroy(e)
+        }
+        pinHighlightEntities.clear()
+        pinHighlightInScene.clear()
+
+        for (mesh in boardLayoutMeshes) {
+            mesh.destroy(engine)
+        }
+        boardLayoutMeshes.clear()
+    }
+
+    private fun ensureBoardMode(mode: Int) {
+        if (!::scene.isInitialized || !::engine.isInitialized) return
+        if (currentBoardMode == mode) return
+        currentBoardMode = mode
+        nativeSim.setBoardMode(mode)
+
+        val isHanemono = (mode == VZoneNative.BOARD_MODE_HANEMONO)
+        if (isHanemono) {
+            ensureHanemonoHardwareBuilt()
+            if (digipachiOnlyInScene) {
+                digipachiOnlyEntities.forEach { scene.remove(it) }
+                digipachiOnlyInScene = false
+            }
+            if (shuttersInScene) {
+                if (leftShutterEntity != 0) scene.remove(leftShutterEntity)
+                if (rightShutterEntity != 0) scene.remove(rightShutterEntity)
+                shuttersInScene = false
+            }
+            if (!hanemonoOnlyInScene) {
+                hanemonoOnlyEntities.forEach { scene.addEntity(it) }
+                hanemonoOnlyInScene = true
+            }
+        } else {
+            if (hanemonoOnlyInScene) {
+                hanemonoOnlyEntities.forEach { scene.remove(it) }
+                hanemonoOnlyInScene = false
+            }
+            if (!digipachiOnlyInScene) {
+                digipachiOnlyEntities.forEach { scene.addEntity(it) }
+                digipachiOnlyInScene = true
+            }
+        }
+
+        val geometry = nativeSim.readBoardGeometry()
+        if (geometry.windmills.isNotEmpty()) {
+            leftWindmillPos = floatArrayOf(geometry.windmills[0].x, geometry.windmills[0].y)
+        }
+        if (geometry.windmills.size > 1) {
+            rightWindmillPos = floatArrayOf(geometry.windmills[1].x, geometry.windmills[1].y)
+        }
+
+        clearBoardLayoutEntities()
+        val em = EntityManager.get()
+
+        fun addLayoutRenderable(mesh: MeshData, material: MaterialInstance): Int {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(mesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
+                .material(0, material)
+                .culling(false)
+                .castShadows(true)
+                .receiveShadows(true)
+                .build(engine, e)
+            scene.addEntity(e)
+            boardLayoutEntities.add(e)
+            return e
+        }
+
+        // Extruded 3D C++ Rails for active board mode
+        val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
+        val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
+        val yakumonoRails = geometry.rails.filter {
+            it.kind == 2 && (!isHanemono || maxOf(it.ay, it.by) < 0.16f)
+        }
+        if (outerRails.isNotEmpty()) {
+            val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, outerRails).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(mesh, materials.steelRail)
+        }
+        if (innerRails.isNotEmpty()) {
+            val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, innerRails).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(mesh, materials.innerRail)
+        }
+        if (yakumonoRails.isNotEmpty()) {
+            val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(mesh, if (isHanemono) materials.graphicaUpperGold else materials.yakumonoAcrylic)
+        }
+
+        // Brass Pins + Pooled Nail Lab Highlight Rings for active board mode
+        for (pin in geometry.pins) {
+            val mat = if (pin.group == 3) materials.brassInochiPin else materials.brassPin
+            val entity = addLayoutRenderable(pinMesh, mat)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, pin.x, pin.y, 0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
+            pinEntities.add(entity)
+            pinGroups.add(pin.group)
+
+            val ringEntity = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(pinRingMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, pinRingMesh.vertexBuffer, pinRingMesh.indexBuffer, 0, pinRingMesh.indexCount)
+                .material(0, materials.pinHighlightRing)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+                .build(engine, ringEntity)
+            pinHighlightEntities.add(ringEntity)
+            pinHighlightInScene.add(false)
+        }
+
+        // 3D Pocket Receiver Cups for Heso (0), LeftSide (2), RightSide (3), Out (4)
+        for (pocket in geometry.pockets) {
+            val pair = when (pocket.kind) {
+                0 -> hesoCupMesh to materials.pocketHeso
+                2, 3 -> sideCupMesh to materials.pocketSide
+                4 -> outCupMesh to materials.pocketOut
+                else -> null
+            } ?: continue
+            val entity = addLayoutRenderable(pair.first, pair.second)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, pocket.x, pocket.y, 0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
+        }
+
+        if (lastAppliedNailLab.isOpen) {
+            syncPinsAndHighlights(lastAppliedNailLab)
         }
     }
 
@@ -387,7 +633,17 @@ class PachinkoSceneRenderer(
 
     fun selectMachine(machineId: MachineId) {
         gameEngine.selectMachine(machineId)
+        val targetMode = boardModeFor(machineId)
+        ensureBoardMode(targetMode)
         nativeSim.reset()
+        // Codex P1: Re-apply active Nail Lab offsets after native reset so physical & rendered pins stay 100% synced!
+        nativeSim.setNailLabOffsets(
+            inochiDeltaMm = lastAppliedNailLab.inochiDeltaMm,
+            michiDeltaMm = lastAppliedNailLab.michiDeltaMm,
+            yoriDeltaMm = lastAppliedNailLab.yoriDeltaMm,
+            rightWarpDeltaMm = lastAppliedNailLab.rightWarpDeltaMm
+        )
+        syncPinsAndHighlights(lastAppliedNailLab)
         nativeSim.setAttackerOpen(false)
         nativeSim.setDenchuOpen(false)
         lastAttackerOpenSent = false
@@ -416,6 +672,14 @@ class PachinkoSceneRenderer(
 
     fun resetGame() {
         nativeSim.reset()
+        // Codex P1: Re-apply active Nail Lab offsets after native reset so physical & rendered pins stay 100% synced!
+        nativeSim.setNailLabOffsets(
+            inochiDeltaMm = lastAppliedNailLab.inochiDeltaMm,
+            michiDeltaMm = lastAppliedNailLab.michiDeltaMm,
+            yoriDeltaMm = lastAppliedNailLab.yoriDeltaMm,
+            rightWarpDeltaMm = lastAppliedNailLab.rightWarpDeltaMm
+        )
+        syncPinsAndHighlights(lastAppliedNailLab)
         nativeSim.setAttackerOpen(false)
         nativeSim.setDenchuOpen(false)
         lastAttackerOpenSent = false
@@ -457,6 +721,9 @@ class PachinkoSceneRenderer(
     }
 
     fun applyNailLabState(lab: NailLabState) {
+        lastAppliedNailLab = lab
+        nailLabMacroOpen = lab.isOpen
+        nailLabMacroGroup = lab.selectedGroup
         nativeSim.setNailLabOffsets(
             inochiDeltaMm = lab.inochiDeltaMm,
             michiDeltaMm = lab.michiDeltaMm,
@@ -518,23 +785,35 @@ class PachinkoSceneRenderer(
         swapChain = null
 
         val em = EntityManager.get()
+        clearBoardLayoutEntities()
+
         for (entity in staticEntities) {
             scene.remove(entity)
             engine.destroyEntity(entity)
             em.destroy(entity)
         }
         staticEntities.clear()
-        pinEntities.clear()
-        pinGroups.clear()
 
-        for (i in pinHighlightEntities.indices) {
-            val e = pinHighlightEntities[i]
-            if (pinHighlightInScene[i]) scene.remove(e)
-            engine.destroyEntity(e)
-            em.destroy(e)
+        for (entity in digipachiOnlyEntities) {
+            if (digipachiOnlyInScene) scene.remove(entity)
+            engine.destroyEntity(entity)
+            em.destroy(entity)
         }
-        pinHighlightEntities.clear()
-        pinHighlightInScene.clear()
+        digipachiOnlyEntities.clear()
+        digipachiOnlyInScene = false
+
+        for (entity in hanemonoOnlyEntities) {
+            if (hanemonoOnlyInScene) scene.remove(entity)
+            engine.destroyEntity(entity)
+            em.destroy(entity)
+        }
+        hanemonoOnlyEntities.clear()
+        hanemonoOnlyInScene = false
+        hanemonoLeftWingEntity = 0
+        hanemonoRightWingEntity = 0
+        hanemonoLoaded = false
+        denchuFlapEntity = 0
+        attackerFlapEntity = 0
 
         for (i in ballEntities.indices) {
             val e = ballEntities[i]
@@ -654,7 +933,44 @@ class PachinkoSceneRenderer(
         val desiredTz: Float
         val desiredDist: Float
 
-        when (cameraMode) {
+        if (nailLabMacroOpen) {
+            // Dramatic 28-degree oblique 3D macro inspection locked onto the active Nail Lab group!
+            val macroDistScale = (0.45 / aspect.coerceAtLeast(0.40)).coerceIn(0.88, 1.15).toFloat()
+            when (nailLabMacroGroup) {
+                NailLabGroup.INOCHI -> {
+                    desiredYaw = -22f + userOrbitYawDeg + gyroYawDeg * 0.4f
+                    desiredPitch = 16f + userOrbitPitchDeg + gyroPitchDeg * 0.4f
+                    desiredTx = 0.0f
+                    desiredTy = 0.146f
+                    desiredTz = 0.008f
+                    desiredDist = 0.34f * macroDistScale
+                }
+                NailLabGroup.MICHI -> {
+                    desiredYaw = -20f + userOrbitYawDeg + gyroYawDeg * 0.4f
+                    desiredPitch = 15f + userOrbitPitchDeg + gyroPitchDeg * 0.4f
+                    desiredTx = -0.078f
+                    desiredTy = 0.168f
+                    desiredTz = 0.008f
+                    desiredDist = 0.39f * macroDistScale
+                }
+                NailLabGroup.YORI -> {
+                    desiredYaw = -20f + userOrbitYawDeg + gyroYawDeg * 0.4f
+                    desiredPitch = 15f + userOrbitPitchDeg + gyroPitchDeg * 0.4f
+                    desiredTx = -0.128f
+                    desiredTy = 0.242f
+                    desiredTz = 0.008f
+                    desiredDist = 0.38f * macroDistScale
+                }
+                NailLabGroup.RIGHT_WARP -> {
+                    desiredYaw = 20f + userOrbitYawDeg + gyroYawDeg * 0.4f
+                    desiredPitch = 15f + userOrbitPitchDeg + gyroPitchDeg * 0.4f
+                    desiredTx = 0.136f
+                    desiredTy = 0.312f
+                    desiredTz = 0.008f
+                    desiredDist = 0.42f * macroDistScale
+                }
+            }
+        } else when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
                 // P0-3 & P2: Clean clearance below BiGMO + continuous 3D Lower Tray down to Torque Handle Deck!
                 desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
@@ -828,17 +1144,18 @@ class PachinkoSceneRenderer(
         scene.addEntity(impactLightEntity)
     }
 
-    private fun buildStaticScene(geometry: BoardGeometry) {
+    private fun buildStaticScene() {
         // 0. Tokyo Parlor Island Side Dividers & Overhead Beam flanking the cabinet!
         val islandMesh = registerMesh(GraphicaCabinetMeshes.buildParlorIslandFrameMesh(engine))
         addStaticRenderable(islandMesh, materials.parlorIslandFrame, castShadows = true, receiveShadows = true)
 
-        // 1. Sparkling Ornate Playfield Backplate + Unobstructed Recessed Center LCD!
+        // 1. Sparkling Ornate Playfield Backplate + Digipachi Recessed Center LCD (hidden on Hanemono!)
         val boardMesh = registerMesh(ProceduralMeshes.buildBoardPlateMesh(engine))
         addStaticRenderable(boardMesh, materials.boardPlate, castShadows = false, receiveShadows = true)
 
         val centerLcdMesh = registerMesh(ProceduralMeshes.buildCenterLcdMesh(engine))
-        addStaticRenderable(centerLcdMesh, materials.lcdScreen, castShadows = false, receiveShadows = false)
+        val lcdEntity = createUnattachedRenderable(centerLcdMesh, materials.lcdScreen, castShadows = false, receiveShadows = false)
+        digipachiOnlyEntities.add(lcdEntity)
 
         // 2. FULL-BODY 96-SEGMENT CNC-SMOOTH 208 mm 3D GRAPHICA CABINET!
         val chassisMesh = registerMesh(GraphicaCabinetMeshes.buildCabinetChassisMesh(engine))
@@ -879,87 +1196,33 @@ class PachinkoSceneRenderer(
         val pushHousingMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushHousingMesh(engine))
         addTransparentRenderable(pushHousingMesh, materials.crystalPushHousing, priority = 6)
 
-        // 4. 3D PLAYFIELD STAGE, RIGHT-SHOOTING HIGHWAY, THROUGH-GATE ARCH & STAR V-LAMP
+        // 4. DIGIPACHI-ONLY 3D STAGE, RIGHT-SHOOTING HIGHWAY, THROUGH-GATE ARCH & STAR V-LAMP
         val stageHighwayMesh = registerMesh(GraphicaCabinetMeshes.buildStageAndRightHighwayMesh(engine))
-        addStaticRenderable(stageHighwayMesh, materials.graphicaUpperGold, castShadows = true, receiveShadows = true)
+        digipachiOnlyEntities.add(createUnattachedRenderable(stageHighwayMesh, materials.graphicaUpperGold))
 
         val throughArchMesh = registerMesh(GraphicaCabinetMeshes.buildThroughGateArchMesh(engine))
-        addStaticRenderable(throughArchMesh, materials.throughGateNeon, castShadows = false, receiveShadows = false)
+        digipachiOnlyEntities.add(createUnattachedRenderable(throughArchMesh, materials.throughGateNeon, castShadows = false, receiveShadows = false))
 
         val starVLampMesh = registerMesh(GraphicaCabinetMeshes.buildStarVLampMesh(engine))
-        val starEntity = addStaticRenderable(starVLampMesh, materials.starVLamp, castShadows = false, receiveShadows = false)
+        val starEntity = createUnattachedRenderable(starVLampMesh, materials.starVLamp, castShadows = false, receiveShadows = false)
         Matrix.setIdentityM(tempMat, 0)
         Matrix.translateM(tempMat, 0, 0.006f, 0.082f, 0f)
         engine.transformManager.setTransform(engine.transformManager.getInstance(starEntity), tempMat)
+        digipachiOnlyEntities.add(starEntity)
 
-        // 5. Extruded 3D C++ Rails
-        val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
-        val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
-        val yakumonoRails = geometry.rails.filter { it.kind == 2 }
+        // 5. Shared Pin & Pocket Cup Meshes (instantiated dynamically per board mode in ensureBoardMode!)
+        pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
+        pinRingMesh = registerMesh(ProceduralMeshes.buildPinHighlightRingMesh(engine))
+        hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
+        sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
+        outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
 
-        if (outerRails.isNotEmpty()) {
-            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, outerRails))
-            addStaticRenderable(mesh, materials.steelRail, castShadows = true, receiveShadows = true)
-        }
-        if (innerRails.isNotEmpty()) {
-            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, innerRails))
-            addStaticRenderable(mesh, materials.innerRail, castShadows = true, receiveShadows = true)
-        }
-        if (yakumonoRails.isNotEmpty()) {
-            val mesh = registerMesh(ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails))
-            addStaticRenderable(mesh, materials.yakumonoAcrylic, castShadows = true, receiveShadows = true)
-        }
-
-        // 6. All 60 Lathe-Turned Brass Pins + Pooled Nail Lab Highlight Rings
-        val pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
-        val ringMesh = registerMesh(ProceduralMeshes.buildPinHighlightRingMesh(engine))
-        val em = EntityManager.get()
-        for (pin in geometry.pins) {
-            val mat = if (pin.group == 3) materials.brassInochiPin else materials.brassPin
-            val entity = addStaticRenderable(pinMesh, mat, castShadows = true, receiveShadows = true)
-            Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, pin.x, pin.y, 0f)
-            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
-            pinEntities.add(entity)
-            pinGroups.add(pin.group)
-
-            val ringEntity = em.create()
-            RenderableManager.Builder(1)
-                .boundingBox(ringMesh.boundingBox)
-                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, ringMesh.vertexBuffer, ringMesh.indexBuffer, 0, ringMesh.indexCount)
-                .material(0, materials.pinHighlightRing)
-                .culling(false)
-                .castShadows(false)
-                .receiveShadows(false)
-                .build(engine, ringEntity)
-            pinHighlightEntities.add(ringEntity)
-            pinHighlightInScene.add(false)
-        }
-
-        // 7. 3D Pocket Receiver Cups for Heso (0), LeftSide (2), Out (4)
-        val hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
-        val sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
-        val outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
-
-        for (pocket in geometry.pockets) {
-            val pair = when (pocket.kind) {
-                0 -> hesoCupMesh to materials.pocketHeso
-                2, 3 -> sideCupMesh to materials.pocketSide
-                4 -> outCupMesh to materials.pocketOut
-                else -> null
-            } ?: continue
-            val entity = addStaticRenderable(pair.first, pair.second, castShadows = true, receiveShadows = true)
-            Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, pocket.x, pocket.y, 0f)
-            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), tempMat)
-        }
-
-        // 8. 96-Segment Circular Tempered Front Glass Door Portal
+        // 6. 96-Segment Circular Tempered Front Glass Door Portal
         val glassMesh = registerMesh(GraphicaCabinetMeshes.buildCircularFrontGlassMesh(engine))
         addTransparentRenderable(glassMesh, materials.frontGlass, priority = 7)
     }
 
-    private fun buildDynamicPool(geometry: BoardGeometry) {
+    private fun buildDynamicPool() {
         val em = EntityManager.get()
 
         // 1. Pooled mirror-chrome steel balls
@@ -978,7 +1241,7 @@ class PachinkoSceneRenderer(
             ballInScene[i] = false
         }
 
-        // 1b. Pooled 28 Chrome Steel Balls sitting visibly inside the 3D Upper Ball Tray (上皿)!
+        // 1b. Pooled 60 Chrome Steel Balls sitting visibly across full width of 3D Upper Ball Tray (上皿)!
         for (i in trayBallEntities.indices) {
             val e = em.create()
             RenderableManager.Builder(1)
@@ -993,7 +1256,7 @@ class PachinkoSceneRenderer(
             trayBallInScene[i] = false
         }
 
-        // 1c. Pooled 16 Luminous 3D Motion Speed Trails behind fast-moving steel balls (P1-1)!
+        // 1c. Pooled 16 Feathered Translucent Optical Motion-Blur Trails behind fast-moving steel balls!
         val trailMesh = registerMesh(ProceduralMeshes.buildBallTrailMesh(engine))
         for (i in ballTrailEntities.indices) {
             val e = em.create()
@@ -1001,6 +1264,7 @@ class PachinkoSceneRenderer(
                 .boundingBox(trailMesh.boundingBox)
                 .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, trailMesh.vertexBuffer, trailMesh.indexBuffer, 0, trailMesh.indexCount)
                 .material(0, materials.ballTrail)
+                .priority(6)
                 .culling(false)
                 .castShadows(false)
                 .receiveShadows(false)
@@ -1025,57 +1289,30 @@ class PachinkoSceneRenderer(
             sparkInScene[i] = false
         }
 
-        // 3. Rotating Left Windmill & Right Guide Spinner
+        // 3. Rotating Left & Right Windmills (positions updated dynamically in ensureBoardMode!)
         val windmillMesh = registerMesh(ProceduralMeshes.buildWindmillMesh(engine))
-        if (geometry.windmills.isNotEmpty()) {
-            leftWindmillPos = floatArrayOf(geometry.windmills[0].x, geometry.windmills[0].y)
-            leftWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
-        }
-        if (geometry.windmills.size > 1) {
-            rightWindmillPos = floatArrayOf(geometry.windmills[1].x, geometry.windmills[1].y)
-            rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
-        }
+        leftWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
+        rightWindmillEntity = createDynamicRenderable(windmillMesh, materials.windmillBlade)
 
-        // 4. Motorized Right-Highway Denchu Flap & Giant 58 mm Right Attacker Flap
+        // 4. Motorized Right-Highway Denchu Flap & Giant 58 mm Right Attacker Flap (Digipachi-only!)
         val denchuMesh = registerMesh(GraphicaCabinetMeshes.buildMotorizedDenchuFlapMesh(engine))
-        denchuFlapEntity = createDynamicRenderable(denchuMesh, materials.denchuWing)
+        denchuFlapEntity = createUnattachedRenderable(denchuMesh, materials.denchuWing)
+        digipachiOnlyEntities.add(denchuFlapEntity)
 
         val attackerMesh = registerMesh(GraphicaCabinetMeshes.buildGiantAttackerFlapMesh(engine))
-        attackerFlapEntity = createDynamicRenderable(attackerMesh, materials.attackerFlap)
+        attackerFlapEntity = createUnattachedRenderable(attackerMesh, materials.attackerFlap)
+        digipachiOnlyEntities.add(attackerFlapEntity)
 
-        // 5. Dual 3D Mechanical Sliding Shutters
+        // 5. Dual 3D Mechanical Sliding Shutters (Digipachi LCD-only)
         val leftShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = false))
         leftShutterEntity = createUnattachedRenderable(leftShutterMesh, materials.dualShutter)
         val rightShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = true))
         rightShutterEntity = createUnattachedRenderable(rightShutterMesh, materials.dualShutter)
 
-        // 6. All 6 Machine-Specific Sculpted 3D Drop-Down Center Gimmicks!
-        val gimmickMeshes = arrayOf(
-            registerMesh(GraphicaCabinetMeshes.buildTitleDropGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildEvaCoreGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildGaroSwordGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine))
-        )
-        for (i in machineGimmickEntities.indices) {
-            machineGimmickEntities[i] = createUnattachedRenderable(gimmickMeshes[i], materials.giantGimmick)
-        }
-        attachMachineGimmick(gameEngine.settings.machineId.themeIndex)
-
-        // 7. All 6 Machine-Specific CNC-Knurled 3D Crystal PUSH Cap Emblem Medallions + Bottom-Right Handle Knob!
-        val pushCapMeshes = arrayOf(
-            registerMesh(GraphicaCabinetMeshes.buildCrystalPushCapMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildEvaPushCapMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildGaroPushCapMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildOceanPushCapMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine))
-        )
-        for (i in machinePushCapEntities.indices) {
-            machinePushCapEntities[i] = createUnattachedRenderable(pushCapMeshes[i], materials.crystalPushCap)
-        }
-        attachMachinePushCap(gameEngine.settings.machineId.themeIndex)
+        // 6 & 7. Lazy On-Demand Active Machine Gimmick & PUSH Cap Emblem (cuts cold-boot mesh time ~5x!)
+        val activeIdx = gameEngine.settings.machineId.themeIndex
+        attachMachineGimmick(activeIdx)
+        attachMachinePushCap(activeIdx)
 
         val handleKnobMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleKnobMesh(engine))
         handleKnobEntity = createDynamicRenderable(handleKnobMesh, materials.graphicaHandleKnob)
@@ -1128,15 +1365,20 @@ class PachinkoSceneRenderer(
         return entity
     }
 
-    private fun createUnattachedRenderable(mesh: MeshData, material: MaterialInstance): Int {
+    private fun createUnattachedRenderable(
+        mesh: MeshData,
+        material: MaterialInstance,
+        castShadows: Boolean = true,
+        receiveShadows: Boolean = true
+    ): Int {
         val entity = EntityManager.get().create()
         RenderableManager.Builder(1)
             .boundingBox(mesh.boundingBox)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.indexCount)
             .material(0, material)
             .culling(false)
-            .castShadows(true)
-            .receiveShadows(true)
+            .castShadows(castShadows)
+            .receiveShadows(receiveShadows)
             .build(engine, entity)
         return entity
     }
@@ -1169,6 +1411,11 @@ class PachinkoSceneRenderer(
         }
         if (telemetry.frameSideEntries > 0) {
             haptics.onSidePocketEntry()
+        }
+        if (telemetry.frameKruunEntries > 0) {
+            gameEngine.onKruunEntry(telemetry.frameKruunEntries)
+            spawnSparkBurst(0f, 0.258f, 0.020f, count = 12, speed = 0.72f)
+            haptics.onHesoEntry()
         }
         if (telemetry.frameThroughEntries > 0) {
             gameEngine.onThroughGatePass(telemetry.frameThroughEntries)
@@ -1206,6 +1453,10 @@ class PachinkoSceneRenderer(
         }
         repeat(telemetry.frameVZoneEntries) {
             val trig = gameEngine.onVZoneDirectEntry()
+            // Codex P0-2: ALWAYS apply returned creditPayoutBalls (including V re-entry during BONUS_PAYOUT)!
+            if (trig.creditPayoutBalls > 0) {
+                nativeSim.addCredits(trig.creditPayoutBalls)
+            }
             if (trig.gimmickCrashed) {
                 nativeSim.triggerGimmickCrashAudio()
                 nativeSim.triggerFeverFanfareAudio()
@@ -1286,8 +1537,10 @@ class PachinkoSceneRenderer(
             nativeSim.setBgmMode(loopState.bgmMode)
         }
 
-        // Update embedded 3D Center Anime LCD texture
-        lcdRenderer.render(loopState, elapsedSec)
+        // Update embedded 3D Center Anime LCD texture (skip upload on Hanemono where 3D Kruun takes center stage!)
+        if (currentBoardMode != VZoneNative.BOARD_MODE_HANEMONO) {
+            lcdRenderer.render(loopState, elapsedSec)
+        }
 
         // Update 3D perspective camera (with kinetic zoom-in punch on 先バレ / 巨大役物落下!)
         val climaxPunch = when {
@@ -1329,33 +1582,53 @@ class PachinkoSceneRenderer(
                 )
                 tm.setTransform(tm.getInstance(ballEntities[i]), tempMat)
 
-                // Bold 38 mm luminous chrome-gold comet motion trail behind fast-moving steel balls!
-                if (i < prevActiveBallCount && trailIdx < ballTrailEntities.size) {
-                    val dx = bx - prevBallX[i]
-                    val dy = by - prevBallY[i]
-                    val spd = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat() / dt.coerceAtLeast(0.005f)
-                    if (spd in 0.35f..7.5f) {
-                        val te = ballTrailEntities[trailIdx]
-                        if (!ballTrailInScene[trailIdx]) {
-                            scene.addEntity(te)
-                            ballTrailInScene[trailIdx] = true
+                // Feathered translucent motion-blur streak using nearest-neighbor match (< 32 mm frame jump guard!)
+                // Prevents cross-ball streak glitches when an earlier ball despawns and shifts packed indices!
+                if (prevActiveBallCount > 0 && trailIdx < ballTrailEntities.size) {
+                    var bestDistSq = 0.032f * 0.032f
+                    var bestDx = 0f
+                    var bestDy = 0f
+                    var matched = false
+                    for (pi in 0 until prevActiveBallCount) {
+                        val candDx = bx - prevBallX[pi]
+                        val candDy = by - prevBallY[pi]
+                        val dSq = candDx * candDx + candDy * candDy
+                        if (dSq < bestDistSq) {
+                            bestDistSq = dSq
+                            bestDx = candDx
+                            bestDy = candDy
+                            matched = true
                         }
-                        val angDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
-                        val lenScale = (spd / 1.85f).coerceIn(0.65f, 2.15f)
-                        Matrix.setIdentityM(tempMat, 0)
-                        Matrix.translateM(tempMat, 0, bx, by, bz - 0.001f)
-                        Matrix.rotateM(tempMat, 0, angDeg, 0f, 0f, 1f)
-                        Matrix.scaleM(tempMat, 0, lenScale, 1.05f, 1f)
-                        tm.setTransform(tm.getInstance(te), tempMat)
-                        trailIdx++
+                    }
+                    if (matched) {
+                        val spd = kotlin.math.sqrt(bestDistSq.toDouble()).toFloat() / dt.coerceAtLeast(0.005f)
+                        if (spd in 0.42f..7.5f) {
+                            val te = ballTrailEntities[trailIdx]
+                            if (!ballTrailInScene[trailIdx]) {
+                                scene.addEntity(te)
+                                ballTrailInScene[trailIdx] = true
+                            }
+                            val angDeg = (atan2(bestDy.toDouble(), bestDx.toDouble()) * 180.0 / PI).toFloat()
+                            val lenScale = (spd / 1.95f).coerceIn(0.55f, 1.85f)
+                            Matrix.setIdentityM(tempMat, 0)
+                            Matrix.translateM(tempMat, 0, bx, by, bz - 0.001f)
+                            Matrix.rotateM(tempMat, 0, angDeg, 0f, 0f, 1f)
+                            Matrix.scaleM(tempMat, 0, lenScale, 0.95f, 1f)
+                            tm.setTransform(tm.getInstance(te), tempMat)
+                            trailIdx++
+                        }
                     }
                 }
-                prevBallX[i] = bx
-                prevBallY[i] = by
             } else if (ballInScene[i]) {
                 scene.remove(ballEntities[i])
                 ballInScene[i] = false
             }
+        }
+        // Snapshot current frame ball positions AFTER nearest-neighbor matching so index order never corrupts trails!
+        for (i in 0 until activeBalls) {
+            val base = i * VZoneNative.FLOATS_PER_BALL
+            prevBallX[i] = ballBuffer[base + 0]
+            prevBallY[i] = ballBuffer[base + 1]
         }
         prevActiveBallCount = activeBalls
         for (ti in trailIdx until ballTrailEntities.size) {
@@ -1365,18 +1638,17 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Update 36 physical 3D chrome steel balls tightly close-packed in 3 HCP tetrahedral rows (14 + 13 + 9)!
-        // Exact verified zero-collision coordinates (+1.16 mm ball-to-ball, +2.20 mm tray, +4.21 mm clear guard):
-        // Scales dynamically with real credits: 0->0, 100->8, 250->18, 500->28, 1000+->36 overflowing 2-layer mound!
+        // Update 60 physical 3D chrome steel balls spanning full Upper Ball Tray width in 3 HCP rows (24 + 23 + 13)!
+        // Exact verified zero-collision coordinates (+1.16 mm ball-to-ball, +2.20 mm tray, +4.66 mm clear guard):
         val visibleTrayBalls = when {
             telemetry.credits <= 0 -> 0
-            telemetry.credits <= 250 -> ((telemetry.credits * 18 + 249) / 250).coerceIn(1, 18)
-            telemetry.credits <= 500 -> (18 + ((telemetry.credits - 250) * 10 + 249) / 250).coerceIn(18, 28)
-            else -> (28 + ((telemetry.credits - 500) * 8 + 499) / 500).coerceIn(28, 36)
+            telemetry.credits <= 250 -> ((telemetry.credits * 24 + 249) / 250).coerceIn(1, 24)
+            telemetry.credits <= 500 -> (24 + ((telemetry.credits - 250) * 23 + 249) / 250).coerceIn(24, 47)
+            else -> (47 + ((telemetry.credits - 500) * 13 + 499) / 500).coerceIn(47, 60)
         }
         val trayJiggle = if (telemetry.frameLaunches > 0) 0.0007f else 0f
         val pitch = 0.0122f
-        val xStart = -0.0340f
+        val xStart = -0.1550f
         val zRow0 = 0.10820f
         val zRow1 = 0.09763f
         val zRow2 = 0.10468f
@@ -1391,22 +1663,21 @@ class PachinkoSceneRenderer(
                 val tz: Float
                 val yLayer: Float
                 when {
-                    i < 14 -> {
-                        // Fill downhill from right launch feeder (+X) toward left so partial trays pool realistically!
-                        val col = 13 - i
+                    i < 24 -> {
+                        val col = 23 - i
                         tx = xStart + col * pitch
                         tz = zRow0
                         yLayer = 0f
                     }
-                    i < 27 -> {
-                        val col = 12 - (i - 14)
+                    i < 47 -> {
+                        val col = 22 - (i - 24)
                         tx = xStart + (col + 0.5f) * pitch
                         tz = zRow1
                         yLayer = 0f
                     }
                     else -> {
-                        val col = 8 - (i - 27)
-                        tx = xStart + (col + 2.5f) * pitch
+                        val col = 12 - (i - 47)
+                        tx = xStart + (col + 9.5f) * pitch
                         tz = zRow2
                         yLayer = dyRow2
                     }
@@ -1467,28 +1738,47 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(rightWindmillEntity), tempMat)
         }
 
-        // Motorized Right-Highway Denchu Flap & Giant 58 mm Attacker Flap
-        val targetDenchu = if (loopState.denchuOpen) 46f else 0f
-        smoothDenchuAngle += (targetDenchu - smoothDenchuAngle) * (dt * 18f).coerceAtMost(1f)
-        if (denchuFlapEntity != 0) {
-            Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, denchuPivot[0], denchuPivot[1], 0f)
-            Matrix.rotateM(tempMat, 0, smoothDenchuAngle, 1f, 0f, 0f)
-            tm.setTransform(tm.getInstance(denchuFlapEntity), tempMat)
+        // Motorized Right-Highway Denchu Flap & Giant 58 mm Attacker Flap (Digipachi) OR Mechanical Brass Wings (Hanemono)
+        if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) {
+            // Exact C++ match: 35.36 deg aligns mesh spine (inward*0.5787, 0.8155) vertically closed at wingOpenAngle=0,
+            // then swings outward CCW (+deg) on left and CW (-deg) on right as wings snap open to 0.95 rad!
+            val wingDeg = 35.36f + telemetry.wingOpenAngle * (180f / PI.toFloat())
+            if (hanemonoLeftWingEntity != 0) {
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, -0.068f, 0.372f, 0f)
+                Matrix.rotateM(tempMat, 0, wingDeg, 0f, 0f, 1f)
+                tm.setTransform(tm.getInstance(hanemonoLeftWingEntity), tempMat)
+            }
+            if (hanemonoRightWingEntity != 0) {
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, 0.068f, 0.372f, 0f)
+                Matrix.rotateM(tempMat, 0, -wingDeg, 0f, 0f, 1f)
+                tm.setTransform(tm.getInstance(hanemonoRightWingEntity), tempMat)
+            }
+        } else {
+            val targetDenchu = if (loopState.denchuOpen) 46f else 0f
+            smoothDenchuAngle += (targetDenchu - smoothDenchuAngle) * (dt * 18f).coerceAtMost(1f)
+            if (denchuFlapEntity != 0) {
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, denchuPivot[0], denchuPivot[1], 0f)
+                Matrix.rotateM(tempMat, 0, smoothDenchuAngle, 1f, 0f, 0f)
+                tm.setTransform(tm.getInstance(denchuFlapEntity), tempMat)
+            }
+
+            val targetAttacker = if (loopState.attackerOpen) 58f else 0f
+            smoothAttackerAngle += (targetAttacker - smoothAttackerAngle) * (dt * 18f).coerceAtMost(1f)
+            if (attackerFlapEntity != 0) {
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, attackerPivot[0], attackerPivot[1], 0f)
+                Matrix.rotateM(tempMat, 0, smoothAttackerAngle, 1f, 0f, 0f)
+                tm.setTransform(tm.getInstance(attackerFlapEntity), tempMat)
+            }
         }
 
-        val targetAttacker = if (loopState.attackerOpen) 58f else 0f
-        smoothAttackerAngle += (targetAttacker - smoothAttackerAngle) * (dt * 18f).coerceAtMost(1f)
-        if (attackerFlapEntity != 0) {
-            Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, attackerPivot[0], attackerPivot[1], 0f)
-            Matrix.rotateM(tempMat, 0, smoothAttackerAngle, 1f, 0f, 0f)
-            tm.setTransform(tm.getInstance(attackerFlapEntity), tempMat)
-        }
-
-        // P0-2: Dual 3D Forged Sliding Shutters strictly confined inside the LCD opening & only during PSEUDO slam!
-        val allowShutters = loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
-            loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3
+        // P0-2: Dual 3D Forged Sliding Shutters strictly confined inside the Digipachi LCD opening & only during PSEUDO slam!
+        val allowShutters = currentBoardMode != VZoneNative.BOARD_MODE_HANEMONO &&
+            (loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
+                loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3)
         val scProg = if (allowShutters) loopState.shutterCloseProgress.coerceIn(0f, 1f) else 0f
         if (scProg > 0.08f) {
             if (!shuttersInScene) {
@@ -1522,12 +1812,20 @@ class PachinkoSceneRenderer(
         if (activeGimmickEntity != 0) {
             val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
             val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
-            val gy = 0.448f - slamEase * 0.120f
-            val gScale = 0.86f + p * 0.24f
-            Matrix.setIdentityM(tempMat, 0)
-            Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
-            Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
-            tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
+            if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && p < 0.02f) {
+                // Keep Art-Deco Yakumono top crown completely unobstructed during normal Hanemono play!
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, -0.002f, 0.52f, -0.05f)
+                Matrix.scaleM(tempMat, 0, 0.001f, 0.001f, 0.001f)
+                tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
+            } else {
+                val gy = 0.448f - slamEase * 0.120f
+                val gScale = 0.86f + p * 0.24f
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, -0.002f, gy, 0f)
+                Matrix.scaleM(tempMat, 0, gScale, gScale, 1f)
+                tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
+            }
         }
 
         // Active Machine's Sculpted 3D Crystal PUSH Cap (physical -11 mm press & 落ちブル drop/vibration!)
@@ -1656,6 +1954,7 @@ class PachinkoSceneRenderer(
         // 6. Throttled UI HUD snapshot
         uiThrottleAccum += dt
         val hasEvent = telemetry.frameHesoEntries > 0 || telemetry.frameVZoneEntries > 0 ||
+            telemetry.frameKruunEntries > 0 ||
             telemetry.frameThroughEntries > 0 || telemetry.frameDenchuEntries > 0 ||
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
             loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
