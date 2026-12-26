@@ -5,7 +5,9 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#ifndef VZONE_HOST_AUDIO_TEST
 #include <oboe/Oboe.h>
+#endif
 #include "physics_types.hpp"
 
 namespace vzone {
@@ -28,39 +30,48 @@ enum class MachineTheme : int32_t {
     HaouFist = 6,
     LupinFunk = 7,
     SengokuZan = 8,
-    StellarAngel = 9
+    StellarAngel = 9,
+    RaijinGod = 10
 };
 
-// Low-latency procedural pachinko sound & real-time 10-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 11-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 10-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus Fanfare, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 11-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
-class AudioEngine : public std::enable_shared_from_this<AudioEngine>,
-                    public oboe::AudioStreamDataCallback,
-                    public oboe::AudioStreamErrorCallback {
+class AudioEngine : public std::enable_shared_from_this<AudioEngine>
+#ifndef VZONE_HOST_AUDIO_TEST
+                    , public oboe::AudioStreamDataCallback
+                    , public oboe::AudioStreamErrorCallback
+#endif
+{
 public:
     // Codex P0-1: Shared-ownership Oboe callback proxy holding weak_ptr<AudioEngine> so detached
     // Oboe disconnect callbacks NEVER touch freed AudioEngine memory after nativeDestroy()!
+#ifndef VZONE_HOST_AUDIO_TEST
     class CallbackProxy final : public oboe::AudioStreamDataCallback,
                                 public oboe::AudioStreamErrorCallback {
     public:
-        CallbackProxy(std::weak_ptr<AudioEngine> weak, AudioEngine* raw)
-            : weak_(std::move(weak)), raw_(raw) {}
+        CallbackProxy(std::weak_ptr<AudioEngine> weak, AudioEngine* /*unused*/)
+            : weak_(std::move(weak)) {}
 
         oboe::DataCallbackResult onAudioReady(
             oboe::AudioStream* audioStream,
             void* audioData,
             int32_t numFrames
         ) override {
-            return raw_->onAudioReady(audioStream, audioData, numFrames);
+            // Lock-free atomic weak_ptr promotion guarantees production/test parity & zero UAF!
+            if (auto eng = weak_.lock()) {
+                return eng->onAudioReady(audioStream, audioData, numFrames);
+            }
+            return oboe::DataCallbackResult::Stop;
         }
 
         void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) override {
@@ -71,11 +82,49 @@ public:
 
     private:
         std::weak_ptr<AudioEngine> weak_;
+    };
+#else
+    class CallbackProxy final {
+    public:
+        CallbackProxy(std::weak_ptr<AudioEngine> weak, AudioEngine* raw)
+            : weak_(std::move(weak)), raw_(raw) {}
+
+        bool isEngineAlive() const { return !weak_.expired(); }
+
+        // Host-test mirror of Oboe onErrorAfterClose: locks weak_ptr first and never touches
+        // freed memory once std::shared_ptr<AudioEngine> has been reset!
+        bool notifyErrorAfterClose() {
+            if (auto eng = weak_.lock()) {
+                if (eng.get() == raw_) {
+                    eng->onHostErrorAfterCloseForTest();
+                }
+                return true;
+            }
+            return false;
+        }
+
+        bool renderIfAlive(float* interleavedStereoOut, int32_t numFrames) {
+            if (auto eng = weak_.lock()) {
+                if (eng.get() == raw_) {
+                    eng->renderTestFrames(interleavedStereoOut, numFrames);
+                }
+                return true;
+            }
+            return false;
+        }
+
+    private:
+        std::weak_ptr<AudioEngine> weak_;
         AudioEngine* raw_;
     };
+#endif
 
     AudioEngine();
+#ifndef VZONE_HOST_AUDIO_TEST
     ~AudioEngine() override;
+#else
+    ~AudioEngine();
+#endif
 
     bool start();
     void stop();
@@ -88,7 +137,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..9 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..10 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -100,6 +149,7 @@ public:
     void enqueueEvent(const CollisionEvent& ev);
     void setKruunOrbitalSpeed(float speedMetersPerSec);
 
+#ifndef VZONE_HOST_AUDIO_TEST
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
         void* audioData,
@@ -107,6 +157,14 @@ public:
     ) override;
 
     void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) override;
+#else
+    // Host-testable entry point running the exact same DSP pipeline as Oboe onAudioReady()
+    void renderTestFrames(float* interleavedStereoOut, int32_t numFrames);
+    std::shared_ptr<CallbackProxy> createCallbackProxyForTest() {
+        return std::make_shared<CallbackProxy>(weak_from_this(), this);
+    }
+    void onHostErrorAfterCloseForTest();
+#endif
 
 private:
     static constexpr int kCollisionVoices = 28;
@@ -292,6 +350,24 @@ private:
         float stellarHarpLpR = 0.0f;
         int32_t stellarHarpPanStep = 0;
 
+        // Theme 10 (RAIJIN_GOD) Thunderbolt Electro-Taiko / Hyper-EDM state:
+        // High-Voltage Saw-FM Tesla Lead, Deep Sub-Drop Reese/808 Bass, 16th Electric Arp & Thunder-Crack Snare
+        float raijinReesePhaseR = 0.0f;
+        float raijinSubDropEnv = 0.0f;
+        float raijinFmCarPhase = 0.0f;
+        float raijinFmModPhase = 0.0f;
+        float raijinFmEnv = 0.0f;
+        float raijinSnareBodyPhase = 0.0f;
+        float raijinSnareBodyEnv = 0.0f;
+        float raijinSnareBodyPitch = 0.0f;
+        float raijinCrackLpL = 0.0f;
+        float raijinCrackLpR = 0.0f;
+        float raijinArpPhase = 0.0f;
+        float raijinArpBrightEnv = 0.0f;
+        float raijinArpLpL = 0.0f;
+        float raijinArpLpR = 0.0f;
+        int32_t raijinArpPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -372,13 +448,30 @@ private:
         float dStellarTranceBass = 0.9997f;
         float dStellarTranceKick = 0.9997f;
         float dStellarTimpani = 0.9998f;
+        float dRaijinKick = 0.9997f;
+        float dRaijinKickPitch = 0.9985f;
+        float dRaijinSnare = 0.9996f;
+        float dRaijinSnareBody = 0.9992f;
+        float dRaijinSnareBodyPitch = 0.9982f;
+        float dRaijinReese = 0.9998f;
+        float dRaijinReeseFast = 0.9997f;
+        float dRaijinSubDrop = 0.9994f;
+        float dRaijinLead = 0.9999f;
+        float dRaijinLeadFast = 0.9998f;
+        float dRaijinFm = 0.9995f;
+        float dRaijinArp = 0.9997f;
+        float dRaijinArpFast = 0.9995f;
+        float dRaijinArpBright = 0.9991f;
 
         void resetSequence();
     };
 
     void recomputeSampleRateConstants(float sampleRate);
     float lookupDecayForMs(float ms) const;
+    void renderAudioFrames(float* interleavedStereoOut, int32_t numFrames);
+#ifndef VZONE_HOST_AUDIO_TEST
     bool openAndStartStreamLocked();
+#endif
     void spawnIntoPool(Voice* pool, int poolSize, int& cursor, const CollisionEvent& ev, int32_t delayFrames);
     void renderVoiceSample(Voice& v, float dt, float& outL, float& outR);
     void renderBgmSample(
@@ -395,7 +488,9 @@ private:
     // Exclusively protects start(), stop(), ~AudioEngine(), and onErrorAfterClose()
     // NEVER locked inside onAudioReady() (which remains 100% lock-free & zero-alloc).
     std::mutex streamLifecycleMutex_;
+#ifndef VZONE_HOST_AUDIO_TEST
     std::shared_ptr<oboe::AudioStream> stream_;
+#endif
     bool destroyed_ = false;
     std::atomic<bool> shuttingDown_{false};
 

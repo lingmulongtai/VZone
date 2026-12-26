@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 10;
+constexpr int32_t kNumMachineThemes = 11;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -52,12 +52,14 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {164.0f, 168.0f, 178.0f},  // 6: HAOU_FIST (Classic 80s Japanese Arena Hard-Rock / Heavy Metal Battle)
     {148.0f, 158.0f, 158.0f},  // 7: LUPIN_FUNK (Lupin Acid-Jazz Big-Band Heist; Idle=138, Reach=148, Fever/Rush=158)
     {156.0f, 166.0f, 172.0f},  // 8: SENGOKU_ZAN (戦国和ロック; Idle=144, SP Duel=156, Fever=166, 天下無双 Rush=172)
-    {150.0f, 162.0f, 168.0f}   // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
+    {150.0f, 162.0f, 168.0f},  // 9: STELLAR_ANGEL (聖堂交響; Idle=136, Archangel Duel=150, Blessing FEVER=162, STELLAR RUSH=168)
+    {156.0f, 170.0f, 178.0f}   // 10: RAIJIN_GOD (雷神EDM; Idle=142, Thunder Duel=156, Zeus FEVER=170, THUNDERBOLT GOD LT RUSH=178)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
 constexpr float kSengokuIdleBpm = 144.0f;
 constexpr float kStellarIdleBpm = 136.0f;
+constexpr float kRaijinIdleBpm = 142.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -70,7 +72,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {164.814f, 246.942f, 329.628f},  // 6: E5 power drone (E3, B3, E4) — Haou arena stadium tension
     {293.665f, 349.228f, 523.251f},  // 7: Dm7 (D4, F4, C5) — Lupin acid-jazz heist lounge
     {293.665f, 349.228f, 440.000f},  // 8: Dm Hirajoshi (D4, F4, A4) — Sengoku moonlit castle
-    {329.628f, 415.305f, 739.989f}   // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
+    {329.628f, 415.305f, 739.989f},  // 9: Emaj9 (E4, G#4, F#5) — Stellar Angel cathedral nave
+    {293.665f, 349.228f, 440.000f}   // 10: Dm (D4, F4, A4) — Raijin storm gathering cloud
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -84,11 +87,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 659.255f,  783.991f,  880.000f,  987.767f, 1108.731f, 1318.510f},  // 6: E Dorian heroic brass call
     { 587.330f,  698.456f,  880.000f,  987.767f, 1046.502f, 1174.659f},  // 7: D Dorian jazz-funk vibes
     { 587.330f,  659.255f,  698.456f,  880.000f,  932.328f, 1174.659f},  // 8: D Hirajoshi (D, E, F, A, Bb, D)
-    { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f}   // 9: E Major9 celestial harp
+    { 659.255f,  739.989f,  830.609f,  987.767f, 1318.510f, 1479.978f},  // 9: E Major9 celestial harp
+    { 587.330f,  698.456f,  880.000f, 1046.502f, 1174.659f, 1396.913f}   // 10: Dm7 high-voltage lightning chime
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f
 };
 
 // ============================================================================
@@ -787,6 +791,141 @@ constexpr float kStellarHarpGliss9Hz[9] = {
     1975.533f   // B6
 };
 
+// ============================================================================
+// Theme 10: RAIJIN_GOD (雷神EDM / Thunderbolt Electro-Taiko & Hyper-EDM!)
+// ============================================================================
+// Tempo: 142 BPM (Mode 0 Storm Gathering Dark Electro-Taiko in D Minor) /
+//        156 BPM (Mode 1 High-Voltage Thunder Duel in D Phrygian) /
+//        170 BPM (Mode 2 Zeus Raijin FEVER Electro-Metal in D Minor / F Major) /
+//        178 BPM (Mode 3 THUNDERBOLT GOD 84.5% LT RUSH Hyper-EDM!)
+
+// Mode 0 (142 BPM Storm Gathering Dark Electro-Taiko in D Minor: Dm -> Bb -> Gm -> A7)
+constexpr int8_t kRaijinIdleBassMidi[4] = {38, 34, 43, 33};  // D2, Bb1, G2, A1
+constexpr int8_t kRaijinIdleChordMidi[4][3] = {
+    {62, 65, 69},  // Dm (D4, F4, A4)
+    {58, 62, 65},  // Bb (Bb3, D4, F4)
+    {62, 67, 70},  // Gm (D4, G4, Bb4)
+    {61, 64, 69}   // A7 (C#4, E4, A4)
+};
+constexpr int8_t kRaijinIdleArpMidi[4][4] = {
+    {74, 77, 81, 86},  // Dm
+    {70, 74, 77, 82},  // Bb
+    {74, 79, 82, 86},  // Gm
+    {73, 76, 81, 85}   // A7
+};
+constexpr int8_t kRaijinIdleLeadMidi[64] = {
+    74,  0,  0,  0, 77,  0,  0,  0, 81,  0,  0, 79, 77,  0, 76,  0,
+    74,  0,  0,  0, 70,  0,  0,  0, 74,  0,  0, 77, 74,  0,  0,  0,
+    79,  0,  0,  0, 77,  0,  0,  0, 74,  0,  0, 70, 74,  0, 77,  0,
+    76,  0,  0,  0, 81,  0,  0,  0, 85,  0,  0, 81, 79,  0, 76,  0
+};
+
+// Mode 1 (156 BPM High-Voltage Thunder Duel in D Phrygian: Dm -> Eb -> F -> Eb / A7)
+constexpr int8_t kRaijinBattleBassMidi[8] = {38, 38, 39, 39, 41, 41, 39, 33};  // D2, Eb2, F2, Eb2->A1
+constexpr int8_t kRaijinBattleChordMidi[8][3] = {
+    {62, 65, 69},  // Dm
+    {62, 65, 69},  // Dm
+    {63, 67, 70},  // Eb (Phrygian bII!)
+    {63, 67, 70},  // Eb
+    {65, 69, 72},  // F
+    {65, 69, 72},  // F
+    {63, 67, 70},  // Eb
+    {61, 64, 69}   // A7 (Phrygian dominant turn)
+};
+constexpr int8_t kRaijinBattleArpMidi[8][4] = {
+    {74, 77, 81, 86},  // Dm
+    {74, 75, 81, 86},  // Dm(b9) spark
+    {75, 79, 82, 87},  // Eb
+    {75, 79, 82, 87},  // Eb
+    {77, 81, 84, 89},  // F
+    {77, 81, 84, 89},  // F
+    {75, 79, 82, 87},  // Eb
+    {73, 76, 81, 85}   // A7
+};
+constexpr int8_t kRaijinBattleLeadMidi[64] = {
+    74,  0, 75,  0, 74,  0, 81,  0, 82,  0, 81,  0, 79,  0, 77, 75,
+    75,  0, 79,  0, 82,  0, 87,  0, 86,  0, 82,  0, 79,  0, 75,  0,
+    77,  0, 81,  0, 84,  0, 89,  0, 88,  0, 84,  0, 81,  0, 77, 81,
+    87,  0, 86,  0, 82,  0, 79,  0, 81,  0, 85,  0, 88,  0, 85, 81
+};
+
+// Mode 2 (170 BPM Zeus Raijin FEVER Electro-Metal in D Minor / F Major: Dm -> Bb -> F -> C/A7)
+constexpr int8_t kRaijinBonusBassMidi[8] = {38, 38, 34, 34, 41, 41, 36, 33};  // D2, Bb1, F2, C2->A1
+constexpr int8_t kRaijinBonusChordMidi[8][3] = {
+    {62, 65, 69},  // Dm
+    {62, 65, 69},  // Dm
+    {58, 62, 65},  // Bb
+    {58, 62, 65},  // Bb
+    {65, 69, 72},  // F Major stadium lift!
+    {65, 69, 72},  // F Major
+    {60, 64, 67},  // C
+    {61, 64, 69}   // A7
+};
+constexpr int8_t kRaijinBonusArpMidi[8][4] = {
+    {74, 77, 81, 86},  // Dm
+    {77, 81, 86, 89},  // Dm high
+    {70, 74, 77, 82},  // Bb
+    {74, 77, 82, 86},  // Bb high
+    {77, 81, 84, 89},  // F
+    {81, 84, 89, 93},  // F high
+    {72, 76, 79, 84},  // C
+    {73, 76, 81, 85}   // A7
+};
+constexpr int8_t kRaijinBonusLeadMidi[64] = {
+    81,  0, 86,  0, 89,  0, 89,  0, 88,  0, 86,  0, 84,  0, 81, 84,
+    82,  0, 86,  0, 89,  0, 94,  0, 93,  0, 89,  0, 86,  0, 82,  0,
+    84,  0, 89,  0, 93,  0, 93,  0, 91,  0, 89,  0, 84,  0, 89, 91,
+    91,  0, 88,  0, 84,  0, 88,  0, 93,  0, 91,  0, 88,  0, 85,  0
+};
+
+// Mode 3 (178 BPM THUNDERBOLT GOD 84.5% LT RUSH Hyper-EDM: Dm -> Bb -> F -> C)
+constexpr int8_t kRaijinRushBassMidi[8] = {38, 38, 34, 34, 41, 41, 36, 36};  // D2, Bb1, F2, C2
+constexpr int8_t kRaijinRushChordMidi[8][3] = {
+    {62, 65, 69},  // Dm
+    {65, 69, 74},  // Dm upper
+    {58, 62, 65},  // Bb
+    {62, 65, 70},  // Bb upper
+    {65, 69, 72},  // F
+    {69, 72, 77},  // F upper
+    {60, 64, 67},  // C
+    {64, 67, 72}   // C upper
+};
+constexpr int8_t kRaijinRushArpMidi[8][4] = {
+    {74, 77, 81, 86},  // Dm
+    {77, 81, 86, 89},  // Dm high
+    {70, 74, 77, 82},  // Bb
+    {74, 77, 82, 86},  // Bb high
+    {77, 81, 84, 89},  // F
+    {81, 84, 89, 93},  // F high
+    {72, 76, 79, 84},  // C
+    {76, 79, 84, 88}   // C high
+};
+constexpr int8_t kRaijinRushLeadMidi[64] = {
+    86,  0, 89, 86, 93,  0, 91,  0, 89,  0, 86, 84, 86,  0, 89,  0,
+    89,  0, 94, 89, 93,  0, 89,  0, 86,  0, 89, 93, 94,  0, 93,  0,
+    93,  0, 89, 93, 96,  0, 96,  0, 93,  0, 91, 89, 93,  0, 96,  0,
+    91,  0, 88, 91, 96,  0, 95,  0, 93,  0, 91, 88, 91,  0, 96,  0
+};
+
+// Electric lightning arpeggio frequencies (D-minor -> F-major ascent) for Theme 10 SFX
+constexpr float kRaijinLightningArp6Hz[6] = {
+    587.330f,   // D5
+    698.456f,   // F5
+    880.000f,   // A5
+    1046.502f,  // C6
+    1174.659f,  // D6
+    1396.913f   // F6
+};
+constexpr float kRaijinLightningArp7Hz[7] = {
+    587.330f,   // D5
+    698.456f,   // F5
+    880.000f,   // A5
+    1046.502f,  // C6
+    1174.659f,  // D6
+    1396.913f,  // F6
+    1760.000f   // A6
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -982,6 +1121,20 @@ void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     bgm_.dStellarTranceBass = expTau(0.082f);
     bgm_.dStellarTranceKick = expTau(0.080f);
     bgm_.dStellarTimpani = expTau(0.140f);
+    bgm_.dRaijinKick = expTau(0.082f);
+    bgm_.dRaijinKickPitch = expTau(0.014f);
+    bgm_.dRaijinSnare = expTau(0.068f);
+    bgm_.dRaijinSnareBody = expTau(0.026f);
+    bgm_.dRaijinSnareBodyPitch = expTau(0.012f);
+    bgm_.dRaijinReese = expTau(0.145f);
+    bgm_.dRaijinReeseFast = expTau(0.088f);
+    bgm_.dRaijinSubDrop = expTau(0.038f);
+    bgm_.dRaijinLead = expTau(0.215f);
+    bgm_.dRaijinLeadFast = expTau(0.148f);
+    bgm_.dRaijinFm = expTau(0.044f);
+    bgm_.dRaijinArp = expTau(0.072f);
+    bgm_.dRaijinArpFast = expTau(0.050f);
+    bgm_.dRaijinArpBright = expTau(0.024f);
 }
 
 float AudioEngine::lookupDecayForMs(float ms) const {
@@ -1086,6 +1239,21 @@ void AudioEngine::BgmSynth::resetSequence() {
     stellarHarpLpL = 0.0f;
     stellarHarpLpR = 0.0f;
     stellarHarpPanStep = 0;
+    raijinReesePhaseR = 0.0f;
+    raijinSubDropEnv = 0.0f;
+    raijinFmCarPhase = 0.0f;
+    raijinFmModPhase = 0.0f;
+    raijinFmEnv = 0.0f;
+    raijinSnareBodyPhase = 0.0f;
+    raijinSnareBodyEnv = 0.0f;
+    raijinSnareBodyPitch = 0.0f;
+    raijinCrackLpL = 0.0f;
+    raijinCrackLpR = 0.0f;
+    raijinArpPhase = 0.0f;
+    raijinArpBrightEnv = 0.0f;
+    raijinArpLpL = 0.0f;
+    raijinArpLpR = 0.0f;
+    raijinArpPanStep = 0;
 }
 
 AudioEngine::AudioEngine() {
@@ -1097,13 +1265,16 @@ AudioEngine::~AudioEngine() {
     std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
     destroyed_ = true;
     running_.store(false, std::memory_order_release);
+#ifndef VZONE_HOST_AUDIO_TEST
     if (stream_) {
         stream_->requestStop();
         stream_->close();
         stream_.reset();
     }
+#endif
 }
 
+#ifndef VZONE_HOST_AUDIO_TEST
 bool AudioEngine::openAndStartStreamLocked() {
     auto callbackProxy = std::make_shared<CallbackProxy>(weak_from_this(), this);
     oboe::AudioStreamBuilder builder;
@@ -1138,24 +1309,35 @@ bool AudioEngine::openAndStartStreamLocked() {
     running_.store(true, std::memory_order_release);
     return true;
 }
+#endif
 
 bool AudioEngine::start() {
     std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
     if (destroyed_) return false;
     shuttingDown_.store(false, std::memory_order_release);
+#ifndef VZONE_HOST_AUDIO_TEST
     if (running_.load(std::memory_order_acquire) && stream_) return true;
     return openAndStartStreamLocked();
+#else
+    if (running_.load(std::memory_order_acquire)) return true;
+    sampleRate_ = 48000.0f;
+    recomputeSampleRateConstants(sampleRate_);
+    running_.store(true, std::memory_order_release);
+    return true;
+#endif
 }
 
 void AudioEngine::stop() {
     shuttingDown_.store(true, std::memory_order_release);
     std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
     running_.store(false, std::memory_order_release);
+#ifndef VZONE_HOST_AUDIO_TEST
     if (stream_) {
         stream_->requestStop();
         stream_->close();
         stream_.reset();
     }
+#endif
 }
 
 void AudioEngine::setMuted(bool muted) {
@@ -1392,6 +1574,7 @@ void AudioEngine::spawnIntoPool(
             // 7: LupinFunk — Mechanical steel trigger-cock click + explosive gold brass horn stab!
             // 8: SengokuZan — Kabuki Hyoshigi double-crack + razor Katana unsheathing sweep + O-Daiko war drum boom!
             // 9: StellarAngel — Shimmering Golden Harp upward glissando + resonant Cathedral Bell chime + warm celestial sub-swell!
+            // 10: RaijinGod — Sub-bass thunder thump + crackling electric Tesla-coil plasma arc sweep + high-voltage chime!
             v.panL = 0.707f;
             v.panR = 0.707f;
             v.stereoSpread = 0.48f;
@@ -1514,6 +1697,19 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(340.0f);
                 v.stereoSpread = 0.56f;
                 v.duration = 0.80f;
+            } else if (v.theme == 10) {
+                // RAIJIN_GOD: Sub-bass thunder thump + crackling electric Tesla-coil plasma arc sweep + high-voltage chime!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic 34 Hz thunder sub-bass thump
+                v.env2 = 1.0f;   // Crackling electric Tesla-coil plasma arc sweep
+                v.env3 = 0.94f;  // High-voltage D6/A6 crystalline electric chime halo
+                v.env4 = 1.0f;   // Tesla FM plasma bite index
+                v.decay1 = decayForMs(460.0f);
+                v.decay2 = decayForMs(1250.0f);
+                v.decay3 = decayForMs(1600.0f);
+                v.decay4 = decayForMs(260.0f);
+                v.stereoSpread = 0.58f;
+                v.duration = 0.78f;
             } else {
                 // ONIGAKARI_2 (Theme 0): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 v.amp = 0.78f;
@@ -1661,6 +1857,57 @@ void AudioEngine::spawnIntoPool(
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 10 && ev.pitchSeed < -20.0f) {
+                // RAIJIN_GOD: Rapid electric lightning arpeggio bolt voice (pure integer FM harmonics!)
+                float boltF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = boltF / sampleRate_;
+                v.amp = 0.38f;
+                v.env1 = 1.0f;   // Electric synth bolt sustain
+                v.env2 = 1.0f;   // Fast Tesla plasma FM bite
+                v.decay1 = decayForMs(320.0f);
+                v.decay2 = decayForMs(65.0f);
+                v.duration = 0.34f;
+                break;
+            }
+            if (v.theme == 10 && ev.pitchSeed < 0.0f) {
+                // RAIJIN_GOD: Massive twin-channel rolling thunderclap preamble voice!
+                v.param = -1.0f;
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Deep twin-channel thunder sub-shockwave
+                v.env2 = 1.0f;   // Rolling thunder rumble sustain
+                v.env3 = 0.90f;  // High-voltage electric crackle tail
+                v.env4 = 1.0f;   // Initial lightning strike snap
+                v.decay1 = decayForMs(1050.0f);
+                v.decay2 = decayForMs(1200.0f);
+                v.decay3 = decayForMs(680.0f);
+                v.decay4 = decayForMs(160.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.70f;
+                break;
+            }
+            if (v.theme == 10) {
+                // RAIJIN_GOD: Triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare voice!
+                float zeusF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 349.228f;
+                const bool isDmPickup = (ev.impactSpeed < 2.0f);
+                v.param = zeusF;
+                v.inc1 = (zeusF * 0.9935f) / sampleRate_;
+                v.inc2 = (zeusF * 0.9980f) / sampleRate_;
+                v.inc3 = (zeusF * 1.0025f) / sampleRate_;
+                v.inc4 = (zeusF * 1.0070f) / sampleRate_;
+                v.amp = isDmPickup ? 0.34f : 0.36f;
+                v.env1 = 1.0f;   // Stadium brass-synth chord sustain
+                v.env2 = 1.0f;   // Electric filter & Tesla sheen bloom
+                v.env3 = 0.85f;  // Upper harmonic stadium sparkle
+                v.decay1 = decayForMs(isDmPickup ? 240.0f : 1450.0f);
+                v.decay2 = decayForMs(isDmPickup ? 120.0f : 360.0f);
+                v.decay3 = decayForMs(isDmPickup ? 180.0f : 980.0f);
+                v.stereoSpread = 0.58f;
+                v.duration = isDmPickup ? 0.165f : 0.86f;
+                break;
+            }
             if (v.theme == 9 && ev.pitchSeed < -20.0f) {
                 // STELLAR_ANGEL: Radiant rising Golden Harp glissando voice (pure integer harmonics!)
                 float harpF = -ev.pitchSeed;
@@ -1869,6 +2116,22 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.58f;
                 v.duration = 0.96f;
+            } else if (v.theme == 10) {
+                // RAIJIN_GOD: Massive twin-channel rolling thunderclap + rapid electric lightning arpeggio +
+                // triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Seismic twin-channel rolling thunder sub-shockwave
+                v.env2 = 1.0f;   // Rolling thunder crackle & plasma rumble
+                v.env3 = 0.96f;  // Triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare
+                v.env4 = 1.0f;   // Brass filter & electric sheen bloom
+                v.decay1 = decayForMs(1450.0f);
+                v.decay2 = decayForMs(920.0f);
+                v.decay3 = decayForMs(1950.0f);
+                v.decay4 = decayForMs(440.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
             } else {
                 // Deep metallic anvil crash ("GASHAAAAN!!")
                 setFreq(310.0f, 785.0f, 1940.0f, 3620.0f);
@@ -1948,6 +2211,21 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.54f;
                 v.duration = 0.58f;
+            } else if (v.theme == 10) {
+                // RAIJIN_GOD: Immediate seismic sub-bass thunder thump + crackling Tesla-coil plasma arc sweep + high-voltage chime!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;   // Instant chest-slamming thunder sub-thump
+                v.env2 = 1.0f;   // Crackling Tesla-coil plasma arc sweep
+                v.env3 = 0.94f;  // High-voltage D6/A6 electric chime confirmation
+                v.env4 = 1.0f;   // Plasma spark FM transient
+                v.decay1 = decayForMs(380.0f);
+                v.decay2 = decayForMs(760.0f);
+                v.decay3 = decayForMs(920.0f);
+                v.decay4 = decayForMs(190.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.56f;
+                v.duration = 0.56f;
             } else {
                 // Heavy tactile PUSH button detonation slam + sub-bass shockwave
                 setFreq(74.0f, 440.0f, 2200.0f);
@@ -2444,6 +2722,52 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + harpL * v.env3 + bellL) * envScale * v.panL;
                 sampleR = (sub + harpR * v.env3 + bellR) * envScale * v.panR;
+            } else if (v.theme == 10) {
+                // Theme 10 (RAIJIN_GOD): Sub-bass thunder thump + crackling electric Tesla-coil plasma arc sweep +
+                // high-voltage D6/A6 crystalline electric chime! (zero std::exp, zero wrap clicks!)
+                // 1. Seismic sub-bass thunder thump (34 Hz + 78 Hz drop)
+                float fThump = 34.0f + 78.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau055_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThump * dt);
+                float sub = fastTanh(1.78f * (fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * 0.56f;
+
+                // 2. Crackling electric Tesla-coil plasma arc sweep (460 Hz -> 2680 Hz FM arc + filtered stereo crackle)
+                float arcU = clampf(v.elapsed / 0.160f, 0.0f, 1.0f);
+                float fArc = 460.0f + 2220.0f * arcU * arcU;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fArc * dt);
+                float rawSpark = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.34f * (rawSpark - v.lpState));
+                float cracklePulse = 0.55f + 0.45f * fastSin(kTwoPi * 68.0f * v.elapsed);
+                float crackleEnv = (v.elapsed < 0.240f) ? (1.0f - v.elapsed / 0.240f) : 0.0f;
+                float crackle = fastTanh((rawSpark - v.lpState * 0.55f) * 1.45f) * crackleEnv * cracklePulse * 0.36f;
+
+                float teslaFm = (1.65f * v.env4 + 0.45f) * fastSin(v.phase2 * 2.0f);
+                float arcGate = 1.0f / (1.0f + v.elapsed * 9.0f);
+                float arcL = (fastSin(v.phase2 + teslaFm) * 0.40f + fastSin(v.phase2 * 3.0f) * 0.16f) * v.env2 * arcGate;
+                float arcR = (fastSin(v.phase2 - teslaFm + 0.5f) * 0.40f - fastSin(v.phase2 * 3.0f) * 0.16f) * v.env2 * arcGate;
+
+                // 3. Blazing high-voltage D6 + A6 + D7 crystalline electric chime landing at 78 ms!
+                float chimeL = 0.0f;
+                float chimeR = 0.0f;
+                if (v.elapsed >= 0.078f) {
+                    float tCh = v.elapsed - 0.078f;
+                    float chAtk = std::min(1.0f, tCh / 0.004f);
+                    float chVib = 1.0f + 0.006f * fastSin(kTwoPi * 7.2f * tCh);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (1174.659f * chVib) * dt);  // D6
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * (1760.000f * chVib) * dt);  // A6
+                    float fmVolt = (1.80f / (1.0f + tCh * 16.0f)) * fastSin(v.phase3 * 2.0f);
+                    float chor = 0.60f * fastSin(kTwoPi * 5.2f * tCh);
+                    chimeL = (fastSin(v.phase3 + fmVolt) * 0.44f +
+                              fastSin(v.phase4 + chor) * 0.30f +
+                              fastSin(v.phase3 * 2.0f) * 0.14f) * v.env3 * chAtk * 0.58f;
+                    chimeR = (fastSin(v.phase3 - fmVolt + 0.4f) * 0.44f +
+                              fastSin(v.phase4 - chor) * 0.30f +
+                              fastSin(v.phase3 * 2.0f + 0.5f) * 0.14f) * v.env3 * chAtk * 0.58f;
+                }
+
+                sampleL = (sub + arcL + crackle + chimeL) * envScale * v.panL;
+                sampleR = (sub + arcR - crackle * 0.85f + chimeR) * envScale * v.panR;
             } else {
                 // Theme 0 (ONIGAKARI_2): Preserved iconic Re:Zero crystal-FM "ポキューン!!"
                 float fSub = 36.0f + 42.0f * v.pitchEnv1;
@@ -2621,6 +2945,79 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
         }
 
         case MaterialPair::FeverFanfare: {
+            if (v.theme == 10 && v.param < -20.0f) {
+                // Theme 10 (RAIJIN_GOD): Rapid electric lightning arpeggio bolt voice (pure integer harmonics!)
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                float radE = kTwoPi * v.phase1;
+                float boltAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                float boltFm = 1.65f * v.env2 * fastSin(radE * 2.0f);
+                float boltSaw = blepSaw(v.phase1, v.inc1) * (0.28f * v.env2);
+                float boltSig = fastTanh((fastSin(radE + boltFm) * 0.62f +
+                                          fastSin(radE * 3.0f) * (0.20f * v.env2) +
+                                          boltSaw) * 1.38f) * v.env1 * boltAtk * envScale;
+                sampleL = boltSig * v.panL;
+                sampleR = boltSig * v.panR;
+                break;
+            }
+            if (v.theme == 10 && v.param < 0.0f) {
+                // Theme 10 (RAIJIN_GOD): Massive twin-channel rolling thunderclap preamble!
+                float fTh = 28.0f + 68.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fTh * dt);
+                float subTh = fastTanh(1.88f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                              v.env1 * 0.56f;
+
+                float nTh = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.14f * (nTh - v.lpState));
+                // Twin-channel staggered rolling thunder cracks at 0 ms, 42 ms, 92 ms (continuous t -> zero clicks!)
+                float rollL = 0.0f;
+                float rollR = 0.0f;
+                const float crackTimes[3] = {0.0f, 0.042f, 0.092f};
+                const float crackPans[3] = {0.26f, 0.74f, 0.44f};
+                for (int cIdx = 0; cIdx < 3; ++cIdx) {
+                    float tCr = v.elapsed - crackTimes[cIdx];
+                    if (tCr >= 0.0f && tCr < 0.260f) {
+                        float cAtk = std::min(1.0f, tCr / 0.004f);
+                        float cDec = 1.0f / (1.0f + tCr * 14.0f);
+                        float rumble = fastTanh(v.lpState * 2.10f) * 0.56f;
+                        float zap = fastSin(kTwoPi * (1480.0f + 520.0f * static_cast<float>(cIdx)) * tCr) *
+                                    (0.24f / (1.0f + tCr * 42.0f));
+                        float crackSig = (rumble + zap) * cAtk * cDec * 0.68f;
+                        rollL += crackSig * (1.0f - crackPans[cIdx]) * 1.42f;
+                        rollR += crackSig * crackPans[cIdx] * 1.42f;
+                    }
+                }
+                sampleL = (subTh + rollL * v.env2) * envScale * v.panL;
+                sampleR = (subTh + rollR * v.env2) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 10) {
+                // Theme 10 (RAIJIN_GOD): Triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare!
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                v.phase4 = wrap01(v.phase4 + v.inc4);
+
+                float z1 = blepSaw(v.phase1, v.inc1);
+                float z2 = blepSaw(v.phase2, v.inc2);
+                float z3 = blepSaw(v.phase3, v.inc3);
+                float z4 = blepSaw(v.phase4, v.inc4);
+                float zSub = fastSin(kTwoPi * v.phase1) * 0.24f;
+                float zSpark = fastSin(kTwoPi * v.phase2 * 2.0f + 0.9f * v.env2 * fastSin(kTwoPi * v.phase3 * 2.0f)) *
+                               0.18f * v.env3;
+
+                float zRawL = z1 * 0.34f + z2 * 0.26f + z3 * 0.20f + z4 * 0.16f + zSub + zSpark;
+                float zRawR = z4 * 0.34f + z3 * 0.26f + z2 * 0.20f + z1 * 0.16f + zSub - zSpark * 0.8f;
+                float zCut = 0.16f + 0.48f * v.env2;
+                v.lpState = flushDenormal(v.lpState + zCut * (((zRawL + zRawR) * 0.5f) - v.lpState));
+                float zSide = (zRawL - zRawR) * 0.5f;
+                float zAtk = std::min(1.0f, v.elapsed / 0.011f);
+                sampleL = fastTanh((v.lpState + zSide * (0.42f + 0.40f * v.env2)) * 1.42f) *
+                          v.env1 * zAtk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - zSide * (0.42f + 0.40f * v.env2)) * 1.42f) *
+                          v.env1 * zAtk * envScale * v.panR;
+                break;
+            }
             if (v.theme == 9 && v.param < -20.0f) {
                 // Theme 9 (STELLAR_ANGEL): Radiant Golden Harp glissando voice (pure integer harmonics!)
                 v.phase1 = wrap01(v.phase1 + v.inc1);
@@ -3202,6 +3599,89 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + pealL * v.env2 + harpL + orgChoirL) * envScale * v.panL;
                 sampleR = (sub + pealR * v.env2 + harpR + orgChoirR) * envScale * v.panR;
+            } else if (v.theme == 10) {
+                // Theme 10 (RAIJIN_GOD): Massive twin-channel rolling thunderclap + rapid electric lightning arpeggio +
+                // triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare! (zero std::exp, zero wrap clicks!)
+                float fTh = 28.0f + 66.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau068_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fTh * dt);
+                float sub = fastTanh(1.88f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * 0.50f;
+
+                // 1. Massive twin-channel rolling thunderclap (0..260 ms)
+                float nTh = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.15f * (nTh - v.lpState));
+                float thL = 0.0f;
+                float thR = 0.0f;
+                const float gCrackT[3] = {0.0f, 0.040f, 0.088f};
+                const float gCrackPan[3] = {0.24f, 0.76f, 0.46f};
+                for (int cIdx = 0; cIdx < 3; ++cIdx) {
+                    float tC = v.elapsed - gCrackT[cIdx];
+                    if (tC >= 0.0f && tC < 0.250f) {
+                        float cAtk = std::min(1.0f, tC / 0.004f);
+                        float cDec = 1.0f / (1.0f + tC * 14.0f);
+                        float rumble = fastTanh(v.lpState * 2.05f) * 0.54f;
+                        float spark = fastSin(kTwoPi * (1520.0f + 480.0f * static_cast<float>(cIdx)) * tC) *
+                                      (0.24f / (1.0f + tC * 40.0f));
+                        float sig = (rumble + spark) * cAtk * cDec * 0.62f;
+                        thL += sig * (1.0f - gCrackPan[cIdx]) * 1.42f;
+                        thR += sig * gCrackPan[cIdx] * 1.42f;
+                    }
+                }
+
+                // 2. Rapid 7-note ascending electric lightning arpeggio (90..360 ms, D5 -> A6 sweeping L -> R!)
+                float arpBoltL = 0.0f;
+                float arpBoltR = 0.0f;
+                for (int bIdx = 0; bIdx < 7; ++bIdx) {
+                    float tB = v.elapsed - (0.090f + static_cast<float>(bIdx) * 0.036f);
+                    if (tB >= 0.0f && tB < 0.260f) {
+                        float bAtk = std::min(1.0f, tB / 0.0025f);
+                        float bDec = 1.0f / (1.0f + tB * 12.0f);
+                        float bFm = (1.50f / (1.0f + tB * 28.0f)) * fastSin(kTwoPi * (kRaijinLightningArp7Hz[bIdx] * 2.0f) * tB);
+                        float fB = kRaijinLightningArp7Hz[bIdx];
+                        float bSig = fastTanh((fastSin(kTwoPi * fB * tB + bFm) * 0.66f +
+                                               fastSin(kTwoPi * (fB * 3.0f) * tB) * 0.16f) * 1.35f) *
+                                     bAtk * bDec * bDec * 0.36f;
+                        float bPan = 0.16f + (static_cast<float>(bIdx) / 6.0f) * 0.68f;
+                        arpBoltL += bSig * (1.0f - bPan) * 1.40f;
+                        arpBoltR += bSig * bPan * 1.40f;
+                    }
+                }
+
+                // 3. Triumphant D-minor -> F-major Zeus Brass-Synth Stadium Fanfare (350..960 ms)
+                //    Stage 0 (350..490 ms): D-minor (D4, F4, A4) -> Stage 1 (490..960 ms): F-Major (F4, A4, C5)!
+                float zeusL = 0.0f;
+                float zeusR = 0.0f;
+                if (v.elapsed >= 0.350f) {
+                    const bool isFMajor = (v.elapsed >= 0.490f);
+                    float tZ = v.elapsed - (isFMajor ? 0.490f : 0.350f);
+                    float zGate = std::min(1.0f, tZ / 0.012f);
+                    if (!isFMajor && v.elapsed > 0.478f) {
+                        zGate *= clampf((0.490f - v.elapsed) / 0.012f, 0.0f, 1.0f);
+                    }
+                    float fZ1 = isFMajor ? 349.228f : 293.665f;  // F4 / D4
+                    float fZ2 = isFMajor ? 440.000f : 349.228f;  // A4 / F4
+                    float fZ3 = isFMajor ? 523.251f : 440.000f;  // C5 / A4
+                    float iZ1 = (fZ1 * 0.9960f) * dt;
+                    float iZ2 = (fZ2 * 1.0040f) * dt;
+                    float iZ3 = fZ3 * dt;
+                    v.phase2 = wrap01(v.phase2 + iZ1);
+                    v.phase3 = wrap01(v.phase3 + iZ2);
+                    v.phase4 = wrap01(v.phase4 + iZ3);
+
+                    float zs1 = blepSaw(v.phase2, iZ1);
+                    float zs2 = blepSaw(v.phase3, iZ2);
+                    float zs3 = blepSaw(v.phase4, iZ3);
+                    float zShimmer = fastSin(kTwoPi * v.phase4 * 2.0f) * (0.20f / (1.0f + tZ * 8.0f));
+                    float zMid = zs1 * 0.36f + zs2 * 0.34f + zs3 * 0.30f;
+                    float zSide = (zs1 - zs2) * 0.30f + zShimmer;
+                    float zGain = v.env3 * zGate * (isFMajor ? 0.56f : 0.44f);
+                    zeusL = fastTanh((zMid + zSide) * 1.48f) * zGain;
+                    zeusR = fastTanh((zMid - zSide) * 1.48f) * zGain;
+                }
+
+                sampleL = (sub + thL * v.env2 + arpBoltL + zeusL) * envScale * v.panL;
+                sampleR = (sub + thR * v.env2 + arpBoltR + zeusR) * envScale * v.panR;
             } else {
                 // Deep seismic anvil slam + heavy inharmonic cast-iron ring
                 float fSub = 28.0f + 46.0f * v.pitchEnv1;
@@ -3393,6 +3873,43 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = (sub + harpL * v.env3 + bellL) * envScale * v.panL;
                 sampleR = (sub + harpR * v.env3 + bellR) * envScale * v.panR;
+            } else if (v.theme == 10) {
+                // Theme 10 (RAIJIN_GOD): Immediate seismic sub-bass thunder thump + crackling Tesla-coil
+                // plasma arc sweep + high-voltage D6/A6 electric confirmation chime! (zero std::exp!)
+                float fThump = 38.0f + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fThump * dt);
+                float sub = fastTanh(1.85f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * 0.58f;
+
+                float arcU = clampf(v.elapsed / 0.110f, 0.0f, 1.0f);
+                float fArc = 620.0f + 2480.0f * arcU * arcU;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fArc * dt);
+                float rawSpark = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.36f * (rawSpark - v.lpState));
+                float crackleEnv = (v.elapsed < 0.160f) ? (1.0f - v.elapsed / 0.160f) : 0.0f;
+                float crackle = fastTanh((rawSpark - v.lpState * 0.50f) * 1.48f) *
+                                crackleEnv * (0.58f + 0.42f * fastSin(kTwoPi * 76.0f * v.elapsed)) * 0.38f;
+
+                float fmArc = (1.75f * v.env4 + 0.40f) * fastSin(v.phase2 * 2.0f);
+                float arcGate = 1.0f / (1.0f + v.elapsed * 12.0f);
+                float arcL = fastSin(v.phase2 + fmArc) * v.env2 * arcGate * 0.42f;
+                float arcR = fastSin(v.phase2 - fmArc + 0.5f) * v.env2 * arcGate * 0.42f;
+
+                float chimeL = 0.0f;
+                float chimeR = 0.0f;
+                if (v.elapsed >= 0.024f) {
+                    float tCh = v.elapsed - 0.024f;
+                    float chAtk = std::min(1.0f, tCh / 0.003f);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * 1174.659f * dt);  // D6
+                    v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 1760.000f * dt);  // A6
+                    float fmCh = (1.60f / (1.0f + tCh * 18.0f)) * fastSin(v.phase3 * 2.0f);
+                    chimeL = (fastSin(v.phase3 + fmCh) * 0.44f + fastSin(v.phase4) * 0.30f) * v.env3 * chAtk * 0.56f;
+                    chimeR = (fastSin(v.phase3 - fmCh + 0.45f) * 0.44f + fastSin(v.phase4 + 0.55f) * 0.30f) * v.env3 * chAtk * 0.56f;
+                }
+
+                sampleL = (sub + arcL + crackle + chimeL) * envScale * v.panL;
+                sampleR = (sub + arcR - crackle * 0.85f + chimeR) * envScale * v.panR;
             } else {
                 v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -4537,6 +5054,212 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
+    // Theme 10: RAIJIN_GOD (雷神EDM / Thunderbolt Electro-Taiko & Hyper-EDM!)
+    // ========================================================================
+    if (theme == 10) {
+        if (mode == 0) {
+            // Mode 0: 142 BPM Storm Gathering Dark Electro-Taiko in D Minor (Dm -> Bb -> Gm -> A7)
+            if (beatStep == 0 || beatStep == 3 || beatStep == 8 || beatStep == 11 ||
+                (bar == 3 && beatStep == 14)) {
+                const bool strong = (beatStep == 0 || beatStep == 8);
+                bgm_.kickEnv = strong ? 0.96f : 0.74f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = strong ? 0.68f : 0.34f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 15)) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.76f : 0.52f;
+                bgm_.snareDecay = bgm_.dRaijinSnare;
+                bgm_.raijinSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.80f : 0.48f;
+                bgm_.raijinSnareBodyPitch = 1.0f;
+                bgm_.raijinSnareBodyPhase = 0.0f;
+            }
+            if ((beatStep & 1) == 0) {
+                const bool offHat = ((beatStep & 2) != 0);
+                bgm_.hatEnv = offHat ? 0.42f : 0.22f;
+                bgm_.hatDecay = offHat ? bgm_.dHatOpenFast : bgm_.dHatTight;
+            }
+            // Deep dark D-minor Sub-Drop Reese/808 bass
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                int32_t bassMidi = kRaijinIdleBassMidi[bar] + ((beatStep == 14) ? 12 : 0);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep == 0 || beatStep == 8) ? 0.98f : 0.76f;
+                bgm_.bassFilterEnv = (beatStep == 0 || beatStep == 8) ? 0.92f : 0.68f;
+                if (beatStep == 0) bgm_.raijinSubDropEnv = 0.85f;
+            }
+            if (beatStep == 0) {
+                bgm_.padFreq1 = midiToHz(kRaijinIdleChordMidi[bar][0]);
+                bgm_.padFreq2 = midiToHz(kRaijinIdleChordMidi[bar][1]);
+                bgm_.padFreq3 = midiToHz(kRaijinIdleChordMidi[bar][2]);
+                bgm_.padEnv = 0.74f;
+            }
+            int8_t leadMidi = kRaijinIdleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.82f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.raijinFmEnv = 0.85f;
+            }
+            if ((beatStep & 1) == 0) {
+                bgm_.arpFreq = midiToHz(kRaijinIdleArpMidi[bar][(beatStep >> 1) & 3]);
+                bgm_.arpEnv = ((beatStep & 3) == 0) ? 0.56f : 0.40f;
+                bgm_.raijinArpBrightEnv = 0.90f;
+                bgm_.raijinArpPanStep = (beatStep >> 1) & 7;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 156 BPM High-Voltage Thunder Duel in D Phrygian (Dm -> Eb -> F -> Eb/A7)
+            const bool duelKick = (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 10 ||
+                                   beatStep == 12 || beatStep == 14 || (bar == 3 && beatStep == 15));
+            if (duelKick) {
+                const bool down = (beatStep == 0 || beatStep == 4 || beatStep == 8 || beatStep == 12);
+                bgm_.kickEnv = down ? 1.04f : 0.78f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = down ? 0.82f : 0.42f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.88f : 0.62f;
+                bgm_.snareDecay = bgm_.dRaijinSnare;
+                bgm_.raijinSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.92f : 0.58f;
+                bgm_.raijinSnareBodyPitch = 1.0f;
+                bgm_.raijinSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.56f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 0) ? 0.24f : 0.30f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Driving D-Phrygian Reese / 808 Bass
+            if ((beatStep & 1) == 0 || beatStep == 15) {
+                int32_t bassMidi = kRaijinBattleBassMidi[halfBar] + ((beatStep == 6 || beatStep == 14) ? 12 : 0);
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassEnv = (beatStep % 4 == 0) ? 0.56f : 0.98f;
+                bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.60f : 1.0f;
+                if (beatStep == 0 || beatStep == 8) bgm_.raijinSubDropEnv = 0.95f;
+            }
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kRaijinBattleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kRaijinBattleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kRaijinBattleChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.82f;
+            }
+            int8_t leadMidi = kRaijinBattleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.98f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.raijinFmEnv = 1.0f;
+            }
+            // Shimmering 16th-note Phrygian electric arpeggio
+            bgm_.arpFreq = midiToHz(kRaijinBattleArpMidi[halfBar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.64f : 0.48f;
+            bgm_.raijinArpBrightEnv = 1.0f;
+            bgm_.raijinArpPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 170 BPM Zeus Raijin FEVER Electro-Metal in D Minor / F Major (Dm -> Bb -> F -> C/A7)
+            const bool feverKick = ((beatStep & 3) == 0) ||
+                                   ((bar == 1 || bar == 3) && (beatStep == 14 || beatStep == 15));
+            if (feverKick) {
+                const bool down = ((beatStep & 3) == 0);
+                bgm_.kickEnv = down ? 1.06f : 0.82f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = down ? 0.94f : 0.50f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+                bgm_.snareEnv = 0.94f;
+                bgm_.snareDecay = bgm_.dRaijinSnare;
+                bgm_.raijinSnareBodyEnv = 0.96f;
+                bgm_.raijinSnareBodyPitch = 1.0f;
+                bgm_.raijinSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.62f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.34f : 0.24f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Rolling sidechained Reese/808 octave electro-metal bass
+            int32_t bassMidi = kRaijinBonusBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.45f : 1.0f;
+            if (beatStep == 0 || beatStep == 8) bgm_.raijinSubDropEnv = 1.0f;
+
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kRaijinBonusChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kRaijinBonusChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kRaijinBonusChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.78f;
+            }
+            int8_t leadMidi = kRaijinBonusLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.raijinFmEnv = 1.0f;
+            }
+            // High-voltage 16th-note electric lightning arpeggio
+            bgm_.arpFreq = midiToHz(kRaijinBonusArpMidi[halfBar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.68f : 0.54f;
+            bgm_.raijinArpBrightEnv = 1.0f;
+            bgm_.raijinArpPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 178 BPM THUNDERBOLT GOD 84.5% LT RUSH Hyper-EDM! (Dm -> Bb -> F -> C)
+            if ((beatStep & 3) == 0 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 1.0f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = 0.98f;
+                bgm_.snareDecay = bgm_.dRaijinSnare;
+                bgm_.raijinSnareBodyEnv = 1.0f;
+                bgm_.raijinSnareBodyPitch = 1.0f;
+                bgm_.raijinSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.66f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.36f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            // Blistering Hyper-EDM pumping Reese/808 sub-drop bass
+            int32_t bassMidi = kRaijinRushBassMidi[halfBar] + ((beatStep % 4 == 1 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.36f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.38f : 1.0f;
+            if (beatStep == 0 || beatStep == 8) bgm_.raijinSubDropEnv = 1.0f;
+
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kRaijinRushChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kRaijinRushChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kRaijinRushChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.82f;
+            }
+            int8_t leadMidi = kRaijinRushLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.raijinFmEnv = 1.0f;
+            }
+            // Sparkling high-octave 16th-note Hyper-EDM lightning arpeggio!
+            int raijinArpOct = (beatStep & 2) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kRaijinRushArpMidi[halfBar][beatStep & 3] + raijinArpOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.72f : 0.58f;
+            bgm_.raijinArpBrightEnv = 1.0f;
+            bgm_.raijinArpPanStep = beatStep & 7;
+        }
+        return;
+    }
+
+    // ========================================================================
     // Theme 5: HANEMONO_CLASSIC (Retro-Luxury Tokyo Big-Band Brass / Swing!)
     // ========================================================================
     const int32_t walkBeatIdx = (bar << 2) | (beatStep >> 2);
@@ -4684,7 +5407,8 @@ void AudioEngine::renderBgmSample(
         bgm_.activeTheme = bgm_.pendingTheme;
         bgm_.pendingTheme = -1;
         bgm_.activeMode = targetMode;
-        const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 || bgm_.activeTheme == 9);
+        const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
+                                    bgm_.activeTheme == 9 || bgm_.activeTheme == 10);
         if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
             triggerBgmStep(targetMode, bgm_.activeTheme, 0);
             bgm_.stepIndex = 1;
@@ -4692,7 +5416,8 @@ void AudioEngine::renderBgmSample(
     } else if (!switchingTheme && targetMode != bgm_.activeMode) {
         if (targetMode != static_cast<int32_t>(BgmMode::SilenceFreeze)) {
             bgm_.resetSequence();
-            const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 || bgm_.activeTheme == 9);
+            const bool idleSequenced = (bgm_.activeTheme == 7 || bgm_.activeTheme == 8 ||
+                                        bgm_.activeTheme == 9 || bgm_.activeTheme == 10);
             if ((targetMode >= 1 && targetMode <= 3) || (targetMode == 0 && idleSequenced)) {
                 triggerBgmStep(targetMode, bgm_.activeTheme, 0);
                 bgm_.stepIndex = 1;
@@ -4704,11 +5429,11 @@ void AudioEngine::renderBgmSample(
     const int32_t theme = bgm_.activeTheme;
     const bool stillSwitching = (bgm_.pendingTheme >= 0 && bgm_.pendingTheme != bgm_.activeTheme);
 
-    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
+    // Target mix headroom (~0.095 IDLE / 0.15 Lupin / 0.155 Sengoku & Stellar / 0.16 Raijin normal, ~0.27 SP_BATTLE, ~0.30 BONUS, ~0.32 RUSH)
     float targetGain = 0.0f;
     if (!bgmMuted && !stillSwitching) {
         switch (targetMode) {
-            case 0: targetGain = (theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f); break;
+            case 0: targetGain = (theme == 10) ? 0.16f : ((theme == 7) ? 0.15f : ((theme == 8 || theme == 9) ? 0.155f : 0.095f)); break;
             case 1: targetGain = 0.27f;  break;
             case 2: targetGain = 0.30f;  break;
             case 3: targetGain = 0.32f;  break;
@@ -4741,8 +5466,8 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7, 8 & 9 run rhythmic sequences below)
-    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9) {
+    // Mode 0: IDLE — theme-distinct subtle ambient parlor shimmer (Themes 7, 8, 9 & 10 run rhythmic sequences below)
+    if (targetMode == 0 && theme != 7 && theme != 8 && theme != 9 && theme != 10) {
         if (theme == 6) {
             // HAOU_FIST IDLE: Moody half-time (82 BPM) dramatic stadium stomp + E5 power-chord drone + brass call
             const float stompStepSamples = (sampleRate_ * 60.0f) / (82.0f * 2.0f);  // 8th-note steps at 82 BPM
@@ -4929,7 +5654,7 @@ void AudioEngine::renderBgmSample(
         return;
     }
 
-    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 sequences for Themes 7, 8 & 9)
+    // Active rhythmic modes (1 = SP_BATTLE, 2 = BONUS, 3 = RUSH; plus Mode 0 sequences for Themes 7, 8, 9 & 10)
     const int32_t modeIdx = std::max(0, std::min(2, targetMode - 1));
     float bpm = kThemeBpm[theme][modeIdx];
     if (targetMode == 0 && theme == 7) {
@@ -4938,6 +5663,8 @@ void AudioEngine::renderBgmSample(
         bpm = kSengokuIdleBpm;
     } else if (targetMode == 0 && theme == 9) {
         bpm = kStellarIdleBpm;
+    } else if (targetMode == 0 && theme == 10) {
+        bpm = kRaijinIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
@@ -5027,12 +5754,19 @@ void AudioEngine::renderBgmSample(
                 pitchDecay = bgm_.dKickPitchTight;
                 drive = 1.62f;
             }
+        } else if (theme == 10) {
+            // RAIJIN_GOD: Punchy Taiko/Electro Hybrid Kick — deep 44 Hz seismic sub + tight 154 Hz punch drop!
+            baseKick = (targetMode == 0) ? 46.0f : 44.0f;
+            sweepKick = (targetMode == 0) ? 124.0f : 154.0f;
+            kickDecay = (targetMode == 0) ? bgm_.dKickSlow : bgm_.dRaijinKick;
+            pitchDecay = bgm_.dRaijinKickPitch;
+            drive = 1.78f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))));
+        float clickAmt = (theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f)))));
         if (theme == 8) {
             float taikoHit = 0.0f;
             if (bgm_.sengokuTaikoHitEnv > 0.001f) {
@@ -5045,6 +5779,9 @@ void AudioEngine::renderBgmSample(
             }
             float hideBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.20f;
             kick = fastTanh(drive * (hideBody + click * clickAmt + taikoHit)) * bgm_.kickEnv * 0.58f;
+        } else if (theme == 10) {
+            float electroTaikoBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.18f;
+            kick = fastTanh(drive * (electroTaikoBody + click * clickAmt)) * bgm_.kickEnv * 0.58f;
         } else {
             kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
         }
@@ -5055,21 +5792,24 @@ void AudioEngine::renderBgmSample(
         bgm_.sengokuTaikoHitEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber & Stellar Trance FEVER/RUSH; gentle on acoustic themes)
-    float sidechainDepth = (theme == 9)
-        ? ((targetMode >= 2) ? 0.50f : 0.18f)
-        : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))));
+    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM & Stellar Trance FEVER/RUSH; gentle on acoustic themes)
+    float sidechainDepth = (theme == 10)
+        ? ((targetMode >= 2) ? 0.56f : 0.36f)
+        : ((theme == 9)
+            ? ((targetMode >= 2) ? 0.50f : 0.18f)
+            : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f)))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
-    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
+    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2)) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko & Wooden Rim "ka-ka!"
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin Thunder-Crack Snare
     float percL = 0.0f;
     float percR = 0.0f;
     const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
+    const bool raijinPercActive = (theme == 10 && bgm_.raijinSnareBodyEnv > 0.001f);
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
         (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
-        sengokuPercActive) {
+        sengokuPercActive || raijinPercActive) {
         float n = fastNoise(bgm_.noiseState);
         float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : 0.32f);
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
@@ -5078,11 +5818,13 @@ void AudioEngine::renderBgmSample(
         float hat = hpHat * bgm_.hatEnv * hatGain;
         bgm_.hatEnv *= bgm_.hatDecay;
 
-        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8) ? 0.30f : 0.18f)));
+        float snareCoeff = (theme == 1) ? 0.26f : ((theme == 3) ? 0.42f : ((theme == 5) ? 0.34f : ((theme == 7 || theme == 8 || theme == 10) ? 0.30f : 0.18f)));
         bgm_.snareLp = flushDenormal(bgm_.snareLp + snareCoeff * (n - bgm_.snareLp));
-        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8) ? 0.28f : 0.35f));
-        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7) ? 0.38f : 0.36f));
+        float bpSnare = bgm_.snareLp - bgm_.hatLp * ((theme == 1) ? 0.20f : ((theme == 7 || theme == 8 || theme == 10) ? 0.26f : 0.35f));
+        float snareGain = (theme == 1) ? 0.42f : ((theme == 3 || theme == 5) ? 0.32f : ((theme == 7 || theme == 10) ? 0.38f : 0.36f));
         float snare = bpSnare * bgm_.snareEnv * snareGain;
+        float raijinCrackL = 0.0f;
+        float raijinCrackR = 0.0f;
         if (theme == 1) {
             snare = fastTanh(snare * 1.5f);  // Industrial metallic crack!
         } else if (theme == 6) {
@@ -5112,6 +5854,24 @@ void AudioEngine::renderBgmSample(
                 bgm_.sengokuShimeEnv = 0.0f;
             }
             snare = fastTanh((snare * 0.90f + shimeTone) * 1.48f);
+        } else if (theme == 10) {
+            // RAIJIN_GOD: Punchy Thunder-Crack Electro Snare (210 Hz pitch-drop punch + stereo filtered crack!)
+            float bodyHit = 0.0f;
+            if (bgm_.raijinSnareBodyEnv > 0.001f) {
+                float fBody = 178.0f + 142.0f * bgm_.raijinSnareBodyPitch;
+                bgm_.raijinSnareBodyPhase = wrapTwoPi(bgm_.raijinSnareBodyPhase + kTwoPi * fBody * dt);
+                bodyHit = fastSin(bgm_.raijinSnareBodyPhase) * bgm_.raijinSnareBodyEnv * 0.34f;
+                bgm_.raijinSnareBodyEnv *= bgm_.dRaijinSnareBody;
+                bgm_.raijinSnareBodyPitch *= bgm_.dRaijinSnareBodyPitch;
+            } else {
+                bgm_.raijinSnareBodyEnv = 0.0f;
+            }
+            float nR = fastNoise(bgm_.noiseState);
+            bgm_.raijinCrackLpL = flushDenormal(bgm_.raijinCrackLpL + 0.32f * (n - bgm_.raijinCrackLpL));
+            bgm_.raijinCrackLpR = flushDenormal(bgm_.raijinCrackLpR + 0.32f * (nR - bgm_.raijinCrackLpR));
+            raijinCrackL = fastTanh((bgm_.raijinCrackLpL - bgm_.hatLp * 0.35f) * 1.45f) * bgm_.snareEnv * 0.22f;
+            raijinCrackR = fastTanh((bgm_.raijinCrackLpR - bgm_.hatLp * 0.35f) * 1.45f) * bgm_.snareEnv * 0.22f;
+            snare = fastTanh((snare * 0.85f + bodyHit) * 1.52f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -5143,8 +5903,8 @@ void AudioEngine::renderBgmSample(
             bgm_.sengokuRimEnv = 0.0f;
         }
 
-        percL = hat * 0.85f + snare * 1.05f + rideL;
-        percR = hat * 1.15f + snare * 0.95f + rideR;
+        percL = hat * 0.85f + snare * 1.05f + rideL + raijinCrackL;
+        percR = hat * 1.15f + snare * 0.95f + rideR + raijinCrackR;
     } else {
         bgm_.hatEnv = 0.0f;
         bgm_.snareEnv = 0.0f;
@@ -5152,6 +5912,7 @@ void AudioEngine::renderBgmSample(
         bgm_.funkSnareToneEnv = 0.0f;
         bgm_.sengokuShimeEnv = 0.0f;
         bgm_.sengokuRimEnv = 0.0f;
+        bgm_.raijinSnareBodyEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -5265,6 +6026,28 @@ void AudioEngine::renderBgmSample(
                 bgm_.bassEnv *= bgm_.dStellarTranceBass;
                 bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
             }
+        } else if (theme == 10) {
+            // RAIJIN_GOD: Deep Sub-Drop Reese / 808 Bass (detuned twin Reese saws + gliding 808 sub!)
+            float dropMul = 1.0f + 0.24f * bgm_.raijinSubDropEnv;
+            float incReeseR = (bgm_.bassFreq * 1.0068f) * dt;
+            bgm_.raijinReesePhaseR = wrap01(bgm_.raijinReesePhaseR + incReeseR);
+            float sawReeseR = blepSaw(bgm_.raijinReesePhaseR, incReeseR);
+            // Smooth gliding 808 sub-drop body (reuses continuous bassSubPhase with extra glide offset)
+            if (bgm_.raijinSubDropEnv > 0.001f) {
+                bgm_.bassSubPhase = wrapTwoPi(bgm_.bassSubPhase + kTwoPi * (bgm_.bassFreq * (dropMul - 1.0f)) * dt);
+                bgm_.raijinSubDropEnv *= bgm_.dRaijinSubDrop;
+            } else {
+                bgm_.raijinSubDropEnv = 0.0f;
+            }
+            float sub808 = fastSin(bgm_.bassSubPhase);
+            float reeseMid = (saw + sawReeseR) * 0.50f;
+            float rawReese = sub808 * 0.56f + reeseMid * 0.54f;
+            float reeseCut = 0.08f + (targetMode >= 2 ? 0.36f : 0.26f) * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + reeseCut * (rawReese - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.68f) * bgm_.bassEnv * pump * 0.52f;
+            bassSide = (saw - sawReeseR) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.11f;
+            bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dRaijinReeseFast : bgm_.dRaijinReese;
+            bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -5279,14 +6062,44 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku/Stellar all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Lupin/Sengoku/Stellar/Raijin all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
-                            theme == 7 || theme == 8 || theme == 9);
+                            theme == 7 || theme == 8 || theme == 9 || theme == 10);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 9) {
+        if (theme == 10) {
+            // RAIJIN_GOD: High-Voltage Saw-FM Tesla Lead!
+            // Stereo detuned PolyBLEP supersaw + pure-integer 2x/3x FM plasma spark + stadium sub reinforcement!
+            float incL = (bgm_.leadFreq * 0.9946f) * dt;
+            float incR = (bgm_.leadFreq * 1.0054f) * dt;
+            float incSub = (bgm_.leadFreq * 0.5f) * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incL);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incSub);
+            bgm_.raijinFmCarPhase = wrapTwoPi(bgm_.raijinFmCarPhase + kTwoPi * bgm_.leadFreq * dt);
+            bgm_.raijinFmModPhase = wrapTwoPi(bgm_.raijinFmModPhase + kTwoPi * (bgm_.leadFreq * 2.0f) * dt);
+
+            float fmIdx = 1.45f * bgm_.raijinFmEnv + 0.25f;
+            float teslaFmL = fastSin(bgm_.raijinFmCarPhase + fmIdx * fastSin(bgm_.raijinFmModPhase)) * 0.36f;
+            float teslaFmR = fastSin(bgm_.raijinFmCarPhase - fmIdx * fastSin(bgm_.raijinFmModPhase) + 0.35f) * 0.36f;
+            float subSaw = blepSaw(bgm_.leadPhaseSub, incSub) * ((targetMode >= 2) ? 0.26f : 0.16f);
+
+            float rawLeadL = blepSaw(bgm_.leadPhaseL, incL) * 0.52f + teslaFmL + subSaw;
+            float rawLeadR = blepSaw(bgm_.leadPhaseR, incR) * 0.52f + teslaFmR + subSaw;
+            float lpCut = 0.22f + 0.28f * bgm_.raijinFmEnv;
+            bgm_.leadLpL = flushDenormal(bgm_.leadLpL + lpCut * (rawLeadL - bgm_.leadLpL));
+            bgm_.leadLpR = flushDenormal(bgm_.leadLpR + lpCut * (rawLeadR - bgm_.leadLpR));
+
+            float leadGain = bgm_.leadEnv * ((targetMode == 0) ? 0.32f : (0.36f + 0.10f * pump));
+            leadL = fastTanh(bgm_.leadLpL * 1.44f) * leadGain;
+            leadR = fastTanh(bgm_.leadLpR * 1.44f) * leadGain;
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dRaijinLeadFast : bgm_.dRaijinLead;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+            bgm_.raijinFmEnv *= bgm_.dRaijinFm;
+            if (bgm_.raijinFmEnv < 1e-4f) bgm_.raijinFmEnv = 0.0f;
+        } else if (theme == 9) {
             // STELLAR_ANGEL: Majestic Cathedral Pipe Organ (16' + 8' + 4' + 2-2/3' + 2' stops)
             // Twin slightly detuned 16'-base nave ranks: ALL pipe stops are EXACT integer multiples -> zero wrap clicks!
             float incL = (bgm_.leadFreq * 0.5f * 0.9982f) * dt;
@@ -5575,10 +6388,10 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Angelic Choir
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm Pad
     float padL = 0.0f;
     float padR = 0.0f;
-    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9);
+    const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme == 9 || theme == 10);
     if (allowPad && bgm_.padEnv > 0.001f) {
         if (theme == 9) {
             // STELLAR_ANGEL: Angelic Ethereal Choir Pad (3-voice pure integer harmonic vocal stack ->
@@ -5693,10 +6506,34 @@ void AudioEngine::renderBgmSample(
         }
     }
 
-    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Crystalline Harp & Trance Pluck
+    // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 9 && bgm_.arpEnv > 0.001f) {
+    if (theme == 10 && bgm_.arpEnv > 0.001f) {
+        // RAIJIN_GOD: Shimmering 16th-Note Electric Arpeggio (pure integer FM bell/saw pluck + stereo ping-pong!)
+        float incA = bgm_.arpFreq * dt;
+        bgm_.raijinArpPhase = wrap01(bgm_.raijinArpPhase + incA);
+        float radA = kTwoPi * bgm_.raijinArpPhase;
+        float br = bgm_.raijinArpBrightEnv;
+        float arpFm = (1.15f * br) * fastSin(radA * 2.0f);
+        float rawArp = fastSin(radA + arpFm) * 0.56f +
+                       fastSin(radA * 3.0f) * (0.18f * br) +
+                       blepSaw(bgm_.raijinArpPhase, incA) * (0.28f * br);
+        float arpLp = 0.20f + 0.42f * br;
+        bgm_.raijinArpLpL = flushDenormal(bgm_.raijinArpLpL + arpLp * (rawArp - bgm_.raijinArpLpL));
+        bgm_.raijinArpLpR = flushDenormal(bgm_.raijinArpLpR + (arpLp * 0.90f) * (rawArp - bgm_.raijinArpLpR));
+
+        float aPan = 0.20f + (static_cast<float>(bgm_.raijinArpPanStep & 7) / 7.0f) * 0.60f;
+        float arpPump = 0.72f + 0.28f * pump;
+        float arpGain = bgm_.arpEnv * arpPump * ((targetMode == 0) ? 0.30f : 0.34f);
+        arpL = fastTanh(bgm_.raijinArpLpL * 1.25f) * (1.0f - aPan) * 1.40f * arpGain;
+        arpR = fastTanh(bgm_.raijinArpLpR * 1.25f) * aPan * 1.40f * arpGain;
+
+        bgm_.arpEnv *= (targetMode >= 2) ? bgm_.dRaijinArpFast : bgm_.dRaijinArp;
+        bgm_.raijinArpBrightEnv *= bgm_.dRaijinArpBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.raijinArpBrightEnv < 1e-4f) bgm_.raijinArpBrightEnv = 0.0f;
+    } else if (theme == 9 && bgm_.arpEnv > 0.001f) {
         // STELLAR_ANGEL: Crystalline Celestial Harp + Uplifting Trance Pluck (pure integer harmonics!)
         float incH = bgm_.arpFreq * dt;
         bgm_.stellarHarpPhase = wrap01(bgm_.stellarHarpPhase + incH);
@@ -5785,12 +6622,8 @@ void AudioEngine::renderBgmSample(
     outR += mixR;
 }
 
-oboe::DataCallbackResult AudioEngine::onAudioReady(
-    oboe::AudioStream* /*audioStream*/,
-    void* audioData,
-    int32_t numFrames
-) {
-    auto* out = static_cast<float*>(audioData);
+void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
+    if (!out || numFrames <= 0) return;
     const bool muted = muted_.load(std::memory_order_acquire);
     const uint32_t currentMuteEpoch = muteEpoch_.load(std::memory_order_acquire);
     const bool epochAdvanced = (currentMuteEpoch != seenMuteEpoch_);
@@ -5898,6 +6731,47 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
                             organNote.pitchSeed = hallelujahHz[i];
                             organNote.x = hallelujahPansX[i];
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, organNote, chordDelay);
+                        }
+                    } else if (activeMachineTheme == 10) {
+                        // RAIJIN_GOD: Massive twin-channel rolling thunderclap (1 voice) + rapid 6-note electric
+                        // lightning arpeggio (6 voices) + D-minor -> F-major Zeus Brass-Synth Stadium Fanfare (2+4 voices)
+                        // = 13 voices total (<= 14 voices, cleanly inside the 24-voice Signature FX pool!)
+                        CollisionEvent thunderClap = ev;
+                        thunderClap.pitchSeed = -1.0f;
+                        thunderClap.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, thunderClap, 0);
+
+                        // 6 rapid electric lightning arpeggio bolts sweeping L -> R (65..315 ms)
+                        for (int i = 0; i < 6; ++i) {
+                            CollisionEvent bolt = ev;
+                            bolt.pitchSeed = -kRaijinLightningArp6Hz[i];
+                            bolt.x = -0.14f + (static_cast<float>(i) / 5.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.065f + static_cast<float>(i) * 0.050f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, bolt, dFrames);
+                        }
+
+                        // 2 D-minor dramatic brass-synth pickup voices (315 ms; impactSpeed=1.0f selects short pickup)
+                        const float dmPickupHz[2] = {293.665f, 440.000f};  // D4, A4
+                        const float dmPickupPan[2] = {-0.08f, +0.08f};
+                        int32_t dmDelay = static_cast<int32_t>(sampleRate_ * 0.315f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent dmNote = ev;
+                            dmNote.pitchSeed = dmPickupHz[i];
+                            dmNote.x = dmPickupPan[i];
+                            dmNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, dmNote, dmDelay);
+                        }
+
+                        // 4 triumphant F-major Zeus Brass-Synth Stadium Fanfare resolve voices (445 ms)
+                        const float zeusFMajHz[4] = {349.228f, 440.000f, 523.251f, 698.456f};  // F4, A4, C5, F5
+                        const float zeusFMajPan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t fMajDelay = static_cast<int32_t>(sampleRate_ * 0.445f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent fNote = ev;
+                            fNote.pitchSeed = zeusFMajHz[i];
+                            fNote.x = zeusFMajPan[i];
+                            fNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fNote, fMajDelay);
                         }
                     } else {
                         // 4-stage triumphant detuned brass supersaw fanfare (C5 -> E5 -> G5 -> massive C6+E6+G6 chord!)
@@ -6007,7 +6881,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             lastOutL_ = 0.0f;
             lastOutR_ = 0.0f;
         }
-        return oboe::DataCallbackResult::Continue;
+        return;
     }
 
     if (wasMuted_) {
@@ -6062,7 +6936,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         float sfxL = 0.0f;
         float sfxR = 0.0f;
 
-        // Layer A: Real-time 10-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
+        // Layer A: Real-time 11-Theme Pachinko BGM Synth (uses effectiveBgmTheme strictly)
         renderBgmSample(targetBgmMode, effectiveBgmTheme, bgmMuted, duckBgmForSignature, dt, bgmL, bgmR);
 
         // Layer B: Spatialized physical collisions
@@ -6127,7 +7001,15 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         lastOutL_ = finalL;
         lastOutR_ = finalR;
     }
+}
 
+#ifndef VZONE_HOST_AUDIO_TEST
+oboe::DataCallbackResult AudioEngine::onAudioReady(
+    oboe::AudioStream* /*audioStream*/,
+    void* audioData,
+    int32_t numFrames
+) {
+    renderAudioFrames(static_cast<float*>(audioData), numFrames);
     return oboe::DataCallbackResult::Continue;
 }
 
@@ -6149,5 +7031,23 @@ void AudioEngine::onErrorAfterClose(oboe::AudioStream* stream, oboe::Result erro
         }
     }
 }
+#else
+void AudioEngine::renderTestFrames(float* interleavedStereoOut, int32_t numFrames) {
+    renderAudioFrames(interleavedStereoOut, numFrames);
+}
+
+void AudioEngine::onHostErrorAfterCloseForTest() {
+    if (shuttingDown_.load(std::memory_order_acquire)) {
+        running_.store(false, std::memory_order_release);
+        return;
+    }
+    std::lock_guard<std::mutex> lock(streamLifecycleMutex_);
+    if (destroyed_ || shuttingDown_.load(std::memory_order_acquire)) {
+        running_.store(false, std::memory_order_release);
+        return;
+    }
+    running_.store(false, std::memory_order_release);
+}
+#endif
 
 }  // namespace vzone

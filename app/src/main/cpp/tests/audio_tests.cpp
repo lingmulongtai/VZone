@@ -1,0 +1,553 @@
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "audio_engine.hpp"
+
+// Codex P1: Always-active test assertion macro (never stripped out by -DNDEBUG!)
+#define VZONE_CHECK(cond)                                                               \
+    do {                                                                                \
+        if (!(cond)) {                                                                  \
+            std::cerr << "[FAIL] " << __FILE__ << ":" << __LINE__ << ": " #cond "\n";   \
+            std::abort();                                                               \
+        }                                                                               \
+    } while (0)
+
+using namespace vzone;
+
+namespace {
+
+constexpr int32_t kSampleRate = 48000;
+constexpr int32_t kBlockFrames = 192;
+constexpr float kPeakCeiling = 0.9995f;
+
+struct RenderStats {
+    int64_t nonFinite = 0;
+    float peak = 0.0f;
+    double sumSq = 0.0;
+    int64_t totalSamples = 0;
+    float maxSampleDelta = 0.0f;
+
+    float rms() const {
+        if (totalSamples <= 0) return 0.0f;
+        return static_cast<float>(std::sqrt(sumSq / static_cast<double>(totalSamples)));
+    }
+};
+
+RenderStats renderAndMeasure(
+    AudioEngine& engine,
+    int32_t totalFrames,
+    std::vector<float>* outInterleaved = nullptr
+) {
+    RenderStats stats{};
+    std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2u, 0.0f);
+    if (outInterleaved) {
+        outInterleaved->clear();
+        outInterleaved->reserve(static_cast<size_t>(totalFrames) * 2u);
+    }
+
+    float prevL = 0.0f;
+    float prevR = 0.0f;
+    int32_t rendered = 0;
+    while (rendered < totalFrames) {
+        const int32_t chunk = std::min(kBlockFrames, totalFrames - rendered);
+        engine.renderTestFrames(block.data(), chunk);
+        for (int32_t f = 0; f < chunk; ++f) {
+            const float l = block[static_cast<size_t>(f) * 2u + 0u];
+            const float r = block[static_cast<size_t>(f) * 2u + 1u];
+            if (!std::isfinite(l)) ++stats.nonFinite;
+            if (!std::isfinite(r)) ++stats.nonFinite;
+
+            const float absL = std::fabs(l);
+            const float absR = std::fabs(r);
+            if (absL > stats.peak) stats.peak = absL;
+            if (absR > stats.peak) stats.peak = absR;
+
+            stats.sumSq += static_cast<double>(l) * static_cast<double>(l)
+                         + static_cast<double>(r) * static_cast<double>(r);
+            stats.totalSamples += 2;
+
+            const float dL = std::fabs(l - prevL);
+            const float dR = std::fabs(r - prevR);
+            if (dL > stats.maxSampleDelta) stats.maxSampleDelta = dL;
+            if (dR > stats.maxSampleDelta) stats.maxSampleDelta = dR;
+            prevL = l;
+            prevR = r;
+
+            if (outInterleaved) {
+                outInterleaved->push_back(l);
+                outInterleaved->push_back(r);
+            }
+        }
+        rendered += chunk;
+    }
+    return stats;
+}
+
+CollisionEvent makeFxEvent(MaterialPair pair, float pitchSeed = 0.5f, float x = 0.0f) {
+    CollisionEvent ev{};
+    ev.pair = pair;
+    ev.impactSpeed = 3.0f;
+    ev.x = x;
+    ev.y = 0.27f;
+    ev.z = 0.01f;
+    ev.pitchSeed = pitchSeed;
+    return ev;
+}
+
+void testAll11ThemesAnd4BgmModes() {
+    constexpr int32_t kNumThemes = 11;
+    constexpr int32_t kNumModes = 4;
+    constexpr int32_t kDurationFrames = (kSampleRate * 3) / 2;  // 1.5 s = 72,000 frames
+
+    float globalMaxPeak = 0.0f;
+    float globalMinRms = 1e9f;
+    float globalMaxDelta = 0.0f;
+    int32_t worstDeltaTheme = -1;
+    int32_t worstDeltaMode = -1;
+    int32_t minRmsTheme = -1;
+    int32_t minRmsMode = -1;
+    int32_t comboCount = 0;
+
+    for (int32_t theme = 0; theme < kNumThemes; ++theme) {
+        for (int32_t mode = 0; mode < kNumModes; ++mode) {
+            auto engine = std::make_shared<AudioEngine>();
+            VZONE_CHECK(engine->start());
+            engine->setMachineTheme(theme);
+            engine->setBgmTheme(-1);
+            engine->setBgmMode(mode);
+            engine->setBgmMuted(false);
+            engine->setMuted(false);
+            engine->setBgmVolume(1.0f);
+            engine->setSfxVolume(1.0f);
+
+            const RenderStats st = renderAndMeasure(*engine, kDurationFrames);
+            const float rms = st.rms();
+
+            if (st.nonFinite != 0 || st.peak > kPeakCeiling || rms <= 0.004f || st.maxSampleDelta >= 0.35f) {
+                std::cerr << "[FAIL] theme=" << theme << " mode=" << mode
+                          << " nonFinite=" << st.nonFinite
+                          << " peak=" << st.peak
+                          << " rms=" << rms
+                          << " maxDelta=" << st.maxSampleDelta << "\n";
+            }
+            VZONE_CHECK(st.nonFinite == 0);
+            VZONE_CHECK(st.peak <= kPeakCeiling);
+            VZONE_CHECK(rms > 0.004f);
+            VZONE_CHECK(st.maxSampleDelta < 0.35f);
+
+            if (st.peak > globalMaxPeak) globalMaxPeak = st.peak;
+            if (rms < globalMinRms) {
+                globalMinRms = rms;
+                minRmsTheme = theme;
+                minRmsMode = mode;
+            }
+            if (st.maxSampleDelta > globalMaxDelta) {
+                globalMaxDelta = st.maxSampleDelta;
+                worstDeltaTheme = theme;
+                worstDeltaMode = mode;
+            }
+            ++comboCount;
+        }
+    }
+
+    VZONE_CHECK(comboCount == 44);
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testAll11ThemesAnd4BgmModes (" << comboCount << "/44 combos"
+              << ", maxPeak=" << globalMaxPeak
+              << ", minRms=" << globalMinRms << " [t" << minRmsTheme << "/m" << minRmsMode << "]"
+              << ", maxDelta=" << globalMaxDelta << " [t" << worstDeltaTheme << "/m" << worstDeltaMode << "])\n";
+}
+
+void testAllSignatureFxAcrossAll11Themes() {
+    struct FxCase {
+        MaterialPair pair;
+        const char* name;
+        int32_t measureFrames;
+        int32_t tailFrames;
+    };
+    const FxCase fxCases[9] = {
+        {MaterialPair::SakiBareAlert,  "SakiBare",       kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
+        {MaterialPair::GimmickCrash,   "GimmickCrash",   kSampleRate * 10 / 10, kSampleRate * 4 / 10},
+        {MaterialPair::FeverFanfare,   "FeverFanfare",   kSampleRate * 13 / 10, kSampleRate * 4 / 10},
+        {MaterialPair::BlackoutPuchun, "BlackoutPuchun", kSampleRate * 2 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::RainbowUpgrade, "RainbowUpgrade", kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
+        {MaterialPair::PushSlam,       "PushSlam",       kSampleRate * 5 / 10,  kSampleRate * 3 / 10},
+        {MaterialPair::ShutterSlam,    "ShutterSlam",    kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::GlassShatter,   "GlassShatter",   kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::PocketVZone,    "PocketVZone",    kSampleRate * 5 / 10,  kSampleRate * 2 / 10}
+    };
+
+    float globalMaxPeak = 0.0f;
+    float globalMinRms = 1e9f;
+    int32_t comboCount = 0;
+
+    for (int32_t theme = 0; theme < 11; ++theme) {
+        for (const auto& fx : fxCases) {
+            auto engine = std::make_shared<AudioEngine>();
+            VZONE_CHECK(engine->start());
+            engine->setMachineTheme(theme);
+            engine->setBgmMuted(true);
+            engine->setMuted(false);
+            engine->setSfxVolume(1.0f);
+
+            engine->enqueueEvent(makeFxEvent(fx.pair));
+            const RenderStats activeStats = renderAndMeasure(*engine, fx.measureFrames);
+            const RenderStats tailStats = renderAndMeasure(*engine, fx.tailFrames);
+
+            const int64_t nonFinite = activeStats.nonFinite + tailStats.nonFinite;
+            const float peak = std::max(activeStats.peak, tailStats.peak);
+            const float rms = activeStats.rms();
+
+            if (nonFinite != 0 || peak > kPeakCeiling || rms <= 0.005f) {
+                std::cerr << "[FAIL] SFX theme=" << theme << " fx=" << fx.name
+                          << " nonFinite=" << nonFinite
+                          << " peak=" << peak
+                          << " rms=" << rms << "\n";
+            }
+            VZONE_CHECK(nonFinite == 0);
+            VZONE_CHECK(peak <= kPeakCeiling);
+            VZONE_CHECK(rms > 0.005f);
+
+            if (peak > globalMaxPeak) globalMaxPeak = peak;
+            if (rms < globalMinRms) globalMinRms = rms;
+            ++comboCount;
+        }
+    }
+
+    VZONE_CHECK(comboCount == 99);
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testAllSignatureFxAcrossAll11Themes (" << comboCount << "/99 combos"
+              << ", maxPeak=" << globalMaxPeak
+              << ", minRms=" << globalMinRms << ")\n";
+}
+
+void testMuteEpochExactSilenceAndNoZombieReplay() {
+    auto engine = std::make_shared<AudioEngine>();
+    VZONE_CHECK(engine->start());
+    engine->setMachineTheme(10);
+    engine->setBgmTheme(10);
+    engine->setBgmMode(3);  // 178 BPM Rush Hyper-EDM
+    engine->setBgmMuted(false);
+    engine->setMuted(false);
+    engine->setBgmVolume(1.0f);
+    engine->setSfxVolume(1.0f);
+
+    // 1. Trigger loud FeverFanfare + Rush BGM and confirm audible playback
+    engine->enqueueEvent(makeFxEvent(MaterialPair::FeverFanfare));
+    const RenderStats preMute = renderAndMeasure(*engine, kSampleRate / 10);  // 100 ms
+    VZONE_CHECK(preMute.nonFinite == 0);
+    VZONE_CHECK(preMute.rms() > 0.05f);
+
+    // 2. Toggle mute ON -> brief 2 ms anti-click fade block, then bit-exact 0.0f silence!
+    engine->setMuted(true);
+    const RenderStats fadeOut = renderAndMeasure(*engine, kBlockFrames * 2);  // 8 ms covers 2 ms mute fade
+    VZONE_CHECK(fadeOut.nonFinite == 0);
+
+    // Queue another FeverFanfare while muted; must be suppressed completely
+    engine->enqueueEvent(makeFxEvent(MaterialPair::FeverFanfare));
+    const RenderStats mutedWindow = renderAndMeasure(*engine, kSampleRate / 2);  // 500 ms
+    VZONE_CHECK(mutedWindow.nonFinite == 0);
+    VZONE_CHECK(mutedWindow.peak == 0.0f);
+
+    // 3. Inter-callback mute->unmute pulse test:
+    //    Mute BGM so ONLY SFX can produce output, launch delayed FeverFanfare + pre-pulse GimmickCrash,
+    //    then fire setMuted(true) + setMuted(false) BETWEEN audio callbacks -> ZERO zombie replay!
+    engine->setMuted(false);
+    engine->setBgmMuted(true);
+    engine->enqueueEvent(makeFxEvent(MaterialPair::FeverFanfare));
+    engine->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+    const RenderStats beforePulse = renderAndMeasure(*engine, kBlockFrames * 4);  // 16 ms (delayed voices still pending!)
+    VZONE_CHECK(beforePulse.rms() > 0.02f);
+
+    // Enqueue a fresh event right before an inter-callback mute/unmute pulse
+    engine->enqueueEvent(makeFxEvent(MaterialPair::GimmickCrash));
+    engine->setMuted(true);
+    engine->setMuted(false);
+
+    // Render 1.2s (long enough to span every delayed fanfare note at 315 ms / 445 ms) -> MUST be exact 0.0f!
+    const RenderStats afterPulse = renderAndMeasure(*engine, (kSampleRate * 12) / 10);
+    VZONE_CHECK(afterPulse.nonFinite == 0);
+    VZONE_CHECK(afterPulse.peak == 0.0f);
+
+    // 4. Confirm new SFX triggered AFTER the pulse recovers cleanly
+    engine->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+    const RenderStats recovered = renderAndMeasure(*engine, kSampleRate / 2);
+    VZONE_CHECK(recovered.nonFinite == 0);
+    VZONE_CHECK(recovered.peak <= kPeakCeiling);
+    VZONE_CHECK(recovered.rms() > 0.05f);
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testMuteEpochExactSilenceAndNoZombieReplay (mutedPeak=" << mutedWindow.peak
+              << ", postPulsePeak=" << afterPulse.peak
+              << ", recoveredRms=" << recovered.rms() << ")\n";
+}
+
+void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
+    constexpr int32_t kSettleFrames = kSampleRate / 20;  // 50 ms volume glide settle
+    constexpr int32_t kMeasureFrames = kSampleRate / 2;  // 500 ms
+
+    // A. Independent volume mixers on decoupled (machineTheme=10, bgmTheme=5)
+    auto engine = std::make_shared<AudioEngine>();
+    VZONE_CHECK(engine->start());
+    engine->setMachineTheme(10);
+    engine->setBgmTheme(5);
+    engine->setBgmMode(2);
+    engine->setBgmMuted(false);
+    engine->setMuted(false);
+    VZONE_CHECK(engine->machineTheme() == 10);
+    VZONE_CHECK(engine->bgmTheme() == 5);
+
+    // Bus check 1: bgmVolume=0, sfxVolume=1 -> BGM silent, SFX full!
+    engine->setBgmVolume(0.0f);
+    engine->setSfxVolume(1.0f);
+    renderAndMeasure(*engine, kSettleFrames);
+    const RenderStats bgmZeroNoSfx = renderAndMeasure(*engine, kMeasureFrames);
+    VZONE_CHECK(bgmZeroNoSfx.nonFinite == 0);
+    VZONE_CHECK(bgmZeroNoSfx.peak < 1e-4f);
+
+    engine->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+    std::vector<float> sfxTheme10Buf;
+    const RenderStats bgmZeroWithSfx = renderAndMeasure(*engine, kMeasureFrames, &sfxTheme10Buf);
+    VZONE_CHECK(bgmZeroWithSfx.nonFinite == 0);
+    VZONE_CHECK(bgmZeroWithSfx.peak <= kPeakCeiling);
+    VZONE_CHECK(bgmZeroWithSfx.rms() > 0.05f);
+
+    // Bus check 2: bgmVolume=1, sfxVolume=0 -> BGM full, SFX completely muted & does NOT duck BGM!
+    auto bgmRef = std::make_shared<AudioEngine>();
+    auto bgmWithMutedSfx = std::make_shared<AudioEngine>();
+    VZONE_CHECK(bgmRef->start());
+    VZONE_CHECK(bgmWithMutedSfx->start());
+    for (auto* eng : {bgmRef.get(), bgmWithMutedSfx.get()}) {
+        eng->setMachineTheme(10);
+        eng->setBgmTheme(5);
+        eng->setBgmMode(2);
+        eng->setBgmMuted(false);
+        eng->setMuted(false);
+        eng->setBgmVolume(1.0f);
+        eng->setSfxVolume(0.0f);
+        renderAndMeasure(*eng, kSettleFrames);
+    }
+    bgmWithMutedSfx->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+    std::vector<float> bgmRefBuf;
+    std::vector<float> bgmMutedSfxBuf;
+    const RenderStats bgmOnlyStats = renderAndMeasure(*bgmRef, kMeasureFrames, &bgmRefBuf);
+    const RenderStats bgmWithSfx0Stats = renderAndMeasure(*bgmWithMutedSfx, kMeasureFrames, &bgmMutedSfxBuf);
+    VZONE_CHECK(bgmOnlyStats.rms() > 0.03f);
+    VZONE_CHECK(bgmWithSfx0Stats.rms() > 0.03f);
+
+    float maxSfxLeak = 0.0f;
+    for (size_t i = 0; i < bgmRefBuf.size(); ++i) {
+        const float d = std::fabs(bgmRefBuf[i] - bgmMutedSfxBuf[i]);
+        if (d > maxSfxLeak) maxSfxLeak = d;
+    }
+    VZONE_CHECK(maxSfxLeak < 1e-4f);
+
+    // B. Prove machineTheme=10 SFX is unaffected by bgmTheme=5 (differs from machineTheme=5 SFX)
+    auto sfxTheme5 = std::make_shared<AudioEngine>();
+    VZONE_CHECK(sfxTheme5->start());
+    sfxTheme5->setMachineTheme(5);
+    sfxTheme5->setBgmTheme(5);
+    sfxTheme5->setBgmMode(2);
+    sfxTheme5->setBgmVolume(0.0f);
+    sfxTheme5->setSfxVolume(1.0f);
+    renderAndMeasure(*sfxTheme5, kSettleFrames);
+    sfxTheme5->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+    std::vector<float> sfxTheme5Buf;
+    renderAndMeasure(*sfxTheme5, kMeasureFrames, &sfxTheme5Buf);
+
+    double sfxDiffSq = 0.0;
+    for (size_t i = 0; i < sfxTheme10Buf.size(); ++i) {
+        const double d = static_cast<double>(sfxTheme10Buf[i]) - static_cast<double>(sfxTheme5Buf[i]);
+        sfxDiffSq += d * d;
+    }
+    const float sfxDiffRms = static_cast<float>(std::sqrt(sfxDiffSq / static_cast<double>(sfxTheme10Buf.size())));
+    VZONE_CHECK(sfxDiffRms > 0.05f);
+
+    // C. Prove bgmTheme=5 overrides BGM away from machineTheme=10 (differs from bgmTheme=-1 follow)
+    auto bgmFollow10 = std::make_shared<AudioEngine>();
+    VZONE_CHECK(bgmFollow10->start());
+    bgmFollow10->setMachineTheme(10);
+    bgmFollow10->setBgmTheme(-1);
+    bgmFollow10->setBgmMode(2);
+    bgmFollow10->setBgmVolume(1.0f);
+    bgmFollow10->setSfxVolume(0.0f);
+    renderAndMeasure(*bgmFollow10, kSettleFrames);
+    std::vector<float> bgmFollow10Buf;
+    renderAndMeasure(*bgmFollow10, kMeasureFrames, &bgmFollow10Buf);
+
+    double bgmDiffSq = 0.0;
+    for (size_t i = 0; i < bgmRefBuf.size(); ++i) {
+        const double d = static_cast<double>(bgmRefBuf[i]) - static_cast<double>(bgmFollow10Buf[i]);
+        bgmDiffSq += d * d;
+    }
+    const float bgmDiffRms = static_cast<float>(std::sqrt(bgmDiffSq / static_cast<double>(bgmRefBuf.size())));
+    VZONE_CHECK(bgmDiffRms > 0.03f);
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testDecoupledMachineSfxVsBgmThemeAndVolumeMixers (bgmOnlyRms=" << bgmOnlyStats.rms()
+              << ", sfxOnlyRms=" << bgmZeroWithSfx.rms()
+              << ", maxSfxLeak=" << maxSfxLeak
+              << ", sfxDiffRms=" << sfxDiffRms
+              << ", bgmDiffRms=" << bgmDiffRms << ")\n";
+}
+
+void test24VoiceRapidStressAndPeakCeiling() {
+    const int32_t stressThemes[3] = {8, 9, 10};
+    float worstPeak = 0.0f;
+    float minStressRms = 1e9f;
+
+    for (int32_t theme : stressThemes) {
+        auto engine = std::make_shared<AudioEngine>();
+        VZONE_CHECK(engine->start());
+        engine->setMachineTheme(theme);
+        engine->setBgmTheme(theme);
+        engine->setBgmMode(3);  // Max-energy Rush BGM
+        engine->setBgmMuted(false);
+        engine->setMuted(false);
+        engine->setBgmVolume(1.5f);
+        engine->setSfxVolume(1.5f);
+        engine->setKruunOrbitalSpeed(1.2f);
+
+        // Rapid double-trigger FeverFanfare + RainbowUpgrade + GimmickCrash + collision storm!
+        engine->enqueueEvent(makeFxEvent(MaterialPair::FeverFanfare));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::RainbowUpgrade));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::GimmickCrash));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::ShutterSlam));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::PushSlam));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::PocketVZone));
+        for (int i = 0; i < 20; ++i) {
+            engine->enqueueEvent(makeFxEvent(
+                MaterialPair::SteelBrassPin,
+                static_cast<float>(i) / 20.0f,
+                -0.16f + static_cast<float>(i) * 0.016f
+            ));
+        }
+
+        // Render 3 blocks (~12 ms), then double-trigger FeverFanfare + RainbowUpgrade + GimmickCrash again!
+        const RenderStats burst1 = renderAndMeasure(*engine, kBlockFrames * 3);
+        engine->enqueueEvent(makeFxEvent(MaterialPair::FeverFanfare));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::RainbowUpgrade));
+        engine->enqueueEvent(makeFxEvent(MaterialPair::GimmickCrash));
+        for (int i = 0; i < 10; ++i) {
+            engine->enqueueEvent(makeFxEvent(MaterialPair::AttackerPayout, static_cast<float>(i), 0.126f));
+        }
+
+        const RenderStats burst2 = renderAndMeasure(*engine, (kSampleRate * 3) / 2);  // 1.5 s
+        const int64_t nonFinite = burst1.nonFinite + burst2.nonFinite;
+        const float peak = std::max(burst1.peak, burst2.peak);
+        const float rms = burst2.rms();
+
+        VZONE_CHECK(nonFinite == 0);
+        VZONE_CHECK(peak <= kPeakCeiling);
+        VZONE_CHECK(rms > 0.10f);
+
+        if (peak > worstPeak) worstPeak = peak;
+        if (rms < minStressRms) minStressRms = rms;
+    }
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] test24VoiceRapidStressAndPeakCeiling (worstPeak=" << worstPeak
+              << ", minRms=" << minStressRms << ")\n";
+}
+
+void testSharedPtrWeakCallbackLifecycleSafeAfterDestroy() {
+    auto engine = std::make_shared<AudioEngine>();
+    VZONE_CHECK(engine->start());
+    auto proxy = engine->createCallbackProxyForTest();
+    std::weak_ptr<AudioEngine> observer = engine;
+
+    VZONE_CHECK(proxy != nullptr);
+    VZONE_CHECK(proxy->isEngineAlive());
+    VZONE_CHECK(!observer.expired());
+
+    // While alive, callback proxy dispatches safely
+    std::vector<float> buf(static_cast<size_t>(kBlockFrames) * 2u, 0.0f);
+    VZONE_CHECK(proxy->renderIfAlive(buf.data(), kBlockFrames));
+    VZONE_CHECK(proxy->notifyErrorAfterClose());
+
+    // Simulate nativeDestroy(): stop() + reset shared_ptr<AudioEngine>
+    engine->stop();
+    engine.reset();
+
+    // weak_ptr MUST expire immediately upon destroy
+    VZONE_CHECK(observer.expired());
+    VZONE_CHECK(!proxy->isEngineAlive());
+
+    // Delayed async Oboe disconnect / error callback after destroy MUST NOT UAF and returns false safely!
+    const bool handledAfterDestroy = proxy->notifyErrorAfterClose();
+    VZONE_CHECK(!handledAfterDestroy);
+
+    std::fill(buf.begin(), buf.end(), 0.0f);
+    const bool renderedAfterDestroy = proxy->renderIfAlive(buf.data(), kBlockFrames);
+    VZONE_CHECK(!renderedAfterDestroy);
+    for (float s : buf) {
+        VZONE_CHECK(s == 0.0f);
+    }
+
+    std::cout << "[PASS] testSharedPtrWeakCallbackLifecycleSafeAfterDestroy (expired=true, postDestroyHandled=false)\n";
+}
+
+void testModeSwitchContinuityAndFullCycle() {
+    // Codex P1: Test live mode transitions 0->1->2->3->0 + full 64-step Raijin 142 BPM cycle (~6.8s!)
+    float worstDelta = 0.0f;
+    float worstPeak = 0.0f;
+    for (int32_t theme : {9, 10}) {
+        auto engine = std::make_shared<AudioEngine>();
+        VZONE_CHECK(engine->start());
+        engine->setMachineTheme(theme);
+        engine->setBgmTheme(theme);
+        engine->setBgmMuted(false);
+        engine->setMuted(false);
+        engine->setBgmVolume(1.0f);
+
+        const int32_t modes[5] = {0, 1, 2, 3, 0};
+        std::vector<float> seg;
+        float prevL = 0.0f;
+        float prevR = 0.0f;
+        for (int m = 0; m < 5; ++m) {
+            engine->setBgmMode(modes[m]);
+            // First mode runs 6.8s on Raijin to sweep full 64-step sequence; subsequent transitions 0.6s
+            const int32_t frames = (m == 0 && theme == 10) ? (kSampleRate * 68 / 10) : (kSampleRate * 6 / 10);
+            const RenderStats st = renderAndMeasure(*engine, frames, &seg);
+            VZONE_CHECK(st.nonFinite == 0);
+            VZONE_CHECK(st.peak <= kPeakCeiling);
+            VZONE_CHECK(st.rms() > 0.005f);
+            if (!seg.empty() && m > 0) {
+                const float seamDelta = std::max(std::fabs(seg[0] - prevL), std::fabs(seg[1] - prevR));
+                if (seamDelta > worstDelta) worstDelta = seamDelta;
+            }
+            if (st.maxSampleDelta > worstDelta) worstDelta = st.maxSampleDelta;
+            if (st.peak > worstPeak) worstPeak = st.peak;
+            if (seg.size() >= 2) {
+                prevL = seg[seg.size() - 2];
+                prevR = seg[seg.size() - 1];
+            }
+        }
+    }
+    VZONE_CHECK(worstDelta < 0.35f);
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testModeSwitchContinuityAndFullCycle (worstPeak=" << worstPeak
+              << ", worstDelta=" << worstDelta << ")\n";
+}
+
+}  // namespace
+
+int main() {
+    testAll11ThemesAnd4BgmModes();
+    testAllSignatureFxAcrossAll11Themes();
+    testMuteEpochExactSilenceAndNoZombieReplay();
+    testDecoupledMachineSfxVsBgmThemeAndVolumeMixers();
+    test24VoiceRapidStressAndPeakCeiling();
+    testSharedPtrWeakCallbackLifecycleSafeAfterDestroy();
+    testModeSwitchContinuityAndFullCycle();
+    std::cout << "ALL 7/7 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
+    return 0;
+}

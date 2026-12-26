@@ -110,12 +110,12 @@ class VZoneNative : AutoCloseable {
     }
 
     fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
-        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_STELLAR_ANGEL))
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_RAIJIN_GOD))
     }
 
     fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
         if (handle != 0L) {
-            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_STELLAR_ANGEL)
+            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_RAIJIN_GOD)
             nativeSetBgmTheme(handle, safe)
         }
     }
@@ -365,6 +365,7 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_LUPIN_FUNK = 7
         const val MACHINE_THEME_SENGOKU_ZAN = 8
         const val MACHINE_THEME_STELLAR_ANGEL = 9
+        const val MACHINE_THEME_RAIJIN_GOD = 10
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1
