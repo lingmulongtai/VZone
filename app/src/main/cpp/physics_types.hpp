@@ -230,7 +230,8 @@ enum class MaterialPair : uint8_t {
     RainbowUpgrade = 22,
     ShutterSlam = 23,
     PushMashTick = 24,
-    ThroughGateZip = 25
+    ThroughGateZip = 25,
+    LeftShootWarning = 26
 };
 
 inline bool isSignatureFxPair(MaterialPair pair) {
@@ -242,7 +243,8 @@ inline bool isSignatureFxPair(MaterialPair pair) {
            pair == MaterialPair::PushSlam ||
            pair == MaterialPair::BlackoutPuchun ||
            pair == MaterialPair::RainbowUpgrade ||
-           pair == MaterialPair::ShutterSlam;
+           pair == MaterialPair::ShutterSlam ||
+           pair == MaterialPair::LeftShootWarning;
 }
 
 inline bool isPriorityAudioPair(MaterialPair pair) {

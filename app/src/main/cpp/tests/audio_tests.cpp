@@ -189,16 +189,17 @@ void testAllSignatureFxAcrossAll14Themes() {
         int32_t measureFrames;
         int32_t tailFrames;
     };
-    const FxCase fxCases[9] = {
-        {MaterialPair::SakiBareAlert,  "SakiBare",       kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
-        {MaterialPair::GimmickCrash,   "GimmickCrash",   kSampleRate * 10 / 10, kSampleRate * 4 / 10},
-        {MaterialPair::FeverFanfare,   "FeverFanfare",   kSampleRate * 13 / 10, kSampleRate * 4 / 10},
-        {MaterialPair::BlackoutPuchun, "BlackoutPuchun", kSampleRate * 2 / 10,  kSampleRate * 2 / 10},
-        {MaterialPair::RainbowUpgrade, "RainbowUpgrade", kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
-        {MaterialPair::PushSlam,       "PushSlam",       kSampleRate * 5 / 10,  kSampleRate * 3 / 10},
-        {MaterialPair::ShutterSlam,    "ShutterSlam",    kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
-        {MaterialPair::GlassShatter,   "GlassShatter",   kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
-        {MaterialPair::PocketVZone,    "PocketVZone",    kSampleRate * 5 / 10,  kSampleRate * 2 / 10}
+    const FxCase fxCases[10] = {
+        {MaterialPair::SakiBareAlert,    "SakiBare",         kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
+        {MaterialPair::GimmickCrash,     "GimmickCrash",     kSampleRate * 10 / 10, kSampleRate * 4 / 10},
+        {MaterialPair::FeverFanfare,     "FeverFanfare",     kSampleRate * 13 / 10, kSampleRate * 4 / 10},
+        {MaterialPair::BlackoutPuchun,   "BlackoutPuchun",   kSampleRate * 2 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::RainbowUpgrade,   "RainbowUpgrade",   kSampleRate * 8 / 10,  kSampleRate * 4 / 10},
+        {MaterialPair::PushSlam,         "PushSlam",         kSampleRate * 5 / 10,  kSampleRate * 3 / 10},
+        {MaterialPair::ShutterSlam,      "ShutterSlam",      kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::GlassShatter,     "GlassShatter",     kSampleRate * 4 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::PocketVZone,      "PocketVZone",      kSampleRate * 5 / 10,  kSampleRate * 2 / 10},
+        {MaterialPair::LeftShootWarning, "LeftShootWarning", kSampleRate * 4 / 10,  kSampleRate * 2 / 10}
     };
 
     float globalMaxPeak = 0.0f;
@@ -214,7 +215,11 @@ void testAllSignatureFxAcrossAll14Themes() {
             engine->setMuted(false);
             engine->setSfxVolume(1.0f);
 
-            engine->enqueueEvent(makeFxEvent(fx.pair));
+            if (fx.pair == MaterialPair::LeftShootWarning) {
+                engine->triggerLeftShootWarning();
+            } else {
+                engine->enqueueEvent(makeFxEvent(fx.pair));
+            }
             const RenderStats activeStats = renderAndMeasure(*engine, fx.measureFrames);
             const RenderStats tailStats = renderAndMeasure(*engine, fx.tailFrames);
 
@@ -238,9 +243,34 @@ void testAllSignatureFxAcrossAll14Themes() {
         }
     }
 
-    VZONE_CHECK(comboCount == 126);
+    // Explicit 2-tone (880 Hz -> 660 Hz) cadence & mute-suppression verification for triggerLeftShootWarning()
+    {
+        auto warnEng = std::make_shared<AudioEngine>();
+        VZONE_CHECK(warnEng->start());
+        warnEng->setBgmMuted(true);
+        warnEng->setMuted(false);
+        warnEng->setSfxVolume(1.0f);
+        warnEng->triggerLeftShootWarning();
+
+        const RenderStats tone1 = renderAndMeasure(*warnEng, (kSampleRate * 14) / 100);  // 0..140 ms (880 Hz)
+        const RenderStats tone2 = renderAndMeasure(*warnEng, (kSampleRate * 22) / 100);  // 140..360 ms (660 Hz)
+        VZONE_CHECK(tone1.nonFinite == 0 && tone2.nonFinite == 0);
+        VZONE_CHECK(tone1.peak <= kPeakCeiling && tone2.peak <= kPeakCeiling);
+        VZONE_CHECK(tone1.maxSampleDelta < 0.35f && tone2.maxSampleDelta < 0.35f);
+        VZONE_CHECK(tone1.rms() > 0.02f);
+        VZONE_CHECK(tone2.rms() > 0.02f);
+
+        warnEng->setMuted(true);
+        renderAndMeasure(*warnEng, kBlockFrames * 2);
+        warnEng->triggerLeftShootWarning();
+        const RenderStats mutedWarn = renderAndMeasure(*warnEng, (kSampleRate * 4) / 10);
+        VZONE_CHECK(mutedWarn.nonFinite == 0);
+        VZONE_CHECK(mutedWarn.peak == 0.0f);
+    }
+
+    VZONE_CHECK(comboCount == 140);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAllSignatureFxAcrossAll14Themes (" << comboCount << "/126 combos"
+              << "[PASS] testAllSignatureFxAcrossAll14Themes (" << comboCount << "/140 combos"
               << ", maxPeak=" << globalMaxPeak
               << ", minRms=" << globalMinRms << ")\n";
 }

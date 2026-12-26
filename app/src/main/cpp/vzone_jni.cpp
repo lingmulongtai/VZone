@@ -23,6 +23,7 @@ constexpr jint kFxShutterSlam = 10;
 constexpr jint kFxPushMash = 11;
 constexpr jint kFxThroughZip = 12;
 constexpr jint kFxAttackerCombo = 13;
+constexpr jint kFxLeftShootWarning = 14;
 constexpr jint kMaxMachineTheme = 13;
 
 struct NativeEngineState {
@@ -164,9 +165,24 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
             ev.x = 0.126f;  // 58 mm Right Attacker stereo pan
             ev.pitchSeed = std::max(0.0f, std::min(15.0f, param));
             break;
+        case kFxLeftShootWarning:
+            ev.pair = vzone::MaterialPair::LeftShootWarning;
+            ev.pitchSeed = 0.0f;
+            break;
         default: return;
     }
     state->audio->enqueueEvent(ev);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerLeftShootWarningAudio(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle
+) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio->triggerLeftShootWarning();
 }
 
 JNIEXPORT void JNICALL

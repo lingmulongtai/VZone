@@ -2018,6 +2018,22 @@ void AudioEngine::setSfxVolume(float volume) {
     sfxVolume_.store(clamped, std::memory_order_relaxed);
 }
 
+void AudioEngine::triggerLeftShootWarning() {
+    static_assert(
+        static_cast<uint8_t>(SignatureFx::LeftShootWarning) ==
+        static_cast<uint8_t>(MaterialPair::LeftShootWarning),
+        "SignatureFx::LeftShootWarning must match MaterialPair::LeftShootWarning"
+    );
+    CollisionEvent ev{};
+    ev.pair = MaterialPair::LeftShootWarning;
+    ev.impactSpeed = 3.0f;
+    ev.x = 0.0f;
+    ev.y = 0.27f;
+    ev.z = 0.01f;
+    ev.pitchSeed = 0.0f;
+    enqueueEvent(ev);
+}
+
 void AudioEngine::setKruunOrbitalSpeed(float speedMetersPerSec) {
     kruunSpeedTarget_.store(clampf(speedMetersPerSec, 0.0f, 1.5f), std::memory_order_relaxed);
 }
@@ -2650,6 +2666,39 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.40f;
                 v.duration = 0.34f;
+            }
+            break;
+
+        case MaterialPair::LeftShootWarning:
+            // Authentic real-machine 2-tone urgent parlor warning chime (880 Hz -> 660 Hz; zero std::exp)
+            if (ev.pitchSeed < 0.5f) {
+                setFreq(880.0f, 1760.0f, 2640.0f, 3520.0f);
+                v.amp = 0.60f;
+                v.env1 = 1.0f;
+                v.env2 = 0.50f;
+                v.env3 = 0.26f;
+                v.env4 = 0.14f;
+                v.decay1 = decayForMs(96.0f);
+                v.decay2 = decayForMs(58.0f);
+                v.decay3 = decayForMs(36.0f);
+                v.decay4 = decayForMs(24.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.duration = 0.136f;
+            } else {
+                setFreq(660.0f, 1320.0f, 1980.0f, 2640.0f);
+                v.amp = 0.64f;
+                v.env1 = 1.0f;
+                v.env2 = 0.48f;
+                v.env3 = 0.24f;
+                v.env4 = 0.12f;
+                v.decay1 = decayForMs(155.0f);
+                v.decay2 = decayForMs(92.0f);
+                v.decay3 = decayForMs(54.0f);
+                v.decay4 = decayForMs(34.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.duration = 0.220f;
             }
             break;
 
@@ -4471,6 +4520,26 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleL = (thud + clangL + crash) * envScale * v.panL;
                 sampleR = (thud + clangR - crash * 0.85f) * envScale * v.panR;
             }
+            break;
+        }
+
+        case MaterialPair::LeftShootWarning: {
+            v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            v.phase4 = wrapTwoPi(v.phase4 + v.inc4);
+            float atk = std::min(1.0f, v.elapsed / 0.0025f);
+            float warnRem = std::max(0.0f, rem);
+            float rel = std::min(1.0f, warnRem / 0.006f);
+            float chime = (
+                fastSin(v.phase1) * v.env1 * 0.62f +
+                fastSin(v.phase2) * v.env2 * 0.28f +
+                fastSin(v.phase3) * v.env3 * 0.16f +
+                fastSin(v.phase4) * v.env4 * 0.08f
+            ) * atk * rel;
+            float shaped = fastTanh(chime * 1.15f) * envScale;
+            sampleL = shaped * v.panL;
+            sampleR = shaped * v.panR;
             break;
         }
 
@@ -10663,6 +10732,18 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
                     siren.pitchSeed = -1.0f;
                     siren.x = 0.0f;
                     spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, siren, 0);
+                } else if (ev.pair == MaterialPair::LeftShootWarning) {
+                    // Authentic 2-tone urgent parlor warning chime: 880 Hz (0 ms) -> 660 Hz (+140 ms)
+                    CollisionEvent tone1 = ev;
+                    tone1.pitchSeed = 0.0f;
+                    tone1.x = 0.0f;
+                    spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, tone1, 0);
+
+                    CollisionEvent tone2 = ev;
+                    tone2.pitchSeed = 1.0f;
+                    tone2.x = 0.0f;
+                    int32_t dFrames = static_cast<int32_t>(sampleRate_ * 0.140f);
+                    spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, tone2, dFrames);
                 } else {
                     spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, ev, 0);
                 }

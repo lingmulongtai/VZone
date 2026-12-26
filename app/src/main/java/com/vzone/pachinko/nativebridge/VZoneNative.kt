@@ -193,6 +193,10 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeTriggerFx(handle, FX_ATTACKER_COMBO, comboStep.coerceIn(0, 15).toFloat())
     }
 
+    fun triggerLeftShootWarningAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerLeftShootWarningAudio(handle)
+    }
+
     fun setBoardMode(mode: Int) = synchronized(lock) {
         if (handle != 0L) nativeSetBoardMode(handle, mode)
     }
@@ -365,6 +369,7 @@ class VZoneNative : AutoCloseable {
         const val FX_PUSH_MASH = 11
         const val FX_THROUGH_ZIP = 12
         const val FX_ATTACKER_COMBO = 13
+        const val FX_LEFT_SHOOT_WARNING = 14
 
         const val BGM_MODE_IDLE = 0
         const val BGM_MODE_SP_BATTLE = 1
@@ -408,6 +413,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeSetBgmVolume(handle: Long, volume: Float)
         @JvmStatic private external fun nativeSetSfxVolume(handle: Long, volume: Float)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
+        @JvmStatic private external fun nativeTriggerLeftShootWarningAudio(handle: Long)
         @JvmStatic private external fun nativeSetBoardMode(handle: Long, mode: Int)
         @JvmStatic private external fun nativeSetDenchuOpen(handle: Long, open: Boolean)
         @JvmStatic private external fun nativeSetAttackerOpen(handle: Long, open: Boolean)

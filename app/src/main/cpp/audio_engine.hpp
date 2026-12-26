@@ -37,6 +37,10 @@ enum class MachineTheme : int32_t {
     PharaohSwing = 13
 };
 
+enum class SignatureFx : uint8_t {
+    LeftShootWarning = 26
+};
+
 // Low-latency procedural pachinko sound & real-time 14-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
@@ -152,6 +156,7 @@ public:
     float sfxVolume() const { return sfxVolume_.load(std::memory_order_relaxed); }
 
     void enqueueEvent(const CollisionEvent& ev);
+    void triggerLeftShootWarning();
     void setKruunOrbitalSpeed(float speedMetersPerSec);
 
 #ifndef VZONE_HOST_AUDIO_TEST
