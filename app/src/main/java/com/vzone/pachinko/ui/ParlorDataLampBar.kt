@@ -54,7 +54,6 @@ import com.vzone.pachinko.game.MachineLifetimeRecord
 import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.PachinkoMachineCatalog
 import com.vzone.pachinko.game.RushStyle
-import com.vzone.pachinko.game.SpinPhase
 import com.vzone.pachinko.render.CameraViewMode
 import kotlin.math.PI
 import kotlin.math.abs
@@ -113,7 +112,7 @@ fun ParlorDataLampBar(
         overrideUnit = creditsUnitLabel
     )
 
-    val inf = rememberInfiniteTransition(label = "bigmoLamp")
+    val inf = rememberInfiniteTransition(label = "parlorDataLamp")
     val strobePhase by inf.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -132,27 +131,13 @@ fun ParlorDataLampBar(
         gameLoop.rainbowStrobe || gameLoop.isFeverActive -> listOf(
             Color(0xFFFF2466), Color(0xFFFFD836), Color(0xFF28FF72), Color(0xFF39D8FF), Color(0xFFC846FF)
         )
-        gameLoop.pushPromptActive -> listOf(Color(0xFFFF1842), Color(0xFFFFE04A), Color(0xFFFF1842))
         else -> listOf(accentColor.copy(alpha = 0.88f), secondaryColor.copy(alpha = 0.88f), accentColor.copy(alpha = 0.88f))
     }
 
-    val statusText = when {
-        gameLoop.sakiBareFlash > 0.08f -> "先バレ鳴動!!"
-        gameLoop.phase == SpinPhase.BLACKOUT_FREEZE -> "プチュン..."
-        gameLoop.phase == SpinPhase.GIMMICK_CRASH -> "大当り覚醒!!"
-        gameLoop.phase == SpinPhase.BONUS_UPGRADE -> "超昇格中!!"
-        gameLoop.phase == SpinPhase.BONUS_PAYOUT -> "ROUND ${gameLoop.bonusRoundNow}/${gameLoop.bonusRoundMax}"
-        gameLoop.phase == SpinPhase.RUSH_ST -> "RUSH 残${gameLoop.rushSpinsLeft}"
-        gameLoop.pushPromptActive -> if (gameLoop.pushIsMashMode) "連打PUSH!!" else "一撃PUSH!!"
-        gameLoop.isHotSpin -> "激アツSP!!"
-        else -> machine.typeTag
-    }
-    val statusColor = when {
-        gameLoop.sakiBareFlash > 0.08f || gameLoop.pushPromptActive -> Color(0xFFFF4064)
-        gameLoop.isFeverActive -> Color(0xFFFFE055)
-        gameLoop.isHotSpin -> Color(0xFFFF9A3C)
-        else -> accentColor
-    }
+    // Overhead hall data-lamp badge strictly shows the machine's static spec tag;
+    // all live in-machine round/RUSH/PUSH state renders authentically inside the 3D LCD.
+    val specTagText = machine.typeTag
+    val specTagColor = accentColor
 
     Column(
         modifier = modifier
@@ -192,7 +177,7 @@ fun ParlorDataLampBar(
             PatoBeaconPill(
                 colors = patoColors,
                 pulse = strobePhase,
-                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f || gameLoop.pushPromptActive
+                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f
             )
 
             Row(
@@ -275,16 +260,16 @@ fun ParlorDataLampBar(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(statusColor.copy(alpha = 0.24f))
-                                .border(0.8.dp, statusColor.copy(alpha = 0.82f), RoundedCornerShape(4.dp))
+                                .background(specTagColor.copy(alpha = 0.22f))
+                                .border(0.8.dp, specTagColor.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
                             Text(
-                                text = statusText,
-                                color = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.08f) Color.White else statusColor,
+                                text = specTagText,
+                                color = specTagColor,
                                 fontSize = 7.8.sp,
                                 fontWeight = FontWeight.Black,
-                                fontFamily = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.08f || gameLoop.pushPromptActive) PachinkoImpactFont else PachinkoUiFont,
+                                fontFamily = PachinkoUiFont,
                                 maxLines = 1
                             )
                         }
@@ -316,7 +301,7 @@ fun ParlorDataLampBar(
             PatoBeaconPill(
                 colors = patoColors.reversed(),
                 pulse = 1f - strobePhase,
-                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f || gameLoop.pushPromptActive
+                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f
             )
         }
 
@@ -1356,6 +1341,8 @@ fun ParlorSettingsSheet(
     onOpenUpdater: () -> Unit,
     onResetMachine: () -> Unit,
     onClose: () -> Unit,
+    turboHaptics: Boolean = true,
+    onToggleTurboHaptics: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -1402,9 +1389,10 @@ fun ParlorSettingsSheet(
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            TogglePill("3Dジャイロ傾き", gyroEnabled, Color(0xFF45D8FF), Modifier.weight(1f), onToggleGyro)
-            TogglePill("1本指カメラ回転", freeOrbitEnabled, Color(0xFFFFC847), Modifier.weight(1f), onToggleFreeOrbit)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsToggleTile("3Dジャイロ", gyroEnabled, Color(0xFF45D8FF), Modifier.weight(1f), onToggleGyro)
+            SettingsToggleTile("1本指回転", freeOrbitEnabled, Color(0xFFFFC847), Modifier.weight(1f), onToggleFreeOrbit)
+            SettingsToggleTile("爆振ハプティクス", turboHaptics, Color(0xFFFF365E), Modifier.weight(1f), onToggleTurboHaptics)
         }
 
         // Interactive Real-Hardware Parlor Soundboard (fires current machine's native Oboe DSP SFX + haptics)
@@ -1512,6 +1500,57 @@ private fun SoundTestButton(
             fontWeight = FontWeight.ExtraBold,
             fontFamily = PachinkoUiFont,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SettingsToggleTile(
+    label: String,
+    enabled: Boolean,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (enabled) accent.copy(alpha = 0.20f) else Color(0xFF0E1528))
+            .border(1.dp, if (enabled) accent else Color(0x33657CA6), RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(5.5.dp)
+                    .clip(CircleShape)
+                    .background(if (enabled) accent else Color(0xFF3A4966))
+            )
+            Text(
+                text = if (enabled) "ON" else "OFF",
+                color = if (enabled) accent else Color(0xFF647594),
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = PachinkoDisplayFont,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+        Text(
+            text = label,
+            color = if (enabled) Color.White else Color(0xFF93A6C8),
+            fontSize = 9.2.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = PachinkoUiFont,
+            maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
