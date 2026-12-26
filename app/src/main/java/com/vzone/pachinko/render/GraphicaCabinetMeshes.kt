@@ -2610,6 +2610,186 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9l. Machine #12 Grand Anniversary PUSH Cap: e V-ZONE 龍凰・ミレニアム Ω
+    //     Shared 36-flute CNC knurled base + Imperial Octagonal Jade-Crown bezel
+    //     ring + 16 alternating sculpted Dragon Scales & Phoenix Feathers
+    //     radiating around an embossed central Omega (Ω) Millennium Star Crest!
+    //     (x/y in [-0.04981, +0.04981], z in [0.0, +0.0248m] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildDragonPhoenixPushCapMesh(engine: Engine): MeshData =
+        buildDragonPhoenixPushCapRaw().upload(engine)
+
+    internal fun buildDragonPhoenixPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed imperial medallion chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 8 Imperial Outer Collar Clasps & Octagonal Corner Studs anchoring the Jade-Crown bezel
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            boss(
+                V3(c * 0.0398f, s * 0.0398f, 0f),
+                r = 0.0028f,
+                low = 0.0112f,
+                high = 0.0172f,
+                sides = 8,
+                bevel = 0.30f
+            )
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0324f, s * 0.0324f), 0.0022f, 1.00f),
+                    CabCut(V2(c * 0.0422f, s * 0.0422f), 0.0025f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = 0.0176f,
+                bevel = 0.42f
+            )
+        }
+
+        // Imperial Octagonal Jade-Crown Bezel Ring (stepped 8-sided CNC watch bezel framing the emblem)
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0292f,
+            rOuter = 0.0346f,
+            zLow = 0.0142f,
+            zHigh = 0.0218f,
+            phaseDeg = 22.5f
+        )
+        // Upper stepped Imperial Crown Fillet Ridge riding cleanly atop the octagonal bezel
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0308f,
+            rOuter = 0.0332f,
+            zLow = 0.0206f,
+            zHigh = 0.0228f,
+            phaseDeg = 22.5f
+        )
+        // 8 Faceted Jade-Crown Corner Jewels perched at the 8 octagon corners
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val cx = cos(a).toFloat() * 0.0320f
+            val cy = sin(a).toFloat() * 0.0320f
+            boss(V3(cx, cy, 0f), r = 0.0020f, low = 0.0208f, high = 0.0234f, sides = 8, bevel = 0.32f)
+        }
+
+        // 16 Alternating Sculpted Dragon Scales (even i) & Phoenix Feathers (odd i) radiating from r=0.0156..0.0300
+        for (i in 0 until 16) {
+            val angDeg = i * 22.5
+            val ang = angDeg * PI / 180.0
+            val c = cos(ang).toFloat()
+            val s = sin(ang).toFloat()
+            if (i % 2 == 0) {
+                // Sculpted Armored Imperial Dragon Scale Shield (龍鱗)
+                dragonScaleShield(
+                    cx = c * 0.0226f,
+                    cy = s * 0.0226f,
+                    angleRad = ang.toFloat(),
+                    halfL = 0.0068f,
+                    halfW = 0.0033f,
+                    zBack = 0.0148f,
+                    zEdge = 0.0186f,
+                    zRidge = 0.0224f
+                )
+            } else {
+                // Sculpted Swept Phoenix Feather Plume (鳳凰羽)
+                seraphFeatherBlade(
+                    root = V2(c * 0.0154f, s * 0.0154f),
+                    tip = V2(c * 0.0300f, s * 0.0300f),
+                    archSign = 1f,
+                    archAmt = 0.0017f,
+                    maxHalfW = 0.0023f,
+                    zBack = 0.0148f,
+                    zEdge = 0.0188f,
+                    zRidge = 0.0224f,
+                    steps = 7
+                )
+            }
+        }
+
+        // Inner Pierced Imperial Halo Collar framing the central Omega (Ω) Millennium Star Crest
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0160f,
+            width = 0.0015f,
+            low = 0.0152f,
+            high = 0.0218f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Raised central imperial medallion stage backing the embossed Omega crest
+        boss(V3.ZERO, r = 0.0154f, low = 0.0142f, high = 0.0196f, sides = 32, bevel = 0.24f)
+
+        // Bold Embossed Greek Omega (Ω) Millennium Crest (arch + twin flared horizontal serif feet)
+        val omegaCy = 0.0014f
+        val omegaR = 0.0098f
+        val omegaSteps = 22
+        val omegaStartDeg = -40.0
+        val omegaEndDeg = 220.0
+        val omegaArch = List(omegaSteps + 1) { k ->
+            val t = k.toFloat() / omegaSteps
+            val ang = (omegaStartDeg + (omegaEndDeg - omegaStartDeg) * t) * PI / 180.0
+            val swell = 0.86f + 0.14f * sin(t * PI.toFloat())
+            CabCut(
+                V2(cos(ang).toFloat() * omegaR, omegaCy + sin(ang).toFloat() * omegaR),
+                width = 0.0022f * swell,
+                height = 0.92f + 0.08f * sin(t * PI.toFloat())
+            )
+        }
+        sweep(omegaArch, low = 0.0190f, high = 0.0242f, bevel = 0.44f)
+
+        // Twin flared horizontal Omega serif feet sweeping cleanly downward & outward
+        // (split cleanly into diagonal stem + elbow stud + horizontal serif bar so sharp 63-deg
+        //  Omega foot corners stay razor crisp with zero inner-miter pinch!)
+        for (sign in listOf(-1f, 1f)) {
+            val endAng = (if (sign > 0f) omegaStartDeg else omegaEndDeg) * PI / 180.0
+            val footStart = V2(cos(endAng).toFloat() * omegaR, omegaCy + sin(endAng).toFloat() * omegaR)
+            val footElbow = V2(sign * 0.0056f, -0.0086f)
+            val footTip = V2(sign * 0.0124f, -0.0086f)
+            sweep(
+                listOf(
+                    CabCut(footStart, 0.0019f, 0.96f),
+                    CabCut(footElbow, 0.0020f, 1.00f)
+                ),
+                low = 0.0190f,
+                high = 0.0241f,
+                bevel = 0.44f
+            )
+            boss(V3(footElbow.x, footElbow.y, 0f), r = 0.0021f, low = 0.0190f, high = 0.0241f, sides = 8, bevel = 0.30f)
+            sweep(
+                listOf(
+                    CabCut(footElbow, 0.0020f, 1.00f),
+                    CabCut(footTip, 0.0021f, 0.96f)
+                ),
+                low = 0.0190f,
+                high = 0.0241f,
+                bevel = 0.44f
+            )
+            // Crisp beveled serif end-cap stud anchoring each Omega foot
+            boss(V3(footTip.x, footTip.y, 0f), r = 0.0022f, low = 0.0192f, high = 0.0243f, sides = 8, bevel = 0.30f)
+        }
+
+        // Embossed Central Millennium 8-Point Star Crest Boss nestled inside the Omega peaking at exact z = +0.0248m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = omegaCy,
+            rCardinal = 0.0068f,
+            rDiagonal = 0.0052f,
+            rValley = 0.0030f,
+            zBase = 0.0190f,
+            zGirdle = 0.0212f,
+            zCrown1 = 0.0228f,
+            zCrown2 = 0.0239f,
+            zTable = 0.0245f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. GRAPHICA Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -3930,6 +4110,94 @@ object GraphicaCabinetMeshes {
             }
         }
         sculptedShell(front, back, smoothFront = true)
+    }
+
+    // -------------------------------------------------------------------------
+    // 16b2. Upper Ball Tray Track Contact-Shadow Twin-Rail V-Groove Rail
+    //       Seated cleanly along the sloped upper ball tray deck directly beneath
+    //       Row 1 (z = 0.09864) and Row 0 (z = 0.10860) chrome steel balls with
+    //       guaranteed clearance above the tray floor (zero z-fighting) and below
+    //       all 78 balls (even at max launch jiggle + jitter) & clear acrylic guard!
+    //       Rendered in obsidian-gunmetal (`cabinetChassisObsidian`) to ground every ball.
+    // -------------------------------------------------------------------------
+
+    fun buildUpperTrayBallTrackAoMesh(engine: Engine): MeshData =
+        buildUpperTrayBallTrackAoRaw().upload(engine)
+
+    internal fun buildUpperTrayBallTrackAoRaw(): RawMesh = rawMesh {
+        // Full ball-channel span x in [-0.1700, +0.1480] (strictly inside left cheek -0.178 & right feeder +0.152)
+        // Z span [0.0906, 0.1164] (strictly clear of rear chute 0.0840, clear guard 0.1174, front lip 0.1190)
+        // Follows the exact upper-tray slope dy(x) = -0.0024 * ((x + 0.175) / 0.330).coerceIn(0, 1)
+        val xStations = floatArrayOf(
+            -0.1700f, -0.1680f, -0.1500f, -0.1200f, -0.0900f, -0.0600f, -0.0300f,
+            0.0000f, 0.0300f, 0.0600f, 0.0900f, 0.1200f, 0.1460f, 0.1480f
+        )
+        // Cross-section Z stops in STRICTLY DESCENDING order so (+X) x (-Z) = +Y strictly outward in sculptedShell!
+        // Twin V-grooves centered right under Row 0 (z = 0.10860) & Row 1 (z = 0.09864) + center divider spine + front shadow lip!
+        val zStops = floatArrayOf(
+            0.11640f, // 0: front shadow-lip outer skirt
+            0.11520f, // 1: front shadow-lip outer crown
+            0.11390f, // 2: front shadow-lip inner crown
+            0.11180f, // 3: Row 0 front V-rail upper slope
+            0.11000f, // 4: Row 0 front V-rail lower shoulder
+            0.10860f, // 5: Row 0 V-groove contact-shadow trough center
+            0.10720f, // 6: Row 0 rear V-rail lower shoulder
+            0.10540f, // 7: Row 0 rear V-rail upper slope
+            0.10400f, // 8: central twin-row divider spine front crest
+            0.10320f, // 9: central twin-row divider spine rear crest
+            0.10190f, // 10: Row 1 front V-rail upper slope
+            0.10010f, // 11: Row 1 front V-rail lower shoulder
+            0.09864f, // 12: Row 1 V-groove contact-shadow trough center
+            0.09720f, // 13: Row 1 rear V-rail lower shoulder
+            0.09540f, // 14: Row 1 rear V-rail upper slope
+            0.09320f, // 15: rear guide-rail inner crown
+            0.09200f, // 16: rear guide-rail outer crown
+            0.09060f  // 17: rear guide-rail outer skirt
+        )
+        // Height above base yFloorRef = -0.22645f + dy(x) (tray floor sits at -0.22710.. -0.22674 + dy -> >= +0.29 mm clear!)
+        // Resting ball south pole is at -0.22490f + dy (max jiggle -0.22560f + dy) -> >= +0.45 mm ball clearance everywhere!
+        val yBaseRef = -0.22645f
+        val topOffsets = floatArrayOf(
+            0.00055f, // 0: front outer beveled lip edge (-0.22590)
+            0.00280f, // 1: front shadow-lip crest (-0.22365; below clear guard -0.2230!)
+            0.00280f, // 2: front shadow-lip inner crest (-0.22365)
+            0.00100f, // 3: Row 0 front V-slope (-0.22545)
+            0.00050f, // 4: Row 0 lower V-shoulder (-0.22595)
+            0.00040f, // 5: Row 0 V-groove trough (-0.22605)
+            0.00050f, // 6: Row 0 rear lower V-shoulder (-0.22595)
+            0.00100f, // 7: Row 0 rear V-slope (-0.22545)
+            0.00248f, // 8: central divider spine crest (-0.22397; >= +0.42 mm clear even at max jiggle!)
+            0.00248f, // 9: central divider spine crest (-0.22397)
+            0.00100f, // 10: Row 1 front V-slope (-0.22545)
+            0.00050f, // 11: Row 1 lower V-shoulder (-0.22595)
+            0.00040f, // 12: Row 1 V-groove trough (-0.22605)
+            0.00050f, // 13: Row 1 rear lower V-shoulder (-0.22595)
+            0.00100f, // 14: Row 1 rear V-slope (-0.22545)
+            0.00230f, // 15: rear guide-rail crest (-0.22415)
+            0.00230f, // 16: rear guide-rail crest (-0.22415)
+            0.00055f  // 17: rear outer beveled skirt (-0.22590)
+        )
+
+        val cols = xStations.size
+        val rows = zStops.size
+        val topGrid = Array(rows) { Array(cols) { V3.ZERO } }
+        val botGrid = Array(rows) { Array(cols) { V3.ZERO } }
+
+        for (c in 0 until cols) {
+            val x = xStations[c]
+            val tSlope = ((x + 0.175f) / 0.330f).coerceIn(0f, 1f)
+            val dy = -0.0024f * tSlope
+            val yBot = yBaseRef + dy
+            // Subtle CNC chamfer taper at the two terminal end-noses (c == 0 and c == cols - 1)
+            val endScale = if (c == 0 || c == cols - 1) 0.42f else 1.0f
+            for (r in 0 until rows) {
+                val z = zStops[r]
+                val h = max(0.00036f, topOffsets[r] * endScale)
+                topGrid[r][c] = V3(x, yBot + h, z)
+                botGrid[r][c] = V3(x, yBot, z)
+            }
+        }
+        sculptedShell(topGrid, botGrid, smoothFront = false)
     }
 
     // -------------------------------------------------------------------------
@@ -6363,6 +6631,555 @@ object GraphicaCabinetMeshes {
             zGirdle = 0.0216f,
             zCrown1 = 0.0236f,
             zCrown2 = 0.0250f,
+            zTable = 0.0257f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f2. Machine #12 Grand Anniversary Hero Gimmick: e V-ZONE 龍凰・ミレニアム Ω
+    //       Sculpted Imperial Twin-Crest Dragon & Rising Phoenix Millennium Crown:
+    //       Central pierced imperial infinity ring + embossed Dragon-Fang /
+    //       Phoenix-Tail Yin-Yang emblem core + left swept armored Dragon Crest
+    //       horn & shingled scales + right layered feathered Phoenix Crest wing
+    //       plumes + 12-o'clock crown jewel pinnacle!
+    //       Exact envelope parity with RaijinGod / StellarAngel:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildDragonPhoenixGimmickMesh(engine: Engine): MeshData =
+        buildDragonPhoenixGimmickRaw().upload(engine)
+
+    internal fun buildDragonPhoenixGimmickRaw(): RawMesh = rawMesh {
+        // 21f2-a. Central Pierced Imperial Infinity Ring (雙龍鳳凰・無限輪)
+        // Outer heavy golden imperial halo ring (r = 0.0318m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0318f,
+            width = 0.0020f,
+            low = 0.0146f,
+            high = 0.0218f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Outer delicate filigree imperial corona collar (r = 0.0342m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0342f,
+            width = 0.0010f,
+            low = 0.0144f,
+            high = 0.0196f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Inner pierced imperial collar ring (r = 0.0196m) creating genuine openwork bays
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0196f,
+            width = 0.0017f,
+            low = 0.0154f,
+            high = 0.0226f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // Interlocking 3D Imperial Infinity (∞) Figure-8 Twin Braided Ribbons uniting Dragon (left) & Phoenix (right)
+        // Built as two smooth non-self-intersecting 3D S-braided figure-8 ribbons weaving across x in [-0.044, +0.044]
+        val infSteps = 24
+        for (branch in listOf(-1f, 1f)) {
+            val path = List(infSteps + 1) { k ->
+                val t = -1f + 2f * (k.toFloat() / infSteps) // -1..+1 left-to-right across infinity loop
+                val ang = t * PI
+                val x = (0.0425 * sin(ang * 0.5)).toFloat() * (1f + 0.10f * cos(ang * 0.5).toFloat())
+                // Upper-to-lower S-curve for branch=+1; mirrored lower-to-upper for branch=-1
+                val y = branch * (0.0195f * sin(ang).toFloat())
+                val zMid = 0.0186f + branch * 0.0011f * cos(ang * 0.5).toFloat()
+                val w = 0.0016f + 0.0005f * abs(sin(ang)).toFloat()
+                Cut3D(V3(x, y, zMid), w, 0.0024f)
+            }
+            sweep3D(path, bevel = 0.36f)
+        }
+        // Left & right curved outer infinity end-caps sealing the ∞ figure-8 loops cleanly at x = ±0.0425m
+        for (sign in listOf(-1f, 1f)) {
+            arc(
+                center = V2(sign * 0.0260f, 0f),
+                radius = 0.0178f,
+                width = 0.0016f,
+                low = 0.0154f,
+                high = 0.0216f,
+                fromDeg = if (sign > 0f) -78f else 102f,
+                toDeg = if (sign > 0f) 78f else 258f,
+                segments = 16
+            )
+        }
+
+        // 12 Pierced Imperial Cloud-Fretwork Spokes & Jewelled Bezel Studs inside the openwork halo bays
+        for (i in 0 until 12) {
+            val angDeg = 90.0 - i * 30.0
+            val ang = angDeg * PI / 180.0
+            val c = cos(ang).toFloat()
+            val s = sin(ang).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0194f, s * 0.0194f), 0.0013f, 0.94f),
+                    CabCut(V2(c * 0.0320f, s * 0.0320f), 0.0015f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0218f,
+                bevel = 0.42f
+            )
+            boss(
+                V3(c * 0.0318f, s * 0.0318f, 0f),
+                r = if (i % 3 == 0) 0.0021f else 0.0015f,
+                low = 0.0188f,
+                high = if (i % 3 == 0) 0.0236f else 0.0224f,
+                sides = 8,
+                bevel = 0.32f
+            )
+        }
+
+        // 21f2-b. 12-o'clock Crown Jewel Pinnacle (exact y = +0.0432m!) & 6-o'clock Millennium Pendant Finial (exact y = -0.0432m!)
+        // Stepped Imperial Lotus Crown Seat cradling the 12-o'clock pinnacle jewel
+        val crownBase = listOf(
+            V2(-0.0175f, 0.0285f),
+            V2(0.0175f, 0.0285f),
+            V2(0.0215f, 0.0348f),
+            V2(0.0110f, 0.0388f),
+            V2(0.0000f, 0.0365f),
+            V2(-0.0110f, 0.0388f),
+            V2(-0.0215f, 0.0348f)
+        )
+        extrudeBeveledPoly(crownBase, zBack = 0.0144f, zFront = 0.0220f, bevelXY = 0.0011f, bevelZ = 0.0016f)
+
+        // Central faceted Crown Jewel Pinnacle Spire peaking cleanly at exact y = +0.0432m!
+        facetedCrystalPlume(
+            root = V2(0f, 0.0288f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0.0f,
+            maxHalfW = 0.0046f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0234f,
+            zRidge = 0.0252f,
+            steps = 8
+        )
+        // Twin flanking curved imperial crown prongs cradling the central pinnacle diamond
+        for (sign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(sign * 0.0082f, 0.0305f),
+                tip = V2(sign * 0.0142f, 0.0408f),
+                archSign = -sign,
+                archAmt = 0.0012f,
+                maxHalfW = 0.0024f,
+                zBack = 0.0148f,
+                zEdge = 0.0192f,
+                zCrown = 0.0222f,
+                zRidge = 0.0238f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0155f, 0.0290f),
+                tip = V2(sign * 0.0235f, 0.0372f),
+                archSign = -sign,
+                archAmt = 0.0010f,
+                maxHalfW = 0.0020f,
+                zBack = 0.0146f,
+                zEdge = 0.0188f,
+                zCrown = 0.0214f,
+                zRidge = 0.0228f,
+                steps = 6
+            )
+        }
+        // Proud 12-o'clock Crown Pinnacle Diamond Gem seated inside the imperial crown tiara
+        diamondGem(
+            cx = 0f,
+            cy = 0.0348f,
+            cz = 0.0226f,
+            rx = 0.0042f,
+            ry = 0.0056f,
+            depthFront = 0.0028f,
+            depthBack = 0.0020f,
+            uBase = 0.5f
+        )
+
+        // 6-o'clock Millennium Pendant Anchor Finial reaching exact y = -0.0432m!
+        val pendantBase = listOf(
+            V2(-0.0145f, -0.0290f),
+            V2(-0.0175f, -0.0345f),
+            V2(-0.0085f, -0.0385f),
+            V2(0.0000f, -0.0368f),
+            V2(0.0085f, -0.0385f),
+            V2(0.0175f, -0.0345f),
+            V2(0.0145f, -0.0290f)
+        )
+        extrudeBeveledPoly(pendantBase, zBack = 0.0144f, zFront = 0.0216f, bevelXY = 0.0010f, bevelZ = 0.0015f)
+        facetedCrystalPlume(
+            root = V2(0f, -0.0292f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0.0f,
+            maxHalfW = 0.0040f,
+            zBack = 0.0148f,
+            zEdge = 0.0192f,
+            zCrown = 0.0226f,
+            zRidge = 0.0244f,
+            steps = 8
+        )
+        diamondGem(
+            cx = 0f,
+            cy = -0.0348f,
+            cz = 0.0222f,
+            rx = 0.0036f,
+            ry = 0.0048f,
+            depthFront = 0.0024f,
+            depthBack = 0.0018f,
+            uBase = 0.5f
+        )
+
+        // 21f2-c. LEFT WING (x < 0): Swept Armored Dragon Crest Horn & Shingled Scales (青龍・角鱗紋)
+        // Armored Draconic Shoulder Pauldron seated cleanly at z = 0.0142m
+        val dragonPauldron = listOf(
+            V2(-0.0270f, 0.0195f),
+            V2(-0.0485f, 0.0235f),
+            V2(-0.0605f, 0.0095f),
+            V2(-0.0565f, -0.0085f),
+            V2(-0.0455f, -0.0190f),
+            V2(-0.0270f, -0.0160f)
+        )
+        extrudeBeveledPoly(dragonPauldron, zBack = 0.0142f, zFront = 0.0220f, bevelXY = 0.0015f, bevelZ = 0.0019f)
+
+        // Primary Great Imperial Dragon Crest Horn sweeping boldly to exact x = -0.0868m!
+        imperialDragonHorn(
+            pts = arrayOf(
+                V2(-0.0285f, 0.0075f),
+                V2(-0.0375f, 0.0120f),
+                V2(-0.0475f, 0.0168f),
+                V2(-0.0575f, 0.0185f),
+                V2(-0.0675f, 0.0168f),
+                V2(-0.0775f, 0.0150f),
+                V2(-0.0868f, 0.0145f)
+            ),
+            rootHalfW = 0.0056f,
+            zBack = 0.0144f,
+            zEdge = 0.0194f,
+            zCrown = 0.0230f,
+            zRidge = 0.0250f,
+            knuckleCount = 4
+        )
+
+        // Upper Swept Antler Dragon Crown Horn (curving upward & left, strictly y <= +0.0405m)
+        imperialDragonHorn(
+            pts = arrayOf(
+                V2(-0.0285f, 0.0185f),
+                V2(-0.0385f, 0.0275f),
+                V2(-0.0495f, 0.0350f),
+                V2(-0.0605f, 0.0392f),
+                V2(-0.0710f, 0.0402f),
+                V2(-0.0790f, 0.0375f)
+            ),
+            rootHalfW = 0.0044f,
+            zBack = 0.0144f,
+            zEdge = 0.0190f,
+            zCrown = 0.0224f,
+            zRidge = 0.0242f,
+            knuckleCount = 3
+        )
+        // Secondary upward stag-dragon horn tine branching off the upper antler
+        imperialDragonHorn(
+            pts = arrayOf(
+                V2(-0.0475f, 0.0320f),
+                V2(-0.0510f, 0.0365f),
+                V2(-0.0550f, 0.0405f),
+                V2(-0.0590f, 0.0412f)
+            ),
+            rootHalfW = 0.0024f,
+            zBack = 0.0148f,
+            zEdge = 0.0186f,
+            zCrown = 0.0212f,
+            zRidge = 0.0226f,
+            knuckleCount = 0
+        )
+
+        // Mid-Lower Armored Dragon Cheek Fang Sweeper Blade
+        imperialDragonHorn(
+            pts = arrayOf(
+                V2(-0.0295f, -0.0055f),
+                V2(-0.0415f, -0.0065f),
+                V2(-0.0540f, -0.0105f),
+                V2(-0.0670f, -0.0148f),
+                V2(-0.0795f, -0.0135f)
+            ),
+            rootHalfW = 0.0042f,
+            zBack = 0.0144f,
+            zEdge = 0.0188f,
+            zCrown = 0.0220f,
+            zRidge = 0.0238f,
+            knuckleCount = 3
+        )
+
+        // Lower Recurved Dragon Jaw / Fang Crest Blade (strictly y >= -0.0335m)
+        imperialDragonHorn(
+            pts = arrayOf(
+                V2(-0.0285f, -0.0155f),
+                V2(-0.0395f, -0.0225f),
+                V2(-0.0515f, -0.0290f),
+                V2(-0.0640f, -0.0330f),
+                V2(-0.0755f, -0.0305f)
+            ),
+            rootHalfW = 0.0036f,
+            zBack = 0.0142f,
+            zEdge = 0.0184f,
+            zCrown = 0.0214f,
+            zRidge = 0.0230f,
+            knuckleCount = 2
+        )
+
+        // 7 Overlapping Armored Imperial Dragon Scales (龍鱗) shingled cleanly across the left crest
+        val dragonScales = arrayOf(
+            // Inner tier (hugging the halo shoulder)
+            floatArrayOf(-0.0345f, 0.0115f, 158f, 0.0068f, 0.0044f, 0.0238f),
+            floatArrayOf(-0.0375f, 0.0010f, 178f, 0.0072f, 0.0046f, 0.0244f),
+            floatArrayOf(-0.0345f, -0.0105f, 202f, 0.0068f, 0.0044f, 0.0238f),
+            // Outer overlapping scale tier
+            floatArrayOf(-0.0475f, 0.0150f, 162f, 0.0066f, 0.0042f, 0.0242f),
+            floatArrayOf(-0.0510f, 0.0035f, 176f, 0.0070f, 0.0044f, 0.0248f),
+            floatArrayOf(-0.0485f, -0.0085f, 196f, 0.0066f, 0.0042f, 0.0240f),
+            // Far armored gauntlet ridge scale
+            floatArrayOf(-0.0625f, 0.0070f, 172f, 0.0060f, 0.0038f, 0.0240f)
+        )
+        for (sc in dragonScales) {
+            dragonScaleShield(
+                cx = sc[0],
+                cy = sc[1],
+                angleRad = (sc[2] * PI / 180.0).toFloat(),
+                halfL = sc[3],
+                halfW = sc[4],
+                zBack = 0.0168f,
+                zEdge = 0.0204f,
+                zRidge = sc[5]
+            )
+        }
+        // 2 Fierce Dragon-Shoulder Emerald/Gold Spine Gems
+        diamondGem(-0.0410f, 0.0075f, 0.0232f, rx = 0.0026f, ry = 0.0032f, depthFront = 0.0020f, depthBack = 0.0014f, uBase = 0.25f)
+        diamondGem(-0.0420f, -0.0055f, 0.0230f, rx = 0.0024f, ry = 0.0030f, depthFront = 0.0019f, depthBack = 0.0014f, uBase = 0.35f)
+
+        // 21f2-d. RIGHT WING (x > 0): Layered Feathered Phoenix Crest Wing Plumes (鳳凰・羽翼紋)
+        // Sculpted Phoenix Shoulder Pinion Coverlet Arch seated cleanly at z = 0.0142m
+        val phoenixMantle = listOf(
+            V2(0.0270f, 0.0195f),
+            V2(0.0465f, 0.0245f),
+            V2(0.0565f, 0.0095f),
+            V2(0.0535f, -0.0080f),
+            V2(0.0425f, -0.0180f),
+            V2(0.0270f, -0.0155f)
+        )
+        extrudeBeveledPoly(phoenixMantle, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0014f, bevelZ = 0.0018f)
+        // Sweeping golden phoenix wing-bow ridge anchoring the layered plumes
+        sweep(
+            listOf(
+                CabCut(V2(0.0295f, 0.0175f), 0.0026f, 0.92f),
+                CabCut(V2(0.0445f, 0.0225f), 0.0030f, 1.00f),
+                CabCut(V2(0.0535f, 0.0105f), 0.0028f, 0.96f),
+                CabCut(V2(0.0475f, -0.0085f), 0.0024f, 0.88f)
+            ),
+            low = 0.0188f,
+            high = 0.0240f,
+            bevel = 0.44f
+        )
+
+        // TIER 1: Upper Soaring Phoenix Crown Plumes (3 layered feathered quills, strictly y <= +0.0408m)
+        seraphFeatherBlade(
+            root = V2(0.0285f, 0.0195f),
+            tip = V2(0.0785f, 0.0398f),
+            archSign = 1f,
+            archAmt = 0.0046f,
+            maxHalfW = 0.0046f,
+            zBack = 0.0146f,
+            zEdge = 0.0194f,
+            zRidge = 0.0240f,
+            steps = 11
+        )
+        seraphFeatherBlade(
+            root = V2(0.0330f, 0.0155f),
+            tip = V2(0.0745f, 0.0315f),
+            archSign = 1f,
+            archAmt = 0.0038f,
+            maxHalfW = 0.0042f,
+            zBack = 0.0146f,
+            zEdge = 0.0192f,
+            zRidge = 0.0236f,
+            steps = 10
+        )
+        seraphFeatherBlade(
+            root = V2(0.0355f, 0.0110f),
+            tip = V2(0.0685f, 0.0235f),
+            archSign = 1f,
+            archAmt = 0.0030f,
+            maxHalfW = 0.0038f,
+            zBack = 0.0148f,
+            zEdge = 0.0192f,
+            zRidge = 0.0232f,
+            steps = 9
+        )
+
+        // TIER 2: Primary Hero Phoenix Wing Plumes (longest quill reaching exact x = +0.0868m!)
+        seraphFeatherBlade(
+            root = V2(0.0310f, 0.0055f),
+            tip = V2(0.0868f, 0.0115f),
+            archSign = 1f,
+            archAmt = 0.0036f,
+            maxHalfW = 0.0050f,
+            zBack = 0.0144f,
+            zEdge = 0.0196f,
+            zRidge = 0.0246f,
+            steps = 12
+        )
+        seraphFeatherBlade(
+            root = V2(0.0320f, -0.0005f),
+            tip = V2(0.0825f, 0.0005f),
+            archSign = 1f,
+            archAmt = 0.0030f,
+            maxHalfW = 0.0045f,
+            zBack = 0.0144f,
+            zEdge = 0.0192f,
+            zRidge = 0.0240f,
+            steps = 11
+        )
+        seraphFeatherBlade(
+            root = V2(0.0310f, -0.0060f),
+            tip = V2(0.0775f, -0.0100f),
+            archSign = 1f,
+            archAmt = 0.0026f,
+            maxHalfW = 0.0041f,
+            zBack = 0.0144f,
+            zEdge = 0.0188f,
+            zRidge = 0.0234f,
+            steps = 10
+        )
+
+        // TIER 3: Lower Flowing Phoenix Tail Streamer Plumes (3 graceful sweeping tail plumes, strictly y >= -0.0360m)
+        seraphFeatherBlade(
+            root = V2(0.0300f, -0.0105f),
+            tip = V2(0.0795f, -0.0225f),
+            archSign = -1f,
+            archAmt = 0.0032f,
+            maxHalfW = 0.0040f,
+            zBack = 0.0142f,
+            zEdge = 0.0186f,
+            zRidge = 0.0230f,
+            steps = 10
+        )
+        seraphFeatherBlade(
+            root = V2(0.0285f, -0.0140f),
+            tip = V2(0.0705f, -0.0305f),
+            archSign = -1f,
+            archAmt = 0.0034f,
+            maxHalfW = 0.0037f,
+            zBack = 0.0142f,
+            zEdge = 0.0184f,
+            zRidge = 0.0226f,
+            steps = 9
+        )
+        seraphFeatherBlade(
+            root = V2(0.0265f, -0.0170f),
+            tip = V2(0.0575f, -0.0355f),
+            archSign = -1f,
+            archAmt = 0.0028f,
+            maxHalfW = 0.0033f,
+            zBack = 0.0142f,
+            zEdge = 0.0182f,
+            zRidge = 0.0220f,
+            steps = 8
+        )
+
+        // 3 Overlapping Phoenix Covert Feathers + 3 Phoenix Tail Eye-Spot Ocelli (鳳凰眼紋)
+        val ocelli = arrayOf(
+            Triple(0.0435f, 0.0125f, 0.0027f),
+            Triple(0.0545f, 0.0065f, 0.0026f),
+            Triple(0.0455f, -0.0075f, 0.0024f)
+        )
+        for ((idx, oc) in ocelli.withIndex()) {
+            boss(V3(oc.first, oc.second, 0f), r = oc.third * 1.15f, low = 0.0200f, high = 0.0234f, sides = 10, bevel = 0.30f)
+            diamondGem(
+                cx = oc.first,
+                cy = oc.second,
+                cz = 0.0226f,
+                rx = oc.third * 0.85f,
+                ry = oc.third * 1.05f,
+                depthFront = 0.0021f,
+                depthBack = 0.0014f,
+                uBase = 0.65f + idx * 0.10f
+            )
+        }
+
+        // 21f2-e. Central Embossed Dragon-Fang / Phoenix-Tail Yin-Yang Emblem Core (z peaking at exact +0.0260m!)
+        // Solid circular imperial medallion plinth seated cleanly at z = 0.0142m
+        boss(V3.ZERO, r = 0.0188f, low = 0.0142f, high = 0.0214f, sides = 32, bevel = 0.24f)
+        // Outer raised Yin-Yang medallion bezel collar
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0174f,
+            width = 0.0014f,
+            low = 0.0196f,
+            high = 0.0234f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // Embossed S-Curve Yin-Yang Divider Ribbon separating Dragon-Fang (left/top) & Phoenix-Tail (right/bottom)
+        val yySteps = 14
+        val yySPath = List(yySteps + 1) { k ->
+            val u = k.toFloat() / yySteps // 0 (bottom) -> 1 (top)
+            val y = -0.0160f + 0.0320f * u
+            val x = -0.0054f * sin(u * 2f * PI.toFloat())
+            val w = 0.0015f + 0.0005f * sin(u * PI.toFloat())
+            CabCut(V2(x, y), w, 0.90f + 0.10f * sin(u * PI.toFloat()))
+        }
+        sweep(yySPath, low = 0.0202f, high = 0.0242f, bevel = 0.44f)
+
+        // Left/Upper Yin-Yang Half: Embossed Dragon-Fang Crescent Swirl (龍牙) + Dragon-Eye Jewel
+        val fangSteps = 10
+        val dragonFangSwirl = List(fangSteps + 1) { k ->
+            val t = k.toFloat() / fangSteps
+            val ang = (95.0 + 165.0 * t) * PI / 180.0
+            val rad = 0.0138f - 0.0022f * t * t
+            val w = 0.0025f * (1f - 0.56f * t)
+            CabCut(V2(cos(ang).toFloat() * rad, sin(ang).toFloat() * rad), w, 1.0f - 0.18f * t)
+        }
+        sweep(dragonFangSwirl, low = 0.0204f, high = 0.0246f, bevel = 0.44f)
+        // Bold Dragon-Eye faceted boss on left-upper Yin-Yang lobe
+        boss(V3(-0.0064f, 0.0062f, 0f), r = 0.0033f, low = 0.0206f, high = 0.0244f, sides = 10, bevel = 0.30f)
+        diamondGem(-0.0064f, 0.0062f, 0.0234f, rx = 0.0022f, ry = 0.0024f, depthFront = 0.0020f, depthBack = 0.0012f, uBase = 0.35f)
+
+        // Right/Lower Yin-Yang Half: Embossed Phoenix-Tail Crescent Swirl (鳳尾) + Phoenix-Eye Jewel
+        val phoenixTailSwirl = List(fangSteps + 1) { k ->
+            val t = k.toFloat() / fangSteps
+            val ang = (-85.0 + 165.0 * t) * PI / 180.0
+            val rad = 0.0138f - 0.0022f * t * t
+            val w = 0.0025f * (1f - 0.56f * t)
+            CabCut(V2(cos(ang).toFloat() * rad, sin(ang).toFloat() * rad), w, 1.0f - 0.18f * t)
+        }
+        sweep(phoenixTailSwirl, low = 0.0204f, high = 0.0246f, bevel = 0.44f)
+        // Bold Phoenix-Eye faceted boss on right-lower Yin-Yang lobe
+        boss(V3(0.0064f, -0.0062f, 0f), r = 0.0033f, low = 0.0206f, high = 0.0244f, sides = 10, bevel = 0.30f)
+        diamondGem(0.0064f, -0.0062f, 0.0234f, rx = 0.0022f, ry = 0.0024f, depthFront = 0.0020f, depthBack = 0.0012f, uBase = 0.65f)
+
+        // Central Millennium Star Crest Boss at (0, 0) where Dragon & Phoenix converge, peaking at exact z = +0.0260m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0094f,
+            rDiagonal = 0.0074f,
+            rValley = 0.0044f,
+            zBase = 0.0202f,
+            zGirdle = 0.0222f,
+            zCrown1 = 0.0238f,
+            zCrown2 = 0.0251f,
             zTable = 0.0257f,
             zPeak = 0.0260f
         )
@@ -9445,6 +10262,174 @@ private class CabinetMeshBuilder {
                     V3(pts[i].x, pts[i].y, zFront)
                 )
             }
+        }
+    }
+
+    /**
+     * Watertight CNC-chamfered regular octagonal hollow watch-bezel ring (for Imperial Jade-Crown bezel).
+     * Strictly outward normals and exact corner miters across all 8 octagonal sides.
+     */
+    fun imperialOctagonalBezelRing(
+        cx: Float,
+        cy: Float,
+        rInner: Float,
+        rOuter: Float,
+        zLow: Float,
+        zHigh: Float,
+        phaseDeg: Float = 22.5f
+    ) {
+        val sides = 8
+        val bZ = minOf((zHigh - zLow) * 0.24f, 0.0012f)
+        val bR = minOf((rOuter - rInner) * 0.22f, 0.0010f)
+        val stations = Array(sides) { i ->
+            val ang = (phaseDeg + i * 45.0) * PI / 180.0
+            val dx = cos(ang).toFloat()
+            val dy = sin(ang).toFloat()
+            // 8-point closed beveled bezel section oriented so (+theta) x (step) points strictly outward!
+            arrayOf(
+                V3(cx + dx * (rOuter - bR), cy + dy * (rOuter - bR), zLow),
+                V3(cx + dx * rOuter, cy + dy * rOuter, zLow + bZ),
+                V3(cx + dx * rOuter, cy + dy * rOuter, zHigh - bZ),
+                V3(cx + dx * (rOuter - bR), cy + dy * (rOuter - bR), zHigh),
+                V3(cx + dx * (rInner + bR), cy + dy * (rInner + bR), zHigh),
+                V3(cx + dx * rInner, cy + dy * rInner, zHigh - bZ),
+                V3(cx + dx * rInner, cy + dy * rInner, zLow + bZ),
+                V3(cx + dx * (rInner + bR), cy + dy * (rInner + bR), zLow)
+            )
+        }
+        for (i in 0 until sides) {
+            val j = (i + 1) % sides
+            val u0 = i.toFloat() / sides
+            val u1 = (i + 1).toFloat() / sides
+            val s0 = stations[i]
+            val s1 = stations[j]
+            for (p in 0 until 8) {
+                val q = (p + 1) % 8
+                facetQuad(s0[p], s1[p], s1[q], s0[q], u0, p / 8f, u1, (p + 1) / 8f)
+            }
+        }
+    }
+
+    /**
+     * Watertight 6-faceted armored imperial dragon scale shield (龍鱗) oriented along [angleRad],
+     * with crisp raised central dorsal ridge keel (`zRidge`), beveled flanks (`zEdge`), and closed base (`zBack`).
+     */
+    fun dragonScaleShield(
+        cx: Float,
+        cy: Float,
+        angleRad: Float,
+        halfL: Float,
+        halfW: Float,
+        zBack: Float,
+        zEdge: Float,
+        zRidge: Float
+    ) {
+        val ca = cos(angleRad)
+        val sa = sin(angleRad)
+        fun pt(along: Float, across: Float, z: Float): V3 =
+            V3(cx + ca * along - sa * across, cy + sa * along + ca * across, z)
+
+        // Strictly convex CCW 6-point armored scale shield outline in (along, across) plane
+        val baseCoords = arrayOf(
+            -halfL to 0f,
+            -halfL * 0.45f to -halfW * 0.86f,
+            halfL * 0.25f to -halfW,
+            halfL to 0f,
+            halfL * 0.25f to halfW,
+            -halfL * 0.45f to halfW * 0.86f
+        )
+        fun scaleRing(scale: Float, alongShift: Float, z: Float): Array<V3> = Array(6) { i ->
+            val (la, lb) = baseCoords[i]
+            pt(la * scale + alongShift, lb * scale, z)
+        }
+        val rBot = scaleRing(0.86f, 0f, zBack)
+        val rEdge = scaleRing(1.00f, 0f, zEdge)
+        val rCrown = scaleRing(0.42f, halfL * 0.08f, zEdge + (zRidge - zEdge) * 0.72f)
+        val pBot = pt(0f, 0f, zBack)
+        val pTop = pt(halfL * 0.14f, 0f, zRidge)
+
+        for (i in 0 until 6) {
+            val j = (i + 1) % 6
+            val u0 = i / 6f
+            val u1 = (i + 1) / 6f
+            facetTri(rBot[j], rBot[i], pBot, 0.5f, 0.0f)
+            facetQuad(rBot[i], rBot[j], rEdge[j], rEdge[i], u0, 0.1f, u1, 0.4f)
+            facetQuad(rEdge[i], rEdge[j], rCrown[j], rCrown[i], u0, 0.4f, u1, 0.8f)
+            facetTri(rCrown[i], rCrown[j], pTop, 0.5f, 1.0f)
+        }
+    }
+
+    /**
+     * Watertight 8-faceted swept armored Eastern Dragon Horn sweeping along an arbitrary 2D spine
+     * from [pts].first() to a razor-sharp pointed horn tip at exact [pts].last(), with optional
+     * sculpted draconic horn knuckle ridges (`knuckleCount`).
+     */
+    fun imperialDragonHorn(
+        pts: Array<V2>,
+        rootHalfW: Float,
+        zBack: Float,
+        zEdge: Float,
+        zCrown: Float,
+        zRidge: Float,
+        knuckleCount: Int = 3
+    ) {
+        val steps = pts.lastIndex
+        require(steps >= 2)
+        val rings = Array(steps) { i ->
+            val t = i.toFloat() / steps
+            val c = pts[i]
+            val fwd = (pts[min(steps, i + 1)] - pts[max(0, i - 1)]).unit()
+            val left = fwd.left() // fwd x left = +Z strictly regardless of horn direction!
+            val knuckle = if (knuckleCount > 0) {
+                1f + 0.14f * sin(t * knuckleCount * PI.toFloat()).pow(2)
+            } else {
+                1f
+            }
+            val taper = (1f - 0.70f * t.pow(1.15f)).coerceAtLeast(0.24f)
+            val hw = rootHalfW * taper * knuckle
+            val thickEnv = 1f - 0.28f * t * t
+            val zR = zEdge + (zRidge - zEdge) * thickEnv
+            val zC = zEdge + (zCrown - zEdge) * thickEnv
+            val zB = zEdge - (zEdge - zBack) * thickEnv
+            val zP = zB + (zEdge - zB) * 0.38f
+
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+            arrayOf(
+                p(0f, zB),
+                p(hw * 0.56f, zP),
+                p(hw, zEdge),
+                p(hw * 0.50f, zC),
+                p(0f, zR),
+                p(-hw * 0.50f, zC),
+                p(-hw, zEdge),
+                p(-hw * 0.56f, zP)
+            )
+        }
+
+        for (i in 0 until steps - 1) {
+            val rA = rings[i]
+            val rB = rings[i + 1]
+            val u0 = i.toFloat() / steps
+            val u1 = (i + 1).toFloat() / steps
+            for (j in 0 until 8) {
+                val k = (j + 1) % 8
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 8f, u1, (j + 1) / 8f)
+            }
+        }
+
+        // Closed armored horn root seal (-fwd outward)
+        val rootCenter = V3(pts[0].x, pts[0].y, (zBack + zRidge) * 0.5f)
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(rings[0][k], rings[0][j], rootCenter, 0f, 0.5f)
+        }
+
+        // Sharp pointed dragon horn tip (+fwd outward at EXACT pts.last()!)
+        val tipPt = V3(pts[steps].x, pts[steps].y, zEdge + (zRidge - zEdge) * 0.16f)
+        val lastRing = rings.last()
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(lastRing[j], lastRing[k], tipPt, 1f, 0.5f)
         }
     }
 

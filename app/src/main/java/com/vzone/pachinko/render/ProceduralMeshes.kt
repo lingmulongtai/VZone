@@ -10,9 +10,11 @@ import com.vzone.pachinko.nativebridge.RailSpec
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 data class MeshData(
     val vertexBuffer: VertexBuffer,
@@ -445,6 +447,258 @@ object ProceduralMeshes {
             }
         }
         lathe(24, rings, ORIGIN)
+    }
+
+    /**
+     * Precision-milled CNC recessed Heso optical-sensor mounting flange backplate centered at `(0, 0)`
+     * (renderer translates to `(0.0, 0.131)` behind the `(0.0, 0.132)` Heso U-cup).
+     * - Outer chamfered rounded-rectangle envelope: `halfW = 0.0258 m`, `halfH = 0.0155 m` (`51.6 x 31.0 mm`),
+     *   `z in [0.00008, 0.00072]` (zero z-fighting against `z = 0` playfield & `z = 0.00080` Heso optical well).
+     * - 4 recessed circular counterbore screw bosses at exact local `(±0.0212, ±0.0100)`
+     *   (world `(±0.0212, 0.141)` & `(±0.0212, 0.121)`) with `bossRadius = 0.0024 m`, floor at `z = 0.00042`
+     *   so the `r = 1.45 mm`, `z in [0.00005, 0.00080]` CNC micro-screw heads visibly seat flush inside each boss.
+     */
+    fun buildHesoFlangePlateMesh(engine: Engine): MeshData = buildHesoFlangePlateRaw().upload(engine)
+
+    internal fun buildHesoFlangePlateRaw(): RawMesh = rawProceduralMesh {
+        val halfW = 0.0258f
+        val halfH = 0.0155f
+        val zMin = 0.00008f
+        val zMax = 0.00072f
+        val bossCx = 0.0212f
+        val bossCy = 0.0100f
+        val bossRadius = 0.0024f
+        val bossFloorZ = 0.00042f
+        val counterboreOuterR = 0.00282f
+        val counterboreLipR = 0.00244f
+        val counterboreLipZ = 0.00062f
+        val cornerR = 0.0046f
+        val bevelXY = 0.00070f
+
+        val cornerCx = halfW - cornerR // 0.0212f
+        val cornerCy = halfH - cornerR // 0.0109f
+        val topFlatX = halfW - bevelXY // 0.02510f
+        val topFlatY = halfH - bevelXY // 0.01480f
+
+        // Compute angularly uniform Q1 outer perimeter stations (16 segments, 17 points from (+halfW, 0) CCW to (0, +halfH))
+        val rightSegs = 4
+        val cornerSegs = 6
+        val topSegs = 6
+        val totalOuterQ1 = rightSegs + cornerSegs + topSegs // 16
+
+        // Equal-angle interior X coordinates along the top flat edge (from cornerCx at 90 deg to x = 0 at ~167.2 deg)
+        val topTheta0 = PI * 0.5
+        val topTheta1 = atan2((topFlatY - bossCy).toDouble(), -bossCx.toDouble())
+        val topXs = FloatArray(topSegs + 1) { k ->
+            when (k) {
+                0 -> cornerCx
+                topSegs -> 0f
+                else -> {
+                    val th = topTheta0 + (topTheta1 - topTheta0) * (k.toDouble() / topSegs)
+                    (bossCx + (topFlatY - bossCy) / tan(th)).toFloat()
+                }
+            }
+        }
+
+        // Equal-angle interior Y coordinates along the right outer edge (from y = 0 at ~-68.7 deg to cornerCy at ~+13.2 deg)
+        val rightTheta0 = atan2(-bossCy.toDouble(), (topFlatX - bossCx).toDouble())
+        val rightTheta1 = atan2((cornerCy - bossCy).toDouble(), (topFlatX - bossCx).toDouble())
+        val rightYs = FloatArray(rightSegs + 1) { k ->
+            when (k) {
+                0 -> 0f
+                rightSegs -> cornerCy
+                else -> {
+                    val th = rightTheta0 + (rightTheta1 - rightTheta0) * (k.toDouble() / rightSegs)
+                    (bossCy + (topFlatX - bossCx) * tan(th)).toFloat()
+                }
+            }
+        }
+
+        // Returns the Q1 outer contour point at index i in 0..16 with perimeter inset [0..bevelXY]
+        fun q1OuterPt(i: Int, inset: Float): Pair<Float, Float> = when {
+            i <= rightSegs -> (halfW - inset) to rightYs[i]
+            i <= rightSegs + cornerSegs -> {
+                val frac = (i - rightSegs).toDouble() / cornerSegs
+                val ang = PI * 0.5 * frac
+                val r = cornerR - inset
+                (cornerCx + cos(ang).toFloat() * r) to (cornerCy + sin(ang).toFloat() * r)
+            }
+            else -> topXs[i - rightSegs - cornerSegs] to (halfH - inset)
+        }
+
+        // Equal-angle internal seam stations on y = 0 (bottom seam of Q1: x from 0 -> topFlatX)
+        val botSegs = 6
+        val botTheta0 = atan2(-bossCy.toDouble(), -bossCx.toDouble())
+        val botTheta1 = rightTheta0
+        val botXs = FloatArray(botSegs + 1) { k ->
+            when (k) {
+                0 -> 0f
+                botSegs -> topFlatX
+                else -> {
+                    val th = botTheta0 + (botTheta1 - botTheta0) * (k.toDouble() / botSegs)
+                    (bossCx + (-bossCy) / tan(th)).toFloat()
+                }
+            }
+        }
+
+        // Equal-angle internal seam stations on x = 0 (left seam of Q1: y from topFlatY -> 0)
+        val leftSegs = 3
+        val leftTheta0 = topTheta1
+        val leftTheta1 = botTheta0 + 2.0 * PI
+        val leftYs = FloatArray(leftSegs + 1) { k ->
+            when (k) {
+                0 -> topFlatY
+                leftSegs -> 0f
+                else -> {
+                    val th = leftTheta0 + (leftTheta1 - leftTheta0) * (k.toDouble() / leftSegs)
+                    (bossCy + (-bossCx) * tan(th)).toFloat()
+                }
+            }
+        }
+
+        // Full closed strictly-CCW boundary loop of Quadrant 1's flat top deck (25 vertices):
+        // bottom internal seam (0..5) + right outer edge (6..9) + rounded corner (10..15) + top outer edge (16..21) + left internal seam (22..24)
+        val q1Loop = ArrayList<Pair<Float, Float>>(botSegs + totalOuterQ1 + leftSegs)
+        for (k in 0 until botSegs) q1Loop.add(botXs[k] to 0f)
+        for (i in 0 until totalOuterQ1) q1Loop.add(q1OuterPt(i, bevelXY))
+        for (k in 0 until leftSegs) q1Loop.add(0f to leftYs[k])
+        val nLoop = q1Loop.size
+
+        // Angles from Q1 screw boss center (bossCx, bossCy) to each boundary vertex
+        val q1Angles = DoubleArray(nLoop) { k ->
+            val (px, py) = q1Loop[k]
+            atan2((py - bossCy).toDouble(), (px - bossCx).toDouble())
+        }
+
+        fun emitTri(a: Vec, b: Vec, c: Vec, flip: Boolean) {
+            val p1 = if (flip) c else b
+            val p2 = if (flip) b else c
+            val n = (p1 - a).cross(p2 - a).unit()
+            fun uOf(p: Vec) = (p.x + halfW) / (2f * halfW)
+            fun vOf(p: Vec) = (p.y + halfH) / (2f * halfH)
+            triangle(
+                vertex(a, n, uOf(a), vOf(a)),
+                vertex(p1, n, uOf(p1), vOf(p1)),
+                vertex(p2, n, uOf(p2), vOf(p2))
+            )
+        }
+
+        fun emitQuad(a: Vec, b: Vec, c: Vec, d: Vec, flip: Boolean) {
+            if (flip) {
+                val n = (c - a).cross(b - d).unit()
+                fun uOf(p: Vec) = (p.x + halfW) / (2f * halfW)
+                fun vOf(p: Vec) = (p.y + halfH) / (2f * halfH)
+                quad(
+                    vertex(a, n, uOf(a), vOf(a)),
+                    vertex(d, n, uOf(d), vOf(d)),
+                    vertex(c, n, uOf(c), vOf(c)),
+                    vertex(b, n, uOf(b), vOf(b))
+                )
+            } else {
+                val n = (c - a).cross(d - b).unit()
+                fun uOf(p: Vec) = (p.x + halfW) / (2f * halfW)
+                fun vOf(p: Vec) = (p.y + halfH) / (2f * halfH)
+                quad(
+                    vertex(a, n, uOf(a), vOf(a)),
+                    vertex(b, n, uOf(b), vOf(b)),
+                    vertex(c, n, uOf(c), vOf(c)),
+                    vertex(d, n, uOf(d), vOf(d))
+                )
+            }
+        }
+
+        // 1. Emit all 4 symmetric CNC top-deck quadrants + 4 recessed circular counterbore screw bosses
+        //    Internal x = 0 and y = 0 seam vertices match bit-for-bit across adjacent quadrants!
+        val quadrants = arrayOf(1f to 1f, -1f to 1f, -1f to -1f, 1f to -1f)
+        for ((sx, sy) in quadrants) {
+            val flip = (sx * sy) < 0f
+            val cx = sx * bossCx
+            val cy = sy * bossCy
+
+            val ringDeck = Array(nLoop) { k ->
+                val (px, py) = q1Loop[k]
+                Vec(sx * px, sy * py, zMax)
+            }
+            val ringOuterRim = Array(nLoop) { k ->
+                val ang = q1Angles[k]
+                Vec(cx + sx * cos(ang).toFloat() * counterboreOuterR, cy + sy * sin(ang).toFloat() * counterboreOuterR, zMax)
+            }
+            val ringLip = Array(nLoop) { k ->
+                val ang = q1Angles[k]
+                Vec(cx + sx * cos(ang).toFloat() * counterboreLipR, cy + sy * sin(ang).toFloat() * counterboreLipR, counterboreLipZ)
+            }
+            val ringFloor = Array(nLoop) { k ->
+                val ang = q1Angles[k]
+                Vec(cx + sx * cos(ang).toFloat() * bossRadius, cy + sy * sin(ang).toFloat() * bossRadius, bossFloorZ)
+            }
+            val bossCenter = Vec(cx, cy, bossFloorZ)
+
+            for (k in 0 until nLoop) {
+                val kn = (k + 1) % nLoop
+                // Flat machined top deck fanning into the circular counterbore outer rim
+                emitQuad(ringDeck[k], ringDeck[kn], ringOuterRim[kn], ringOuterRim[k], flip)
+                // Crisp beveled counterbore rim chamfer
+                emitQuad(ringOuterRim[k], ringOuterRim[kn], ringLip[kn], ringLip[k], flip)
+                // Steep counterbore inner seating wall plunging cleanly to z = 0.00042
+                emitQuad(ringLip[k], ringLip[kn], ringFloor[kn], ringFloor[k], flip)
+                // Flat circular screw-boss seating floor (r = 0.0024 m, z = 0.00042)
+                emitTri(ringFloor[k], ringFloor[kn], bossCenter, flip)
+            }
+        }
+
+        // 2. Unified 64-vertex strictly-CCW outer rounded-rectangle perimeter bevel & flat bottom plate
+        val outerProfile = listOf(
+            bevelXY to zMax,              // 0: top deck outer chamfer edge (stitches 1-to-1 with quadrant top deck!)
+            0.00018f to 0.00044f,         // 1: gleaming 45-deg CNC outer chamfer shoulder
+            0.00000f to 0.00032f,         // 2: outer vertical machined edge top (exact ±0.0258 x ±0.0155!)
+            0.00000f to 0.00014f,         // 3: outer vertical machined edge bottom
+            0.00016f to zMin              // 4: bottom seating chamfer (exact zMin = 0.00008!)
+        )
+
+        fun buildOuterRing(inset: Float, z: Float): Array<Vec> {
+            val pts = ArrayList<Vec>(totalOuterQ1 * 4)
+            // Q1: i = 0..15 ((+halfW, 0) CCW -> (0, +halfH))
+            for (i in 0 until totalOuterQ1) {
+                val (px, py) = q1OuterPt(i, inset)
+                pts.add(Vec(px, py, z))
+            }
+            // Q2: i = 16 downTo 1 ((0, +halfH) CCW -> (-halfW, 0))
+            for (i in totalOuterQ1 downTo 1) {
+                val (px, py) = q1OuterPt(i, inset)
+                pts.add(Vec(-px, py, z))
+            }
+            // Q3: i = 0..15 ((-halfW, 0) CCW -> (0, -halfH))
+            for (i in 0 until totalOuterQ1) {
+                val (px, py) = q1OuterPt(i, inset)
+                pts.add(Vec(-px, -py, z))
+            }
+            // Q4: i = 16 downTo 1 ((0, -halfH) CCW -> (+halfW, 0))
+            for (i in totalOuterQ1 downTo 1) {
+                val (px, py) = q1OuterPt(i, inset)
+                pts.add(Vec(px, -py, z))
+            }
+            return pts.toTypedArray()
+        }
+
+        val outerRings = outerProfile.map { (inset, z) -> buildOuterRing(inset, z) }
+        val nOuter = outerRings[0].size
+        for (band in 0 until outerRings.lastIndex) {
+            val rA = outerRings[band]
+            val rB = outerRings[band + 1]
+            for (k in 0 until nOuter) {
+                val kn = (k + 1) % nOuter
+                // Descending from rA -> rB along CCW outer loop -> outward normal (+r, ±Z)
+                emitQuad(rA[k], rB[k], rB[kn], rA[kn], flip = false)
+            }
+        }
+
+        // 3. Closed flat machined underside at z = zMin (-Z outward)
+        val botRing = outerRings.last()
+        val pBotCenter = Vec(0f, 0f, zMin)
+        for (k in 0 until nOuter) {
+            val kn = (k + 1) % nOuter
+            emitTri(botRing[kn], botRing[k], pBotCenter, flip = false)
+        }
     }
 
     /**

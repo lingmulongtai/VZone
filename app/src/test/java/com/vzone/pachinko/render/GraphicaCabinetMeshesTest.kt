@@ -236,7 +236,8 @@ class GraphicaCabinetMeshesTest {
             "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw(),
             "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw(),
             "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw(),
-            "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw()
+            "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw(),
+            "DragonPhoenixGimmick" to GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -330,6 +331,24 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun dragonPhoenixGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw()
+        val stats = auditRawMesh("DragonPhoenixGimmick", raw)
+        assertWatertightSolid("DragonPhoenixGimmick", stats)
+
+        // Exact envelope parity with RaijinGodGimmick / StellarAngelGimmick:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("DragonPhoenixGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("DragonPhoenixGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("DragonPhoenixGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("DragonPhoenixGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("DragonPhoenixGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("DragonPhoenixGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Left Dragon Horn & Right Phoenix Plume match exact ±0.0868m span", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Crown Jewel Pinnacle & Millennium Pendant match exact ±0.0432m span", abs(stats.minY + stats.maxY) < 1e-5f)
+    }
+
+    @Test
     fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
         val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
         val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
@@ -338,6 +357,7 @@ class GraphicaCabinetMeshesTest {
         val sengoku = auditRawMesh("SengokuPushCap", GraphicaCabinetMeshes.buildSengokuPushCapRaw())
         val stellarAngel = auditRawMesh("StellarAngelPushCap", GraphicaCabinetMeshes.buildStellarAngelPushCapRaw())
         val raijin = auditRawMesh("RaijinPushCap", GraphicaCabinetMeshes.buildRaijinPushCapRaw())
+        val dragonPhoenix = auditRawMesh("DragonPhoenixPushCap", GraphicaCabinetMeshes.buildDragonPhoenixPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -346,14 +366,16 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("SengokuPushCap", sengoku)
         assertWatertightSolid("StellarAngelPushCap", stellarAngel)
         assertWatertightSolid("RaijinPushCap", raijin)
+        assertWatertightSolid("DragonPhoenixPushCap", dragonPhoenix)
 
-        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin, Sengoku, StellarAngel & Raijin
+        // Exact outer diameter & height match across all 12 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
             "SengokuPushCap" to sengoku,
             "StellarAngelPushCap" to stellarAngel,
-            "RaijinPushCap" to raijin
+            "RaijinPushCap" to raijin,
+            "DragonPhoenixPushCap" to dragonPhoenix
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -821,5 +843,129 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("MicroScrew_2.0mm", custom)
         assertEquals("Custom screw maxX", 0.0020f, custom.maxX, 1e-6f)
         assertEquals("Custom screw maxZ", 0.0011f, custom.maxZ, 1e-6f)
+    }
+
+    @Test
+    fun hesoFlangePlateIsWatertightWithFourRecessedCounterboreBosses() {
+        val raw = ProceduralMeshes.buildHesoFlangePlateRaw()
+        val stats = auditRawMesh("HesoFlangePlate", raw)
+        assertWatertightSolid("HesoFlangePlate", stats)
+
+        // Exact CNC rounded-rectangle plate bounds centered at (0, 0) -> renderer translates to (0.0, 0.131)
+        assertEquals("HesoFlangePlate minX", -0.0258f, stats.minX, 1e-6f)
+        assertEquals("HesoFlangePlate maxX", 0.0258f, stats.maxX, 1e-6f)
+        assertEquals("HesoFlangePlate minY", -0.0155f, stats.minY, 1e-6f)
+        assertEquals("HesoFlangePlate maxY", 0.0155f, stats.maxY, 1e-6f)
+        assertEquals("HesoFlangePlate minZ", 0.00008f, stats.minZ, 1e-6f)
+        assertEquals("HesoFlangePlate maxZ", 0.00072f, stats.maxZ, 1e-6f)
+
+        // Verify all 4 recessed circular screw bosses at local (±0.0212, ±0.0100) with bossRadius = 0.0024 m, floor z = 0.00042 m
+        // so the r = 1.45 mm, z in [0.00005, 0.00080] CNC micro-screw heads visibly seat flush into each boss!
+        val bossCenters = arrayOf(
+            -0.0212f to 0.0100f,
+            0.0212f to 0.0100f,
+            -0.0212f to -0.0100f,
+            0.0212f to -0.0100f
+        )
+        val v = raw.vertices
+        for ((bx, by) in bossCenters) {
+            var foundCenter = false
+            var floorRingVerts = 0
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+                val dx = px - bx
+                val dy = py - by
+                val r = sqrt(dx * dx + dy * dy)
+                if (r < 1e-6f && abs(pz - 0.00042f) < 1e-6f) {
+                    foundCenter = true
+                }
+                if (abs(r - 0.0024f) < 2e-5f && abs(pz - 0.00042f) < 1e-6f) {
+                    floorRingVerts++
+                }
+                // Nothing inside the circular screw boss well (r < 0.00238m) may rise above z = 0.00042m!
+                if (r < 0.00238f && pz > 0.00010f) {
+                    assertTrue(
+                        "Screw boss ($bx, $by) must stay recessed at z <= 0.00042m (found z=$pz at r=$r)",
+                        pz <= 0.00042f + 1e-6f
+                    )
+                }
+            }
+            assertTrue("Expected circular screw boss center at ($bx, $by, 0.00042)", foundCenter)
+            assertTrue("Expected >= 20-segment circular screw boss ring at r=0.0024m (got $floorRingVerts)", floorRingVerts >= 20)
+        }
+    }
+
+    @Test
+    fun upperTrayBallTrackAoIsWatertightAndClearsTrayFloorAndAllBalls() {
+        val raw = GraphicaCabinetMeshes.buildUpperTrayBallTrackAoRaw()
+        val stats = auditRawMesh("UpperTrayBallTrackAo", raw)
+        assertWatertightSolid("UpperTrayBallTrackAo", stats)
+
+        // Exact full-width ball-channel span, clearing left cheek (-0.178), right feeder (+0.152),
+        // rear chute wall (0.0840), clear acrylic guard (0.1174), and front metallic lip (0.1190)!
+        assertEquals("UpperTrayBallTrackAo minX", -0.1700f, stats.minX, 1e-6f)
+        assertEquals("UpperTrayBallTrackAo maxX", 0.1480f, stats.maxX, 1e-6f)
+        assertEquals("UpperTrayBallTrackAo minZ", 0.0906f, stats.minZ, 1e-6f)
+        assertEquals("UpperTrayBallTrackAo maxZ", 0.1164f, stats.maxZ, 1e-6f)
+        assertTrue("Track clears clear guard bottom & inner Z (maxZ < 0.1174, maxY < -0.2230)", stats.maxZ < 0.1174f && stats.maxY < -0.2230f)
+
+        // 1. Verify EVERY vertex clears the curved upper ball tray deck floor (zero z-fighting!)
+        val v = raw.vertices
+        var row0TroughY = Float.POSITIVE_INFINITY
+        var row1TroughY = Float.POSITIVE_INFINITY
+        var centerDividerY = Float.NEGATIVE_INFINITY
+        var frontLipY = Float.NEGATIVE_INFINITY
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+            val tSlope = ((px + 0.175f) / 0.330f).coerceIn(0f, 1f)
+            val yFloorBase = -0.2266f - 0.0024f * tSlope
+            // Upper tray deck in [0.0906..0.1164] sits <= yFloorBase - 0.00014 (even accounting for chord linear interp!)
+            assertTrue(
+                "Track vertex ($px, $py, $pz) must sit strictly above upper tray deck (floor <= ${yFloorBase - 0.00014f})",
+                py >= yFloorBase + 0.00010f
+            )
+            // Sample twin-rail V-groove profile near center x = 0
+            if (abs(px) < 0.001f) {
+                if (abs(pz - 0.10860f) < 1e-4f && py > yFloorBase + 0.00020f) row0TroughY = min(row0TroughY, py)
+                if (abs(pz - 0.09864f) < 1e-4f && py > yFloorBase + 0.00020f) row1TroughY = min(row1TroughY, py)
+                if (pz in 0.1030f..0.1042f) centerDividerY = max(centerDividerY, py)
+                if (pz in 0.1138f..0.1154f) frontLipY = max(frontLipY, py)
+            }
+        }
+        assertTrue("Row 0 V-groove trough must recess >= 1.8mm below center divider & front lip", centerDividerY - row0TroughY >= 0.0018f && frontLipY - row0TroughY >= 0.0018f)
+        assertTrue("Row 1 V-groove trough must recess >= 1.8mm below center divider", centerDividerY - row1TroughY >= 0.0018f)
+
+        // 2. Verify EVERY vertex stays strictly outside ALL 78 chrome steel balls (r = 5.5 mm) even at max launch jiggle!
+        val ballRadius = 0.0055f
+        val pitch = 0.0115f
+        val xStart = -0.1545f
+        val zRow0 = 0.10860f
+        val zRow1 = 0.09864f
+        val maxJiggleDown = 0.0007f
+        val maxJitterZ = 0.00015f
+        for (rowIdx in 0..1) {
+            val zRow = if (rowIdx == 0) zRow0 else zRow1
+            val count = if (rowIdx == 0) 25 else 24
+            for (col in 0 until count) {
+                val bx = xStart + (col + if (rowIdx == 0) 0f else 0.5f) * pitch
+                val tSlope = ((bx + 0.175f) / 0.330f).coerceIn(0f, 1f)
+                val byMin = -0.2194f - 0.0024f * tSlope - maxJiggleDown
+                // Check every vertex of our track against this ball's worst-case sphere surface (including ±jitterZ)
+                for (i in 0 until raw.vertexCount) {
+                    val b = i * 9
+                    val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+                    if (abs(px - bx) > ballRadius + 0.002f) continue
+                    val dzEff = max(0f, abs(pz - zRow) - maxJitterZ)
+                    val dy = byMin - py
+                    val dist2D = sqrt(dzEff * dzEff + dy * dy)
+                    assertTrue(
+                        "Track vertex ($px, $py, $pz) clips tray ball row=$rowIdx col=$col at ($bx, $byMin, $zRow): dist=$dist2D < $ballRadius",
+                        dist2D >= ballRadius + 0.0003f
+                    )
+                }
+            }
+        }
     }
 }
