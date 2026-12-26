@@ -23,6 +23,7 @@ import com.vzone.pachinko.game.PachinkoMachineCatalog
 import com.vzone.pachinko.game.ReserveGrade
 import com.vzone.pachinko.game.SpinPhase
 import java.nio.ByteBuffer
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -30,11 +31,9 @@ import kotlin.math.sin
 /**
  * 14-Machine Bespoke Original Homage 3D Center LCD Engine:
  * Zero cross-machine visual leakage across machines!
- * - ONIGAKARI_2: Moonlit Castle -> Sky Leviathan -> Oni-God Awakening -> Cut-In -> RUSH Hyperspace
- * - EVA_IMPACT: Violet Barrier Cyber -> Hexagonal Barrier Shatter -> "絶対障壁全開!!" -> 覚醒 RUSH
- * - GARO_GOLD: 24K Knight Eclipse -> Molten Gold Blade Slash -> "闇を断ち斬る!!" -> 神域 RUSH
- * - OCEAN_PARADISE: Sunlit Coral Reef -> Animated 輝魚群 (Fish Swarm!) -> "輝魚群到来!!" -> 南国 RUSH
- * - NEON_CYBER: Neo-Skyline Holo-Stage -> Neon Laser Wings -> "共鳴覚醒!!" -> 神速 OVERDRIVE RUSH
+ * All in-machine telemetry (bonus totals, live round progress, ST countdown, combo count,
+ * right-shoot guides, left-shoot hazard alerts, saki-bare callouts, and 3D PUSH console)
+ * renders directly inside the 512x512 recessed 3D cabinet LCD screen.
  */
 class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
@@ -51,6 +50,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val uploadBuffer = ByteBuffer.allocateDirect(LCD_W * LCD_H * 4)
     private var lastPhase: SpinPhase = SpinPhase.IDLE
     private var lastMachine: MachineId = MachineId.ONIGAKARI_2
+    private var lastLeftShootWarning: Boolean = false
+    private var lastPushPromptActive: Boolean = false
+    private var lastBonusPaidBalls: Int = -1
+    private var lastBonusRoundNow: Int = -1
+    private var lastBonusDisplayBalls: Int = -1
+    private var lastRushSpinsLeft: Int = -1
+    private var lastPushMashStep: Int = -1
+    private var lastSakiBareActive: Boolean = false
+
+    private val scratchRect = RectF()
+    private val scratchPath = Path()
 
     private val bgNormal: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_bg_normal)
     private val bgOni: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_oni_awakening)
@@ -126,19 +136,58 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
     fun render(state: GameLoopState, timeSec: Float, forceUpload: Boolean = false) {
         frameCounter++
-        val changed = state.phase != lastPhase || state.machineId != lastMachine
+        val pushMashStep = (state.pushMashGauge * 24f).toInt()
+        val sakiBareActive = state.sakiBareFlash > 0.05f
+        val changed = state.phase != lastPhase ||
+            state.machineId != lastMachine ||
+            state.leftShootWarningActive != lastLeftShootWarning ||
+            state.pushPromptActive != lastPushPromptActive ||
+            state.bonusPaidBalls != lastBonusPaidBalls ||
+            state.bonusRoundNow != lastBonusRoundNow ||
+            state.bonusDisplayBalls != lastBonusDisplayBalls ||
+            state.rushSpinsLeft != lastRushSpinsLeft ||
+            pushMashStep != lastPushMashStep ||
+            sakiBareActive != lastSakiBareActive
         lastPhase = state.phase
         lastMachine = state.machineId
+        lastLeftShootWarning = state.leftShootWarningActive
+        lastPushPromptActive = state.pushPromptActive
+        lastBonusPaidBalls = state.bonusPaidBalls
+        lastBonusRoundNow = state.bonusRoundNow
+        lastBonusDisplayBalls = state.bonusDisplayBalls
+        lastRushSpinsLeft = state.rushSpinsLeft
+        lastPushMashStep = pushMashStep
+        lastSakiBareActive = sakiBareActive
         if (!forceUpload && !changed && frameCounter % 3 != 0) {
             return
         }
 
         if (state.phase == SpinPhase.BLACKOUT_FREEZE) {
             canvas.drawColor(Color.BLACK)
-            if (state.phaseElapsed < 0.18f) {
+            if (state.phaseElapsed < 0.22f) {
+                val u = (state.phaseElapsed / 0.22f).coerceIn(0f, 1f)
+                val halfH = ((1f - u) * 9f + 1.5f)
+                val halfW = LCD_W * 0.5f * (1f - u * 0.82f)
                 fillPaint.shader = null
                 fillPaint.color = Color.WHITE
-                canvas.drawRect(0f, LCD_H * 0.49f, LCD_W.toFloat(), LCD_H * 0.51f, fillPaint)
+                canvas.drawRect(
+                    LCD_W * 0.5f - halfW,
+                    LCD_H * 0.5f - halfH,
+                    LCD_W * 0.5f + halfW,
+                    LCD_H * 0.5f + halfH,
+                    fillPaint
+                )
+            } else {
+                drawCalligraphyText(
+                    text = "プチュン…",
+                    x = LCD_W * 0.5f,
+                    y = LCD_H * 0.52f,
+                    size = 42f,
+                    topColor = Color.rgb(255, 244, 248),
+                    botColor = Color.rgb(255, 118, 156),
+                    outlineColor = Color.rgb(36, 0, 12),
+                    maxWidth = 360f
+                )
             }
             uploadFrame()
             return
@@ -148,12 +197,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         drawCinematicEffects(state, timeSec)
         drawLcdParticles(state, timeSec)
 
-        // Ocean Paradise iconic "魚群予告" (Animated Fish Swarm streaming across the reef LCD!)
+        // Ocean Paradise iconic "輝魚群予告" (Animated Fish Swarm streaming across the reef LCD!)
         if (state.fishSwarmProgress > 0.01f) {
             drawFishSwarm(state.fishSwarmProgress, timeSec)
         }
 
-        // Machine-specific 激アツ Cut-In (NEVER leaks Re:Zero text/art into other machines!)
+        // Machine-specific 激アツ Cut-In (strictly isolated per machine, zero cross-machine leakage!)
         if (state.cutInFlash > 0.05f) {
             drawMachineSpecificCutIn(state, timeSec)
         }
@@ -161,8 +210,18 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         drawGiantReels(state, timeSec)
         drawPhaseGraphics(state, timeSec)
 
+        // Fallback 3D-beveled PUSH console if pushPromptActive is raised outside PUSH_CLIMAX
+        if (state.pushPromptActive && state.phase != SpinPhase.PUSH_CLIMAX) {
+            drawPushPromptConsole(state, timeSec)
+        }
+
         if (state.glassShatterFlash > 0.02f) {
             drawGlassShatter(state.glassShatterFlash)
+        }
+
+        // Authentic real-machine in-LCD caution overlay when right-shooting during normal play
+        if (state.leftShootWarningActive) {
+            drawLeftShootWarningOverlay(timeSec)
         }
 
         drawReserveTray(state, timeSec)
@@ -252,7 +311,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     }
 
     /**
-     * Iconic Sanyo Umi Monogatari style 魚群予告:
+     * Iconic tropical reef 輝魚群予告 (Fish Swarm):
      * 42 layered tropical fish (turquoise, sunlit gold, coral-orange, neon-cyan) with glowing dorsal
      * highlights, animated sweeping fins, and 28 sparkling rising water bubbles streaming diagonally
      * right-to-left across the entire reef LCD.
@@ -500,7 +559,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 }
             }
             MachineId.EVA_IMPACT -> {
-                // Glowing octagonal AT-Field energy wall burst!
+                // Glowing octagonal barrier energy wall burst!
                 fillPaint.shader = RadialGradient(
                     LCD_W * 0.5f, 230f, 240f,
                     intArrayOf(Color.argb(alpha, 255, 195, 50), Color.argb(alpha, 32, 255, 118), Color.argb(alpha, 56, 16, 118)),
@@ -701,30 +760,21 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val cx = LCD_W * 0.5f
         val cy = LCD_H * 0.46f
 
-        if (state.isFeverActive || state.isHotSpin || state.phase == SpinPhase.PSEUDO_2 || state.sakiBareFlash > 0.05f) {
+        val isJackpotCinema = state.phase == SpinPhase.GIMMICK_CRASH ||
+            state.phase == SpinPhase.BONUS_UPGRADE ||
+            state.phase == SpinPhase.BONUS_PAYOUT
+
+        if (isJackpotCinema) {
+            drawJackpotRainbowStarburst(state, timeSec)
+        } else if (state.phase == SpinPhase.RUSH_ST) {
+            drawRushHyperVortex(state, timeSec)
+        } else if (state.isHotSpin || state.phase == SpinPhase.PSEUDO_2 || state.sakiBareFlash > 0.05f) {
             val rays = 28
             strokePaint.strokeWidth = 3.8f
             for (k in 0 until rays) {
                 val lineColor = when {
                     state.rainbowStrobe -> Color.HSVToColor(200, floatArrayOf((timeSec * 300f + k * 14f) % 360f, 0.95f, 1.0f))
-                    state.sakiBareFlash > 0.1f -> Color.argb(185, 255, 28, 68)
-                    state.phase == SpinPhase.RUSH_ST -> when (state.machineId) {
-                        MachineId.EVA_IMPACT -> Color.argb(175, 52, 255, 132)
-                        MachineId.GARO_GOLD -> Color.argb(180, 255, 206, 56)
-                        MachineId.OCEAN_PARADISE -> Color.argb(175, 86, 242, 255)
-                        MachineId.NEON_CYBER -> Color.argb(175, 28, 242, 255)
-                        MachineId.HANEMONO_CLASSIC -> Color.argb(175, 58, 234, 156)
-                        MachineId.HAOU_FIST -> Color.argb(180, 255, 84, 34)
-                        MachineId.LUPIN_TRIGGER -> Color.argb(178, 42, 244, 164)
-                        MachineId.SENGOKU_ZAN -> Color.argb(180, 255, 56, 84)
-                        MachineId.STELLAR_ANGEL -> Color.argb(178, 96, 188, 255)
-                        MachineId.RAIJIN_GOD -> Color.argb(182, 38, 238, 255)
-                        MachineId.DRAGON_PHOENIX -> Color.argb(180, 44, 244, 172)
-                        MachineId.CRIMSON_VALKYRIE -> Color.argb(185, 255, 42, 92)
-                        MachineId.ROYAL_PHARAOH -> Color.argb(182, 255, 214, 68)
-                        MachineId.ONIGAKARI_2 -> Color.argb(170, 224, 68, 255)
-                    }
-                    state.isFeverActive -> Color.argb(180, 255, 212, 54)
+                    state.sakiBareFlash > 0.05f -> Color.argb(195, 255, 28, 68)
                     state.machineId == MachineId.EVA_IMPACT -> Color.argb(175, 52, 255, 132)
                     state.machineId == MachineId.OCEAN_PARADISE -> Color.argb(175, 255, 196, 62)
                     state.machineId == MachineId.NEON_CYBER -> Color.argb(175, 0, 238, 255)
@@ -747,15 +797,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         if (state.phase == SpinPhase.SP_REACH_BATTLE || state.phase == SpinPhase.PUSH_CLIMAX ||
             state.phase == SpinPhase.GIMMICK_CRASH || state.phase == SpinPhase.BONUS_UPGRADE
         ) {
-            val boltPath = Path()
+            scratchPath.reset()
             val seed = (timeSec * 20f).toInt()
-            boltPath.moveTo(40f + (seed * 37 % 120), 0f)
+            scratchPath.moveTo(40f + (seed * 37 % 120), 0f)
             var bx = 90f + (seed * 53 % 180)
             var by = 90f
             for (step in 1..5) {
                 bx += if ((seed + step) % 2 == 0) 52f else -52f
                 by = step * 95f
-                boltPath.lineTo(bx.coerceIn(30f, LCD_W - 30f), by)
+                scratchPath.lineTo(bx.coerceIn(30f, LCD_W - 30f), by)
             }
             strokePaint.color = when (state.machineId) {
                 MachineId.EVA_IMPACT -> Color.argb(235, 82, 255, 145)
@@ -763,14 +813,188 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 else -> Color.argb(230, 255, 236, 118)
             }
             strokePaint.strokeWidth = 5.5f
-            canvas.drawPath(boltPath, strokePaint)
+            canvas.drawPath(scratchPath, strokePaint)
         }
 
-        if (state.sakiBareFlash > 0.02f) {
-            val radius = (1f - state.sakiBareFlash) * 330f + 36f
-            strokePaint.color = Color.argb((state.sakiBareFlash * 255).toInt(), 255, 18, 58)
-            strokePaint.strokeWidth = 15f * state.sakiBareFlash + 2f
-            canvas.drawCircle(cx, cy, radius, strokePaint)
+        // Blazing crimson/gold in-LCD 先バレ!! shockwave rings + volumetric burst
+        if (state.sakiBareFlash > 0.05f) {
+            val f = state.sakiBareFlash.coerceIn(0f, 1f)
+            fillPaint.shader = RadialGradient(
+                cx, cy, 285f,
+                intArrayOf(
+                    Color.argb((f * 135).toInt(), 255, 46, 84),
+                    Color.argb((f * 78).toInt(), 255, 196, 48),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, 285f, fillPaint)
+            fillPaint.shader = null
+
+            val r1 = (1f - f) * 320f + 40f
+            strokePaint.color = Color.argb((f * 165).toInt(), 255, 16, 48)
+            strokePaint.strokeWidth = 24f * f + 6f
+            canvas.drawCircle(cx, cy, r1, strokePaint)
+
+            strokePaint.color = Color.argb((f * 255).toInt(), 255, 32, 74)
+            strokePaint.strokeWidth = 10f * f + 2.5f
+            canvas.drawCircle(cx, cy, r1, strokePaint)
+
+            strokePaint.color = Color.argb((f * 245).toInt(), 255, 244, 178)
+            strokePaint.strokeWidth = 3.2f * f + 1f
+            canvas.drawCircle(cx, cy, r1, strokePaint)
+
+            val r2 = ((1f - f) * 235f + 18f)
+            strokePaint.color = Color.argb((f * 225).toInt(), 255, 212, 64)
+            strokePaint.strokeWidth = 6.5f * f + 1.5f
+            canvas.drawCircle(cx, cy, r2, strokePaint)
+        }
+    }
+
+    /**
+     * Full-screen radial rainbow starburst & high-velocity speedline explosion for
+     * GIMMICK_CRASH / BONUS_UPGRADE / BONUS_PAYOUT jackpot lock-in cinema.
+     */
+    private fun drawJackpotRainbowStarburst(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val cy = 204f
+        val wedgeCount = 24
+        val outerR = 395f
+        val rotSpeed = if (state.phase == SpinPhase.GIMMICK_CRASH || state.rainbowStrobe) 52.0 else 30.0
+        val baseAngleDeg = timeSec * rotSpeed
+
+        // 1. Alternating wide prismatic rainbow starburst wedges rotating cleanly across the entire LCD
+        for (i in 0 until wedgeCount) {
+            val aCenter = (baseAngleDeg + i * (360.0 / wedgeCount)) * PI / 180.0
+            val halfSpread = if (i % 2 == 0) 0.082 else 0.048
+            val hue = ((timeSec * 190f + i * (360f / wedgeCount)) % 360f + 360f) % 360f
+            val alphaInner = if (state.rainbowStrobe || state.phase == SpinPhase.GIMMICK_CRASH) 168 else 132
+            val wedgeCol = Color.HSVToColor(alphaInner, floatArrayOf(hue, 0.90f, 1.0f))
+            val tipCol = Color.HSVToColor(32, floatArrayOf((hue + 24f) % 360f, 0.95f, 1.0f))
+
+            scratchPath.reset()
+            scratchPath.moveTo(cx, cy)
+            scratchPath.lineTo(
+                cx + (cos(aCenter - halfSpread) * outerR).toFloat(),
+                cy + (sin(aCenter - halfSpread) * outerR).toFloat()
+            )
+            scratchPath.lineTo(
+                cx + (cos(aCenter + halfSpread) * outerR).toFloat(),
+                cy + (sin(aCenter + halfSpread) * outerR).toFloat()
+            )
+            scratchPath.close()
+
+            fillPaint.shader = RadialGradient(
+                cx, cy, outerR,
+                intArrayOf(Color.argb(alphaInner + 40, 255, 252, 212), wedgeCol, tipCol),
+                floatArrayOf(0f, 0.42f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawPath(scratchPath, fillPaint)
+        }
+        fillPaint.shader = null
+
+        // 2. High-velocity razor speedlines shooting outward over the starburst
+        val streakCount = 32
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        for (k in 0 until streakCount) {
+            val ang = (k * (360.0 / streakCount) - timeSec * 82.0) * PI / 180.0
+            val phase = ((timeSec * 3.4f + k * 0.27f) % 1.0f)
+            val r0 = 56f + phase * 110f
+            val r1 = (r0 + 145f + (k % 3) * 45f).coerceAtMost(385f)
+            strokePaint.strokeWidth = if (k % 3 == 0) 4.2f else 2.2f
+            strokePaint.color = if (k % 4 == 0) {
+                Color.argb(235, 255, 254, 224)
+            } else {
+                val hue = ((timeSec * 280f + k * 22f) % 360f + 360f) % 360f
+                Color.HSVToColor(215, floatArrayOf(hue, 0.85f, 1.0f))
+            }
+            canvas.drawLine(
+                cx + (cos(ang) * r0).toFloat(),
+                cy + (sin(ang) * r0).toFloat(),
+                cx + (cos(ang) * r1).toFloat(),
+                cy + (sin(ang) * r1).toFloat(),
+                strokePaint
+            )
+        }
+
+        // 3. Blazing white-gold detonation core + outer sparkling prismatic glints
+        val coreR = 178f + 16f * sin(timeSec * 15f)
+        fillPaint.shader = RadialGradient(
+            cx, cy, coreR,
+            intArrayOf(
+                Color.argb(195, 255, 254, 224),
+                Color.argb(128, 255, 206, 58),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, coreR, fillPaint)
+        fillPaint.shader = null
+
+        for (s in 0 until 10) {
+            val sa = (s * 36.0 + timeSec * 42.0) * PI / 180.0
+            val sr = 185f + (s % 3) * 42f
+            val sx = cx + (cos(sa) * sr).toFloat()
+            val sy = cy + (sin(sa) * sr * 0.78f).toFloat()
+            if (sx in 20f..492f && sy in 24f..420f) {
+                val starR = 6f + 4f * (0.5f + 0.5f * sin(timeSec * 16f + s * 1.7f))
+                drawFourPointSparkle(sx, sy, starR, Color.argb(235, 255, 254, 218))
+            }
+        }
+    }
+
+    /**
+     * Hyper-energy rotating vortex & dense radial speedlines for SpinPhase.RUSH_ST.
+     */
+    private fun drawRushHyperVortex(state: GameLoopState, timeSec: Float) {
+        val cx = 224f
+        val cy = 266f
+        val accentCol = rushAccentColor(state.machineId)
+        val rA = Color.red(accentCol)
+        val gA = Color.green(accentCol)
+        val bA = Color.blue(accentCol)
+
+        // 1. Swirling concentric energy vortex arcs pulsing rapidly outward
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        for (ring in 0 until 5) {
+            val phase = ((timeSec * 1.85f + ring * 0.20f) % 1.0f)
+            val rad = 52f + phase * 245f
+            val alpha = ((1f - phase) * 195f).toInt().coerceIn(28, 195)
+            val startDeg = (timeSec * (140f + ring * 34f) + ring * 68f) % 360f
+            scratchRect.set(cx - rad, cy - rad * 0.86f, cx + rad, cy + rad * 0.86f)
+            strokePaint.strokeWidth = 6.5f - phase * 3.5f
+            strokePaint.color = if (ring % 2 == 0) {
+                Color.argb(alpha, rA, gA, bA)
+            } else {
+                Color.argb(alpha, 255, 218, 86)
+            }
+            canvas.drawArc(scratchRect, startDeg, 125f, false, strokePaint)
+            canvas.drawArc(scratchRect, startDeg + 180f, 115f, false, strokePaint)
+        }
+
+        // 2. Dense high-velocity radial speedlines streaming out of the hyperspace core
+        val rays = 36
+        for (k in 0 until rays) {
+            val ang = (k * (360.0 / rays) + timeSec * 108.0) * PI / 180.0
+            val burst = ((timeSec * 4.2f + k * 0.19f) % 1.0f)
+            val r0 = 74f + burst * 68f
+            val r1 = 360f
+            strokePaint.strokeWidth = if (k % 3 == 0) 4.4f else 2.4f
+            strokePaint.color = when {
+                state.rainbowStrobe -> Color.HSVToColor(215, floatArrayOf((timeSec * 320f + k * 14f) % 360f, 0.92f, 1.0f))
+                k % 4 == 0 -> Color.argb(210, 255, 246, 178)
+                else -> Color.argb(185, rA, gA, bA)
+            }
+            canvas.drawLine(
+                cx + (cos(ang) * r0).toFloat(),
+                cy + (sin(ang) * r0).toFloat(),
+                cx + (cos(ang) * r1).toFloat(),
+                cy + (sin(ang) * r1).toFloat(),
+                strokePaint
+            )
         }
     }
 
@@ -782,12 +1006,32 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         }
 
         val digits = listOf(state.reelDigits.first, state.reelDigits.second, state.reelDigits.third)
-        val xs = listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
-        // During RUSH_ST, lower reel centerline & clip cleanly below "ST 残り XX 回" (y=176) so ghost digits NEVER collide!
         val isRush = state.phase == SpinPhase.RUSH_ST
-        val baseY = if (isRush) LCD_H * 0.555f else LCD_H * 0.50f
-        val clipTop = if (isRush) 178f else baseY - 106f
-        val clipBot = if (isRush) 372f else baseY + 106f
+        val isPushLayout = state.phase == SpinPhase.PUSH_CLIMAX || state.pushPromptActive
+        // During RUSH_ST, center reels cleanly inside [18..430] left of the vertical right-shoot rail
+        // and strictly between ST Countdown (y<=210) and bottom RUSH guide strip (y>=374)!
+        // During PUSH_CLIMAX / pushPromptActive, elevate reels cleanly above the lower-center 3D PUSH console!
+        val xs = if (isRush) {
+            listOf(96f, 224f, 352f)
+        } else {
+            listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
+        }
+        val baseY = when {
+            isRush -> 290f
+            isPushLayout -> 170f
+            else -> LCD_H * 0.50f
+        }
+        val clipTop = when {
+            isRush -> 216f
+            isPushLayout -> 92f
+            else -> baseY - 106f
+        }
+        val clipBot = when {
+            isRush -> 364f
+            isPushLayout -> 248f
+            else -> baseY + 106f
+        }
+        val clipHalfW = if (isRush) 62f else 78f
 
         val isSpinningAll = state.phase == SpinPhase.SPINNING || state.phase == SpinPhase.RUSH_ST
         val isCenterSpin = isSpinningAll || state.phase == SpinPhase.PSEUDO_2 ||
@@ -795,30 +1039,44 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         for (i in 0..2) {
             val spinning = if (i == 1) isCenterSpin else isSpinningAll
-            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * (if (isRush) 64f else 86f)) else 0f
+            val scrollY = if (spinning) ((state.reelScrollOffset - 0.5f) * (if (isRush) 56f else 86f)) else 0f
             val digit = digits[i]
-            val scale = if (i == 1 && state.isHotSpin) 1.13f + 0.05f * sin(timeSec * 15f) else if (isRush) 0.90f else 1.0f
+            val scale = when {
+                isRush -> 0.78f
+                isPushLayout -> 0.78f + if (i == 1) 0.04f * sin(timeSec * 18f) else 0f
+                i == 1 && state.isHotSpin -> 1.13f + 0.05f * sin(timeSec * 15f)
+                else -> 1.0f
+            }
 
             canvas.save()
-            canvas.clipRect(xs[i] - 78f, clipTop, xs[i] + 78f, clipBot)
+            canvas.clipRect(xs[i] - clipHalfW, clipTop, xs[i] + clipHalfW, clipBot)
             if (spinning && !isRush) {
                 val prevDigit = ((digit + 7) % 9) + 1
                 val nextDigit = (digit % 9) + 1
                 drawSingleReelDigit(prevDigit, xs[i], baseY + scrollY - 126f, scale * 0.85f, alpha = 85, state.machineId, timeSec)
                 drawSingleReelDigit(nextDigit, xs[i], baseY + scrollY + 126f, scale * 0.85f, alpha = 85, state.machineId, timeSec)
             }
-            drawSingleReelDigit(digit, xs[i], baseY + scrollY, scale, alpha = 255, state.machineId, timeSec)
+            drawSingleReelDigit(
+                digit = digit,
+                x = xs[i],
+                y = baseY + scrollY,
+                scale = scale,
+                alpha = 255,
+                machineId = state.machineId,
+                timeSec = timeSec,
+                jewelSparkle = (digit == 7 && (state.isHotSpin || isRush))
+            )
             canvas.restore()
         }
     }
 
     /**
-     * 5-Layer 3D Beveled Japanese Pachinko Reel Figure (Gemini Cycle 10 #3):
+     * 5-Layer 3D Beveled Japanese Pachinko Reel Figure:
      * 1. Extruded drop-shadow depth offset
      * 2. Pitch-dark outer armor contour
      * 3. Metallic 24K Gold / Platinum beveled rim gradient
      * 4. Fiery multi-stop core fill
-     * 5. Animated diagonal gloss light-sweep shining across the figure!
+     * 5. Animated diagonal gloss light-sweep + optional metallic-jewel diamond glint!
      */
     private fun drawSingleReelDigit(
         digit: Int,
@@ -827,7 +1085,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         scale: Float,
         alpha: Int,
         machineId: MachineId,
-        timeSec: Float
+        timeSec: Float,
+        jewelSparkle: Boolean = false
     ) {
         canvas.save()
         canvas.translate(x, y)
@@ -865,6 +1124,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         // Layer 3: Sculpted metallic 24K Gold / Platinum beveled rim gradient
         textPaint.strokeWidth = 8.5f
         val rimColors = when {
+            jewelSparkle ->
+                intArrayOf(Color.argb(alpha, 255, 255, 238), Color.argb(alpha, 255, 224, 96), Color.argb(alpha, 212, 120, 12), Color.argb(alpha, 255, 248, 186))
             machineId == MachineId.EVA_IMPACT && isOdd ->
                 intArrayOf(Color.argb(alpha, 232, 255, 236), Color.argb(alpha, 88, 255, 148), Color.argb(alpha, 28, 134, 72), Color.argb(alpha, 185, 255, 208))
             machineId == MachineId.NEON_CYBER && isOdd ->
@@ -899,13 +1160,19 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             val sweepPos = (((timeSec * 0.72f + digit * 0.19f) % 1.8f) - 0.4f) * 140f
             textPaint.shader = LinearGradient(
                 sweepPos - 36f, -66f, sweepPos + 36f, 52f,
-                intArrayOf(Color.TRANSPARENT, Color.argb(128, 255, 255, 244), Color.TRANSPARENT),
+                intArrayOf(Color.TRANSPARENT, Color.argb(if (jewelSparkle) 185 else 128, 255, 255, 244), Color.TRANSPARENT),
                 floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawText(digitStr, 0f, 50f, textPaint)
         }
         textPaint.shader = null
+
+        if (jewelSparkle && alpha >= 200) {
+            val glintR = 14f + 6f * (0.5f + 0.5f * sin(timeSec * 16f + x * 0.03f))
+            drawFourPointSparkle(-22f, -34f, glintR, Color.argb(245, 255, 254, 224))
+            drawFourPointSparkle(24f, 22f, glintR * 0.68f, Color.argb(225, 255, 232, 136))
+        }
         canvas.restore()
     }
 
@@ -915,183 +1182,26 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
 
         when (state.phase) {
             SpinPhase.GIMMICK_CRASH, SpinPhase.BONUS_UPGRADE, SpinPhase.BONUS_PAYOUT -> {
-                val displayBalls = if (state.phase == SpinPhase.BONUS_UPGRADE) state.bonusDisplayBalls else state.bonusTargetBalls
-                val pulse = 1.0f + 0.045f * sin(timeSec * 16f)
-
-                fillPaint.shader = RadialGradient(
-                    cx, LCD_H * 0.43f, 248f,
-                    intArrayOf(
-                        if (state.rainbowStrobe) Color.HSVToColor(210, floatArrayOf((timeSec * 320f) % 360f, 0.85f, 1.0f))
-                        else Color.argb(215, 255, 214, 64),
-                        Color.argb(128, 225, 42, 92),
-                        Color.TRANSPARENT
-                    ),
-                    floatArrayOf(0f, 0.54f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, LCD_H * 0.43f, 248f, fillPaint)
-                fillPaint.shader = null
-
-                // Subtle dark backing vignette behind the giant payout digits so gold typography pops at 100% clarity
-                fillPaint.shader = RadialGradient(
-                    cx, 232f, 185f,
-                    intArrayOf(Color.argb(150, 12, 4, 2), Color.argb(65, 16, 6, 4), Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.62f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawOval(RectF(cx - 218f, 146f, cx + 218f, 326f), fillPaint)
-                fillPaint.shader = null
-
-                // P0-1: During the brief 0.45s 3D gimmick impact peak, let the gleaming 3D sculpture own the center
-                // with zero colliding digits behind it; zoom the molten-gold BONUS numbers in as it retracts!
-                val gimmickOccupyingCenter = state.phase == SpinPhase.GIMMICK_CRASH && state.gimmickDropProgress > 0.35f
-                if (!gimmickOccupyingCenter) {
-                    val revealZoom = if (state.phase == SpinPhase.GIMMICK_CRASH) {
-                        val t = ((0.35f - state.gimmickDropProgress) / 0.35f).coerceIn(0f, 1f)
-                        0.72f + 0.28f * t
-                    } else 1.0f
-                    canvas.save()
-                    canvas.scale(pulse * revealZoom, pulse * revealZoom, cx, 236f)
-                    val topBanner = when {
-                        state.phase == SpinPhase.BONUS_UPGRADE -> "⚡ 超昇格!! ⚡"
-                        displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼神覚醒!!" else "超極限 12000!!"
-                        displayBalls >= 10500 -> if (state.machineId == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500!!" else "極限 10500!!"
-                        displayBalls >= 9000 -> if (state.machineId == MachineId.STELLAR_ANGEL) "蒼星∞ 極限!!" else "神域極限!!"
-                        displayBalls >= 7500 -> if (state.machineId == MachineId.RAIJIN_GOD) "雷神 7500!!" else "超 7500!!"
-                        displayBalls >= 6000 -> when (state.machineId) {
-                            MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000!!"
-                            MachineId.CRIMSON_VALKYRIE -> "紅蓮00 6000!!"
-                            else -> "超 6000!!"
-                        }
-                        else -> "大当り!!"
-                    }
-                    drawCalligraphyText(
-                        text = topBanner,
-                        x = cx,
-                        y = 120f,
-                        size = 50f,
-                        topColor = Color.rgb(255, 254, 200),
-                        botColor = Color.rgb(255, 48, 108),
-                        outlineColor = Color.rgb(42, 0, 14),
-                        maxWidth = 414f
-                    )
-                    drawBonusGoldDigits(
-                        text = "$displayBalls",
-                        x = cx,
-                        y = 265f,
-                        baseSize = if (displayBalls >= 10000) 132f else 146f,
-                        maxWidth = 414f,
-                        timeSec = timeSec,
-                        isMega = displayBalls >= 6000
-                    )
-                    drawCalligraphyText(
-                        text = "BONUS!!",
-                        x = cx,
-                        y = 334f,
-                        size = 54f,
-                        topColor = Color.rgb(255, 246, 152),
-                        botColor = Color.rgb(255, 118, 28),
-                        outlineColor = Color.rgb(34, 6, 0),
-                        maxWidth = 414f,
-                        useImpactFont = false
-                    )
-                    canvas.restore()
-                }
-
-                drawRightShootArrowBar(timeSec, y = 404f)
+                drawBonusCinema(state, timeSec)
             }
 
             SpinPhase.RUSH_ST -> {
-                drawCalligraphyText(
-                    text = machine.rushTitle,
-                    x = cx,
-                    y = 104f,
-                    size = 44f,
-                    topColor = Color.rgb(255, 240, 255),
-                    botColor = when (state.machineId) {
-                        MachineId.EVA_IMPACT -> Color.rgb(42, 255, 130)
-                        MachineId.GARO_GOLD -> Color.rgb(255, 204, 48)
-                        MachineId.OCEAN_PARADISE -> Color.rgb(255, 168, 32)
-                        MachineId.NEON_CYBER -> Color.rgb(18, 242, 255)
-                        MachineId.HANEMONO_CLASSIC -> Color.rgb(52, 232, 152)
-                        MachineId.HAOU_FIST -> Color.rgb(255, 86, 36)
-                        MachineId.LUPIN_TRIGGER -> Color.rgb(38, 242, 162)
-                        MachineId.SENGOKU_ZAN -> Color.rgb(255, 58, 84)
-                        MachineId.STELLAR_ANGEL -> Color.rgb(86, 184, 255)
-                        MachineId.RAIJIN_GOD -> Color.rgb(36, 236, 255)
-                        MachineId.DRAGON_PHOENIX -> Color.rgb(44, 244, 172)
-                        MachineId.CRIMSON_VALKYRIE -> Color.rgb(255, 42, 92)
-                        MachineId.ROYAL_PHARAOH -> Color.rgb(255, 214, 68)
-                        MachineId.ONIGAKARI_2 -> Color.rgb(224, 32, 255)
-                    },
-                    outlineColor = Color.rgb(32, 4, 48),
-                    maxWidth = 440f
-                )
-                drawCalligraphyText(
-                    text = "ST 残り ${state.rushSpinsLeft} 回",
-                    x = cx,
-                    y = 158f,
-                    size = 34f,
-                    topColor = Color.rgb(255, 250, 170),
-                    botColor = Color.rgb(255, 165, 20),
-                    outlineColor = Color.rgb(48, 12, 0),
-                    maxWidth = 440f,
-                    useImpactFont = false
-                )
-                drawRightShootArrowBar(timeSec, y = 404f)
+                drawRushStCinema(state, machine, timeSec)
             }
 
             SpinPhase.PUSH_CLIMAX -> {
-                val pScale = 1.0f + 0.08f * sin(timeSec * 24f)
-                canvas.save()
-                canvas.scale(pScale, pScale, cx, 145f)
-                drawCalligraphyText(
-                    text = if (state.pushIsMashMode) "連打 PUSH!!" else "一撃 PUSH!!",
-                    x = cx,
-                    y = 148f,
-                    size = 62f,
-                    topColor = Color.rgb(255, 254, 190),
-                    botColor = Color.rgb(255, 22, 68),
-                    outlineColor = Color.rgb(58, 0, 14),
-                    maxWidth = 405f
-                )
-                canvas.restore()
-
-                if (state.pushIsMashMode) {
-                    val g = state.pushMashGauge.coerceIn(0f, 1f)
-                    val gCol = when {
-                        g >= 0.85f -> Color.HSVToColor(floatArrayOf((timeSec * 360f) % 360f, 0.95f, 1.0f))
-                        g >= 0.55f -> Color.rgb(255, 36, 68)
-                        g >= 0.25f -> Color.rgb(46, 238, 130)
-                        else -> Color.rgb(58, 196, 255)
-                    }
-                    fillPaint.color = Color.argb(200, 14, 10, 26)
-                    canvas.drawRoundRect(RectF(cx - 175f, 356f, cx + 175f, 392f), 14f, 14f, fillPaint)
-                    fillPaint.color = gCol
-                    canvas.drawRoundRect(RectF(cx - 172f, 359f, cx - 172f + 344f * g, 389f), 11f, 11f, fillPaint)
-                    strokePaint.color = Color.rgb(255, 236, 130)
-                    strokePaint.strokeWidth = 3f
-                    canvas.drawRoundRect(RectF(cx - 175f, 356f, cx + 175f, 392f), 14f, 14f, strokePaint)
-                } else {
-                    val barW = 320f * state.pushCountdown
-                    fillPaint.color = Color.argb(180, 18, 8, 28)
-                    canvas.drawRoundRect(RectF(cx - 160f, 366f, cx + 160f, 388f), 10f, 10f, fillPaint)
-                    fillPaint.color = Color.rgb(255, 48, 86)
-                    canvas.drawRoundRect(RectF(cx - 160f, 366f, cx - 160f + barW, 388f), 10f, 10f, fillPaint)
-                }
+                drawPushClimaxHeader(state, timeSec)
+                drawPushPromptConsole(state, timeSec)
             }
 
             else -> {
-                // P0-5 Deduplication:
-                // When sakiBareFlash > 0.25f, the top Compose banner already displays the 先バレ headline.
-                // Keep the top of the LCD clean and show ONE big bold centered machine cut-in callout ONLY ONCE!
-                val sakiBannerActive = state.sakiBareFlash > 0.25f
-                val showSingleCutInCallout = sakiBannerActive ||
-                    state.cutInFlash > 0.30f ||
-                    state.sublineText == machine.cutInCallout
+                val sakiActive = state.sakiBareFlash > 0.05f
+                if (sakiActive) {
+                    drawSakiBareExplosionBanner(machine.sakiBareCallout, state.sakiBareFlash, timeSec)
+                }
 
-                val hasSpHeadline = !sakiBannerActive && state.headlineText.isNotEmpty() && state.headlineText != machine.sakiBareCallout
-                val hasSpSubline = !sakiBannerActive &&
+                val hasSpHeadline = !sakiActive && state.headlineText.isNotEmpty() && state.headlineText != machine.sakiBareCallout
+                val hasSpSubline = !sakiActive &&
                     state.sublineText.isNotEmpty() &&
                     state.sublineText != machine.cutInCallout &&
                     state.sublineText != state.headlineText
@@ -1099,8 +1209,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 // Dark translucent gothic backing ribbon behind SP title & subtitle so gold lettering
                 // stays 100% legible over bright stained-glass / battle LCD backdrops!
                 if (hasSpHeadline || hasSpSubline) {
-                    val bandTop = 48f
-                    val bandBot = if (hasSpSubline) 140f else 106f
+                    val bandTop = 44f
+                    val bandBot = if (hasSpSubline) 138f else 104f
                     fillPaint.shader = LinearGradient(
                         0f, bandTop, LCD_W.toFloat(), bandTop,
                         intArrayOf(Color.argb(95, 2, 3, 10), Color.argb(246, 3, 5, 15), Color.argb(246, 3, 5, 15), Color.argb(95, 2, 3, 10)),
@@ -1119,8 +1229,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.headlineText,
                         x = cx,
-                        y = 86f,
-                        size = 30.5f,
+                        y = 84f,
+                        size = 31f,
                         topColor = Color.rgb(255, 240, 178),
                         botColor = if (state.phase == SpinPhase.PSEUDO_3) {
                             Color.rgb(255, 42, 82)
@@ -1128,7 +1238,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                             Color.rgb(248, 172, 34)
                         },
                         outlineColor = Color.rgb(6, 2, 8),
-                        maxWidth = 404f
+                        maxWidth = 408f
                     )
                 }
 
@@ -1136,22 +1246,1328 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     drawCalligraphyText(
                         text = state.sublineText,
                         x = cx,
-                        y = 123f,
-                        size = 21f,
+                        y = 122f,
+                        size = 21.5f,
                         topColor = Color.WHITE,
                         botColor = Color.rgb(175, 234, 255),
                         outlineColor = Color.rgb(8, 12, 28),
-                        maxWidth = 408f,
+                        maxWidth = 412f,
                         useImpactFont = false
                     )
                 }
 
+                val showSingleCutInCallout = !state.pushPromptActive && (
+                    state.cutInFlash > 0.25f || state.sublineText == machine.cutInCallout
+                    )
                 if (showSingleCutInCallout) {
                     drawSingleCutInCallout(state, machine.cutInCallout, timeSec)
                 }
             }
         }
     }
+
+    /**
+     * Full In-LCD Bonus, Upgrade & Jackpot Lock-In Cinema (GIMMICK_CRASH / BONUS_UPGRADE / BONUS_PAYOUT):
+     * - Gleaming gold "★ Congratulations!! ★" ribbon + top tier badge plate (超鬼神覚醒!! / 龍凰Ω 10500!! / ⚡ 超昇格!! ⚡)
+     * - Giant 3D beveled metallic-jewel locked digits (7 7 7) + molten-gold comma-formatted total (12,000 / 3,000 / 1,500)
+     * - Live Round Badge (ROUND 4 / 10) + glowing rainbow/gold meter bar + 獲得 4,500 / 12,000発
+     * - Pulsing bottom-right Right-Shoot Guide Strip (▶▶ 右打ち!! ▶▶ / ▶ 羽根狙い!! ▶) pointing toward the Right Highway!
+     */
+    private fun drawBonusCinema(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val displayBalls = if (state.phase == SpinPhase.BONUS_UPGRADE) state.bonusDisplayBalls else state.bonusTargetBalls
+        val pulse = 1.0f + 0.036f * sin(timeSec * 16f)
+        val isRainbow = state.rainbowStrobe || displayBalls >= 6000 || state.phase == SpinPhase.BONUS_UPGRADE
+
+        // Dark radial vignette behind hero center typography so gold pops with razor contrast over the rainbow starburst
+        fillPaint.shader = RadialGradient(
+            cx, 198f, 224f,
+            intArrayOf(Color.argb(168, 12, 3, 8), Color.argb(95, 16, 5, 10), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.62f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(RectF(24f, 84f, LCD_W - 24f, 304f), fillPaint)
+        fillPaint.shader = null
+
+        // 1. Gleaming Gold "★ Congratulations!! ★" eyebrow ribbon (y = 18..45)
+        fillPaint.shader = LinearGradient(
+            64f, 32f, LCD_W - 64f, 32f,
+            intArrayOf(Color.TRANSPARENT, Color.argb(215, 24, 6, 12), Color.argb(215, 24, 6, 12), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.16f, 0.84f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(64f, 18f, LCD_W - 64f, 45f, fillPaint)
+        fillPaint.shader = null
+        drawCalligraphyText(
+            text = "★ Congratulations!! ★",
+            x = cx,
+            y = 39f,
+            size = 20f,
+            topColor = Color.rgb(255, 255, 232),
+            botColor = Color.rgb(255, 206, 62),
+            outlineColor = Color.rgb(42, 10, 0),
+            maxWidth = 380f,
+            useImpactFont = false,
+            italic = true
+        )
+
+        // 2. Top Tier Badge Plate (y = 48..94)
+        val topBanner = when {
+            state.phase == SpinPhase.BONUS_UPGRADE -> "⚡ 超昇格!! ⚡"
+            displayBalls >= 12000 -> if (state.machineId == MachineId.ONIGAKARI_2) "超鬼神覚醒!!" else "超極限 12,000!!"
+            displayBalls >= 10500 -> if (state.machineId == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500!!" else "極限 10,500!!"
+            displayBalls >= 9000 -> if (state.machineId == MachineId.STELLAR_ANGEL) "蒼星∞ 極限!!" else "神域極限 9,000!!"
+            displayBalls >= 7500 -> if (state.machineId == MachineId.RAIJIN_GOD) "雷神 7500!!" else "超 7,500!!"
+            displayBalls >= 6000 -> when (state.machineId) {
+                MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000!!"
+                MachineId.CRIMSON_VALKYRIE -> "紅蓮00 6000!!"
+                else -> "超 6,000!!"
+            }
+            displayBalls >= 4800 -> "16R 4,800 BONUS!!"
+            displayBalls >= 4500 -> when (state.machineId) {
+                MachineId.LUPIN_TRIGGER -> "怪盗GOLD 4500!!"
+                MachineId.HAOU_FIST -> "覇王覚醒 4500!!"
+                MachineId.EVA_IMPACT -> "IMPACT 4500!!"
+                else -> "超 4,500!!"
+            }
+            displayBalls >= 3000 -> "超 3,000 BONUS!!"
+            else -> "大当り!!"
+        }
+
+        scratchRect.set(22f, 48f, LCD_W - 22f, 94f)
+        fillPaint.shader = LinearGradient(
+            22f, 48f, 22f, 94f,
+            intArrayOf(Color.argb(238, 42, 6, 18), Color.argb(246, 16, 3, 10)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 13f, 13f, fillPaint)
+        fillPaint.shader = null
+        strokePaint.strokeWidth = 3.0f
+        strokePaint.color = if (isRainbow) {
+            Color.HSVToColor(255, floatArrayOf((timeSec * 300f) % 360f, 0.80f, 1.0f))
+        } else {
+            Color.rgb(255, 224, 92)
+        }
+        canvas.drawRoundRect(scratchRect, 13f, 13f, strokePaint)
+
+        drawCalligraphyText(
+            text = topBanner,
+            x = cx,
+            y = 83f,
+            size = 34f,
+            topColor = Color.rgb(255, 254, 210),
+            botColor = if (state.phase == SpinPhase.BONUS_UPGRADE) Color.rgb(255, 72, 146) else Color.rgb(255, 64, 98),
+            outlineColor = Color.rgb(36, 0, 12),
+            maxWidth = 434f
+        )
+
+        // 3. Center Jackpot Reveal (respects P0-1: during brief peak of 3D drop gimmick, let 3D sculpture own center!)
+        val gimmickOccupyingCenter = state.phase == SpinPhase.GIMMICK_CRASH && state.gimmickDropProgress > 0.35f
+        if (!gimmickOccupyingCenter) {
+            val revealZoom = if (state.phase == SpinPhase.GIMMICK_CRASH) {
+                val t = ((0.35f - state.gimmickDropProgress) / 0.35f).coerceIn(0f, 1f)
+                0.76f + 0.24f * t
+            } else 1.0f
+
+            val d1 = state.reelDigits.first
+            val d2 = state.reelDigits.second
+            val d3 = state.reelDigits.third
+
+            when (state.phase) {
+                SpinPhase.GIMMICK_CRASH -> {
+                    // Jackpot lock-in climax: Giant 3D beveled metallic-jewel digits (7 7 7) + 大当り!! & total!
+                    canvas.save()
+                    canvas.scale(pulse * revealZoom, pulse * revealZoom, cx, 212f)
+                    val xs = listOf(118f, cx, LCD_W - 118f)
+                    val locked = listOf(d1, d2, d3)
+                    for (idx in 0..2) {
+                        drawSingleReelDigit(
+                            digit = locked[idx],
+                            x = xs[idx],
+                            y = 158f,
+                            scale = 0.80f,
+                            alpha = 255,
+                            machineId = state.machineId,
+                            timeSec = timeSec,
+                            jewelSparkle = true
+                        )
+                    }
+                    drawCalligraphyText(
+                        text = "大当り!!",
+                        x = cx,
+                        y = 264f,
+                        size = 42f,
+                        topColor = Color.rgb(255, 254, 204),
+                        botColor = Color.rgb(255, 58, 92),
+                        outlineColor = Color.rgb(42, 0, 10),
+                        maxWidth = 410f
+                    )
+                    drawBonusGoldDigits(
+                        text = formatBalls(displayBalls),
+                        x = cx,
+                        y = 354f,
+                        baseSize = if (displayBalls >= 10000) 88f else 98f,
+                        maxWidth = 424f,
+                        timeSec = timeSec,
+                        isMega = displayBalls >= 6000
+                    )
+                    canvas.restore()
+                }
+
+                SpinPhase.BONUS_UPGRADE -> {
+                    // Escalating BONUS Upgrade Roulette: 3D jewel triplet + huge molten-gold digits + upgrade bar!
+                    canvas.save()
+                    canvas.scale(pulse, pulse, cx, 206f)
+                    val xs = listOf(166f, cx, LCD_W - 166f)
+                    val locked = listOf(d1, d2, d3)
+                    for (idx in 0..2) {
+                        drawSingleReelDigit(
+                            digit = locked[idx],
+                            x = xs[idx],
+                            y = 126f,
+                            scale = 0.40f,
+                            alpha = 255,
+                            machineId = state.machineId,
+                            timeSec = timeSec,
+                            jewelSparkle = true
+                        )
+                    }
+                    drawBonusGoldDigits(
+                        text = formatBalls(displayBalls),
+                        x = cx,
+                        y = 256f,
+                        baseSize = if (displayBalls >= 10000) 104f else 112f,
+                        maxWidth = 434f,
+                        timeSec = timeSec,
+                        isMega = displayBalls >= 6000
+                    )
+                    drawCalligraphyText(
+                        text = "BONUS!!",
+                        x = cx,
+                        y = 304f,
+                        size = 34f,
+                        topColor = Color.rgb(255, 248, 168),
+                        botColor = Color.rgb(255, 134, 24),
+                        outlineColor = Color.rgb(36, 6, 0),
+                        maxWidth = 380f,
+                        useImpactFont = false
+                    )
+                    canvas.restore()
+
+                    scratchRect.set(42f, 314f, LCD_W - 42f, 362f)
+                    fillPaint.color = Color.argb(232, 32, 6, 22)
+                    canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+                    strokePaint.strokeWidth = 3.0f
+                    strokePaint.color = Color.HSVToColor(255, floatArrayOf((timeSec * 360f) % 360f, 0.85f, 1.0f))
+                    canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+                    drawCalligraphyText(
+                        text = "⚡ まだまだ上乗せ!! ⚡",
+                        x = cx,
+                        y = 349f,
+                        size = 28f,
+                        topColor = Color.rgb(255, 254, 212),
+                        botColor = Color.rgb(255, 206, 48),
+                        outlineColor = Color.rgb(42, 4, 18),
+                        maxWidth = 400f
+                    )
+                }
+
+                else -> {
+                    // BONUS_PAYOUT: Gleaming 3D jewel 7 7 7 + giant molten-gold total + live round & payout gauge!
+                    val xs = listOf(168f, cx, LCD_W - 168f)
+                    val locked = listOf(d1, d2, d3)
+                    for (idx in 0..2) {
+                        drawSingleReelDigit(
+                            digit = locked[idx],
+                            x = xs[idx],
+                            y = 122f,
+                            scale = 0.36f,
+                            alpha = 255,
+                            machineId = state.machineId,
+                            timeSec = timeSec,
+                            jewelSparkle = true
+                        )
+                    }
+                    canvas.save()
+                    canvas.scale(pulse, pulse, cx, 202f)
+                    drawBonusGoldDigits(
+                        text = formatBalls(displayBalls),
+                        x = cx,
+                        y = 235f,
+                        baseSize = if (displayBalls >= 10000) 88f else 92f,
+                        maxWidth = 438f,
+                        timeSec = timeSec,
+                        isMega = displayBalls >= 6000
+                    )
+                    canvas.restore()
+
+                    drawBonusRoundProgressPanel(state, timeSec, isRainbow)
+                }
+            }
+        }
+
+        // 4. Pulsing Bottom-Right In-LCD Right-Shoot Guide Strip (y = 374..424, x = 132..496)
+        drawRightShootGuideStrip(
+            timeSec = timeSec,
+            isHanemono = state.machineId.isHanemono,
+            left = 132f,
+            right = 496f,
+            top = 374f,
+            bottom = 424f,
+            isRushContinue = false
+        )
+    }
+
+    /**
+     * Live Round Badge & Real-Time Payout Progress Gauge rendered directly inside the 3D LCD (y = 254..364):
+     * - ROUND 4 / 10 badge + combo & 10C attacker count badges
+     * - Glowing rainbow / molten-gold meter bar with round division ticks & animated specular sweep
+     * - Crisp real-time ball tally: "獲得 4,500 / 12,000発"
+     */
+    private fun drawBonusRoundProgressPanel(state: GameLoopState, timeSec: Float, isRainbow: Boolean) {
+        val roundMax = state.bonusRoundMax.coerceAtLeast(1)
+        val roundNow = state.bonusRoundNow.coerceIn(1, roundMax)
+        val inRound = state.attackerBallCountInRound.coerceIn(0, 10)
+        val targetBalls = state.bonusTargetBalls.coerceAtLeast(1)
+        val paidBalls = state.bonusPaidBalls.coerceIn(0, targetBalls)
+        val ratio = (paidBalls.toFloat() / targetBalls.toFloat()).coerceIn(0f, 1f)
+
+        // Outer beveled obsidian-gold HUD plate
+        scratchRect.set(20f, 254f, LCD_W - 20f, 364f)
+        fillPaint.shader = LinearGradient(
+            20f, 254f, 20f, 364f,
+            intArrayOf(Color.argb(238, 28, 8, 18), Color.argb(246, 14, 7, 10)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 14f, 14f, fillPaint)
+        fillPaint.shader = null
+
+        val borderCol = if (isRainbow) {
+            Color.HSVToColor(255, floatArrayOf((timeSec * 280f) % 360f, 0.78f, 1.0f))
+        } else {
+            Color.rgb(255, 214, 74)
+        }
+        strokePaint.strokeWidth = 2.8f
+        strokePaint.color = borderCol
+        canvas.drawRoundRect(scratchRect, 14f, 14f, strokePaint)
+
+        // Top Row Left: Live ROUND X / Y badge pill
+        scratchRect.set(32f, 263f, 252f, 303f)
+        fillPaint.shader = LinearGradient(
+            32f, 263f, 252f, 303f,
+            intArrayOf(Color.rgb(176, 16, 48), Color.rgb(228, 114, 14)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 9f, 9f, fillPaint)
+        fillPaint.shader = null
+        strokePaint.strokeWidth = 2.0f
+        strokePaint.color = Color.rgb(255, 238, 148)
+        canvas.drawRoundRect(scratchRect, 9f, 9f, strokePaint)
+
+        drawCalligraphyText(
+            text = "ROUND $roundNow / $roundMax",
+            x = 142f,
+            y = 292f,
+            size = 24f,
+            topColor = Color.rgb(255, 255, 234),
+            botColor = Color.rgb(255, 224, 96),
+            outlineColor = Color.rgb(38, 4, 8),
+            maxWidth = 204f,
+            useImpactFont = false
+        )
+
+        // Top Row Right: Combo + 10C count badges
+        if (state.feverCombo >= 2) {
+            scratchRect.set(260f, 263f, 376f, 303f)
+            fillPaint.shader = LinearGradient(
+                260f, 263f, 376f, 303f,
+                intArrayOf(Color.rgb(196, 18, 92), Color.rgb(122, 12, 168)),
+                null,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(scratchRect, 9f, 9f, fillPaint)
+            fillPaint.shader = null
+            strokePaint.strokeWidth = 1.8f
+            strokePaint.color = Color.rgb(255, 224, 118)
+            canvas.drawRoundRect(scratchRect, 9f, 9f, strokePaint)
+            drawCalligraphyText(
+                text = "${state.feverCombo}連!!",
+                x = 318f,
+                y = 292f,
+                size = 23f,
+                topColor = Color.rgb(255, 254, 212),
+                botColor = Color.rgb(255, 184, 52),
+                outlineColor = Color.rgb(42, 0, 22),
+                maxWidth = 104f
+            )
+
+            scratchRect.set(384f, 263f, 480f, 303f)
+            fillPaint.color = Color.argb(230, 16, 32, 54)
+            canvas.drawRoundRect(scratchRect, 9f, 9f, fillPaint)
+            strokePaint.strokeWidth = 1.8f
+            strokePaint.color = Color.rgb(106, 232, 255)
+            canvas.drawRoundRect(scratchRect, 9f, 9f, strokePaint)
+            drawCalligraphyText(
+                text = "${inRound}/10C",
+                x = 432f,
+                y = 291f,
+                size = 20f,
+                topColor = Color.rgb(232, 254, 255),
+                botColor = Color.rgb(72, 224, 255),
+                outlineColor = Color.rgb(6, 18, 36),
+                maxWidth = 86f,
+                useImpactFont = false
+            )
+        } else {
+            scratchRect.set(266f, 263f, 480f, 303f)
+            fillPaint.color = Color.argb(230, 28, 22, 46)
+            canvas.drawRoundRect(scratchRect, 9f, 9f, fillPaint)
+            strokePaint.strokeWidth = 1.8f
+            strokePaint.color = Color.rgb(255, 212, 92)
+            canvas.drawRoundRect(scratchRect, 9f, 9f, strokePaint)
+            drawCalligraphyText(
+                text = "COUNT ${inRound} / 10C",
+                x = 373f,
+                y = 291f,
+                size = 21f,
+                topColor = Color.rgb(255, 252, 220),
+                botColor = Color.rgb(122, 236, 255),
+                outlineColor = Color.rgb(10, 14, 32),
+                maxWidth = 198f,
+                useImpactFont = false
+            )
+        }
+
+        // Middle Row: Glowing Rainbow / Molten-Gold Payout Progress Meter Bar (y = 311..331)
+        val barLeft = 32f
+        val barRight = LCD_W - 32f
+        val barTop = 311f
+        val barBot = 331f
+        val barW = barRight - barLeft
+
+        scratchRect.set(barLeft, barTop, barRight, barBot)
+        fillPaint.color = Color.argb(230, 8, 5, 16)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+
+        val fillW = (barW * ratio).coerceAtLeast(if (paidBalls > 0) 16f else 8f).coerceAtMost(barW)
+        canvas.save()
+        scratchPath.reset()
+        scratchPath.addRoundRect(scratchRect, 10f, 10f, Path.Direction.CW)
+        canvas.clipPath(scratchPath)
+
+        val fillRect = RectF(barLeft, barTop, barLeft + fillW, barBot)
+        fillPaint.shader = if (isRainbow) {
+            val h0 = (timeSec * 240f) % 360f
+            LinearGradient(
+                barLeft, barTop, barRight, barTop,
+                intArrayOf(
+                    Color.HSVToColor(floatArrayOf(h0, 0.92f, 1.0f)),
+                    Color.HSVToColor(floatArrayOf((h0 + 90f) % 360f, 0.92f, 1.0f)),
+                    Color.HSVToColor(floatArrayOf((h0 + 180f) % 360f, 0.92f, 1.0f)),
+                    Color.HSVToColor(floatArrayOf((h0 + 270f) % 360f, 0.92f, 1.0f))
+                ),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            LinearGradient(
+                barLeft, barTop, barRight, barTop,
+                intArrayOf(Color.rgb(255, 42, 76), Color.rgb(255, 174, 18), Color.rgb(255, 248, 148)),
+                floatArrayOf(0f, 0.56f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(fillRect, fillPaint)
+        fillPaint.shader = null
+
+        // Glossy top highlight & animated light sweep across filled meter
+        fillPaint.color = Color.argb(95, 255, 255, 255)
+        canvas.drawRect(barLeft, barTop, barLeft + fillW, barTop + 6f, fillPaint)
+
+        val sweepX = barLeft + (((timeSec * 220f) % (barW + 120f)) - 60f)
+        fillPaint.shader = LinearGradient(
+            sweepX - 38f, barTop, sweepX + 38f, barBot,
+            intArrayOf(Color.TRANSPARENT, Color.argb(175, 255, 255, 244), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(fillRect, fillPaint)
+        fillPaint.shader = null
+
+        // Round division tick marks along meter bar
+        strokePaint.strokeWidth = 1.6f
+        strokePaint.color = Color.argb(135, 12, 6, 18)
+        for (r in 1 until roundMax) {
+            val tx = barLeft + barW * (r.toFloat() / roundMax.toFloat())
+            canvas.drawLine(tx, barTop, tx, barBot, strokePaint)
+        }
+        canvas.restore()
+
+        strokePaint.strokeWidth = 2.0f
+        strokePaint.color = Color.rgb(255, 232, 134)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+
+        // Bottom Row: Real-time ball tally ("獲得 4,500 / 12,000発")
+        drawCalligraphyText(
+            text = "獲得 ${formatBalls(paidBalls)} / ${formatBalls(targetBalls)}発",
+            x = LCD_W * 0.5f,
+            y = 356f,
+            size = 23.5f,
+            topColor = Color.rgb(255, 255, 244),
+            botColor = Color.rgb(255, 224, 104),
+            outlineColor = Color.rgb(18, 4, 8),
+            maxWidth = 442f,
+            useImpactFont = false
+        )
+    }
+
+    /**
+     * In-LCD RUSH / ST Cinema (SpinPhase.RUSH_ST):
+     * - Top Machine RUSH Title Ribbon (flashes crimson on in-RUSH saki-bare!)
+     * - Giant Flaming "ST 残 144" (or Hanemono "羽根RUSH 残 32") + Combo Counter Badge "3連チャン!!" + ST progress bar
+     * - Right-Edge Vertical Pulsing Highway Guide Rail + Bottom Horizontal "▶▶ 右打ち継続!! ▶▶" strip
+     */
+    private fun drawRushStCinema(
+        state: GameLoopState,
+        machine: com.vzone.pachinko.game.MachineDefinition,
+        timeSec: Float
+    ) {
+        val cx = LCD_W * 0.5f
+        val cxRush = 224f
+        val accentCol = rushAccentColor(state.machineId)
+        val isHanemono = state.machineId.isHanemono
+        val sakiFlash = state.sakiBareFlash > 0.05f
+
+        // 1. Top Machine RUSH Title Ribbon (y = 22..72)
+        scratchRect.set(18f, 22f, LCD_W - 18f, 72f)
+        fillPaint.shader = LinearGradient(
+            18f, 22f, LCD_W - 18f, 72f,
+            if (sakiFlash) {
+                intArrayOf(Color.argb(238, 168, 8, 34), Color.argb(248, 228, 24, 58), Color.argb(238, 168, 8, 34))
+            } else {
+                intArrayOf(Color.argb(226, 12, 8, 28), Color.argb(242, 24, 10, 44), Color.argb(226, 12, 8, 28))
+            },
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        fillPaint.shader = null
+        strokePaint.strokeWidth = 2.6f
+        strokePaint.color = if (sakiFlash) Color.rgb(255, 232, 118) else accentCol
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+
+        drawCalligraphyText(
+            text = if (sakiFlash) "⚡ 先バレ!! ${machine.sakiBareCallout}" else machine.rushTitle,
+            x = cx,
+            y = 59f,
+            size = if (sakiFlash) 27f else 34f,
+            topColor = Color.rgb(255, 250, 226),
+            botColor = if (sakiFlash) Color.rgb(255, 208, 64) else accentCol,
+            outlineColor = Color.rgb(24, 2, 34),
+            maxWidth = 448f
+        )
+
+        // 2. Left-Center Flaming ST Countdown + Combo Counter HUD Plate (x = 18..430, y = 80..208)
+        val isUrgent = state.rushSpinsLeft in 1..10
+        scratchRect.set(18f, 80f, 430f, 208f)
+        fillPaint.shader = LinearGradient(
+            18f, 80f, 18f, 208f,
+            intArrayOf(
+                if (isUrgent) Color.argb(242, 62, 6, 16) else Color.argb(234, 24, 8, 32),
+                Color.argb(246, 10, 4, 18)
+            ),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 14f, 14f, fillPaint)
+        fillPaint.shader = null
+
+        // Fiery radial flame aura behind the giant countdown digits
+        val flamePulse = 0.72f + 0.28f * sin(timeSec * (if (isUrgent) 22f else 13f))
+        fillPaint.shader = RadialGradient(
+            cxRush, 158f, 165f,
+            intArrayOf(
+                Color.argb((125 * flamePulse).toInt(), 255, if (isUrgent) 32 else 118, 22),
+                Color.argb((58 * flamePulse).toInt(), 255, 28, 62),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(RectF(36f, 106f, 412f, 204f), fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = 2.8f
+        strokePaint.color = if (isUrgent) {
+            Color.argb((180 + 75 * flamePulse).toInt(), 255, 58, 68)
+        } else {
+            Color.rgb(255, 198, 62)
+        }
+        canvas.drawRoundRect(scratchRect, 14f, 14f, strokePaint)
+
+        // 2a. Combo Counter Badge ("3連チャン!!" / "1連 · RUSH継続!!")
+        val comboText = if (state.feverCombo >= 2) {
+            "${state.feverCombo}連チャン!!"
+        } else {
+            "1連 · RUSH突入!!"
+        }
+        scratchRect.set(92f, 87f, 356f, 118f)
+        fillPaint.shader = LinearGradient(
+            92f, 87f, 356f, 118f,
+            intArrayOf(Color.rgb(176, 12, 46), Color.rgb(236, 106, 12), Color.rgb(176, 12, 46)),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+        fillPaint.shader = null
+        strokePaint.strokeWidth = 1.8f
+        strokePaint.color = Color.rgb(255, 242, 158)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+        drawCalligraphyText(
+            text = comboText,
+            x = cxRush,
+            y = 111f,
+            size = 22f,
+            topColor = Color.rgb(255, 255, 224),
+            botColor = Color.rgb(255, 214, 72),
+            outlineColor = Color.rgb(46, 2, 10),
+            maxWidth = 244f
+        )
+
+        // 2b. Giant Flaming "ST 残 144" (or Hanemono "羽根RUSH 残 32")
+        val prefix = if (isHanemono) "羽根RUSH 残" else "ST 残"
+        val numStr = "${state.rushSpinsLeft}"
+        val prefixDesired = if (isHanemono) 27f else 35f
+        val numDesired = if (isHanemono) 56f else 66f
+
+        textPaint.typeface = impactTypeface
+        textPaint.textSize = prefixDesired
+        val prefixRawW = textPaint.measureText(prefix) + prefixDesired * 0.24f
+        textPaint.typeface = displayTypeface
+        textPaint.textSize = numDesired
+        val numRawW = textPaint.measureText(numStr) + numDesired * 0.28f
+        val rawGap = 14f
+        val totalRawW = prefixRawW + rawGap + numRawW
+        val fitScale = if (totalRawW > 382f) (382f / totalRawW) else 1f
+
+        val prefixSize = prefixDesired * fitScale
+        val numSize = numDesired * fitScale
+        val prefixW = prefixRawW * fitScale
+        val numW = numRawW * fitScale
+        val gap = rawGap * fitScale
+        val groupLeft = cxRush - (prefixW + gap + numW) * 0.5f
+        val countScale = 1f + (if (isUrgent) 0.055f else 0.025f) * sin(timeSec * (if (isUrgent) 22f else 12f))
+
+        canvas.save()
+        canvas.scale(countScale, countScale, cxRush, 162f)
+        drawCalligraphyText(
+            text = prefix,
+            x = groupLeft + prefixW * 0.5f,
+            y = 176f,
+            size = prefixSize,
+            topColor = Color.rgb(255, 248, 194),
+            botColor = Color.rgb(255, 118, 22),
+            outlineColor = Color.rgb(48, 6, 0),
+            maxWidth = prefixW + 8f
+        )
+
+        // Giant flaming ST countdown digits with molten flame shimmer
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.typeface = displayTypeface
+        textPaint.textSize = numSize
+        textPaint.strokeJoin = Paint.Join.ROUND
+        textPaint.strokeCap = Paint.Cap.ROUND
+        val numCenterX = groupLeft + prefixW + gap + numW * 0.5f
+        val numBaseline = 183f
+
+        textPaint.style = Paint.Style.STROKE
+        textPaint.strokeWidth = numSize * 0.26f
+        textPaint.shader = null
+        textPaint.color = Color.rgb(28, 2, 4)
+        canvas.drawText(numStr, numCenterX, numBaseline + 3f, textPaint)
+        canvas.drawText(numStr, numCenterX, numBaseline, textPaint)
+
+        textPaint.strokeWidth = numSize * 0.11f
+        textPaint.color = if (isUrgent) Color.rgb(255, 42, 68) else Color.rgb(255, 224, 96)
+        canvas.drawText(numStr, numCenterX, numBaseline, textPaint)
+
+        val shimmer = 0.36f + 0.16f * sin(timeSec * 14f)
+        textPaint.style = Paint.Style.FILL
+        textPaint.shader = LinearGradient(
+            numCenterX, numBaseline - numSize * 0.85f, numCenterX, numBaseline + numSize * 0.12f,
+            if (isUrgent) {
+                intArrayOf(Color.WHITE, Color.rgb(255, 232, 134), Color.rgb(255, 42, 68), Color.rgb(176, 0, 28))
+            } else {
+                intArrayOf(Color.rgb(255, 255, 228), Color.rgb(255, 228, 86), Color.rgb(255, 108, 16), Color.rgb(206, 22, 24))
+            },
+            floatArrayOf(0f, shimmer, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawText(numStr, numCenterX, numBaseline, textPaint)
+        textPaint.shader = null
+        canvas.restore()
+
+        // 2c. Slim glowing ST remaining progress bar (y = 193..201)
+        val stRatio = (state.rushSpinsLeft.toFloat() / machine.stSpins.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+        scratchRect.set(32f, 193f, 416f, 201f)
+        fillPaint.color = Color.argb(210, 12, 8, 22)
+        canvas.drawRoundRect(scratchRect, 4f, 4f, fillPaint)
+        val stFillW = (384f * stRatio).coerceAtLeast(if (state.rushSpinsLeft > 0) 8f else 0f)
+        if (stFillW > 0f) {
+            fillPaint.shader = LinearGradient(
+                32f, 193f, 416f, 193f,
+                intArrayOf(Color.rgb(255, 46, 68), Color.rgb(255, 198, 42), accentCol),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(RectF(32f, 193f, 32f + stFillW, 201f), 4f, 4f, fillPaint)
+            fillPaint.shader = null
+        }
+
+        // 3. Right-Edge Vertical Pulsing Highway Guide Rail (x = 438..504, y = 80..422)
+        drawRightEdgeRushRail(timeSec, isHanemono)
+
+        // 4. Bottom Horizontal Pulsing "▶▶ 右打ち継続!! ▶▶" Guide Strip (x = 18..430, y = 374..422)
+        drawRightShootGuideStrip(
+            timeSec = timeSec,
+            isHanemono = isHanemono,
+            left = 18f,
+            right = 430f,
+            top = 374f,
+            bottom = 422f,
+            isRushContinue = true
+        )
+    }
+
+    /**
+     * Vertical right-edge neon RUSH guide rail anchored flush against the Right-Shooting Highway (x = 438..504).
+     */
+    private fun drawRightEdgeRushRail(timeSec: Float, isHanemono: Boolean) {
+        val pulse = 0.55f + 0.45f * sin(timeSec * 14f)
+        scratchRect.set(438f, 80f, 504f, 422f)
+        fillPaint.shader = LinearGradient(
+            438f, 80f, 504f, 422f,
+            if (isHanemono) {
+                intArrayOf(Color.argb(236, 8, 86, 54), Color.argb(244, 16, 128, 76), Color.argb(236, 8, 72, 46))
+            } else {
+                intArrayOf(Color.argb(238, 128, 10, 32), Color.argb(246, 186, 22, 48), Color.argb(238, 114, 8, 28))
+            },
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = 2.8f
+        strokePaint.color = Color.argb((195 + 60 * pulse).toInt(), 255, 226, 88)
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+
+        val railCx = 471f
+        val shiftX = ((timeSec * 28f) % 10f) - 5f
+        val chars = if (isHanemono) listOf("羽", "根", "狙", "い", "継", "続") else listOf("右", "打", "ち", "継", "続")
+
+        // Top chasing chevrons pointing right
+        drawCalligraphyText(
+            text = "▶▶",
+            x = railCx + shiftX * 0.65f,
+            y = 112f,
+            size = 24f,
+            topColor = Color.rgb(255, 255, 200),
+            botColor = Color.rgb(255, 194, 34),
+            outlineColor = Color.rgb(52, 8, 0),
+            maxWidth = 56f,
+            useImpactFont = false
+        )
+
+        // Vertical upright Japanese characters with descending neon chase highlight
+        val startY = if (isHanemono) 152f else 158f
+        val stepY = if (isHanemono) 42f else 48f
+        chars.forEachIndexed { idx, ch ->
+            val wave = 0.5f + 0.5f * sin(timeSec * 10f - idx * 0.85f)
+            val topC = if (wave > 0.72f) Color.WHITE else Color.rgb(255, 250, 198)
+            val botC = if (wave > 0.72f) Color.rgb(255, 232, 92) else Color.rgb(255, 168, 26)
+            drawCalligraphyText(
+                text = ch,
+                x = railCx,
+                y = startY + idx * stepY,
+                size = if (isHanemono) 27f else 31f,
+                topColor = topC,
+                botColor = botC,
+                outlineColor = Color.rgb(42, 4, 8),
+                maxWidth = 54f
+            )
+        }
+
+        // Bottom chasing chevrons pointing right toward the Right-Shooting Highway
+        drawCalligraphyText(
+            text = "▶▶",
+            x = railCx + shiftX * 0.65f,
+            y = 408f,
+            size = 24f,
+            topColor = Color.rgb(255, 255, 200),
+            botColor = Color.rgb(255, 194, 34),
+            outlineColor = Color.rgb(52, 8, 0),
+            maxWidth = 56f,
+            useImpactFont = false
+        )
+    }
+
+    /**
+     * Blazing Crimson/Gold In-LCD 先バレ!! Explosion Plate (y = 36..144).
+     */
+    private fun drawSakiBareExplosionBanner(callout: String, flash: Float, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val f = flash.coerceIn(0f, 1f)
+        val scale = 1.0f + 0.065f * f + 0.02f * sin(timeSec * 28f)
+        val jitterX = if (f > 0.35f) sin(timeSec * 44f) * 3.0f * f else 0f
+
+        canvas.save()
+        canvas.translate(jitterX, 0f)
+        canvas.scale(scale, scale, cx, 90f)
+
+        // Outer crimson-gold explosion aura
+        scratchRect.set(16f, 34f, LCD_W - 16f, 146f)
+        fillPaint.color = Color.argb((145 + 90 * f).toInt().coerceAtMost(235), 255, 18, 52)
+        canvas.drawRoundRect(scratchRect, 16f, 16f, fillPaint)
+
+        // Main blazing crimson-obsidian plate
+        scratchRect.set(20f, 38f, LCD_W - 20f, 142f)
+        fillPaint.shader = RadialGradient(
+            cx, 90f, 240f,
+            intArrayOf(Color.argb(246, 178, 8, 34), Color.argb(248, 56, 4, 16), Color.argb(248, 22, 2, 10)),
+            floatArrayOf(0f, 0.58f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 14f, 14f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = 3.6f
+        strokePaint.color = Color.rgb(255, 232, 104)
+        canvas.drawRoundRect(scratchRect, 14f, 14f, strokePaint)
+
+        // Top explosive callout: "⚡ 先バレ!! ⚡"
+        drawCalligraphyText(
+            text = "⚡ 先バレ!! ⚡",
+            x = cx,
+            y = 84f,
+            size = 42f,
+            topColor = Color.rgb(255, 255, 214),
+            botColor = Color.rgb(255, 42, 76),
+            outlineColor = Color.rgb(38, 0, 8),
+            maxWidth = 434f
+        )
+
+        // Bottom machine-specific saki-bare callout (m.sakiBareCallout)
+        drawCalligraphyText(
+            text = callout,
+            x = cx,
+            y = 128f,
+            size = 24f,
+            topColor = Color.WHITE,
+            botColor = Color.rgb(255, 224, 96),
+            outlineColor = Color.rgb(24, 2, 8),
+            maxWidth = 442f,
+            useImpactFont = false
+        )
+        canvas.restore()
+    }
+
+    private fun drawPushClimaxHeader(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val pulse = 0.55f + 0.45f * sin(timeSec * 20f)
+        scratchRect.set(24f, 26f, LCD_W - 24f, 82f)
+        fillPaint.shader = LinearGradient(
+            24f, 26f, LCD_W - 24f, 82f,
+            intArrayOf(Color.argb(232, 34, 4, 14), Color.argb(244, 96, 8, 26), Color.argb(232, 34, 4, 14)),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        fillPaint.shader = null
+        strokePaint.strokeWidth = 2.6f
+        strokePaint.color = Color.argb((185 + 70 * pulse).toInt(), 255, 224, 96)
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+
+        drawCalligraphyText(
+            text = if (state.pushIsMashMode) "⚡ 限界まで連打せよ!! ⚡" else "🔥 運命の一撃!! 🔥",
+            x = cx,
+            y = 66f,
+            size = 32f,
+            topColor = Color.rgb(255, 254, 212),
+            botColor = Color.rgb(255, 92, 42),
+            outlineColor = Color.rgb(42, 0, 10),
+            maxWidth = 434f
+        )
+    }
+
+    /**
+     * Iconic Real-Machine 3D-Beveled PUSH Prompt & Live Segmented Mash/Countdown Gauge Console
+     * anchored cleanly in the lower center of the LCD (y = 256..424, strictly above the 4-orb reserve tray!).
+     */
+    private fun drawPushPromptConsole(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val isMash = state.pushIsMashMode
+        val gauge = state.pushMashGauge.coerceIn(0f, 1f)
+        val pulse = 0.5f + 0.5f * sin(timeSec * 24f)
+        val isRainbowMax = isMash && gauge >= 0.85f
+
+        // 1. Radiant pulsing aura behind the 3D PUSH console
+        fillPaint.shader = RadialGradient(
+            cx, 336f, 228f,
+            intArrayOf(
+                if (isRainbowMax) Color.HSVToColor(155, floatArrayOf((timeSec * 360f) % 360f, 0.92f, 1.0f))
+                else Color.argb((115 + 75 * pulse).toInt(), 255, 28, 68),
+                Color.argb(42, 255, 194, 48),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(RectF(20f, 246f, LCD_W - 20f, 430f), fillPaint)
+        fillPaint.shader = null
+
+        // 2. Beveled obsidian-crimson metallic console housing (y = 256..424)
+        scratchRect.set(34f, 256f, LCD_W - 34f, 424f)
+        fillPaint.shader = LinearGradient(
+            34f, 256f, 34f, 424f,
+            intArrayOf(Color.argb(242, 32, 6, 18), Color.argb(250, 10, 3, 12)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 20f, 20f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = 3.2f
+        strokePaint.color = if (isRainbowMax) {
+            Color.HSVToColor(255, floatArrayOf((timeSec * 360f) % 360f, 0.85f, 1.0f))
+        } else {
+            Color.argb((195 + 60 * pulse).toInt(), 255, 218, 96)
+        }
+        canvas.drawRoundRect(scratchRect, 20f, 20f, strokePaint)
+
+        // 3. Sculpted 3D-Beveled Crystal PUSH Button Cap (y = 268..354) with tactile press bounce
+        val bounceY = 3.5f * pulse
+        val capLeft = 66f
+        val capRight = LCD_W - 66f
+        val capTop = 268f + bounceY
+        val capBot = 348f + bounceY
+
+        // 3a. 3D Extruded metallic base depth lip beneath the cap
+        scratchRect.set(capLeft, capTop + 8f, capRight, capBot + 8f)
+        fillPaint.shader = LinearGradient(
+            capLeft, capTop + 8f, capLeft, capBot + 8f,
+            intArrayOf(Color.rgb(122, 68, 8), Color.rgb(46, 12, 6)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 38f, 38f, fillPaint)
+        fillPaint.shader = null
+
+        // 3b. Domed translucent crimson-ruby (or rainbow) crystal cap face
+        scratchRect.set(capLeft, capTop, capRight, capBot)
+        fillPaint.shader = if (isRainbowMax) {
+            val h = (timeSec * 340f) % 360f
+            LinearGradient(
+                capLeft, capTop, capRight, capBot,
+                intArrayOf(
+                    Color.HSVToColor(floatArrayOf(h, 0.85f, 1.0f)),
+                    Color.HSVToColor(floatArrayOf((h + 110f) % 360f, 0.90f, 1.0f)),
+                    Color.HSVToColor(floatArrayOf((h + 220f) % 360f, 0.90f, 1.0f))
+                ),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            LinearGradient(
+                cx, capTop, cx, capBot,
+                intArrayOf(Color.rgb(255, 118, 138), Color.rgb(236, 18, 56), Color.rgb(138, 4, 28)),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(scratchRect, 38f, 38f, fillPaint)
+        fillPaint.shader = null
+
+        // 3c. Curved upper crystal glass specular sheen
+        fillPaint.shader = LinearGradient(
+            cx, capTop + 4f, cx, capTop + 34f,
+            intArrayOf(Color.argb(175, 255, 255, 255), Color.TRANSPARENT),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(RectF(capLeft + 18f, capTop + 5f, capRight - 18f, capTop + 34f), 18f, 18f, fillPaint)
+        fillPaint.shader = null
+
+        // 3d. Machined 24K gold beveled outer ring around the crystal cap
+        strokePaint.strokeWidth = 5.0f
+        strokePaint.shader = LinearGradient(
+            cx, capTop, cx, capBot,
+            intArrayOf(Color.rgb(255, 254, 218), Color.rgb(255, 206, 62), Color.rgb(142, 74, 8), Color.rgb(255, 236, 146)),
+            floatArrayOf(0f, 0.35f, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 38f, 38f, strokePaint)
+        strokePaint.shader = null
+
+        // 3e. Blazing PUSH Callout inside the sculpted crystal cap
+        val capScale = 1.0f + 0.045f * pulse
+        canvas.save()
+        canvas.scale(capScale, capScale, cx, (capTop + capBot) * 0.5f)
+        drawCalligraphyText(
+            text = if (isMash) "連打しろ!!" else "一撃 PUSH!!",
+            x = cx,
+            y = capBot - 22f,
+            size = 44f,
+            topColor = Color.rgb(255, 255, 232),
+            botColor = Color.rgb(255, 224, 96),
+            outlineColor = Color.rgb(46, 0, 12),
+            maxWidth = 336f
+        )
+        canvas.restore()
+
+        // 4. Lower Live Mash Segmented Gauge ([████░░]) OR One-Shot Countdown Bar (y = 372..410)
+        val barLeft = 56f
+        val barRight = LCD_W - 56f
+        val barTop = 372f
+        val barBot = 408f
+        scratchRect.set(barLeft, barTop, barRight, barBot)
+        fillPaint.color = Color.argb(235, 8, 6, 18)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+
+        if (isMash) {
+            val segments = 12
+            val innerPad = 6f
+            val gap = 4.5f
+            val availW = (barRight - barLeft) - innerPad * 2f - gap * (segments - 1)
+            val segW = availW / segments
+            val filledFloat = gauge * segments
+            val segColor = when {
+                gauge >= 0.85f -> Color.HSVToColor(floatArrayOf((timeSec * 360f) % 360f, 0.94f, 1.0f))
+                gauge >= 0.55f -> Color.rgb(255, 34, 68)
+                gauge >= 0.25f -> Color.rgb(46, 238, 132)
+                else -> Color.rgb(54, 198, 255)
+            }
+            for (s in 0 until segments) {
+                val sx0 = barLeft + innerPad + s * (segW + gap)
+                val sx1 = sx0 + segW
+                val segRect = RectF(sx0, barTop + 5f, sx1, barBot - 5f)
+                val lit = (filledFloat - s).coerceIn(0f, 1f)
+                if (lit > 0.04f) {
+                    val col = if (gauge >= 0.85f) {
+                        Color.HSVToColor(floatArrayOf((timeSec * 360f + s * 28f) % 360f, 0.92f, 1.0f))
+                    } else {
+                        segColor
+                    }
+                    fillPaint.color = Color.argb((85 + 170 * lit).toInt(), Color.red(col), Color.green(col), Color.blue(col))
+                    canvas.drawRoundRect(segRect, 4f, 4f, fillPaint)
+                    fillPaint.color = Color.argb((125 * lit).toInt(), 255, 255, 255)
+                    canvas.drawRoundRect(RectF(sx0 + 2f, barTop + 6.5f, sx1 - 2f, barTop + 13f), 3f, 3f, fillPaint)
+                } else {
+                    fillPaint.color = Color.argb(150, 32, 34, 54)
+                    canvas.drawRoundRect(segRect, 4f, 4f, fillPaint)
+                }
+            }
+        } else {
+            val ratio = state.pushCountdown.coerceIn(0f, 1f)
+            val fillW = ((barRight - barLeft) - 8f) * ratio
+            if (fillW > 2f) {
+                val fillRect = RectF(barLeft + 4f, barTop + 4f, barLeft + 4f + fillW, barBot - 4f)
+                fillPaint.shader = LinearGradient(
+                    barLeft, barTop, barRight, barTop,
+                    intArrayOf(Color.rgb(255, 36, 72), Color.rgb(255, 168, 24), Color.rgb(255, 244, 134)),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(fillRect, 7f, 7f, fillPaint)
+                fillPaint.shader = null
+            }
+            drawCalligraphyText(
+                text = "PUSH ボタンを押せ!!",
+                x = cx,
+                y = 398f,
+                size = 19f,
+                topColor = Color.WHITE,
+                botColor = Color.rgb(255, 242, 188),
+                outlineColor = Color.rgb(36, 2, 10),
+                maxWidth = 360f,
+                useImpactFont = false
+            )
+        }
+
+        strokePaint.strokeWidth = 2.4f
+        strokePaint.color = Color.rgb(255, 232, 128)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+    }
+
+    /**
+     * Authentic Real-Machine In-LCD Hazard Overlay ("⚠ 左打ちに戻してください!!"):
+     * Black-and-amber diagonal animated caution-stripe frame across the upper-middle of the 3D LCD
+     * with thick reggaeTypeface warning headline + animated leftward-chasing "◀◀◀ 左打ち ◀◀◀" chevrons.
+     */
+    private fun drawLeftShootWarningOverlay(timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val pulse = 0.5f + 0.5f * sin(timeSec * 16f)
+
+        // 1. Subtle perimeter crimson alarm vignette framing the whole LCD
+        fillPaint.shader = RadialGradient(
+            cx, LCD_H * 0.5f, 360f,
+            intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb((64 + 48 * pulse).toInt(), 255, 16, 48)),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, LCD_W.toFloat(), LCD_H.toFloat(), fillPaint)
+        fillPaint.shader = null
+
+        val boxLeft = 18f
+        val boxTop = 112f
+        val boxRight = LCD_W - 18f
+        val boxBot = 266f
+        val boxH = boxBot - boxTop
+
+        // 2. Heavy outer shadow behind hazard banner
+        scratchRect.set(boxLeft - 4f, boxTop - 2f, boxRight + 4f, boxBot + 6f)
+        fillPaint.color = Color.argb(195, 0, 0, 0)
+        canvas.drawRoundRect(scratchRect, 16f, 16f, fillPaint)
+
+        // 3. Animated black-and-amber 45° diagonal caution-stripe outer frame
+        scratchRect.set(boxLeft, boxTop, boxRight, boxBot)
+        canvas.save()
+        scratchPath.reset()
+        scratchPath.addRoundRect(scratchRect, 14f, 14f, Path.Direction.CW)
+        canvas.clipPath(scratchPath)
+
+        fillPaint.color = Color.rgb(16, 16, 22)
+        canvas.drawRect(scratchRect, fillPaint)
+
+        val stripeW = 22f
+        val period = stripeW * 2f
+        val scroll = (timeSec * 88f) % period
+        fillPaint.color = Color.rgb(255, 200, 20)
+        var sx = boxLeft - boxH - period - scroll
+        while (sx < boxRight + boxH + period) {
+            scratchPath.reset()
+            scratchPath.moveTo(sx, boxBot)
+            scratchPath.lineTo(sx + stripeW, boxBot)
+            scratchPath.lineTo(sx + stripeW + boxH, boxTop)
+            scratchPath.lineTo(sx + boxH, boxTop)
+            scratchPath.close()
+            canvas.drawPath(scratchPath, fillPaint)
+            sx += period
+        }
+
+        // Subtle crimson warning flash wash across top/bottom edges of caution frame
+        fillPaint.shader = LinearGradient(
+            cx, boxTop, cx, boxBot,
+            intArrayOf(
+                Color.argb((78 * (0.55f + 0.45f * pulse)).toInt(), 255, 20, 52),
+                Color.TRANSPARENT,
+                Color.argb((78 * (0.55f + 0.45f * pulse)).toInt(), 255, 20, 52)
+            ),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(scratchRect, fillPaint)
+        fillPaint.shader = null
+        canvas.restore()
+
+        strokePaint.strokeWidth = 3.8f
+        strokePaint.color = if (pulse > 0.5f) Color.rgb(255, 36, 72) else Color.rgb(255, 226, 92)
+        canvas.drawRoundRect(scratchRect, 14f, 14f, strokePaint)
+
+        // 4. Inner deep crimson-obsidian warning plate inset inside the caution stripes
+        scratchRect.set(boxLeft + 14f, boxTop + 14f, boxRight - 14f, boxBot - 14f)
+        fillPaint.shader = LinearGradient(
+            cx, boxTop + 14f, cx, boxBot - 14f,
+            intArrayOf(Color.argb(246, 46, 4, 12), Color.argb(252, 20, 2, 7), Color.argb(246, 46, 4, 12)),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = 2.4f
+        strokePaint.color = Color.argb((190 + 65 * pulse).toInt(), 255, 224, 92)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+
+        // 5. Thick reggaeTypeface headline: "⚠ 左打ちに戻してください!!"
+        val titleScale = 1.0f + 0.025f * sin(timeSec * 18f)
+        canvas.save()
+        canvas.scale(titleScale, titleScale, cx, 166f)
+        drawCalligraphyText(
+            text = "⚠ 左打ちに戻してください!!",
+            x = cx,
+            y = 176f,
+            size = 34f,
+            topColor = Color.rgb(255, 252, 212),
+            botColor = Color.rgb(255, 192, 36),
+            outlineColor = Color.rgb(54, 0, 10),
+            maxWidth = 424f
+        )
+        canvas.restore()
+
+        // Glowing hairline separator
+        strokePaint.strokeWidth = 1.8f
+        strokePaint.color = Color.argb(180, 255, 196, 62)
+        canvas.drawLine(58f, 191f, LCD_W - 58f, 191f, strokePaint)
+
+        // 6. Pulsing leftward directional strip: "◀◀◀ 左打ち ◀◀◀"
+        scratchRect.set(54f, 199f, LCD_W - 54f, 243f)
+        fillPaint.color = Color.argb(215, 58, 10, 14)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, fillPaint)
+        strokePaint.strokeWidth = 1.8f
+        strokePaint.color = Color.argb(215, 255, 212, 68)
+        canvas.drawRoundRect(scratchRect, 10f, 10f, strokePaint)
+
+        drawCalligraphyText(
+            text = "左打ち",
+            x = cx,
+            y = 232f,
+            size = 31f,
+            topColor = Color.rgb(255, 255, 216),
+            botColor = Color.rgb(255, 194, 28),
+            outlineColor = Color.rgb(42, 4, 4),
+            maxWidth = 132f,
+            useImpactFont = false
+        )
+
+        // Animated right-to-left chasing golden "◀◀◀" chevrons on both sides
+        val shiftLeft = -((timeSec * 34f) % 12f)
+        val chevronOffsets = listOf(-142f, -114f, -86f, 86f, 114f, 142f)
+        chevronOffsets.forEachIndexed { idx, dx ->
+            val chaseIdx = (5 - idx)
+            val wave = 0.40f + 0.60f * (0.5f + 0.5f * sin(timeSec * 15f - chaseIdx * 0.95f))
+            val alpha = (115 + 140 * wave).toInt().coerceIn(115, 255)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.typeface = displayTypeface
+            textPaint.textSize = 27f
+            textPaint.shader = null
+            textPaint.style = Paint.Style.STROKE
+            textPaint.strokeWidth = 5.5f
+            textPaint.color = Color.argb(alpha, 56, 6, 4)
+            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 231f, textPaint)
+            textPaint.style = Paint.Style.FILL
+            textPaint.color = Color.argb(alpha, 255, (196 + 56 * wave).toInt().coerceAtMost(255), (36 + 140 * wave).toInt().coerceAtMost(255))
+            canvas.drawText("◀", cx + dx + shiftLeft * 0.55f, 231f, textPaint)
+        }
+    }
+
+    /**
+     * Pulsing In-LCD Arrow-Beveled Right-Shoot Guide Strip pointing directly toward the Right-Shooting Highway:
+     * - Bonus: "▶▶ 右打ち!! ▶▶" (or "▶ 羽根狙い!! ▶" on Hanemono)
+     * - RUSH_ST: "▶▶ 右打ち継続!! ▶▶" (or "▶ 羽根狙い継続!! ▶" on Hanemono)
+     */
+    private fun drawRightShootGuideStrip(
+        timeSec: Float,
+        isHanemono: Boolean,
+        left: Float,
+        right: Float,
+        top: Float,
+        bottom: Float,
+        isRushContinue: Boolean
+    ) {
+        val pulse = 0.5f + 0.5f * sin(timeSec * 16f)
+        val midY = (top + bottom) * 0.5f
+        val arrowTip = 16f
+
+        // Right-pointing metallic arrow-bevel plate
+        scratchPath.reset()
+        scratchPath.moveTo(left + 10f, top)
+        scratchPath.lineTo(right - arrowTip, top)
+        scratchPath.lineTo(right, midY)
+        scratchPath.lineTo(right - arrowTip, bottom)
+        scratchPath.lineTo(left + 10f, bottom)
+        scratchPath.quadTo(left, bottom, left, bottom - 10f)
+        scratchPath.lineTo(left, top + 10f)
+        scratchPath.quadTo(left, top, left + 10f, top)
+        scratchPath.close()
+
+        fillPaint.shader = LinearGradient(
+            left, top, right, bottom,
+            if (isHanemono) {
+                intArrayOf(Color.argb(236, 8, 92, 56), Color.argb(246, 22, 152, 86), Color.argb(242, 206, 148, 22))
+            } else {
+                intArrayOf(Color.argb(238, 126, 8, 28), Color.argb(248, 212, 24, 58), Color.argb(244, 226, 128, 16))
+            },
+            floatArrayOf(0f, 0.62f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(scratchPath, fillPaint)
+        fillPaint.shader = null
+
+        // Sliding rightward golden light-wave sheen inside the strip
+        canvas.save()
+        canvas.clipPath(scratchPath)
+        val stripW = right - left
+        val sheenX = left + (((timeSec * 240f) % (stripW + 120f)) - 60f)
+        fillPaint.shader = LinearGradient(
+            sheenX - 42f, top, sheenX + 42f, bottom,
+            intArrayOf(Color.TRANSPARENT, Color.argb(145, 255, 248, 178), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(left, top, right, bottom, fillPaint)
+        fillPaint.shader = null
+        canvas.restore()
+
+        strokePaint.strokeWidth = 3.2f
+        strokePaint.color = Color.argb((200 + 55 * pulse).toInt(), 255, 234, 96)
+        canvas.drawPath(scratchPath, strokePaint)
+
+        val shiftRight = ((timeSec * 46f) % 14f) - 7f
+        val label = when {
+            isHanemono && isRushContinue -> "▶ 羽根狙い継続!! ▶"
+            isHanemono -> "▶ 羽根狙い!! ▶"
+            isRushContinue -> "▶▶ 右打ち継続!! ▶▶"
+            else -> "▶▶ 右打ち!! ▶▶"
+        }
+        drawCalligraphyText(
+            text = label,
+            x = (left + right - arrowTip * 0.4f) * 0.5f + shiftRight * 0.45f,
+            y = midY + 11f,
+            size = if (isRushContinue) 29f else 31f,
+            topColor = Color.rgb(255, 255, 212),
+            botColor = Color.rgb(255, 194, 34),
+            outlineColor = Color.rgb(58, 6, 0),
+            maxWidth = (right - left) - 34f
+        )
+    }
+
+    private fun rushAccentColor(machineId: MachineId): Int = when (machineId) {
+        MachineId.EVA_IMPACT -> Color.rgb(42, 255, 130)
+        MachineId.GARO_GOLD -> Color.rgb(255, 204, 48)
+        MachineId.OCEAN_PARADISE -> Color.rgb(255, 168, 32)
+        MachineId.NEON_CYBER -> Color.rgb(18, 242, 255)
+        MachineId.HANEMONO_CLASSIC -> Color.rgb(52, 232, 152)
+        MachineId.HAOU_FIST -> Color.rgb(255, 86, 36)
+        MachineId.LUPIN_TRIGGER -> Color.rgb(38, 242, 162)
+        MachineId.SENGOKU_ZAN -> Color.rgb(255, 58, 84)
+        MachineId.STELLAR_ANGEL -> Color.rgb(86, 184, 255)
+        MachineId.RAIJIN_GOD -> Color.rgb(36, 236, 255)
+        MachineId.DRAGON_PHOENIX -> Color.rgb(44, 244, 172)
+        MachineId.CRIMSON_VALKYRIE -> Color.rgb(255, 42, 92)
+        MachineId.ROYAL_PHARAOH -> Color.rgb(255, 214, 68)
+        MachineId.ONIGAKARI_2 -> Color.rgb(224, 52, 255)
+    }
+
+    private fun drawFourPointSparkle(cx: Float, cy: Float, radius: Float, color: Int) {
+        strokePaint.color = color
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        strokePaint.strokeWidth = (radius * 0.22f).coerceIn(1.4f, 3.4f)
+        canvas.drawLine(cx - radius, cy, cx + radius, cy, strokePaint)
+        canvas.drawLine(cx, cy - radius, cx, cy + radius, strokePaint)
+        val diag = radius * 0.45f
+        strokePaint.strokeWidth = (radius * 0.14f).coerceIn(1.0f, 2.2f)
+        canvas.drawLine(cx - diag, cy - diag, cx + diag, cy + diag, strokePaint)
+        canvas.drawLine(cx - diag, cy + diag, cx + diag, cy - diag, strokePaint)
+        fillPaint.shader = null
+        fillPaint.color = color
+        canvas.drawCircle(cx, cy, (radius * 0.22f).coerceAtLeast(1.8f), fillPaint)
+    }
+
+    private fun formatBalls(amount: Int): String = String.format(Locale.US, "%,d", amount)
 
     private fun drawSingleCutInCallout(state: GameLoopState, callout: String, timeSec: Float) {
         val cx = LCD_W * 0.5f
@@ -1341,25 +2757,6 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         )
         canvas.drawText(text, x, y, textPaint)
         textPaint.shader = null
-    }
-
-    private fun drawRightShootArrowBar(timeSec: Float, y: Float) {
-        val shift = ((timeSec * 135f) % 42f)
-        fillPaint.color = Color.argb(205, 58, 8, 22)
-        canvas.drawRoundRect(RectF(36f, y - 24f, LCD_W - 36f, y + 20f), 12f, 12f, fillPaint)
-        strokePaint.color = Color.rgb(255, 220, 74)
-        strokePaint.strokeWidth = 3.5f
-        canvas.drawRoundRect(RectF(36f, y - 24f, LCD_W - 36f, y + 20f), 12f, 12f, strokePaint)
-
-        drawCalligraphyText(
-            text = "▶▶ 右打ち!! ▶▶",
-            x = LCD_W * 0.5f + (shift - 21f) * 0.4f,
-            y = y + 8f,
-            size = 31f,
-            topColor = Color.rgb(255, 252, 180),
-            botColor = Color.rgb(255, 148, 16),
-            outlineColor = Color.rgb(64, 8, 0)
-        )
     }
 
     private fun drawGlassShatter(intensity: Float) {
@@ -1693,10 +3090,15 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         botColor: Int,
         outlineColor: Int,
         maxWidth: Float = 440f,
-        useImpactFont: Boolean = true
+        useImpactFont: Boolean = true,
+        italic: Boolean = false
     ) {
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.typeface = if (useImpactFont) impactTypeface else displayTypeface
+        textPaint.typeface = when {
+            italic && !useImpactFont -> displayItalicTypeface
+            useImpactFont -> impactTypeface
+            else -> displayTypeface
+        }
         val fittedSize = fitTextSize(text, size, maxWidth, strokeFactor = 0.24f)
         textPaint.textSize = fittedSize
         textPaint.strokeJoin = Paint.Join.ROUND
