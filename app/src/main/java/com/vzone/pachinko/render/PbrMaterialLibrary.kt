@@ -553,12 +553,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("baseOpacity", 0.014f)
         }
 
-        // 14. Dynamic HDR emissive LED light bars
+        // 14. Dynamic HDR emissive LED light bars (5-mode synchronized choreography!)
         ledStrips = ledEmissiveMaterial.createInstance().apply {
             setParameter("ledColorA", 0.12f, 0.74f, 1.0f)
             setParameter("ledColorB", 0.96f, 0.24f, 0.46f)
             setParameter("ledIntensity", 2.4f)
             setParameter("ledPhase", 0.0f)
+            setParameter("ledPattern", 0.0f)
         }
     }
 
@@ -673,32 +674,46 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 ledStrips.setParameter("ledColorA", 1.0f, 0.04f, 0.12f)
                 ledStrips.setParameter("ledColorB", 1.0f, 0.32f, 0.08f)
                 ledStrips.setParameter("ledIntensity", 3.8f + 6.8f * sakiBareFlash)
-                ledStrips.setParameter("ledPhase", timeSec * 9.5f)
+                ledStrips.setParameter("ledPhase", timeSec * 11.5f)
+                ledStrips.setParameter("ledPattern", 4.0f)
             }
             rainbowStrobe -> {
                 ledStrips.setParameter("ledColorA", hueR, hueG, hueB)
                 ledStrips.setParameter("ledColorB", hueB, hueR, hueG)
                 ledStrips.setParameter("ledIntensity", 5.6f + 3.4f * pulse)
-                ledStrips.setParameter("ledPhase", timeSec * 11.0f)
+                ledStrips.setParameter("ledPhase", timeSec * 12.0f)
+                ledStrips.setParameter("ledPattern", 4.0f)
             }
             pushPromptActive -> {
                 ledStrips.setParameter("ledColorA", 1.0f, 0.12f, 0.28f)
                 ledStrips.setParameter("ledColorB", 1.0f, 0.82f, 0.16f)
                 ledStrips.setParameter("ledIntensity", 4.6f + 3.0f * pulse)
-                ledStrips.setParameter("ledPhase", timeSec * 7.8f)
+                ledStrips.setParameter("ledPhase", timeSec * 8.5f)
+                ledStrips.setParameter("ledPattern", 2.0f)
             }
             hotSpin -> {
-                // Gemini P1: Explosive crimson-gold rapid chase across all 20 prism LEDs + side diamonds during 激アツSP!!
+                // Cycle 11: Rapid directional crimson-gold racing wave across all 20 prism LEDs + side diamonds!
                 ledStrips.setParameter("ledColorA", 1.0f, 0.06f, 0.14f)
                 ledStrips.setParameter("ledColorB", 1.0f, 0.84f, 0.10f)
-                ledStrips.setParameter("ledIntensity", 5.6f + 2.8f * pulse)
-                ledStrips.setParameter("ledPhase", timeSec * 8.4f)
+                ledStrips.setParameter("ledIntensity", 5.4f + 2.6f * pulse)
+                ledStrips.setParameter("ledPhase", timeSec * 9.8f)
+                ledStrips.setParameter("ledPattern", 3.0f)
             }
             feverActive -> {
                 ledStrips.setParameter("ledColorA", 1.0f, 0.72f + 0.24f * pulse, 0.14f)
                 ledStrips.setParameter("ledColorB", 1.0f, 0.16f, 0.68f)
                 ledStrips.setParameter("ledIntensity", 4.8f + 2.6f * pulse)
-                ledStrips.setParameter("ledPhase", timeSec * 5.2f)
+                ledStrips.setParameter("ledPhase", timeSec * 7.2f)
+                ledStrips.setParameter("ledPattern", 4.0f)
+            }
+            hesoGlow > 0.12f || throughGlow > 0.12f -> {
+                // Heso / Through entry bright upward prism ripple!
+                val ripple = maxOf(hesoGlow, throughGlow)
+                ledStrips.setParameter("ledColorA", idleLedA[0], idleLedA[1], idleLedA[2])
+                ledStrips.setParameter("ledColorB", 1.0f, 0.88f, 0.36f)
+                ledStrips.setParameter("ledIntensity", 2.2f + ripple * 3.6f)
+                ledStrips.setParameter("ledPhase", timeSec * 6.4f)
+                ledStrips.setParameter("ledPattern", 1.0f)
             }
             else -> {
                 val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 1.9f)
@@ -706,6 +721,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 ledStrips.setParameter("ledColorB", idleLedB[0], idleLedB[1], idleLedB[2])
                 ledStrips.setParameter("ledIntensity", 1.65f + 0.55f * breathe + hesoGlow * 2.4f)
                 ledStrips.setParameter("ledPhase", timeSec * 0.9f)
+                ledStrips.setParameter("ledPattern", 0.0f)
             }
         }
 
@@ -1033,16 +1049,45 @@ class PbrMaterialLibrary(private val engine: Engine) {
             .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "ledColorB")
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "ledIntensity")
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "ledPhase")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "ledPattern")
             .material(
                 """
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
                     float2 uv = getUV0();
-                    float wave = 0.5 + 0.5 * sin(uv.x * 18.84955 + materialParams.ledPhase);
+                    float pat = materialParams.ledPattern;
+                    float phase = materialParams.ledPhase;
+                    // Default Mode 0: Smooth idle breathing gradient
+                    float wave = 0.5 + 0.5 * sin(uv.x * 18.84955 + phase);
+                    float energy = 1.0;
+                    if (pat > 3.5) {
+                        // Mode 4: FEVER / Rainbow / Saki-Bare high-energy cascading strobe wave
+                        float c1 = 0.5 + 0.5 * sin(uv.x * 31.4159 - phase * 1.35 + uv.y * 6.28318);
+                        float strobe = 0.72 + 0.28 * sin(phase * 2.4 + uv.x * 12.56637);
+                        wave = c1;
+                        energy = (0.68 + 0.62 * c1) * strobe;
+                    } else if (pat > 2.5) {
+                        // Mode 3: Hot SP Racing Gold/Crimson high-contrast traveling chevron pulse
+                        float runner = 0.5 + 0.5 * sin(uv.x * 25.1327 - phase * 1.65);
+                        float sharp = smoothstep(0.18, 0.88, runner);
+                        wave = sharp;
+                        energy = 0.42 + 0.95 * sharp;
+                    } else if (pat > 1.5) {
+                        // Mode 2: Reach / PUSH alternating theater chase across individual prism blocks
+                        float alt = step(0.0, sin(uv.x * 37.6991 + phase * 1.2));
+                        wave = alt;
+                        energy = 0.55 + 0.65 * alt;
+                    } else if (pat > 0.5) {
+                        // Mode 1: Heso / Through entry bright upward prism ripple
+                        float rip = 0.5 + 0.5 * sin(uv.x * 22.0 - phase * 1.4);
+                        float crest = smoothstep(0.35, 0.95, rip);
+                        wave = crest;
+                        energy = 0.75 + 0.55 * crest;
+                    }
                     float3 col = mix(materialParams.ledColorA, materialParams.ledColorB, wave);
                     // Crisp optical light-guide prism flutes so LED wings never look flat blown-out white!
                     float flutes = 0.78 + 0.22 * sin(uv.x * 94.0);
-                    float core = (0.64 + 0.36 * sin(uv.y * 3.14159)) * flutes;
+                    float core = (0.64 + 0.36 * sin(uv.y * 3.14159)) * flutes * energy;
                     material.baseColor = float4(col * core, 1.0);
                     material.emissive = float4(col * core * materialParams.ledIntensity, 0.0);
                 }

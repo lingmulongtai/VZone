@@ -1032,20 +1032,20 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 // Dark translucent gothic backing ribbon behind SP title & subtitle so gold lettering
                 // stays 100% legible over bright stained-glass / battle LCD backdrops!
                 if (hasSpHeadline || hasSpSubline) {
-                    val bandTop = 52f
-                    val bandBot = if (hasSpSubline) 138f else 104f
+                    val bandTop = 48f
+                    val bandBot = if (hasSpSubline) 140f else 106f
                     fillPaint.shader = LinearGradient(
                         0f, bandTop, LCD_W.toFloat(), bandTop,
-                        intArrayOf(Color.argb(65, 3, 4, 12), Color.argb(232, 4, 6, 18), Color.argb(232, 4, 6, 18), Color.argb(65, 3, 4, 12)),
-                        floatArrayOf(0f, 0.12f, 0.88f, 1f),
+                        intArrayOf(Color.argb(95, 2, 3, 10), Color.argb(246, 3, 5, 15), Color.argb(246, 3, 5, 15), Color.argb(95, 2, 3, 10)),
+                        floatArrayOf(0f, 0.10f, 0.90f, 1f),
                         Shader.TileMode.CLAMP
                     )
                     canvas.drawRect(0f, bandTop, LCD_W.toFloat(), bandBot, fillPaint)
                     fillPaint.shader = null
-                    strokePaint.strokeWidth = 2.0f
-                    strokePaint.color = Color.argb(185, 255, 224, 128)
-                    canvas.drawLine(34f, bandTop + 1f, LCD_W - 34f, bandTop + 1f, strokePaint)
-                    canvas.drawLine(34f, bandBot - 1f, LCD_W - 34f, bandBot - 1f, strokePaint)
+                    strokePaint.strokeWidth = 2.4f
+                    strokePaint.color = Color.argb(215, 255, 228, 132)
+                    canvas.drawLine(28f, bandTop + 1f, LCD_W - 28f, bandTop + 1f, strokePaint)
+                    canvas.drawLine(28f, bandBot - 1f, LCD_W - 28f, bandBot - 1f, strokePaint)
                 }
 
                 if (hasSpHeadline) {
@@ -1053,14 +1053,14 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                         text = state.headlineText,
                         x = cx,
                         y = 86f,
-                        size = 31f,
-                        topColor = Color.rgb(255, 250, 206),
+                        size = 30.5f,
+                        topColor = Color.rgb(255, 240, 178),
                         botColor = if (state.phase == SpinPhase.PSEUDO_3) {
                             Color.rgb(255, 42, 82)
                         } else {
-                            Color.rgb(255, 184, 42)
+                            Color.rgb(248, 172, 34)
                         },
-                        outlineColor = Color.rgb(10, 2, 8),
+                        outlineColor = Color.rgb(6, 2, 8),
                         maxWidth = 404f
                     )
                 }
@@ -1314,21 +1314,29 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val cy = 462f
         val step = 62f
         val startX = LCD_W * 0.5f - step * 1.5f
-        val trayRect = RectF(startX - 38f, 438f, startX + step * 3f + 38f, 486f)
+        val trayRect = RectF(startX - 44f, 435f, startX + step * 3f + 44f, 489f)
 
         val isFeverChase = state.phase == SpinPhase.BONUS_UPGRADE ||
             state.phase == SpinPhase.BONUS_PAYOUT ||
             state.phase == SpinPhase.RUSH_ST
         val isRainbowChase = isFeverChase && (state.rainbowStrobe || state.phase == SpinPhase.RUSH_ST)
 
+        // Deep obsidian outer shadow + dark translucent capsule so the leftmost 激 orb pops cleanly over busy LCD art!
+        fillPaint.shader = null
+        fillPaint.color = Color.argb(150, 2, 3, 8)
+        canvas.drawRoundRect(
+            RectF(trayRect.left - 3f, trayRect.top - 2f, trayRect.right + 3f, trayRect.bottom + 4f),
+            27f, 27f, fillPaint
+        )
+
         // Recessed luminous glass tray base
         fillPaint.shader = LinearGradient(
             trayRect.left, trayRect.top, trayRect.left, trayRect.bottom,
-            intArrayOf(Color.argb(205, 14, 18, 36), Color.argb(225, 6, 8, 18)),
+            intArrayOf(Color.argb(242, 10, 14, 28), Color.argb(250, 4, 6, 14)),
             null,
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(trayRect, 24f, 24f, fillPaint)
+        canvas.drawRoundRect(trayRect, 26f, 26f, fillPaint)
         fillPaint.shader = null
 
         // Fever chase rim illumination along tray bezel
