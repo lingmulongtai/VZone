@@ -235,7 +235,8 @@ class GraphicaCabinetMeshesTest {
             "HaouFistEmblemGimmick" to GraphicaCabinetMeshes.buildHaouFistEmblemGimmickRaw(),
             "LupinTriggerEmblemGimmick" to GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickRaw(),
             "SengokuKatanaGimmick" to GraphicaCabinetMeshes.buildSengokuKatanaGimmickRaw(),
-            "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw()
+            "StellarAngelGimmick" to GraphicaCabinetMeshes.buildStellarAngelGimmickRaw(),
+            "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -311,6 +312,24 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun raijinGodGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildRaijinGodGimmickRaw()
+        val stats = auditRawMesh("RaijinGodGimmick", raw)
+        assertWatertightSolid("RaijinGodGimmick", stats)
+
+        // Exact envelope parity with StellarAngelGimmick / SengokuKatanaGimmick:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("RaijinGodGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("RaijinGodGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("RaijinGodGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("RaijinGodGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("RaijinGodGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("RaijinGodGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Raijin lightning crests must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Raijin drum halo must be symmetric in Y", abs(stats.minY + stats.maxY) < 1e-5f)
+    }
+
+    @Test
     fun haouPushCapMatchesGaroAndHanemonoExactBounds() {
         val garo = auditRawMesh("GaroPushCap", GraphicaCabinetMeshes.buildGaroPushCapRaw())
         val hanemono = auditRawMesh("HanemonoPushCap", GraphicaCabinetMeshes.buildHanemonoPushCapRaw())
@@ -318,6 +337,7 @@ class GraphicaCabinetMeshesTest {
         val lupin = auditRawMesh("LupinPushCap", GraphicaCabinetMeshes.buildLupinPushCapRaw())
         val sengoku = auditRawMesh("SengokuPushCap", GraphicaCabinetMeshes.buildSengokuPushCapRaw())
         val stellarAngel = auditRawMesh("StellarAngelPushCap", GraphicaCabinetMeshes.buildStellarAngelPushCapRaw())
+        val raijin = auditRawMesh("RaijinPushCap", GraphicaCabinetMeshes.buildRaijinPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -325,13 +345,15 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("LupinPushCap", lupin)
         assertWatertightSolid("SengokuPushCap", sengoku)
         assertWatertightSolid("StellarAngelPushCap", stellarAngel)
+        assertWatertightSolid("RaijinPushCap", raijin)
 
-        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin, Sengoku & StellarAngel
+        // Exact outer diameter & height match vs Garo, Hanemono, Haou, Lupin, Sengoku, StellarAngel & Raijin
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
             "SengokuPushCap" to sengoku,
-            "StellarAngelPushCap" to stellarAngel
+            "StellarAngelPushCap" to stellarAngel,
+            "RaijinPushCap" to raijin
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -654,5 +676,150 @@ class GraphicaCabinetMeshesTest {
         }
         assertEquals("StartMedallionBezel outer semicircular radius", 0.0130f, maxStadiumR, 1e-5f)
         assertEquals("StartMedallionBezel inner aperture radius (outerR - rimWidth)", 0.0102f, minStadiumR, 1e-5f)
+    }
+
+    @Test
+    fun articulatedGimmickCrystalWingsAreWatertightSymmetricWithinBounds() {
+        val rightRaw = GraphicaCabinetMeshes.buildArticulatedGimmickCrystalRaw(isRight = true)
+        val leftRaw = GraphicaCabinetMeshes.buildArticulatedGimmickCrystalRaw(isRight = false)
+        val right = auditRawMesh("ArticulatedGimmickCrystal_R", rightRaw)
+        val left = auditRawMesh("ArticulatedGimmickCrystal_L", leftRaw)
+
+        assertWatertightSolid("ArticulatedGimmickCrystal_R", right)
+        assertWatertightSolid("ArticulatedGimmickCrystal_L", left)
+
+        // Strict envelope: x in [0.008, 0.084], y in [-0.022, +0.028], z in [0.0175, 0.0268]
+        assertEquals("Right crystal minX", 0.0080f, right.minX, 1e-5f)
+        assertEquals("Right crystal maxX", 0.0840f, right.maxX, 1e-5f)
+        assertTrue("Right crystal minY >= -0.022 (was ${right.minY})", right.minY >= -0.0220f - 1e-6f)
+        assertTrue("Right crystal maxY <= +0.028 (was ${right.maxY})", right.maxY <= 0.0280f + 1e-6f)
+        assertTrue("Right crystal spans dramatic Y range", right.minY <= -0.0190f && right.maxY >= 0.0250f)
+        assertEquals("Right crystal minZ", 0.0175f, right.minZ, 1e-5f)
+        assertEquals("Right crystal maxZ", 0.0268f, right.maxZ, 1e-5f)
+
+        // Exact left/right mirror symmetry across X = 0
+        assertEquals("Mirror minX == -maxX", -right.maxX, left.minX, 1e-5f)
+        assertEquals("Mirror maxX == -minX", -right.minX, left.maxX, 1e-5f)
+        assertEquals("Mirror minY", right.minY, left.minY, 1e-5f)
+        assertEquals("Mirror maxY", right.maxY, left.maxY, 1e-5f)
+        assertEquals("Mirror minZ", right.minZ, left.minZ, 1e-5f)
+        assertEquals("Mirror maxZ", right.maxZ, left.maxZ, 1e-5f)
+        assertEquals("Mirror triangle count", right.triangles, left.triangles)
+        assertEquals("Mirror signed volume", right.signedVolume, left.signedVolume, right.signedVolume * 1e-4)
+    }
+
+    @Test
+    fun sengokuArticulatedKatanaBladesAreWatertightSymmetricWithinBounds() {
+        val rightRaw = GraphicaCabinetMeshes.buildSengokuArticulatedBladeRaw(isRight = true)
+        val leftRaw = GraphicaCabinetMeshes.buildSengokuArticulatedBladeRaw(isRight = false)
+        val right = auditRawMesh("SengokuArticulatedBlade_R", rightRaw)
+        val left = auditRawMesh("SengokuArticulatedBlade_L", leftRaw)
+
+        assertWatertightSolid("SengokuArticulatedBlade_R", right)
+        assertWatertightSolid("SengokuArticulatedBlade_L", left)
+
+        // Strict envelope: x in [0.006, 0.092], y in [-0.010, +0.018], z in [0.0205, 0.0265]
+        assertEquals("Right katana minX", 0.0060f, right.minX, 1e-5f)
+        assertEquals("Right katana maxX", 0.0920f, right.maxX, 1e-5f)
+        assertTrue("Right katana minY >= -0.010 (was ${right.minY})", right.minY >= -0.0100f - 1e-6f)
+        assertTrue("Right katana maxY <= +0.018 (was ${right.maxY})", right.maxY <= 0.0180f + 1e-6f)
+        assertTrue("Right katana has habaki depth & curved kissaki lift", right.minY <= -0.0090f && right.maxY >= 0.0170f)
+        assertEquals("Right katana minZ", 0.0205f, right.minZ, 1e-5f)
+        assertEquals("Right katana maxZ", 0.0265f, right.maxZ, 1e-5f)
+
+        // Exact left/right mirror symmetry across X = 0
+        assertEquals("Mirror minX == -maxX", -right.maxX, left.minX, 1e-5f)
+        assertEquals("Mirror maxX == -minX", -right.minX, left.maxX, 1e-5f)
+        assertEquals("Mirror minY", right.minY, left.minY, 1e-5f)
+        assertEquals("Mirror maxY", right.maxY, left.maxY, 1e-5f)
+        assertEquals("Mirror minZ", right.minZ, left.minZ, 1e-5f)
+        assertEquals("Mirror maxZ", right.maxZ, left.maxZ, 1e-5f)
+        assertEquals("Mirror triangle count", right.triangles, left.triangles)
+        assertEquals("Mirror signed volume", right.signedVolume, left.signedVolume, right.signedVolume * 1e-4)
+    }
+
+    @Test
+    fun sideFrameCrystalGemsAreWatertightWithAllEightExactPositions() {
+        val raw = GraphicaCabinetMeshes.buildSideFrameCrystalGemsRaw()
+        val stats = auditRawMesh("SideFrameCrystalGems", raw)
+        assertWatertightSolid("SideFrameCrystalGems", stats)
+
+        // Exact outer envelope: 12 crystals at x = ±0.236 ± 0.0108, y = [0.116 - 0.0162, 0.416 + 0.0162], z in [0.0440, 0.0568]
+        assertEquals("SideFrameCrystalGems minX", -0.2468f, stats.minX, 1e-5f)
+        assertEquals("SideFrameCrystalGems maxX", 0.2468f, stats.maxX, 1e-5f)
+        assertEquals("SideFrameCrystalGems minY", 0.0998f, stats.minY, 1e-5f)
+        assertEquals("SideFrameCrystalGems maxY", 0.4322f, stats.maxY, 1e-5f)
+        assertEquals("SideFrameCrystalGems minZ", 0.0440f, stats.minZ, 1e-5f)
+        assertEquals("SideFrameCrystalGems maxZ", 0.0568f, stats.maxZ, 1e-5f)
+
+        // Confirm all 12 distinct crystal tables sit at exact (±0.236, 0.116..0.416, 0.0568)
+        val expectedCenters = listOf(-0.236f, 0.236f).flatMap { x ->
+            listOf(0.116f, 0.176f, 0.236f, 0.296f, 0.356f, 0.416f).map { y -> x to y }
+        }
+        val v = raw.vertices
+        for ((ex, ey) in expectedCenters) {
+            var foundCenter = false
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                if (abs(v[b] - ex) < 1e-5f && abs(v[b + 1] - ey) < 1e-5f && abs(v[b + 2] - 0.0568f) < 1e-5f) {
+                    foundCenter = true
+                    break
+                }
+            }
+            assertTrue("Expected crisp diamond table center at ($ex, $ey, 0.0568)", foundCenter)
+        }
+    }
+
+    @Test
+    fun facetedJewelIsWatertightBrilliantCutWithinExactBounds() {
+        val raw = ProceduralMeshes.buildFacetedJewelRaw()
+        val stats = auditRawMesh("FacetedJewel_4.6mm", raw)
+        assertWatertightSolid("FacetedJewel_4.6mm", stats)
+
+        assertEquals("FacetedJewel minX", -0.0046f, stats.minX, 1e-6f)
+        assertEquals("FacetedJewel maxX", 0.0046f, stats.maxX, 1e-6f)
+        assertEquals("FacetedJewel minY", -0.0046f, stats.minY, 1e-6f)
+        assertEquals("FacetedJewel maxY", 0.0046f, stats.maxY, 1e-6f)
+        assertEquals("FacetedJewel minZ", 0.00010f, stats.minZ, 1e-6f)
+        assertEquals("FacetedJewel maxZ", 0.0022f, stats.maxZ, 1e-6f)
+
+        // Verify custom scaled brilliant jewel stays watertight
+        val custom = auditRawMesh("FacetedJewel_6.0mm", ProceduralMeshes.buildFacetedJewelRaw(radius = 0.0060f, height = 0.0030f))
+        assertWatertightSolid("FacetedJewel_6.0mm", custom)
+        assertEquals("Custom jewel maxX", 0.0060f, custom.maxX, 1e-6f)
+        assertEquals("Custom jewel maxZ", 0.0030f, custom.maxZ, 1e-6f)
+    }
+
+    @Test
+    fun microScrewIsWatertightButtonHeadWithCenterSocketDimple() {
+        val raw = ProceduralMeshes.buildMicroScrewRaw()
+        val stats = auditRawMesh("MicroScrew_1.45mm", raw)
+        assertWatertightSolid("MicroScrew_1.45mm", stats)
+
+        assertEquals("MicroScrew minX", -0.00145f, stats.minX, 1e-6f)
+        assertEquals("MicroScrew maxX", 0.00145f, stats.maxX, 1e-6f)
+        assertEquals("MicroScrew minY", -0.00145f, stats.minY, 1e-6f)
+        assertEquals("MicroScrew maxY", 0.00145f, stats.maxY, 1e-6f)
+        assertEquals("MicroScrew minZ", 0.00005f, stats.minZ, 1e-6f)
+        assertEquals("MicroScrew maxZ", 0.00080f, stats.maxZ, 1e-6f)
+
+        // Verify recessed center socket dimple sits cleanly below the button-head crest (z = 0.00080)
+        var centerDimpleZ = Float.POSITIVE_INFINITY
+        val v = raw.vertices
+        for (i in 0 until raw.vertexCount) {
+            val b = i * 9
+            val r = sqrt(v[b] * v[b] + v[b + 1] * v[b + 1])
+            val pz = v[b + 2]
+            if (r < 1e-6f && pz > 0.00010f) {
+                centerDimpleZ = min(centerDimpleZ, pz)
+            }
+        }
+        assertTrue("Center socket dimple must recess significantly below button-head crest (got $centerDimpleZ)", centerDimpleZ in 0.00025f..0.00055f)
+
+        // Verify custom scaled CNC micro-screw stays watertight
+        val custom = auditRawMesh("MicroScrew_2.0mm", ProceduralMeshes.buildMicroScrewRaw(radius = 0.0020f, height = 0.0011f))
+        assertWatertightSolid("MicroScrew_2.0mm", custom)
+        assertEquals("Custom screw maxX", 0.0020f, custom.maxX, 1e-6f)
+        assertEquals("Custom screw maxZ", 0.0011f, custom.maxZ, 1e-6f)
     }
 }

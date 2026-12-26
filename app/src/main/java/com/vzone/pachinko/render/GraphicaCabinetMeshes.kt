@@ -762,23 +762,7 @@ object GraphicaCabinetMeshes {
             }
         }
 
-        // 6b. Vertical chains of beveled diamond crystal LED lenses along left & right upper frame wings (x = ±0.236m)
-        val diamondYs = floatArrayOf(0.116f, 0.176f, 0.236f, 0.296f, 0.356f, 0.416f)
-        for (sign in listOf(-1f, 1f)) {
-            for ((idx, dy) in diamondYs.withIndex()) {
-                val uPhase = idx.toFloat() / (diamondYs.size - 1)
-                diamondGem(
-                    cx = sign * 0.236f,
-                    cy = dy,
-                    cz = 0.048f,
-                    rx = 0.0110f,
-                    ry = 0.0165f,
-                    depthFront = 0.0085f,
-                    depthBack = 0.0040f,
-                    uBase = uPhase
-                )
-            }
-        }
+        // 6b. Side-pillar diamond crystals moved to buildSideFrameCrystalGemsRaw() (LIT multi-faceted PBR!)
 
         // 6c. Glowing circular portal inner rim LED halo (r = 0.208m, z = +0.025..+0.034m)
         arc(
@@ -803,6 +787,47 @@ object GraphicaCabinetMeshes {
             depthBack = 0.0040f,
             uBase = 0.5f
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // 6e. 3D Sculpted Side-Frame Faceted Diamond Crystal LEDs
+    //     8 crisp beveled diamond crystal pyramids (4 left at x = -0.2145, 4 right at x = +0.2145;
+    //     y = 0.165, 0.235, 0.305, 0.375; z in [0.0365, 0.0475], rx = 0.0085 m, ry = 0.0145 m)
+    //     with crisp flat table + 8 crown facets + stepped bezel backing collar.
+    // -------------------------------------------------------------------------
+
+    fun buildSideFrameCrystalGemsMesh(engine: Engine): MeshData =
+        buildSideFrameCrystalGemsRaw().upload(engine)
+
+    internal fun buildSideFrameCrystalGemsRaw(): RawMesh = rawMesh {
+        // 12 sculpted 3D multi-faceted beveled diamond crystals (6 left + 6 right at exact x = ±0.236m pillar rail!)
+        // Replaces flat UNLIT side diamonds with real LIT clearcoat gemstone prisms!
+        val sideXs = floatArrayOf(-0.236f, 0.236f)
+        val gemYs = floatArrayOf(0.116f, 0.176f, 0.236f, 0.296f, 0.356f, 0.416f)
+        val rx = 0.0108f
+        val ry = 0.0162f
+        val zMin = 0.0440f
+        val zMax = 0.0568f
+
+        for (cx in sideXs) {
+            for ((idx, cy) in gemYs.withIndex()) {
+                val uPhase = idx.toFloat() / (gemYs.size - 1)
+                facetedDiamondLozengeGem(
+                    cx = cx,
+                    cy = cy,
+                    rx = rx,
+                    ry = ry,
+                    zBase = zMin,
+                    zBezelFoot = 0.0448f,
+                    zBezelTop = 0.0466f,
+                    zStepIn = 0.0474f,
+                    zGirdle = 0.0492f,
+                    zCrownMid = 0.0532f,
+                    zTable = zMax,
+                    uBase = uPhase
+                )
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -2393,6 +2418,192 @@ object GraphicaCabinetMeshes {
             zGirdle = 0.0210f,
             zCrown1 = 0.0226f,
             zCrown2 = 0.0238f,
+            zTable = 0.0245f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9k. Machine #11 PUSH Cap: P 雷神・サンダーボルト GOD
+    //     Shared 36-flute CNC knurled base + High-Voltage Tesla Coil toroidal
+    //     discharge ring + 8 radial capacitor fins + pierced Triple-Tomoe
+    //     lightning medallion boss in the center!
+    //     (x/y in [-0.04981, +0.04981], z in [0.0, +0.0248m] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildRaijinPushCapMesh(engine: Engine): MeshData =
+        buildRaijinPushCapRaw().upload(engine)
+
+    internal fun buildRaijinPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed high-voltage medallion chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 8 High-Voltage Collar Insulator Studs & Radial Clamp Lugs on the watch bezel collar
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 2 == 0
+            boss(
+                V3(c * 0.0396f, s * 0.0396f, 0f),
+                r = if (isCardinal) 0.0032f else 0.0024f,
+                low = 0.0112f,
+                high = if (isCardinal) 0.0174f else 0.0164f,
+                sides = if (isCardinal) 8 else 12,
+                bevel = 0.30f
+            )
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0332f, s * 0.0332f), if (isCardinal) 0.0024f else 0.0018f, 1.00f),
+                    CabCut(V2(c * 0.0422f, s * 0.0422f), if (isCardinal) 0.0028f else 0.0021f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = if (isCardinal) 0.0176f else 0.0166f,
+                bevel = 0.42f
+            )
+        }
+
+        // High-Voltage Tesla Coil Toroidal Discharge Ring (smooth 48 x 16 turned specular toroid)
+        torusRing(
+            center = V3.ZERO,
+            majorR = 0.0296f,
+            minorR = 0.0033f,
+            zCenter = 0.0188f,
+            radialSegs = 48,
+            tubeSegs = 16
+        )
+        // Secondary lower induction coil seating ring nested beneath the Tesla toroid
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0296f,
+            width = 0.0019f,
+            low = 0.0142f,
+            high = 0.0168f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // 16 precision spark-gap discharge nubs ringing the top crest of the Tesla discharge toroid
+        for (i in 0 until 16) {
+            val a = (i * 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            boss(
+                V3(c * 0.0296f, s * 0.0296f, 0f),
+                r = if (i % 2 == 0) 0.00155f else 0.00115f,
+                low = 0.0208f,
+                high = if (i % 2 == 0) 0.0230f else 0.0224f,
+                sides = 8,
+                bevel = 0.32f
+            )
+        }
+
+        // 8 Radial High-Voltage Capacitor Fins (radiating cleanly through the Tesla toroid to inner medallion)
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val px = -s
+            val py = c
+
+            // Primary sculpted capacitor fin spine blade (r = 0.0156..0.0346)
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0156f, s * 0.0156f), 0.0020f, 0.94f),
+                    CabCut(V2(c * 0.0230f, s * 0.0230f), 0.0026f, 1.00f),
+                    CabCut(V2(c * 0.0344f, s * 0.0344f), 0.0022f, 0.88f)
+                ),
+                low = 0.0144f,
+                high = 0.0218f,
+                bevel = 0.44f
+            )
+            // Twin parallel capacitor heat-sink cooling plates flanking each radial fin
+            for (side in listOf(-1f, 1f)) {
+                val off = side * 0.0028f
+                sweep(
+                    listOf(
+                        CabCut(V2(c * 0.0182f + px * off, s * 0.0182f + py * off), 0.00095f, 0.90f),
+                        CabCut(V2(c * 0.0256f + px * off, s * 0.0256f + py * off), 0.00105f, 1.00f)
+                    ),
+                    low = 0.0150f,
+                    high = 0.0226f,
+                    bevel = 0.42f
+                )
+            }
+            // Outer high-voltage electrode terminal nut anchoring each capacitor fin
+            boss(
+                V3(c * 0.0338f, s * 0.0338f, 0f),
+                r = 0.0022f,
+                low = 0.0154f,
+                high = 0.0228f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // Pierced Triple-Tomoe (三つ巴) Lightning Medallion Boss in Center (peaking cleanly at z = +0.0248m!)
+        // Outer pierced medallion halo collar framing the open swirling Tomoe bays
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0162f,
+            width = 0.0017f,
+            low = 0.0152f,
+            high = 0.0222f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // 3 Sculpted Swirling Mitsudomoe (三つ巴) Commas leaving genuinely pierced apertures around the core
+        for (i in 0 until 3) {
+            val baseDeg = 90.0 + i * 120.0
+            val headAng = baseDeg * PI / 180.0
+            val hx = cos(headAng).toFloat() * 0.0088f
+            val hy = sin(headAng).toFloat() * 0.0088f
+            // Bold domed Tomoe comma head
+            boss(V3(hx, hy, 0f), r = 0.0034f, low = 0.0166f, high = 0.0236f, sides = 14, bevel = 0.34f)
+
+            // Gracefully tapered swirling Tomoe crescent tail curving 92 deg clockwise around the medallion
+            val tailSteps = 9
+            val tailPath = List(tailSteps + 1) { k ->
+                val t = k.toFloat() / tailSteps
+                val ang = (baseDeg - 92.0 * t) * PI / 180.0
+                val rad = 0.0088f + 0.0052f * sin(t * PI.toFloat() * 0.72f)
+                val w = 0.0023f * (1f - 0.64f * t)
+                val h = 1.00f - 0.24f * t * t
+                CabCut(V2(cos(ang).toFloat() * rad, sin(ang).toFloat() * rad), w, h)
+            }
+            sweep(tailPath, low = 0.0162f, high = 0.0232f, bevel = 0.44f)
+
+            // Miniature jagged lightning spoke uniting each Tomoe swirl cleanly to the pierced halo collar
+            val spokeAng = (baseDeg - 48.0) * PI / 180.0
+            val sc = cos(spokeAng).toFloat()
+            val ss = sin(spokeAng).toFloat()
+            val spx = -ss
+            val spy = sc
+            sweep(
+                listOf(
+                    CabCut(V2(sc * 0.0112f, ss * 0.0112f), 0.0012f, 0.96f),
+                    CabCut(V2(sc * 0.0136f + spx * 0.0011f, ss * 0.0136f + spy * 0.0011f), 0.0012f, 1.00f),
+                    CabCut(V2(sc * 0.0160f, ss * 0.0160f), 0.0012f, 0.92f)
+                ),
+                low = 0.0164f,
+                high = 0.0222f,
+                bevel = 0.42f
+            )
+        }
+
+        // Central Faceted Lightning-Eye Medallion Boss peaking identically at z = +0.0248m!
+        boss(V3.ZERO, r = 0.0062f, low = 0.0164f, high = 0.0224f, sides = 12, bevel = 0.30f)
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0066f,
+            rDiagonal = 0.0054f,
+            rValley = 0.0034f,
+            zBase = 0.0196f,
+            zGirdle = 0.0214f,
+            zCrown1 = 0.0228f,
+            zCrown2 = 0.0239f,
             zTable = 0.0245f,
             zPeak = 0.0248f
         )
@@ -5855,6 +6066,560 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21f. Machine Gimmick #11: P 雷神・サンダーボルト GOD
+    //      Japanese Thunder-God Tomoe Drum Halo Ring (8 radial miniature thunder drums
+    //      orbiting a central pierced golden storm ring) + twin jagged sculpted
+    //      lightning-bolt shoulder crests + raised faceted storm-eye central boss!
+    //      Exact envelope parity with StellarAngel / SengokuKatana:
+    //      x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildRaijinGodGimmickMesh(engine: Engine): MeshData =
+        buildRaijinGodGimmickRaw().upload(engine)
+
+    internal fun buildRaijinGodGimmickRaw(): RawMesh = rawMesh {
+        // 21f-a. Central Pierced Golden Storm Halo Ring (雷太鼓輪)
+        // Outer heavy golden storm halo ring (r = 0.0314m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0314f,
+            width = 0.0021f,
+            low = 0.0148f,
+            high = 0.0220f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Outer secondary lightning-corona filigree rim (r = 0.0338m)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0011f,
+            low = 0.0144f,
+            high = 0.0198f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Inner pierced storm-eye collar ring (r = 0.0194m) leaving openwork bays between inner & outer rings
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0194f,
+            width = 0.0018f,
+            low = 0.0156f,
+            high = 0.0226f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 8 Radial Jagged Lightning Spokes + 8 Orbiting Miniature Raijin Tomoe Thunder Drums (雷太鼓)
+        // At 90 deg and 270 deg: rOrbit (0.0358) + drumR (0.0074) = exact ±0.0432 m!
+        val drumOrbitR = 0.0358f
+        val drumOuterR = 0.0074f
+        for (i in 0 until 8) {
+            val angDeg = i * 45.0
+            val ang = angDeg * PI / 180.0
+            val c = cos(ang).toFloat()
+            val s = sin(ang).toFloat()
+            val px = -s
+            val py = c
+
+            // Jagged zigzag lightning spoke inside the pierced golden storm ring (r = 0.0192..0.0318)
+            val zigzag = if (i % 2 == 0) 1f else -1f
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0192f, s * 0.0192f), 0.00145f, 0.96f),
+                    CabCut(V2(c * 0.0236f + px * (0.0018f * zigzag), s * 0.0236f + py * (0.0018f * zigzag)), 0.00150f, 1.00f),
+                    CabCut(V2(c * 0.0274f - px * (0.0018f * zigzag), s * 0.0274f - py * (0.0018f * zigzag)), 0.00150f, 1.00f),
+                    CabCut(V2(c * 0.0318f, s * 0.0318f), 0.00155f, 0.96f)
+                ),
+                low = 0.0156f,
+                high = 0.0218f,
+                bevel = 0.42f
+            )
+
+            // Forged drum mounting yoke bracket locking each thunder drum solidly onto the outer storm halo ring
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0308f, s * 0.0308f), 0.0024f, 0.94f),
+                    CabCut(V2(c * drumOrbitR, s * drumOrbitR), 0.0026f, 1.00f)
+                ),
+                low = 0.0144f,
+                high = 0.0196f,
+                bevel = 0.40f
+            )
+
+            // Sculpted Miniature Japanese Taiko Thunder Drum with embossed 3D Mitsudomoe drumhead!
+            tomoeThunderDrum(
+                cx = c * drumOrbitR,
+                cy = s * drumOrbitR,
+                outerR = drumOuterR,
+                zBack = 0.0144f,
+                zRimTop = 0.0226f,
+                zFace = 0.0210f,
+                zRelief = 0.0238f,
+                phaseDeg = angDeg.toFloat()
+            )
+
+            // Half-angle pierced storm-ring arc bead ornament (at 22.5 + i*45 deg)
+            val midAng = (angDeg + 22.5) * PI / 180.0
+            val mc = cos(midAng).toFloat()
+            val ms = sin(midAng).toFloat()
+            arc(
+                center = V2(0f, 0f),
+                radius = 0.0254f,
+                width = 0.0011f,
+                low = 0.0160f,
+                high = 0.0208f,
+                fromDeg = (angDeg + 13.5).toFloat(),
+                toDeg = (angDeg + 31.5).toFloat(),
+                segments = 6
+            )
+            boss(
+                V3(mc * 0.0254f, ms * 0.0254f, 0f),
+                r = 0.0019f,
+                low = 0.0168f,
+                high = 0.0224f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // 21f-b. Twin Jagged Sculpted Lightning-Bolt Shoulder Crests (symmetric x in [-0.0868, +0.0868])
+        for (sign in listOf(-1f, 1f)) {
+            // Armored Raijin Cloud-Scroll Shoulder Mantle seated cleanly at z = 0.0142m
+            val cloudMantle = listOf(
+                V2(sign * 0.0275f, 0.0185f),
+                V2(sign * 0.0470f, 0.0205f),
+                V2(sign * 0.0565f, 0.0075f),
+                V2(sign * 0.0545f, -0.0075f),
+                V2(sign * 0.0440f, -0.0165f),
+                V2(sign * 0.0275f, -0.0145f)
+            )
+            extrudeBeveledPoly(cloudMantle, zBack = 0.0142f, zFront = 0.0220f, bevelXY = 0.0016f, bevelZ = 0.0020f)
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0305f, 0.0150f), 0.0024f, 0.92f),
+                    CabCut(V2(sign * 0.0480f, 0.0140f), 0.0028f, 1.00f),
+                    CabCut(V2(sign * 0.0525f, 0.0005f), 0.0026f, 0.96f),
+                    CabCut(V2(sign * 0.0445f, -0.0125f), 0.0022f, 0.88f)
+                ),
+                low = 0.0196f,
+                high = 0.0242f,
+                bevel = 0.44f
+            )
+
+            // Bolt 1: Hero Primary Jagged Thunderbolt Crest shooting cleanly to exact x = ±0.0868m!
+            val primaryBolt = listOf(
+                V2(sign * 0.0320f, 0.0125f),
+                V2(sign * 0.0530f, 0.0250f),
+                V2(sign * 0.0575f, 0.0155f),
+                V2(sign * 0.0710f, 0.0230f),
+                V2(sign * 0.0745f, 0.0150f),
+                V2(sign * 0.0868f, 0.0135f),
+                V2(sign * 0.0705f, 0.0055f),
+                V2(sign * 0.0670f, 0.0135f),
+                V2(sign * 0.0530f, 0.0050f),
+                V2(sign * 0.0490f, 0.0145f),
+                V2(sign * 0.0320f, 0.0025f)
+            )
+            extrudeBeveledPoly(primaryBolt, zBack = 0.0144f, zFront = 0.0226f, bevelXY = 0.0012f, bevelZ = 0.0018f)
+            // Proud dorsal lightning ridge segments catching razor golden flash lines without acute-corner pinch
+            jaggedRidgeSegments(
+                listOf(
+                    Triple(V2(sign * 0.0345f, 0.0078f), 0.0019f, 0.94f),
+                    Triple(V2(sign * 0.0512f, 0.0195f), 0.0020f, 1.00f),
+                    Triple(V2(sign * 0.0554f, 0.0106f), 0.0018f, 0.94f),
+                    Triple(V2(sign * 0.0690f, 0.0180f), 0.0017f, 0.98f),
+                    Triple(V2(sign * 0.0724f, 0.0106f), 0.0015f, 0.90f),
+                    Triple(V2(sign * 0.0836f, 0.0132f), 0.0009f, 0.72f)
+                ),
+                low = 0.0204f,
+                high = 0.0248f
+            )
+
+            // Bolt 2: Upper High-Voltage Crown Thunderbolt sweeping up & out (strictly y <= +0.0415m)
+            val upperBolt = listOf(
+                V2(sign * 0.0290f, 0.0230f),
+                V2(sign * 0.0470f, 0.0385f),
+                V2(sign * 0.0505f, 0.0315f),
+                V2(sign * 0.0640f, 0.0415f),
+                V2(sign * 0.0665f, 0.0355f),
+                V2(sign * 0.0775f, 0.0365f),
+                V2(sign * 0.0630f, 0.0280f),
+                V2(sign * 0.0605f, 0.0335f),
+                V2(sign * 0.0475f, 0.0245f),
+                V2(sign * 0.0445f, 0.0310f),
+                V2(sign * 0.0290f, 0.0150f)
+            )
+            extrudeBeveledPoly(upperBolt, zBack = 0.0144f, zFront = 0.0222f, bevelXY = 0.0010f, bevelZ = 0.0016f)
+            jaggedRidgeSegments(
+                listOf(
+                    Triple(V2(sign * 0.0315f, 0.0192f), 0.0016f, 0.92f),
+                    Triple(V2(sign * 0.0458f, 0.0345f), 0.0017f, 1.00f),
+                    Triple(V2(sign * 0.0492f, 0.0282f), 0.0015f, 0.92f),
+                    Triple(V2(sign * 0.0622f, 0.0372f), 0.0015f, 0.96f),
+                    Triple(V2(sign * 0.0745f, 0.0358f), 0.0009f, 0.72f)
+                ),
+                low = 0.0200f,
+                high = 0.0242f
+            )
+
+            // Bolt 3: Lower Swept Arc-Discharge Thunderbolt curving downward & out (strictly y >= -0.0320m)
+            val lowerBolt = listOf(
+                V2(sign * 0.0310f, -0.0065f),
+                V2(sign * 0.0510f, -0.0085f),
+                V2(sign * 0.0545f, -0.0165f),
+                V2(sign * 0.0685f, -0.0165f),
+                V2(sign * 0.0715f, -0.0235f),
+                V2(sign * 0.0805f, -0.0315f),
+                V2(sign * 0.0665f, -0.0295f),
+                V2(sign * 0.0645f, -0.0230f),
+                V2(sign * 0.0500f, -0.0245f),
+                V2(sign * 0.0470f, -0.0165f),
+                V2(sign * 0.0300f, -0.0155f)
+            )
+            extrudeBeveledPoly(lowerBolt, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0010f, bevelZ = 0.0016f)
+            jaggedRidgeSegments(
+                listOf(
+                    Triple(V2(sign * 0.0330f, -0.0112f), 0.0016f, 0.92f),
+                    Triple(V2(sign * 0.0490f, -0.0128f), 0.0017f, 1.00f),
+                    Triple(V2(sign * 0.0522f, -0.0204f), 0.0015f, 0.92f),
+                    Triple(V2(sign * 0.0664f, -0.0200f), 0.0015f, 0.96f),
+                    Triple(V2(sign * 0.0772f, -0.0296f), 0.0009f, 0.72f)
+                ),
+                low = 0.0196f,
+                high = 0.0236f
+            )
+
+            // 3 Faceted Shoulder Spark-Diamonds set along the Raijin cloud mantle
+            val sparkStuds = arrayOf(
+                Triple(0.0365f, 0.0085f, 0.0026f),
+                Triple(0.0445f, 0.0020f, 0.0025f),
+                Triple(0.0405f, -0.0075f, 0.0024f)
+            )
+            for ((idx, st) in sparkStuds.withIndex()) {
+                val sx = sign * st.first
+                val sy = st.second
+                val sr = st.third
+                boss(V3(sx, sy, 0f), r = sr * 1.15f, low = 0.0202f, high = 0.0234f, sides = 6, bevel = 0.30f)
+                diamondGem(
+                    cx = sx,
+                    cy = sy,
+                    cz = 0.0226f,
+                    rx = sr * 0.86f,
+                    ry = sr * 1.04f,
+                    depthFront = 0.0020f,
+                    depthBack = 0.0015f,
+                    uBase = (idx + 0.5f) / sparkStuds.size
+                )
+            }
+        }
+
+        // 21f-c. Raised Faceted Storm-Eye Central Boss peaking cleanly at z = +0.0260m!
+        // Armored octagonal storm-core housing seated cleanly at z = 0.0142m
+        val stormSocket = List(8) { i ->
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            V2(cos(a).toFloat() * 0.0192f, sin(a).toFloat() * 0.0192f)
+        }
+        extrudeBeveledPoly(stormSocket, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0016f, bevelZ = 0.0018f)
+
+        // 8 armored storm-claw bezel studs framing the central storm-eye boss
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            boss(
+                V3(cos(a).toFloat() * 0.0166f, sin(a).toFloat() * 0.0166f, 0f),
+                r = 0.0021f,
+                low = 0.0194f,
+                high = 0.0242f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // 3 Raised Sculpted Mitsudomoe Vortex Swirl Ribbons orbiting the faceted storm-eye jewel
+        for (i in 0 until 3) {
+            val startDeg = 90.0 + i * 120.0
+            val swirlSteps = 8
+            val swirlPath = List(swirlSteps + 1) { k ->
+                val t = k.toFloat() / swirlSteps
+                val ang = (startDeg - 86.0 * t) * PI / 180.0
+                val rad = 0.0124f + 0.0034f * sin(t * PI.toFloat() * 0.70f)
+                val w = 0.0019f * (1f - 0.52f * t)
+                CabCut(V2(cos(ang).toFloat() * rad, sin(ang).toFloat() * rad), w, 1.0f - 0.16f * t)
+            }
+            sweep(swirlPath, low = 0.0192f, high = 0.0242f, bevel = 0.44f)
+        }
+
+        // Raised Faceted 8-Point Storm-Eye Central Boss peaking cleanly at exact z = +0.0260m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0168f,
+            rDiagonal = 0.0136f,
+            rValley = 0.0076f,
+            zBase = 0.0194f,
+            zGirdle = 0.0216f,
+            zCrown1 = 0.0236f,
+            zCrown2 = 0.0250f,
+            zTable = 0.0257f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21g. Multi-Material Articulated Kinetic Crystal Wing / Lightning-Feather Half
+    //      Anchored cleanly at pivot (0, 0, 0), extending outward to +X when isRight = true:
+    //      x in [0.008, 0.084], y in [-0.022, +0.028], z in [0.0175, 0.0268]
+    //      (mirrored cleanly to -X when isRight = false).
+    //      Rendered in dedicated glowing gemstone PBR (`gimmickCrystalGem`) with kinetic Z-rotation!
+    // -------------------------------------------------------------------------
+
+    fun buildArticulatedGimmickCrystalMesh(engine: Engine, isRight: Boolean): MeshData =
+        buildArticulatedGimmickCrystalRaw(isRight).upload(engine)
+
+    internal fun buildArticulatedGimmickCrystalRaw(isRight: Boolean): RawMesh = rawMesh {
+        val sign = if (isRight) 1f else -1f
+
+        // 1. Jewel-cut faceted crystal hinge mantle anchored squarely at |x| = 0.0080m
+        val rootMantle = listOf(
+            V2(sign * 0.0080f, -0.0088f),
+            V2(sign * 0.0195f, -0.0112f),
+            V2(sign * 0.0285f, -0.0055f),
+            V2(sign * 0.0305f, 0.0030f),
+            V2(sign * 0.0235f, 0.0118f),
+            V2(sign * 0.0115f, 0.0108f),
+            V2(sign * 0.0080f, 0.0068f)
+        )
+        extrudeBeveledPoly(rootMantle, zBack = 0.0175f, zFront = 0.0244f, bevelXY = 0.0018f, bevelZ = 0.0020f)
+
+        // Sparkling shoulder prism diamond crowning the root mantle (peaking at z = 0.0268m!)
+        diamondGem(
+            cx = sign * 0.0178f,
+            cy = 0.0010f,
+            cz = 0.0236f,
+            rx = 0.0064f,
+            ry = 0.0074f,
+            depthFront = 0.0032f,
+            depthBack = 0.0026f,
+            uBase = 0.25f
+        )
+
+        // 2. Three Layered Swept Faceted Crystal Plumes with crisp 8-facet diamond beveled ridges!
+        // Plume 1 (Upper Sweeping Lightning-Crystal Plume, strictly y <= +0.0280m)
+        facetedCrystalPlume(
+            root = V2(sign * 0.0135f, 0.0062f),
+            tip = V2(sign * 0.0755f, 0.0258f),
+            archSign = sign,
+            archAmt = 0.0020f,
+            maxHalfW = 0.0054f,
+            zBack = 0.0178f,
+            zEdge = 0.0214f,
+            zCrown = 0.0246f,
+            zRidge = 0.0264f,
+            steps = 12
+        )
+
+        // Plume 2 (Hero Primary Crystal Wing Spear — full span to exact |x| = 0.0840m & z = 0.0268m!)
+        facetedCrystalPlume(
+            root = V2(sign * 0.0115f, 0.0005f),
+            tip = V2(sign * 0.0840f, 0.0062f),
+            archSign = sign,
+            archAmt = 0.0028f,
+            maxHalfW = 0.0066f,
+            zBack = 0.0176f,
+            zEdge = 0.0218f,
+            zCrown = 0.0250f,
+            zRidge = 0.0268f,
+            steps = 14
+        )
+
+        // Plume 3 (Lower Swept Razor Crystal Feather Plume, strictly y >= -0.0220m)
+        facetedCrystalPlume(
+            root = V2(sign * 0.0135f, -0.0052f),
+            tip = V2(sign * 0.0685f, -0.0196f),
+            archSign = -sign,
+            archAmt = 0.0016f,
+            maxHalfW = 0.0050f,
+            zBack = 0.0175f,
+            zEdge = 0.0210f,
+            zCrown = 0.0240f,
+            zRidge = 0.0258f,
+            steps = 12
+        )
+
+        // 3. Twin Secondary Faceted Diamond Crest Shards nesting cleanly along the upper & lower wing ridges
+        facetedCrystalPlume(
+            root = V2(sign * 0.0210f, 0.0058f),
+            tip = V2(sign * 0.0560f, 0.0178f),
+            archSign = sign,
+            archAmt = 0.0014f,
+            maxHalfW = 0.0032f,
+            zBack = 0.0212f,
+            zEdge = 0.0234f,
+            zCrown = 0.0252f,
+            zRidge = 0.0266f,
+            steps = 8
+        )
+        facetedCrystalPlume(
+            root = V2(sign * 0.0215f, -0.0042f),
+            tip = V2(sign * 0.0535f, -0.0112f),
+            archSign = -sign,
+            archAmt = 0.0012f,
+            maxHalfW = 0.0030f,
+            zBack = 0.0208f,
+            zEdge = 0.0230f,
+            zCrown = 0.0246f,
+            zRidge = 0.0260f,
+            steps = 8
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21h. Multi-Material Articulated Sengoku Mirror-Steel Katana Blade Half
+    //      Curved Shinogi-Zukuri (鎬造り) katana anchored at hilt pivot (0, 0, 0),
+    //      extending outward to +X when isRight = true:
+    //      x in [0.006, 0.092], y in [-0.010, +0.018], z in [0.0205, 0.0265]
+    //      (mirrored cleanly to -X when isRight = false), with raised shinogi ridge,
+    //      sharp yokote/kissaki tip, and stepped habaki collar!
+    // -------------------------------------------------------------------------
+
+    fun buildSengokuArticulatedBladeMesh(engine: Engine, isRight: Boolean): MeshData =
+        buildSengokuArticulatedBladeRaw(isRight).upload(engine)
+
+    internal fun buildSengokuArticulatedBladeRaw(isRight: Boolean): RawMesh = rawMesh {
+        val sign = if (isRight) 1f else -1f
+
+        // 1. Machined Seppa / Hilt Collar Flange seated squarely at |x| = 0.0060m
+        beveledBox(
+            x0 = sign * 0.0060f,
+            x1 = sign * 0.0092f,
+            y0 = -0.0096f,
+            y1 = 0.0084f,
+            z0 = 0.0205f,
+            z1 = 0.0265f,
+            bevel = 0.0012f
+        )
+
+        // 2. Tapered Faceted Habaki (鎺) Blade Collar cradling the blade root (|x| in [0.0084, 0.0178])
+        val habakiSections = listOf(
+            CabXSection(0.0084f, -0.0084f, 0.0072f, 0.0206f, 0.0264f, 0.0014f),
+            CabXSection(0.0128f, -0.0080f, 0.0068f, 0.0207f, 0.0263f, 0.0014f),
+            CabXSection(0.0178f, -0.0072f, 0.0062f, 0.0210f, 0.0258f, 0.0012f)
+        )
+        if (isRight) {
+            loftX(habakiSections)
+        } else {
+            loftX(habakiSections.asReversed().map { s -> s.copy(x = -s.x) })
+        }
+        // Decorative stepped habaki locking rib ring
+        beveledBox(
+            x0 = sign * 0.0102f,
+            x1 = sign * 0.0116f,
+            y0 = -0.0086f,
+            y1 = 0.0076f,
+            z0 = 0.0206f,
+            z1 = 0.0264f,
+            bevel = 0.0005f
+        )
+
+        // 3. Curved Shinogi-Zukuri (鎬造り) Mirror-Steel Katana Blade with Sori, Yokote & Razor Kissaki Tip
+        val xStart = 0.0155f
+        val xEnd = 0.0920f
+        val stations = 24
+        val curvePts = Array(stations + 1) { i ->
+            val t = i.toFloat() / stations
+            val ax = xStart + (xEnd - xStart) * t
+            val y = -0.0014f + 0.0174f * t.pow(1.82f)
+            V2(sign * ax, y)
+        }
+
+        val bladeRings = Array(stations) { i ->
+            val t = i.toFloat() / stations
+            val c = curvePts[i]
+            val fwd = (curvePts[min(stations, i + 1)] - curvePts[max(0, i - 1)]).unit()
+            val left = fwd.left() // fwd x left = +Z strictly regardless of sign!
+
+            // Authentic Japanese katana taper + crisp yokote/fukura sweep into kissaki after t = 0.833 (station 20)
+            val wMuneEnv: Float
+            val wHaEnv: Float
+            if (t <= 0.835f) {
+                val u = t / 0.835f
+                wMuneEnv = 1.00f - 0.18f * u
+                wHaEnv = 1.00f - 0.22f * u
+            } else {
+                val kt = (t - 0.835f) / 0.165f
+                wMuneEnv = 0.82f * (1f - 0.56f * kt * kt)
+                wHaEnv = 0.78f * (1f - 0.74f * kt * kt)
+            }
+            val wMune = 0.0046f * wMuneEnv
+            val wHa = 0.0056f * wHaEnv
+
+            val thickEnv = 1.0f - 0.24f * t * t
+            val zBack = 0.0208f + 0.0005f * t * t
+            val zMune = 0.0208f + (0.0235f - 0.0208f) * thickEnv
+            val zShinogi = 0.0208f + (0.0263f - 0.0208f) * thickEnv
+            val zHa = 0.0208f + (0.0226f - 0.0208f) * thickEnv
+
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+
+            // Strictly convex & strictly CCW in (left, +Z) for both +X (right) and -X (left) blades!
+            if (sign > 0f) {
+                arrayOf(
+                    p(-wHa * 0.34f, zBack),
+                    p(wMune * 0.74f, zBack),
+                    p(wMune, zMune),
+                    p(wMune * 0.36f, zShinogi),
+                    p(-wHa * 0.14f, zShinogi - 0.00035f),
+                    p(-wHa, zHa)
+                )
+            } else {
+                arrayOf(
+                    p(-wMune * 0.74f, zBack),
+                    p(wHa * 0.34f, zBack),
+                    p(wHa, zHa),
+                    p(wHa * 0.14f, zShinogi - 0.00035f),
+                    p(-wMune * 0.36f, zShinogi),
+                    p(-wMune, zMune)
+                )
+            }
+        }
+
+        // Sharp faceted shinogi-zukuri mirror-steel bevel bands
+        // Mirror quad diagonal when sign < 0 so curved sori faces are bit-exact left/right mirror images!
+        for (i in 0 until stations - 1) {
+            val rA = bladeRings[i]
+            val rB = bladeRings[i + 1]
+            val u0 = i.toFloat() / stations
+            val u1 = (i + 1).toFloat() / stations
+            for (j in 0 until 6) {
+                val k = (j + 1) % 6
+                if (sign > 0f) {
+                    facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 6f, u1, (j + 1) / 6f)
+                } else {
+                    facetQuad(rA[k], rB[k], rB[j], rA[j], u0, (j + 1) / 6f, u1, j / 6f)
+                }
+            }
+        }
+
+        // Closed root seal anchored cleanly inside the habaki collar (-fwd outward)
+        val rootCenter = V3(curvePts[0].x, curvePts[0].y, 0.0234f)
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(bladeRings[0][k], bladeRings[0][j], rootCenter, 0f, 0.5f)
+        }
+
+        // Razor Kissaki (切先) curved katana point converging cleanly to exact |x| = 0.0920m, y = +0.0176m!
+        val kissakiTip = V3(sign * xEnd, 0.0176f, 0.0231f)
+        val lastRing = bladeRings.last()
+        for (j in 0 until 6) {
+            val k = (j + 1) % 6
+            facetTri(lastRing[j], lastRing[k], kissakiTip, 1f, 0.5f)
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 22. Vintage Hanemono Articulated Brass Mechanical Wing Paddle (羽根モノ 機械羽根)
     //     Local pivot at (0, 0, 0) — mounted at (±0.068f, 0.372f, 0f), rotated around Z by ±wingOpenAngle
     //     Length ~0.038 m extending inward/upward from pivot, z in [+0.002, +0.017]
@@ -7909,6 +8674,278 @@ private class CabinetMeshBuilder {
             facetQuad(r2[i], r2[j], r3[j], r3[i], u0, 0.50f, u1, 0.76f)
             facetQuad(r3[i], r3[j], r4[j], r4[i], u0, 0.76f, u1, 0.94f)
             facetTri(r4[i], r4[j], pTop, 0.5f, 1.0f)
+        }
+    }
+
+    /**
+     * Emits a zigzagging beveled dorsal lightning ridge as discrete straight segments united by
+     * crisp octagonal elbow studs so acute lightning reversals never pinch or invert normals.
+     */
+    fun jaggedRidgeSegments(
+        nodes: List<Triple<V2, Float, Float>>,
+        low: Float,
+        high: Float
+    ) {
+        if (nodes.size < 2) return
+        for (i in 0 until nodes.lastIndex) {
+            val (p0, w0, h0) = nodes[i]
+            val (p1, w1, h1) = nodes[i + 1]
+            sweep(
+                listOf(CabCut(p0, w0, h0), CabCut(p1, w1, h1)),
+                low = low,
+                high = high,
+                bevel = 0.44f
+            )
+            if (i > 0) {
+                val topZ = low + (high - low) * h0
+                boss(V3(p0.x, p0.y, 0f), r = w0 * 1.06f, low = low, high = topZ, sides = 8, bevel = 0.32f)
+            }
+        }
+    }
+
+    /**
+     * Watertight smooth turned toroidal discharge ring (for Raijin Tesla Coil topload).
+     * Closed cyclic cross-section with exact bit-identical seam ring and strictly outward analytical normals.
+     */
+    fun torusRing(
+        center: V3,
+        majorR: Float,
+        minorR: Float,
+        zCenter: Float,
+        radialSegs: Int,
+        tubeSegs: Int
+    ) {
+        val rings = List(tubeSegs + 1) { i ->
+            val idx = i % tubeSegs
+            val phi = 2.0 * PI * idx / tubeSegs
+            val nr = sin(phi).toFloat()
+            val nz = -cos(phi).toFloat()
+            CabRing(majorR + minorR * nr, zCenter + minorR * nz, nr, nz)
+        }
+        lathe(segments = radialSegs, center = center, rings = rings)
+    }
+
+    /**
+     * Watertight miniature Japanese Taiko Thunder Drum (雷太鼓) with barrel-swelled hoop rim,
+     * recessed taut drumhead skin, and embossed 3D Mitsudomoe (三つ巴) relief swirl.
+     * Uses 20 radial segments (divisible by 4) so 0/90/180/270 deg poles sit at exact ±[outerR].
+     */
+    fun tomoeThunderDrum(
+        cx: Float,
+        cy: Float,
+        outerR: Float,
+        zBack: Float,
+        zRimTop: Float,
+        zFace: Float,
+        zRelief: Float,
+        phaseDeg: Float
+    ) {
+        val profile = listOf(
+            0.0000f to zBack,
+            outerR * 0.84f to zBack,
+            outerR * 0.96f to (zBack + 0.0008f),
+            outerR to (zBack + 0.0020f),
+            outerR to (zRimTop - 0.0020f),
+            outerR * 0.95f to (zRimTop - 0.0006f),
+            outerR * 0.90f to zRimTop,
+            outerR * 0.82f to zRimTop,
+            outerR * 0.76f to (zFace + 0.0004f),
+            outerR * 0.70f to zFace,
+            0.0000f to (zFace + 0.00018f)
+        )
+        val rings = profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> CabRing(r, z, 0f, -1f)
+                i == profile.lastIndex -> CabRing(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    CabRing(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(segments = 20, center = V3(cx, cy, 0f), rings = rings)
+
+        // Embossed 3D Mitsudomoe (三つ巴) relief commas on the taut drumhead
+        val rHeadOrbit = outerR * 0.34f
+        val rTailOrbit = outerR * 0.46f
+        for (k in 0 until 3) {
+            val baseDeg = phaseDeg + k * 120.0
+            val a0 = baseDeg * PI / 180.0
+            boss(
+                V3(cx + cos(a0).toFloat() * rHeadOrbit, cy + sin(a0).toFloat() * rHeadOrbit, 0f),
+                r = outerR * 0.17f,
+                low = zFace - 0.0003f,
+                high = zRelief,
+                sides = 8,
+                bevel = 0.32f
+            )
+            val tailSteps = 4
+            val tailPath = List(tailSteps + 1) { s ->
+                val t = s.toFloat() / tailSteps
+                val ang = (baseDeg - 76.0 * t) * PI / 180.0
+                val rad = rHeadOrbit + (rTailOrbit - rHeadOrbit) * sin(t * PI.toFloat() * 0.72f)
+                val w = outerR * (0.115f - 0.055f * t)
+                CabCut(V2(cx + cos(ang).toFloat() * rad, cy + sin(ang).toFloat() * rad), w, 1.0f - 0.25f * t)
+            }
+            sweep(tailPath, low = zFace - 0.0003f, high = zRelief - 0.00025f, bevel = 0.42f)
+        }
+    }
+
+    /**
+     * Watertight 8-facet diamond crystal plume blade sweeping from [root] to sharp spear [tip]
+     * with crisp razor diamond dorsal ridge (`zRidge`), upper crown facets (`zCrown`), sharp
+     * girdle edges (`zEdge`), and faceted pavilion keel (`zBack`). Symmetric for left & right wings!
+     */
+    fun facetedCrystalPlume(
+        root: V2,
+        tip: V2,
+        archSign: Float,
+        archAmt: Float,
+        maxHalfW: Float,
+        zBack: Float,
+        zEdge: Float,
+        zCrown: Float,
+        zRidge: Float,
+        steps: Int = 12
+    ) {
+        require(steps >= 4)
+        val chord = tip - root
+        val uDir = chord.unit()
+        val archDir = uDir.left() * (if (archSign >= 0f) 1f else -1f)
+
+        val pts = Array(steps + 1) { i ->
+            val t = i.toFloat() / steps
+            val arch = sin(t * PI.toFloat()).coerceAtLeast(0f) * (1f - 0.16f * t)
+            root + chord * t + archDir * (archAmt * arch)
+        }
+
+        // 8-vertex strictly convex CCW faceted diamond cross-section at stations 0..steps-1
+        val rings = Array(steps) { i ->
+            val t = i.toFloat() / steps
+            val c = pts[i]
+            val fwd = (pts[min(steps, i + 1)] - pts[max(0, i - 1)]).unit()
+            val left = fwd.left() // fwd x left = +Z strictly regardless of wing side!
+            val wEnv = (0.34f + 0.66f * sin(t.pow(0.74f) * PI.toFloat()).coerceAtLeast(0f)) * (1f - 0.22f * t * t)
+            val hw = (maxHalfW * wEnv).coerceAtLeast(maxHalfW * 0.20f)
+            val thickEnv = 1.0f - 0.26f * t * t
+            val zR = zEdge + (zRidge - zEdge) * thickEnv
+            val zC = zEdge + (zCrown - zEdge) * thickEnv
+            val zB = zEdge - (zEdge - zBack) * thickEnv
+            val zP = zB + (zEdge - zB) * 0.38f
+
+            fun p(lOff: Float, z: Float) = V3(c.x + left.x * lOff, c.y + left.y * lOff, z)
+            arrayOf(
+                p(0f, zB),
+                p(hw * 0.56f, zP),
+                p(hw, zEdge),
+                p(hw * 0.50f, zC),
+                p(0f, zR),
+                p(-hw * 0.50f, zC),
+                p(-hw, zEdge),
+                p(-hw * 0.56f, zP)
+            )
+        }
+
+        for (i in 0 until steps - 1) {
+            val rA = rings[i]
+            val rB = rings[i + 1]
+            val u0 = i.toFloat() / steps
+            val u1 = (i + 1).toFloat() / steps
+            for (j in 0 until 8) {
+                val k = (j + 1) % 8
+                facetQuad(rA[j], rA[k], rB[k], rB[j], u0, j / 8f, u1, (j + 1) / 8f)
+            }
+        }
+
+        // Closed root seal (-fwd outward)
+        val rootCenter = V3(pts[0].x, pts[0].y, (zBack + zRidge) * 0.5f)
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(rings[0][k], rings[0][j], rootCenter, 0f, 0.5f)
+        }
+
+        // Razor faceted crystal spear tip (+fwd outward)
+        val tipPt = V3(pts[steps].x, pts[steps].y, zEdge + (zRidge - zEdge) * 0.16f)
+        val lastRing = rings.last()
+        for (j in 0 until 8) {
+            val k = (j + 1) % 8
+            facetTri(lastRing[j], lastRing[k], tipPt, 1f, 0.5f)
+        }
+    }
+
+    /**
+     * Watertight 8-faceted beveled side-frame diamond lozenge crystal gem with stepped bezel
+     * backing collar, crisp crystal girdle, 8 lower + 8 upper crown facets, and flat diamond table.
+     */
+    fun facetedDiamondLozengeGem(
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        zBase: Float,
+        zBezelFoot: Float,
+        zBezelTop: Float,
+        zStepIn: Float,
+        zGirdle: Float,
+        zCrownMid: Float,
+        zTable: Float,
+        uBase: Float
+    ) {
+        fun lozengeRing(scale: Float, z: Float): Array<V3> {
+            val a = rx * scale
+            val b = ry * scale
+            val sx = a * 0.56f
+            val sy = b * 0.56f
+            // Strictly convex CCW 8-point diamond lozenge spanning exact [-a, +a] x [-b, +b]
+            return arrayOf(
+                V3(cx + a, cy, z),
+                V3(cx + sx, cy + sy, z),
+                V3(cx, cy + b, z),
+                V3(cx - sx, cy + sy, z),
+                V3(cx - a, cy, z),
+                V3(cx - sx, cy - sy, z),
+                V3(cx, cy - b, z),
+                V3(cx + sx, cy - sy, z)
+            )
+        }
+
+        val r0 = lozengeRing(0.95f, zBase)
+        val r1 = lozengeRing(1.00f, zBezelFoot)
+        val r2 = lozengeRing(1.00f, zBezelTop)
+        val r3 = lozengeRing(0.86f, zStepIn)
+        val r4 = lozengeRing(0.88f, zGirdle)
+        val r5 = lozengeRing(0.64f, zCrownMid)
+        val r6 = lozengeRing(0.36f, zTable)
+        val pBot = V3(cx, cy, zBase)
+        val pTop = V3(cx, cy, zTable)
+
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            val u0 = uBase
+            val u1 = uBase
+            // Closed bezel backing underside (-Z)
+            facetTri(r0[j], r0[i], pBot, u0, 0.02f)
+            // Bezel backing step chamfer & outer rim
+            facetQuad(r0[i], r0[j], r1[j], r1[i], u0, 0.04f, u1, 0.08f)
+            facetQuad(r1[i], r1[j], r2[j], r2[i], u0, 0.08f, u1, 0.14f)
+            // Crisp inward dark bezel backing step shelf
+            facetQuad(r2[i], r2[j], r3[j], r3[i], u0, 0.14f, u1, 0.18f)
+            // Crisp diamond crystal girdle wall
+            facetQuad(r3[i], r3[j], r4[j], r4[i], u0, 0.18f, u1, 0.24f)
+            // 8 lower crown facets
+            facetQuad(r4[i], r4[j], r5[j], r5[i], u0, 0.24f, u1, 0.36f)
+            // 8 upper crown facets converging to flat diamond table
+            facetQuad(r5[i], r5[j], r6[j], r6[i], u0, 0.36f, u1, 0.46f)
+            // Crisp flat octagonal diamond table (+Z)
+            facetTri(r6[i], r6[j], pTop, u0, 0.50f)
         }
     }
 

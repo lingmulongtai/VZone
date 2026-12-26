@@ -297,6 +297,157 @@ object ProceduralMeshes {
     }
 
     /**
+     * Closed 16-facet brilliant-cut gemstone (hexadecagonal flat table + staggered twin-tier
+     * sloped crown bevel & star facets + crisp girdle + recessed pavilion base seated cleanly at
+     * `z in [0.00010, height]`) designed to mount inside the left & right jewel circles of the
+     * 3D `START` medallion.
+     */
+    fun buildFacetedJewelMesh(
+        engine: Engine,
+        radius: Float = 0.0046f,
+        height: Float = 0.0022f
+    ): MeshData = buildFacetedJewelRaw(radius, height).upload(engine)
+
+    internal fun buildFacetedJewelRaw(
+        radius: Float = 0.0046f,
+        height: Float = 0.0022f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0f && height > 0.0002f)
+        val zMin = minOf(0.00010f, height * 0.10f)
+        val span = height - zMin
+        val sides = 16
+        val halfStep = PI / sides
+
+        fun ring(r: Float, z: Float, angleOffset: Double = 0.0): Array<Vec> = Array(sides) { i ->
+            val ang = 2.0 * PI * i / sides + angleOffset
+            Vec(cos(ang).toFloat() * r, sin(ang).toFloat() * r, z)
+        }
+
+        fun facetTri(
+            a: Vec, b: Vec, c: Vec,
+            ua: Float, va: Float,
+            ub: Float, vb: Float,
+            uc: Float, vc: Float
+        ) {
+            val n = (b - a).cross(c - a).unit()
+            triangle(vertex(a, n, ua, va), vertex(b, n, ub, vb), vertex(c, n, uc, vc))
+        }
+
+        fun facetQuad(
+            a: Vec, b: Vec, c: Vec, d: Vec,
+            u0: Float, v0: Float, u1: Float, v1: Float
+        ) {
+            val n = (c - a).cross(d - b).unit()
+            quad(
+                vertex(a, n, u0, v0),
+                vertex(b, n, u1, v0),
+                vertex(c, n, u1, v1),
+                vertex(d, n, u0, v1)
+            )
+        }
+
+        val zGirdleBot = zMin + span * 0.30f
+        val zGirdleTop = zMin + span * 0.42f
+        val zCrownMid = zMin + span * 0.74f
+
+        val rBase = ring(radius * 0.62f, zMin)
+        val rGirdleB = ring(radius, zGirdleBot)
+        val rGirdleT = ring(radius, zGirdleTop)
+        // Staggered half-step ring creates crisp brilliant-cut triangular bezel & star facets!
+        val rCrownM = ring(radius * 0.78f, zCrownMid, angleOffset = halfStep)
+        val rTable = ring(radius * 0.56f, height)
+
+        val pBot = Vec(0f, 0f, zMin)
+        val pTop = Vec(0f, 0f, height)
+
+        for (i in 0 until sides) {
+            val j = (i + 1) % sides
+            val u0 = i.toFloat() / sides
+            val u1 = (i + 1).toFloat() / sides
+            val uMid = (i + 0.5f) / sides
+
+            // Recessed flat pavilion seating base (-Z)
+            facetTri(rBase[j], rBase[i], pBot, u1, 0.0f, u0, 0.0f, 0.5f, 0.0f)
+            // 16 sloped recessed pavilion facets
+            facetQuad(rBase[i], rBase[j], rGirdleB[j], rGirdleB[i], u0, 0.05f, u1, 0.25f)
+            // 16 crisp vertical girdle facets (exact ±radius on 0/90/180/270 deg axes!)
+            facetQuad(rGirdleB[i], rGirdleB[j], rGirdleT[j], rGirdleT[i], u0, 0.25f, u1, 0.40f)
+            // 32 staggered lower crown / upper-girdle brilliant facets
+            facetTri(rGirdleT[i], rGirdleT[j], rCrownM[i], u0, 0.40f, u1, 0.40f, uMid, 0.68f)
+            facetTri(rGirdleT[j], rCrownM[j], rCrownM[i], u1, 0.40f, (j + 0.5f) / sides, 0.68f, uMid, 0.68f)
+            // 32 staggered upper crown / star brilliant facets meeting the flat table
+            facetTri(rCrownM[i], rCrownM[j], rTable[j], uMid, 0.68f, (j + 0.5f) / sides, 0.68f, u1, 0.92f)
+            facetTri(rCrownM[i], rTable[j], rTable[i], uMid, 0.68f, u1, 0.92f, u0, 0.92f)
+            // Flat 16-sided brilliant-cut gemstone table (+Z)
+            facetTri(rTable[i], rTable[j], pTop, u0, 0.92f, u1, 0.92f, 0.5f, 1.0f)
+        }
+    }
+
+    /**
+     * Closed lathe-turned CNC button-head flange screw with recessed center socket dimple
+     * (`z in [0.00005, height]`, default `radius = 0.00145 m`, `height = 0.00080 m`) to mount
+     * at 4 corners around the Heso pocket collar in mirror steel (`graphicaChromeHardware`).
+     */
+    fun buildMicroScrewMesh(
+        engine: Engine,
+        radius: Float = 0.00145f,
+        height: Float = 0.00080f
+    ): MeshData = buildMicroScrewRaw(radius, height).upload(engine)
+
+    internal fun buildMicroScrewRaw(
+        radius: Float = 0.00145f,
+        height: Float = 0.00080f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0f && height > 0.00010f)
+        val zMin = minOf(0.00005f, height * 0.12f)
+        val dz = height - zMin
+
+        val profile = listOf(
+            // Closed machined seating underside
+            0.00f to zMin,
+            (radius * 0.94f) to zMin,
+            // Outer machined flange collar rim (exact ±radius)
+            radius to (zMin + dz * 0.08f),
+            radius to (zMin + dz * 0.24f),
+            (radius * 0.92f) to (zMin + dz * 0.34f),
+            // Recessed flange-to-button washer shoulder step
+            (radius * 0.80f) to (zMin + dz * 0.36f),
+            // Smooth CNC-turned domed button head rising to crest at z = height
+            (radius * 0.78f) to (zMin + dz * 0.56f),
+            (radius * 0.68f) to (zMin + dz * 0.78f),
+            (radius * 0.54f) to (zMin + dz * 0.94f),
+            (radius * 0.42f) to height,
+            (radius * 0.34f) to height,
+            // Crisp recessed center socket chamfer, steep wall & concave socket dimple floor
+            (radius * 0.29f) to (zMin + dz * 0.90f),
+            (radius * 0.27f) to (zMin + dz * 0.58f),
+            (radius * 0.21f) to (zMin + dz * 0.50f),
+            0.00f to (zMin + dz * 0.46f)
+        )
+
+        // Analytical outward lathe normals (+dz, -dr) averaged smoothly per profile ring
+        val rings = profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == profile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        lathe(24, rings, ORIGIN)
+    }
+
+    /**
      * Sleek horizontal 38 mm tapered diamond-comet ribbon for real-time speed trails behind fast-moving steel balls.
      * Local coordinates: x in [-0.038, 0.0], y in [-0.0052, +0.0052], z = 0.0, front-facing +Z normal.
      * U runs 0 (tail) -> 1 (leading head), V runs 0 (bottom edge) -> 0.5 (bright spine) -> 1 (top edge).
