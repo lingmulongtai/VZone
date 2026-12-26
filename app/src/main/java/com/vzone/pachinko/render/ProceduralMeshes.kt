@@ -10,6 +10,7 @@ import com.vzone.pachinko.nativebridge.RailSpec
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -1897,6 +1898,783 @@ object ProceduralMeshes {
             )
         )
     }
+
+    /**
+     * Real sculpted 3D molded translucent polycarbonate/acrylic playfield guide housings synced
+     * 1:1 with `board_layout.cpp` exact coordinates (`z in [0.0010, 0.0135] m`, safely inside the
+     * 14.4 mm glass clearance, with overhead tunnel visors at `z >= 0.0114 m` clearing 11 mm steel balls).
+     *
+     * - Digipachi (`!isHanemono`):
+     *   1. Upper-Right Curved Polycarbonate Intake Hood & Enclosed Right-Highway Channel Shroud
+     *      (Through-Gate arch collar, Denchu guide wings, Giant Attacker plastic chute lips).
+     *   2. Left Bukkomi Shoulder Cowl, Left Warp Tunnel Housing, and Crystal Curved Stage Apron
+     *      with beveled prism catchlight ridges & side cheeks.
+     * - Hanemono (`isHanemono`):
+     *   1. Symmetric Molded Polycarbonate Crown Hood, Wing-Entry Funnels & Chamber Side Cheeks
+     *      framing the mechanical wing pivots and keeping the 3-Hole Kruun saucer 100% open.
+     *   2. Upper-Right Curved Dome Shoulder Guide & Symmetric Lower Side-Pocket Moldings.
+     */
+    fun buildPlayfieldPlasticGuidesMesh(engine: Engine, isHanemono: Boolean): MeshData =
+        buildPlayfieldPlasticGuidesRaw(isHanemono).upload(engine)
+
+    internal fun buildPlayfieldPlasticGuidesRaw(isHanemono: Boolean): RawMesh = rawProceduralMesh {
+        if (!isHanemono) {
+            buildDigipachiPlasticGuides()
+        } else {
+            buildHanemonoPlasticGuides()
+        }
+    }
+
+    /**
+     * Crisp chamfered chrome/metallic specular highlight edge-trim lips (`z in [0.0118, 0.0139] m`)
+     * and CNC turned dome mounting rivets (`z in [0.0014, 0.0139] m`) anchoring every molded
+     * polycarbonate plastic guide piece so Cycles specular catchlights read unmistakably on screen.
+     */
+    fun buildPlayfieldPlasticTrimMesh(engine: Engine, isHanemono: Boolean): MeshData =
+        buildPlayfieldPlasticTrimRaw(isHanemono).upload(engine)
+
+    internal fun buildPlayfieldPlasticTrimRaw(isHanemono: Boolean): RawMesh = rawProceduralMesh {
+        if (!isHanemono) {
+            buildDigipachiPlasticTrim()
+        } else {
+            buildHanemonoPlasticTrim()
+        }
+    }
+}
+
+private fun digipachiRightIntakeInnerPoints(): List<Vec> {
+    // Exact 1:1 smooth 15-station interpolation along C++ kDigipachiRightIntakeHood[0..4]
+    // seated strictly inside rOut = 0.2020 m so outer wall never protrudes past the outer steel dome.
+    val anchors = listOf(
+        Vec(0.1185f, 0.4910f),
+        Vec(0.1445f, 0.4705f),
+        Vec(0.1665f, 0.4435f),
+        Vec(0.1830f, 0.4110f),
+        Vec(0.1880f, 0.3820f)
+    )
+    return sampleSmoothPolyline(anchors, subdivisionsPerSeg = 3)
+}
+
+private fun digipachiRightIntakeOuterPoints(innerPts: List<Vec>): List<Vec> {
+    // Hug cleanly inside the outer steel dome radius (rOut = 0.2020 m about (0, 0.335))
+    val outerR = 0.2014f
+    return innerPts.map { p ->
+        val dx = p.x - DOME.x
+        val dy = p.y - DOME.y
+        val r = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-5f)
+        Vec(DOME.x + dx / r * outerR, DOME.y + dy / r * outerR)
+    }
+}
+
+private fun hanemonoRightShoulderInnerPoints(): List<Vec> {
+    // Exact 1:1 smooth interpolation along C++ kHanemonoRightShoulderHood[0..4]
+    // tucked cleanly inside outer steel dome (rOut = 0.2020 m) so outer wall never protrudes!
+    val anchors = listOf(
+        Vec(0.1435f, 0.4715f),
+        Vec(0.1660f, 0.4420f),
+        Vec(0.1830f, 0.4085f),
+        Vec(0.1930f, 0.3715f),
+        Vec(0.1972f, 0.3370f)
+    )
+    return sampleSmoothPolyline(anchors, subdivisionsPerSeg = 3)
+}
+
+private fun hanemonoRightShoulderOuterPoints(innerPts: List<Vec>): List<Vec> {
+    val outerR = 0.2014f
+    return innerPts.map { p ->
+        val dx = p.x - DOME.x
+        val dy = p.y - DOME.y
+        val r = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-5f)
+        Vec(DOME.x + dx / r * outerR, DOME.y + dy / r * outerR)
+    }
+}
+
+private fun sampleSmoothPolyline(anchors: List<Vec>, subdivisionsPerSeg: Int): List<Vec> {
+    val out = ArrayList<Vec>((anchors.size - 1) * subdivisionsPerSeg + 1)
+    for (seg in 0 until anchors.lastIndex) {
+        val p0 = anchors[maxOf(0, seg - 1)]
+        val p1 = anchors[seg]
+        val p2 = anchors[seg + 1]
+        val p3 = anchors[minOf(anchors.lastIndex, seg + 2)]
+        val steps = if (seg == anchors.lastIndex - 1) subdivisionsPerSeg else subdivisionsPerSeg - 1
+        for (k in 0..steps) {
+            val t = k.toFloat() / subdivisionsPerSeg
+            val t2 = t * t
+            val t3 = t2 * t
+            // Centripetal-like Catmull-Rom blend with slight tension so inner curve hugs exact C++ polyline
+            val x = 0.5f * (
+                (2f * p1.x) +
+                    (-p0.x + p2.x) * t +
+                    (2f * p0.x - 5f * p1.x + 4f * p2.x - p3.x) * t2 +
+                    (-p0.x + 3f * p1.x - 3f * p2.x + p3.x) * t3
+                )
+            val y = 0.5f * (
+                (2f * p1.y) +
+                    (-p0.y + p2.y) * t +
+                    (2f * p0.y - 5f * p1.y + 4f * p2.y - p3.y) * t2 +
+                    (-p0.y + 3f * p1.y - 3f * p2.y + p3.y) * t3
+                )
+            out.add(Vec(x, y))
+        }
+    }
+    return out
+}
+
+private fun MeshBuilder.buildDigipachiPlasticGuides() {
+    // -------------------------------------------------------------------------
+    // 1. UPPER-RIGHT CURVED POLYCARBONATE INTAKE HOOD & RIGHT-HIGHWAY SHROUD
+    //    Synced 1:1 with C++ kDigipachiRightIntakeHood & right-highway cheeks!
+    // -------------------------------------------------------------------------
+    val intakeInner = digipachiRightIntakeInnerPoints()
+    val intakeOuter = digipachiRightIntakeOuterPoints(intakeInner)
+
+    // 1a. Thick sculpted upper-right polycarbonate intake hood body (z = 0.0010..0.0135)
+    beveledWallBand(
+        sideA = intakeInner,
+        sideB = intakeOuter,
+        zMin = 0.0010f,
+        zMax = 0.0135f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0018f
+    )
+    // Stepped front crystal light-pipe catchlight ridge sweeping along the intake hood face
+    val intakeMidPath = intakeInner.indices.map { i ->
+        val p = intakeInner[i] * 0.54f + intakeOuter[i] * 0.46f
+        val taper = 0.72f + 0.28f * sin(PI.toFloat() * i / intakeInner.lastIndex)
+        Cut(p, width = 0.0016f * taper, height = 1.0f)
+    }
+    sweep(intakeMidPath, low = 0.0112f, high = 0.0135f, bevel = 0.42f)
+
+    // 1b. Through-Gate outer molded polycarbonate cheek wedge matching C++ (0.188, 0.382)->(0.173, 0.357)->(0.197, 0.335)
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.1736f, 0.3570f),
+            Vec(0.1966f, 0.3354f),
+            Vec(0.1988f, 0.3620f),
+            Vec(0.1880f, 0.3812f)
+        ),
+        zMin = 0.0011f,
+        zMax = 0.0134f,
+        bevelXY = 0.0013f,
+        bevelZ = 0.0017f
+    )
+
+    // 1c. Through-Gate inner molded polycarbonate cheek wedge matching C++ (0.088, 0.396)->(0.119, 0.358)->(0.088, 0.334)
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0884f, 0.3344f),
+            Vec(0.1186f, 0.3580f),
+            Vec(0.0884f, 0.3956f)
+        ),
+        zMin = 0.0011f,
+        zMax = 0.0134f,
+        bevelXY = 0.0013f,
+        bevelZ = 0.0017f
+    )
+
+    // 1d. Through-Gate translucent polycarbonate overhead arch collar (z = 0.0115..0.0135, clears 11 mm steel balls!)
+    val tgArchSteps = 12
+    val tgBot = List(tgArchSteps + 1) { i ->
+        val t = -1f + 2f * i / tgArchSteps
+        val x = 0.1460f + 0.0325f * t
+        val y = 0.3522f + 0.0046f * (1f - t * t)
+        Vec(x, y)
+    }
+    val tgTop = List(tgArchSteps + 1) { i ->
+        val t = -1f + 2f * i / tgArchSteps
+        val x = 0.1460f + 0.0325f * t
+        val y = 0.3622f + 0.0060f * (1f - t * t)
+        Vec(x, y)
+    }
+    beveledWallBand(
+        sideA = tgBot,
+        sideB = tgTop,
+        zMin = 0.0115f,
+        zMax = 0.0135f,
+        bevelXY = 0.0009f,
+        bevelZ = 0.0006f
+    )
+
+    // 1e. Continuous molded polycarbonate inner right-highway divider wall (x = 0.088, y in [0.195, 0.422])
+    sweep(
+        listOf(
+            Cut(Vec(0.0868f, 0.4215f), 0.0024f, 0.94f),
+            Cut(Vec(0.0868f, 0.3580f), 0.0026f, 1.00f),
+            Cut(Vec(0.0868f, 0.2750f), 0.0026f, 1.00f),
+            Cut(Vec(0.0868f, 0.1955f), 0.0024f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+
+    // 1f. Continuous outer right-highway translucent polycarbonate side liner hugging outer right rail
+    sweep(
+        listOf(
+            Cut(Vec(0.1976f, 0.3335f), 0.0022f, 0.94f),
+            Cut(Vec(0.1966f, 0.2850f), 0.0024f, 1.00f),
+            Cut(Vec(0.1928f, 0.2200f), 0.0024f, 1.00f),
+            Cut(Vec(0.1826f, 0.1465f), 0.0022f, 0.92f)
+        ),
+        low = 0.0010f,
+        high = 0.0133f,
+        bevel = 0.42f
+    )
+
+    // 1g. Denchu molded polycarbonate inner & outer funnel wings matching C++ exact triangles
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0884f, 0.2184f),
+            Vec(0.1226f, 0.2360f),
+            Vec(0.0884f, 0.2636f)
+        ),
+        zMin = 0.0011f,
+        zMax = 0.0134f,
+        bevelXY = 0.0013f,
+        bevelZ = 0.0017f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.1634f, 0.2360f),
+            Vec(0.1928f, 0.2204f),
+            Vec(0.1948f, 0.2636f)
+        ),
+        zMin = 0.0011f,
+        zMax = 0.0134f,
+        bevelXY = 0.0013f,
+        bevelZ = 0.0017f
+    )
+    // Overhead translucent Denchu visor eyebrow (z = 0.0116..0.0134, clears 11 mm steel balls!)
+    val denSteps = 10
+    val denBot = List(denSteps + 1) { i ->
+        val t = -1f + 2f * i / denSteps
+        Vec(0.1430f + 0.0255f * t, 0.2410f + 0.0032f * (1f - t * t))
+    }
+    val denTop = List(denSteps + 1) { i ->
+        val t = -1f + 2f * i / denSteps
+        Vec(0.1430f + 0.0255f * t, 0.2488f + 0.0040f * (1f - t * t))
+    }
+    beveledWallBand(denBot, denTop, zMin = 0.0116f, zMax = 0.0134f, bevelXY = 0.0008f, bevelZ = 0.00055f)
+
+    // 1h. Giant Attacker inner polycarbonate chute lip & outer molded wedge matching C++ exact coords
+    sweep(
+        listOf(
+            Cut(Vec(0.0882f, 0.1948f), 0.0025f, 0.96f),
+            Cut(Vec(0.0948f, 0.1742f), 0.0027f, 1.00f),
+            Cut(Vec(0.1008f, 0.1544f), 0.0022f, 0.90f)
+        ),
+        low = 0.0011f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.1536f, 0.1620f),
+            Vec(0.1818f, 0.1456f),
+            Vec(0.1906f, 0.1996f)
+        ),
+        zMin = 0.0011f,
+        zMax = 0.0134f,
+        bevelXY = 0.0013f,
+        bevelZ = 0.0017f
+    )
+    // Overhead translucent Attacker splash-guard brow (z = 0.0116..0.0134)
+    val atkSteps = 10
+    val atkBot = List(atkSteps + 1) { i ->
+        val t = -1f + 2f * i / atkSteps
+        Vec(0.1270f + 0.0280f * t, 0.1578f + 0.0032f * (1f - t * t))
+    }
+    val atkTop = List(atkSteps + 1) { i ->
+        val t = -1f + 2f * i / atkSteps
+        Vec(0.1270f + 0.0280f * t, 0.1652f + 0.0038f * (1f - t * t))
+    }
+    beveledWallBand(atkBot, atkTop, zMin = 0.0116f, zMax = 0.0134f, bevelXY = 0.0008f, bevelZ = 0.00055f)
+
+    // -------------------------------------------------------------------------
+    // 2. LEFT BUKKOMI / LEFT-WARP MOLDED POLYCARBONATE HOUSING & CRYSTAL STAGE APRON
+    //    Visibly thick crystal-clear molded polycarbonate with beveled ridges!
+    // -------------------------------------------------------------------------
+    // 2a. Pitched Center-Case Crown Polycarbonate Splitter Roof matching C++ (-0.088,0.422)->(0,0.438)->(0.088,0.422)
+    //     Inner soffit stays cleanly at y >= 0.4242 above LCD top edge (y = 0.424)!
+    val roofSteps = 12
+    val roofOuter = List(roofSteps + 1) { i ->
+        val t = -1f + 2f * i / roofSteps
+        val x = 0.0876f * t
+        val y = 0.4382f - 0.0112f * abs(t)
+        Vec(x, y)
+    }
+    val roofInner = List(roofSteps + 1) { i ->
+        val t = -1f + 2f * i / roofSteps
+        val x = 0.0846f * t
+        val y = 0.4334f - 0.0092f * abs(t)
+        Vec(x, y)
+    }
+    beveledWallBand(
+        sideA = roofInner,
+        sideB = roofOuter,
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0010f,
+        bevelZ = 0.0016f
+    )
+
+    // 2b. Left Bukkomi Center-Case Shoulder Molded Polycarbonate Cowl matching C++ (-0.088, 0.422)->(-0.088, 0.282)
+    //     Spans x in [-0.0918, -0.0882] -> zero LCD overlap (x >= -0.088) AND zero Bukkomi pin crowding!
+    sweep(
+        listOf(
+            Cut(Vec(-0.0900f, 0.4235f), 0.0018f, 0.94f),
+            Cut(Vec(-0.0900f, 0.3760f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.3280f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.2832f), 0.0018f, 0.96f)
+        ),
+        low = 0.0010f,
+        high = 0.0135f,
+        bevel = 0.42f
+    )
+
+    // 2c. Left Warp Molded Polycarbonate Tunnel Housing (ceiling, floor & overhead crystal canopy!)
+    //     Exact C++ ceiling: (-0.088, 0.282)->(-0.056, 0.234); floor: (-0.088, 0.256)->(-0.072, 0.214)
+    sweep(
+        listOf(
+            Cut(Vec(-0.0884f, 0.2806f), 0.0018f, 0.94f),
+            Cut(Vec(-0.0724f, 0.2566f), 0.0019f, 1.00f),
+            Cut(Vec(-0.0564f, 0.2328f), 0.0018f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    sweep(
+        listOf(
+            Cut(Vec(-0.0880f, 0.2560f), 0.0022f, 0.94f),
+            Cut(Vec(-0.0800f, 0.2350f), 0.0024f, 1.00f),
+            Cut(Vec(-0.0720f, 0.2142f), 0.0022f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    // Crystal-clear Left Warp overhead tunnel hood (z = 0.0115..0.0135, 11 mm warp balls pass cleanly behind!)
+    val warpSteps = 8
+    val warpLo = List(warpSteps + 1) { i ->
+        val u = i.toFloat() / warpSteps
+        Vec(-0.0886f + 0.0168f * u, 0.2560f - 0.0416f * u)
+    }
+    val warpHi = List(warpSteps + 1) { i ->
+        val u = i.toFloat() / warpSteps
+        Vec(-0.0886f + 0.0322f * u, 0.2810f - 0.0478f * u)
+    }
+    beveledWallBand(warpLo, warpHi, zMin = 0.0115f, zMax = 0.0135f, bevelXY = 0.0009f, bevelZ = 0.0006f)
+
+    // 2d. Crystal-Clear Curved Center Stage Apron Visor, Side Cheeks & Catchlight Flutes (Board #29 Craft!)
+    //     Synced 1:1 with C++ curved stage y = 0.200 at x = ±0.011 rising to y = 0.214 at x = ±0.072!
+    val stageSteps = 24
+    fun stageDeckY(x: Float): Float {
+        val u = (abs(x) / 0.072f).coerceIn(0f, 1.25f)
+        return 0.1996f + 0.0146f * u * u
+    }
+    val apronBot = List(stageSteps + 1) { i ->
+        val t = -1f + 2f * i / stageSteps
+        val x = 0.0815f * t
+        Vec(x, stageDeckY(x) - 0.0012f)
+    }
+    val apronTop = List(stageSteps + 1) { i ->
+        val t = -1f + 2f * i / stageSteps
+        val x = 0.0815f * t
+        Vec(x, minOf(stageDeckY(x) + 0.0142f, 0.2314f))
+    }
+    // Thick crystal-clear front retaining apron visor (z = 0.0114..0.0135, cleanly in front of rolling balls!)
+    beveledWallBand(apronBot, apronTop, zMin = 0.0114f, zMax = 0.0135f, bevelXY = 0.0010f, bevelZ = 0.00065f)
+
+    // Twin raised horizontal beveled crystal catchlight ridges sweeping along the curved stage smile
+    for (yOff in floatArrayOf(0.0012f, 0.0118f)) {
+        val ridgePath = List(stageSteps + 1) { i ->
+            val t = -1f + 2f * i / stageSteps
+            val x = 0.0790f * t
+            val endTaper = 0.72f + 0.28f * sin(PI.toFloat() * i / stageSteps)
+            Cut(Vec(x, minOf(stageDeckY(x) + yOff, 0.2300f)), width = 0.00120f * endTaper, height = 1.0f)
+        }
+        sweep(ridgePath, low = 0.0122f, high = 0.0135f, bevel = 0.42f)
+    }
+
+    // 7 sculpted vertical crystal prism diffuser ribs across the stage apron catching under-lit neon glints
+    for (rx in floatArrayOf(-0.062f, -0.044f, -0.026f, 0.000f, 0.026f, 0.044f, 0.062f)) {
+        val y0 = stageDeckY(rx) + 0.0022f
+        val y1 = minOf(stageDeckY(rx) + 0.0110f, 0.2292f)
+        sweep(
+            listOf(
+                Cut(Vec(rx, y0), 0.0011f, 0.85f),
+                Cut(Vec(rx, (y0 + y1) * 0.5f), 0.0013f, 1.00f),
+                Cut(Vec(rx, y1), 0.0011f, 0.85f)
+            ),
+            low = 0.0124f,
+            high = 0.0135f,
+            bevel = 0.42f
+        )
+    }
+
+    // Twin central stage drop-slot centering guide cheeks matching C++ (±0.011, 0.200)->(±0.011, 0.188)
+    for (sign in listOf(-1f, 1f)) {
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.0116f, 0.2005f), 0.0020f, 1.00f),
+                Cut(Vec(sign * 0.0116f, 0.1940f), 0.0019f, 0.96f),
+                Cut(Vec(sign * 0.0116f, 0.1882f), 0.0015f, 0.84f)
+            ),
+            low = 0.0012f,
+            high = 0.0134f,
+            bevel = 0.42f
+        )
+    }
+
+    // Twin molded polycarbonate stage apron side cheek blocks anchoring left warp & right divider wall
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(-0.0884f, 0.2130f),
+            Vec(-0.0724f, 0.2130f),
+            Vec(-0.0758f, 0.2306f),
+            Vec(-0.0884f, 0.2314f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0012f,
+        bevelZ = 0.0016f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0722f, 0.2138f),
+            Vec(0.0862f, 0.2194f),
+            Vec(0.0862f, 0.2314f),
+            Vec(0.0706f, 0.2314f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0012f,
+        bevelZ = 0.0016f
+    )
+
+    // 2e. Outer-Left Return-Flap Molded Polycarbonate Exit Brow & Lower Inner-Rail Liner
+    //     Sits flush on outer side of inner rail (x <= -0.185) -> zero Bukkomi/left-lane interference!
+    sweep(
+        listOf(
+            Cut(Vec(-0.1856f, 0.3320f), 0.0020f, 0.92f),
+            Cut(Vec(-0.1856f, 0.2200f), 0.0022f, 1.00f),
+            Cut(Vec(-0.1856f, 0.1040f), 0.0020f, 0.92f)
+        ),
+        low = 0.0010f,
+        high = 0.0132f,
+        bevel = 0.42f
+    )
+    // Compact curved polycarbonate brow collar framing the 132 deg launch-exit flap at (-0.1237, 0.4723)
+    val flapSteps = 6
+    val flapPath = List(flapSteps + 1) { i ->
+        val ang = (146.0 - 14.0 * i / flapSteps) * PI / 180.0
+        val r = 0.1828f
+        Cut(Vec(DOME.x + cos(ang).toFloat() * r, DOME.y + sin(ang).toFloat() * r), 0.0020f, 0.94f)
+    }
+    sweep(flapPath, low = 0.0012f, high = 0.0132f, bevel = 0.42f)
+}
+
+private fun MeshBuilder.buildDigipachiPlasticTrim() {
+    // -------------------------------------------------------------------------
+    // CRISP CHROME EDGE TRIM LIPS & CNC MOUNTING RIVETS (z in [0.0014, 0.0139])
+    // -------------------------------------------------------------------------
+    val intakeInner = digipachiRightIntakeInnerPoints()
+    val intakeOuter = digipachiRightIntakeOuterPoints(intakeInner)
+
+    // 1. Upper-Right Curved Intake Hood inner & outer chrome catchlight lips
+    sweep(
+        intakeInner.mapIndexed { i, p ->
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / intakeInner.lastIndex)
+            Cut(p * 0.85f + intakeOuter[i] * 0.15f, 0.00095f * taper, 1.0f)
+        },
+        low = 0.0120f,
+        high = 0.01385f,
+        bevel = 0.40f
+    )
+    sweep(
+        intakeOuter.mapIndexed { i, p ->
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / intakeOuter.lastIndex)
+            Cut(p * 0.74f + intakeInner[i] * 0.26f, 0.00090f * taper, 1.0f)
+        },
+        low = 0.0120f,
+        high = 0.01385f,
+        bevel = 0.40f
+    )
+
+    // 2. Through-Gate arch crest trim & inner/outer cheek leading edge trim
+    val tgTrim = List(11) { i ->
+        val t = -1f + 2f * i / 10f
+        Cut(Vec(0.1460f + 0.0310f * t, 0.3624f + 0.0058f * (1f - t * t)), 0.00105f, 1.0f)
+    }
+    sweep(tgTrim, low = 0.0122f, high = 0.01385f, bevel = 0.40f)
+    sweep(
+        listOf(Cut(Vec(0.0894f, 0.3940f), 0.00095f), Cut(Vec(0.1172f, 0.3580f), 0.00105f), Cut(Vec(0.0894f, 0.3360f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(0.1874f, 0.3796f), 0.00095f), Cut(Vec(0.1748f, 0.3570f), 0.00105f), Cut(Vec(0.1956f, 0.3370f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+
+    // 3. Denchu & Attacker chrome leading-edge trim strips
+    sweep(
+        listOf(Cut(Vec(0.0894f, 0.2620f), 0.00095f), Cut(Vec(0.1214f, 0.2360f), 0.00105f), Cut(Vec(0.0894f, 0.2200f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(0.1938f, 0.2620f), 0.00095f), Cut(Vec(0.1646f, 0.2360f), 0.00105f), Cut(Vec(0.1920f, 0.2220f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(0.0884f, 0.1938f), 0.00095f), Cut(Vec(0.1004f, 0.1552f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(0.1896f, 0.1982f), 0.00095f), Cut(Vec(0.1548f, 0.1620f), 0.00105f), Cut(Vec(0.1810f, 0.1468f), 0.00095f)),
+        low = 0.0120f, high = 0.01380f, bevel = 0.40f
+    )
+
+    // 4. Center Crown Roof splitter chrome ridge & Left Bukkomi / Left Warp / Curved Stage chrome rails
+    sweep(
+        listOf(Cut(Vec(-0.0868f, 0.4270f), 0.0010f), Cut(Vec(0.0f, 0.4378f), 0.00115f), Cut(Vec(0.0868f, 0.4270f), 0.0010f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(-0.0900f, 0.4220f), 0.00095f), Cut(Vec(-0.0900f, 0.2845f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(-0.0876f, 0.2816f), 0.00095f), Cut(Vec(-0.0566f, 0.2350f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+    // Smiling chrome upper & lower catchlight accent rails framing the crystal Curved Stage Apron
+    val stageSteps = 20
+    fun stageDeckY(x: Float): Float {
+        val u = (abs(x) / 0.072f).coerceIn(0f, 1.25f)
+        return 0.1996f + 0.0146f * u * u
+    }
+    for (yOff in floatArrayOf(-0.0006f, 0.0132f)) {
+        val trimArc = List(stageSteps + 1) { i ->
+            val t = -1f + 2f * i / stageSteps
+            val x = 0.0802f * t
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / stageSteps)
+            Cut(Vec(x, minOf(stageDeckY(x) + yOff, 0.2305f)), 0.00090f * taper, 1.0f)
+        }
+        sweep(trimArc, low = 0.0122f, high = 0.01385f, bevel = 0.40f)
+    }
+
+    // 5. 16 Turned CNC Chrome Mounting Rivets anchoring every plastic guide module
+    val rivets = listOf(
+        // Upper-right curved intake hood (3, centered strictly inside r <= 0.1995 m!)
+        Vec(0.132f, 0.482f), Vec(0.164f, 0.448f), Vec(0.184f, 0.408f),
+        // Through-Gate inner & outer cheeks (2)
+        Vec(0.097f, 0.362f), Vec(0.188f, 0.358f),
+        // Denchu inner & outer wings (2)
+        Vec(0.098f, 0.239f), Vec(0.184f, 0.239f),
+        // Attacker chute inner & outer anchor rivets (2)
+        Vec(0.093f, 0.180f), Vec(0.178f, 0.166f),
+        // Center crown & Left Bukkomi shoulder (3)
+        Vec(0.000f, 0.4355f), Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.312f),
+        // Left Warp mouth & Stage outer cheeks (4)
+        Vec(-0.082f, 0.264f), Vec(-0.068f, 0.242f), Vec(-0.081f, 0.222f), Vec(0.079f, 0.224f)
+    )
+    for (rv in rivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun MeshBuilder.buildHanemonoPlasticGuides() {
+    // -------------------------------------------------------------------------
+    // 1. SYMMETRIC MOLDED TRANSLUCENT PLASTIC CROWN, WING-ENTRY FUNNELS & CHAMBER
+    //    Synced 1:1 with createHanemonoLayout(); keeps 3-Hole Kruun (r<=0.044) 100% OPEN!
+    // -------------------------------------------------------------------------
+    // 1a. Pitched Top Yakumono Crown Polycarbonate Hood matching C++ (-0.060,0.412)->(0,0.430)->(0.060,0.412)
+    val crownSteps = 12
+    val crownOuter = List(crownSteps + 1) { i ->
+        val t = -1f + 2f * i / crownSteps
+        Vec(0.0596f * t, 0.4298f - 0.0178f * abs(t))
+    }
+    val crownInner = List(crownSteps + 1) { i ->
+        val t = -1f + 2f * i / crownSteps
+        Vec(0.0558f * t, 0.4244f - 0.0156f * abs(t))
+    }
+    beveledWallBand(crownInner, crownOuter, zMin = 0.0012f, zMax = 0.0135f, bevelXY = 0.0010f, bevelZ = 0.0016f)
+
+    // 1b. Symmetric Wing-Entry Funnel Polycarbonate Cowls, Shoulder Bolsters & Chamber Walls
+    for (sign in listOf(-1f, 1f)) {
+        // Inner Wing-Entry Funnel Wall matching C++ (±0.065, 0.365) -> (±0.025, 0.316)
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.0650f, 0.3650f), 0.0026f, 0.96f),
+                Cut(Vec(sign * 0.0450f, 0.3405f), 0.0028f, 1.00f),
+                Cut(Vec(sign * 0.0252f, 0.3164f), 0.0024f, 0.92f)
+            ),
+            low = 0.0010f,
+            high = 0.0134f,
+            bevel = 0.42f
+        )
+
+        // Overhead crystal polycarbonate Wing-Entry Funnel Visor Canopy (z = 0.0115..0.0135, strictly y >= 0.315!)
+        val fSteps = 8
+        val fBot = List(fSteps + 1) { i ->
+            val u = i.toFloat() / fSteps
+            Vec(sign * (0.0642f - 0.0392f * u), 0.3636f - 0.0476f * u)
+        }
+        val fTop = List(fSteps + 1) { i ->
+            val u = i.toFloat() / fSteps
+            Vec(sign * (0.0642f - 0.0384f * u), 0.3712f - 0.0442f * u)
+        }
+        beveledWallBand(fBot, fTop, zMin = 0.0115f, zMax = 0.0135f, bevelXY = 0.0008f, bevelZ = 0.00055f)
+
+        // Symmetric Vertical Chamber Polycarbonate Side Wall matching C++ (±0.068, 0.372)->(±0.068, 0.198)
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.0680f, 0.3705f), 0.0026f, 0.96f),
+                Cut(Vec(sign * 0.0680f, 0.2850f), 0.0028f, 1.00f),
+                Cut(Vec(sign * 0.0680f, 0.1988f), 0.0026f, 0.96f)
+            ),
+            low = 0.0010f,
+            high = 0.0134f,
+            bevel = 0.42f
+        )
+
+        // Symmetric Wing-Pivot Outer Shoulder Bolster Cheek tucked strictly BELOW pivot y = 0.372
+        // so mechanical wings (pivots (±0.068, 0.372), sweeping y >= 0.372) swing 100% freely!
+        val cheekPts = listOf(
+            Vec(sign * 0.0692f, 0.3380f),
+            Vec(sign * 0.0786f, 0.3490f),
+            Vec(sign * 0.0794f, 0.3665f),
+            Vec(sign * 0.0692f, 0.3690f)
+        )
+        beveledPrism(
+            polyCCW = if (sign > 0f) cheekPts else cheekPts.reversed(),
+            zMin = 0.0012f,
+            zMax = 0.0134f,
+            bevelXY = 0.0012f,
+            bevelZ = 0.0016f
+        )
+
+        // Symmetric 2-Chucker Side-Pocket Overhead Crystal Eyebrow Visors at (±0.126, 0.134)
+        val chSteps = 6
+        val chBot = List(chSteps + 1) { i ->
+            val t = -1f + 2f * i / chSteps
+            Vec(sign * 0.1260f + 0.0145f * t, 0.1436f + 0.0018f * (1f - t * t))
+        }
+        val chTop = List(chSteps + 1) { i ->
+            val t = -1f + 2f * i / chSteps
+            Vec(sign * 0.1260f + 0.0145f * t, 0.1496f + 0.0022f * (1f - t * t))
+        }
+        beveledWallBand(chBot, chTop, zMin = 0.0115f, zMax = 0.0134f, bevelXY = 0.0007f, bevelZ = 0.00055f)
+    }
+
+    // 1c. Lower Angled Crystal Polycarbonate Chamber Apron matching C++ (-0.068, 0.198)->(0, 0.206)->(+0.068, 0.198)
+    val lowSteps = 12
+    val lowBot = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.2016f - 0.0076f * abs(t))
+    }
+    val lowTop = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.2078f - 0.0076f * abs(t))
+    }
+    beveledWallBand(lowBot, lowTop, zMin = 0.0012f, zMax = 0.0134f, bevelXY = 0.0010f, bevelZ = 0.0015f)
+
+    // -------------------------------------------------------------------------
+    // 2. UPPER-RIGHT CURVED DOME SHOULDER GUIDE & SYMMETRIC OUTER SIDE LINERS
+    //    Synced 1:1 with C++ kHanemonoRightShoulderHood (leaves left launch lane 100% open!)
+    // -------------------------------------------------------------------------
+    val shoulderInner = hanemonoRightShoulderInnerPoints()
+    val shoulderOuter = hanemonoRightShoulderOuterPoints(shoulderInner)
+    beveledWallBand(
+        sideA = shoulderInner,
+        sideB = shoulderOuter,
+        zMin = 0.0010f,
+        zMax = 0.0135f,
+        bevelXY = 0.0010f,
+        bevelZ = 0.0017f
+    )
+
+    // Symmetric lower outer side-rail molded polycarbonate liners framing both 2-chucker lanes
+    sweep(
+        listOf(
+            Cut(Vec(0.1972f, 0.2850f), 0.0022f, 0.94f),
+            Cut(Vec(0.1932f, 0.2200f), 0.0023f, 1.00f),
+            Cut(Vec(0.1824f, 0.1020f), 0.0022f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0132f,
+        bevel = 0.42f
+    )
+    sweep(
+        listOf(
+            Cut(Vec(-0.1855f, 0.2850f), 0.0022f, 0.94f),
+            Cut(Vec(-0.1855f, 0.1950f), 0.0023f, 1.00f),
+            Cut(Vec(-0.1855f, 0.1020f), 0.0022f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0132f,
+        bevel = 0.42f
+    )
+}
+
+private fun MeshBuilder.buildHanemonoPlasticTrim() {
+    // 1. Pitched Yakumono crown roof chrome specular crest
+    sweep(
+        listOf(Cut(Vec(-0.0588f, 0.4122f), 0.0010f), Cut(Vec(0.0f, 0.4294f), 0.00115f), Cut(Vec(0.0588f, 0.4122f), 0.0010f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // 2. Symmetric Wing-Entry Funnel lip trim, chamber side trim, and 2-chucker visor crests
+    for (sign in listOf(-1f, 1f)) {
+        sweep(
+            listOf(Cut(Vec(sign * 0.0644f, 0.3650f), 0.0010f), Cut(Vec(sign * 0.0256f, 0.3170f), 0.00095f)),
+            low = 0.0120f, high = 0.01385f, bevel = 0.40f
+        )
+        sweep(
+            listOf(Cut(Vec(sign * 0.0680f, 0.3680f), 0.0010f), Cut(Vec(sign * 0.0680f, 0.2005f), 0.0010f)),
+            low = 0.0120f, high = 0.01385f, bevel = 0.40f
+        )
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.1125f, 0.1494f), 0.00090f),
+                Cut(Vec(sign * 0.1260f, 0.1516f), 0.00100f),
+                Cut(Vec(sign * 0.1395f, 0.1494f), 0.00090f)
+            ),
+            low = 0.0122f, high = 0.01385f, bevel = 0.40f
+        )
+    }
+
+    // 3. Lower Yakumono chamber apron chrome highlight rail
+    sweep(
+        listOf(Cut(Vec(-0.0660f, 0.1986f), 0.0010f), Cut(Vec(0.0f, 0.2062f), 0.0011f), Cut(Vec(0.0660f, 0.1986f), 0.0010f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // 4. Upper-Right Curved Dome Shoulder Guide chrome edge catchlight rail
+    val shoulderInner = hanemonoRightShoulderInnerPoints()
+    val shoulderOuter = hanemonoRightShoulderOuterPoints(shoulderInner)
+    sweep(
+        shoulderInner.mapIndexed { i, p ->
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / shoulderInner.lastIndex)
+            Cut(p * 0.75f + shoulderOuter[i] * 0.25f, 0.0010f * taper, 1.0f)
+        },
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // 5. 14 Turned CNC Chrome Mounting Rivets anchoring symmetric Hanemono plastic guides
+    val rivets = listOf(
+        Vec(0.000f, 0.427f),
+        Vec(-0.074f, 0.356f), Vec(0.074f, 0.356f),
+        Vec(-0.044f, 0.342f), Vec(0.044f, 0.342f),
+        Vec(-0.068f, 0.285f), Vec(0.068f, 0.285f),
+        Vec(-0.068f, 0.205f), Vec(0.068f, 0.205f),
+        Vec(0.154f, 0.458f), Vec(0.180f, 0.414f), Vec(0.194f, 0.364f),
+        Vec(-0.1855f, 0.195f), Vec(0.1932f, 0.220f)
+    )
+    for (rv in rivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
 }
 
 private val ORIGIN = Vec(0f, 0f)
@@ -2153,6 +2931,192 @@ private class MeshBuilder {
                     if (i == 0) triangle(start, start + j + 1, start + j)
                     else triangle(start, start + j, start + j + 1)
                 }
+            }
+        }
+    }
+
+    /**
+     * Watertight beveled solid prism from a strictly CCW convex 2D polygon (`zMin..zMax`),
+     * with chamfered front/back perimeter bevels catching crisp specular edge highlights.
+     */
+    fun beveledPrism(
+        polyCCW: List<Vec>,
+        zMin: Float,
+        zMax: Float,
+        bevelXY: Float,
+        bevelZ: Float
+    ) {
+        val n = polyCCW.size
+        require(n >= 3 && zMax > zMin)
+        var cx = 0f
+        var cy = 0f
+        for (p in polyCCW) {
+            cx += p.x
+            cy += p.y
+        }
+        cx /= n
+        cy /= n
+        val centroid = Vec(cx, cy)
+
+        // Exact inward edge-offset miter intersection clamped safely inside the convex hull
+        var minDistToEdge = Float.POSITIVE_INFINITY
+        for (i in 0 until n) {
+            val a = polyCCW[i]
+            val b = polyCCW[(i + 1) % n]
+            val e = b - a
+            val len = e.length().coerceAtLeast(1e-6f)
+            val inN = Vec(-e.y / len, e.x / len)
+            val d = (centroid.x - a.x) * inN.x + (centroid.y - a.y) * inN.y
+            minDistToEdge = minOf(minDistToEdge, d)
+        }
+        val bXY = minOf(bevelXY, minDistToEdge * 0.45f).coerceAtLeast(1e-4f)
+        val bZ = minOf(bevelZ, (zMax - zMin) * 0.34f).coerceAtLeast(1e-4f)
+
+        val inner = Array(n) { i ->
+            val prev = polyCCW[(i + n - 1) % n]
+            val curr = polyCCW[i]
+            val next = polyCCW[(i + 1) % n]
+            val e0 = (curr - prev).unit()
+            val e1 = (next - curr).unit()
+            val n0 = Vec(-e0.y, e0.x)
+            val n1 = Vec(-e1.y, e1.x)
+            val denom = e0.x * e1.y - e0.y * e1.x
+            val raw = if (abs(denom) > 1e-4f) {
+                val p0 = curr + n0 * bXY
+                val p1 = curr + n1 * bXY
+                val dx = p1.x - p0.x
+                val dy = p1.y - p0.y
+                val t = (dx * e1.y - dy * e1.x) / denom
+                Vec(p0.x + e0.x * t, p0.y + e0.y * t)
+            } else {
+                curr + ((n0 + n1).unit()) * bXY
+            }
+            // Clamp miter excursion toward centroid so acute polygon tips never invert
+            val fromC = raw - centroid
+            val currFromC = curr - centroid
+            val maxFrac = 0.92f
+            val dotCheck = fromC.x * currFromC.x + fromC.y * currFromC.y
+            if (dotCheck <= 0f || fromC.length() > currFromC.length() * maxFrac) {
+                centroid + currFromC * 0.68f
+            } else {
+                raw
+            }
+        }
+
+        val r0 = Array(n) { i -> inner[i].copy(z = zMin) }
+        val r1 = Array(n) { i -> polyCCW[i].copy(z = zMin + bZ) }
+        val r2 = Array(n) { i -> polyCCW[i].copy(z = zMax - bZ) }
+        val r3 = Array(n) { i -> inner[i].copy(z = zMax) }
+        val rings = arrayOf(r0, r1, r2, r3)
+
+        for (band in 0 until rings.lastIndex) {
+            val lo = rings[band]
+            val hi = rings[band + 1]
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                face(lo[i], lo[j], hi[j], hi[i])
+            }
+        }
+
+        val botCenter = centroid.copy(z = zMin)
+        val topCenter = centroid.copy(z = zMax)
+        val nBot = Vec(0f, 0f, -1f)
+        val nTop = Vec(0f, 0f, 1f)
+        val botCenterIdx = vertex(botCenter, nBot, 0.5f, 0.5f)
+        val topCenterIdx = vertex(topCenter, nTop, 0.5f, 0.5f)
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            triangle(
+                botCenterIdx,
+                vertex(r0[j], nBot, j.toFloat() / n, 0f),
+                vertex(r0[i], nBot, i.toFloat() / n, 0f)
+            )
+            triangle(
+                topCenterIdx,
+                vertex(r3[i], nTop, i.toFloat() / n, 1f),
+                vertex(r3[j], nTop, j.toFloat() / n, 1f)
+            )
+        }
+    }
+
+    /**
+     * Watertight variable-thickness sculpted curved wall/canopy ribbon between two paired 2D curves
+     * `sideA[0..M]` and `sideB[0..M]` across `zMin..zMax`, automatically orienting left/right handedness.
+     */
+    fun beveledWallBand(
+        sideA: List<Vec>,
+        sideB: List<Vec>,
+        zMin: Float,
+        zMax: Float,
+        bevelXY: Float,
+        bevelZ: Float
+    ) {
+        val count = sideA.size
+        require(count >= 2 && count == sideB.size && zMax > zMin)
+        // Determine whether sideA is on the +left side of the forward tangent; swap if needed
+        val mid0 = (sideA[0] + sideB[0]) * 0.5f
+        val mid1 = (sideA[1] + sideB[1]) * 0.5f
+        val fwd0 = mid1 - mid0
+        val span0 = sideA[0] - sideB[0]
+        val crossZ = fwd0.x * span0.y - fwd0.y * span0.x
+        val leftPts = if (crossZ >= 0f) sideA else sideB
+        val rightPts = if (crossZ >= 0f) sideB else sideA
+
+        val lengths = FloatArray(count)
+        val sections = Array(count) { i ->
+            val pL = leftPts[i]
+            val pR = rightPts[i]
+            if (i > 0) {
+                val mPrev = (leftPts[i - 1] + rightPts[i - 1]) * 0.5f
+                val mCurr = (pL + pR) * 0.5f
+                lengths[i] = lengths[i - 1] + (mCurr - mPrev).length()
+            }
+            val span = pL - pR
+            val thick = span.length().coerceAtLeast(1e-4f)
+            val dir = span * (1f / thick)
+            val bXY = minOf(bevelXY, thick * 0.34f).coerceAtLeast(1e-4f)
+            val bZ = minOf(bevelZ, (zMax - zMin) * 0.34f).coerceAtLeast(1e-4f)
+            // Exact CCW 8-point chamfered section in (left, +Z) viewed from forward end
+            arrayOf(
+                (pR + dir * bXY).copy(z = zMin),
+                (pL - dir * bXY).copy(z = zMin),
+                pL.copy(z = zMin + bZ),
+                pL.copy(z = zMax - bZ),
+                (pL - dir * bXY).copy(z = zMax),
+                (pR + dir * bXY).copy(z = zMax),
+                pR.copy(z = zMax - bZ),
+                pR.copy(z = zMin + bZ)
+            )
+        }
+        val totalLen = lengths.last().coerceAtLeast(1e-6f)
+        val across = floatArrayOf(0.18f, 0.82f, 1f, 1f, 0.82f, 0.18f, 0f, 0f)
+
+        for (j in 0..7) {
+            val k = (j + 1) % 8
+            for (i in 0 until count) {
+                val a = sections[i][j]
+                val b = sections[i][k]
+                val prev = sections[maxOf(0, i - 1)]
+                val next = sections[minOf(count - 1, i + 1)]
+                val n = (b - a).cross((next[j] - prev[j]) + (next[k] - prev[k]))
+                val u = lengths[i] / totalLen
+                val start = vertex(a, n, u, across[j])
+                vertex(b, n, u, across[k])
+                if (i > 0) quad(start - 2, start - 1, start + 1, start)
+            }
+        }
+        for (i in listOf(0, count - 1)) {
+            val ring = sections[i]
+            val m0 = (leftPts[0] + rightPts[0]) * 0.5f
+            val m1 = (leftPts[1] + rightPts[1]) * 0.5f
+            val mLast = (leftPts[count - 1] + rightPts[count - 1]) * 0.5f
+            val mPrev = (leftPts[count - 2] + rightPts[count - 2]) * 0.5f
+            val n = if (i == 0) (m0 - m1) else (mLast - mPrev)
+            val start = vertexCount
+            for (j in ring.indices) vertex(ring[j], n, i.toFloat() / (count - 1), j / 7f)
+            for (j in 1..6) {
+                if (i == 0) triangle(start, start + j + 1, start + j)
+                else triangle(start, start + j, start + j + 1)
             }
         }
     }
