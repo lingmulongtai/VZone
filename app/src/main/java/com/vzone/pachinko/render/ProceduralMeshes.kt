@@ -50,30 +50,99 @@ object ProceduralMeshes {
     fun buildBrassPinMesh(
         engine: Engine,
         shaftRadius: Float = 0.00095f,
-        headRadius: Float = 0.00150f,
+        headRadius: Float = 0.00235f,
         height: Float = 0.0132f
-    ): MeshData = mesh(engine) {
-        val collar = shaftRadius * 1.45f
+    ): MeshData = buildBrassPinRaw(shaftRadius, headRadius, height).upload(engine)
+
+    internal fun buildBrassPinRaw(
+        shaftRadius: Float = 0.00095f,
+        headRadius: Float = 0.00235f,
+        height: Float = 0.0132f
+    ): RawMesh = rawProceduralMesh {
+        // Lathe-turned Japanese pachinko brass nail (真鍮釘) with crisp chamfered shoulder collar
+        // and bright faceted/domed specular crown (headRadius ~ 2.35 mm for crisp full-cabinet glint!).
+        val collar = shaftRadius * 1.62f
         val scale = height / 0.0132f
-        val domeHeight = scale * 0.0015f
-        lathe(20, buildList {
+        val rimZBot = 0.0108f * scale
+        val rimZTop = 0.0114f * scale
+        val bevelTopR = headRadius * 0.84f
+        val bevelTopZ = 0.01205f * scale
+        val domeRise = height - bevelTopZ
+        lathe(24, buildList {
+            // Board-seating base collar flange
             add(Ring(0f, 0f, 0f, -1f))
             add(Ring(collar * 0.90f, 0f, 0.4f, -1f))
-            add(Ring(collar, 0.00016f * scale))
-            add(Ring(collar, 0.00072f * scale))
-            add(Ring(collar * 0.87f, 0.00094f * scale, 0.45f, 1f))
-            add(Ring(shaftRadius, 0.0010f * scale, 1f, 0.25f))
-            add(Ring(shaftRadius * 0.97f, 0.0108f * scale, 1f, -0.12f))
-            add(Ring(headRadius * 0.91f, 0.0112f * scale, 0.65f, -1f))
-            add(Ring(headRadius, 0.0114f * scale))
-            for (i in 0 until 8) {
-                val angle = PI * i / 16
-                val r = cos(angle).toFloat()
-                val z = sin(angle).toFloat()
-                add(Ring(headRadius * r, height - domeHeight * (1f - z), r, z * headRadius / domeHeight))
+            add(Ring(collar, 0.00018f * scale))
+            add(Ring(collar, 0.00078f * scale))
+            add(Ring(collar * 0.84f, 0.00102f * scale, 0.45f, 1f))
+            // Turned brass shaft tapering gently into upper shoulder neck
+            add(Ring(shaftRadius, 0.00110f * scale, 1f, 0.20f))
+            add(Ring(shaftRadius * 1.04f, 0.00945f * scale, 1f, -0.06f))
+            // Machined 2-step chamfered shoulder collar flaring crisply up to brass head rim
+            add(Ring(headRadius * 0.72f, 0.01015f * scale, 0.62f, -0.78f))
+            add(Ring(headRadius * 0.92f, 0.01055f * scale, 0.74f, -0.67f))
+            // Bright cylindrical head rim girdle
+            add(Ring(headRadius, rimZBot, 1f, 0f))
+            add(Ring(headRadius, rimZTop, 1f, 0f))
+            // Sharp 45-degree specular bevel crown shoulder (catches studio key-light like a gold ring!)
+            add(Ring(headRadius * 0.96f, rimZTop + 0.00018f * scale, 0.78f, 0.62f))
+            add(Ring(bevelTopR, bevelTopZ, 0.56f, 0.83f))
+            // Smooth domed specular brass crown peaking cleanly at z = height
+            val domeSteps = 6
+            for (i in 1 until domeSteps) {
+                val phi = (PI * 0.5 * i / domeSteps)
+                val r = bevelTopR * cos(phi).toFloat()
+                val z = bevelTopZ + domeRise * sin(phi).toFloat()
+                val nr = cos(phi).toFloat() / bevelTopR
+                val nz = sin(phi).toFloat() / domeRise
+                add(Ring(r, z, nr, nz))
             }
             add(Ring(0f, height, 0f, 1f))
         })
+    }
+
+    /**
+     * Sleek horizontal tapered diamond-comet ribbon for real-time speed trails behind fast-moving steel balls.
+     * Local coordinates: x in [-0.022, 0.0], y in [-0.0038, +0.0038], z = 0.0, front-facing +Z normal.
+     * U runs 0 (tail) -> 1 (leading head), V runs 0 (bottom edge) -> 0.5 (bright spine) -> 1 (top edge).
+     */
+    fun buildBallTrailMesh(engine: Engine): MeshData = buildBallTrailRaw().upload(engine)
+
+    internal fun buildBallTrailRaw(): RawMesh = rawProceduralMesh {
+        val xTail = -0.0220f
+        val xHead = 0.0000f
+        val xs = floatArrayOf(-0.0172f, -0.0124f, -0.0076f, -0.0034f)
+        val halfWidths = floatArrayOf(0.0010f, 0.0020f, 0.0030f, 0.0038f)
+        val n = Vec(0f, 0f, 1f)
+
+        val tailIdx = vertex(Vec(xTail, 0f, 0f), n, 0f, 0.5f)
+        val headIdx = vertex(Vec(xHead, 0f, 0f), n, 1f, 0.5f)
+
+        val botIdx = IntArray(xs.size)
+        val midIdx = IntArray(xs.size)
+        val topIdx = IntArray(xs.size)
+        for (i in xs.indices) {
+            val u = (xs[i] - xTail) / (xHead - xTail)
+            val hw = halfWidths[i]
+            botIdx[i] = vertex(Vec(xs[i], -hw, 0f), n, u, 0f)
+            midIdx[i] = vertex(Vec(xs[i], 0f, 0f), n, u, 0.5f)
+            topIdx[i] = vertex(Vec(xs[i], hw, 0f), n, u, 1f)
+        }
+
+        // Tapered tail fan (strictly +Z CCW)
+        triangle(tailIdx, botIdx[0], midIdx[0])
+        triangle(tailIdx, midIdx[0], topIdx[0])
+
+        // Tapered comet ribbon body segments (lower & upper halves flanking center spine)
+        for (i in 0 until xs.lastIndex) {
+            quad(botIdx[i], botIdx[i + 1], midIdx[i + 1], midIdx[i])
+            quad(midIdx[i], midIdx[i + 1], topIdx[i + 1], topIdx[i])
+        }
+
+        // Crisp diamond leading-edge fan converging cleanly to ball center (0, 0, 0)
+        val last = xs.lastIndex
+        triangle(botIdx[last], headIdx, midIdx[last])
+        triangle(midIdx[last], headIdx, topIdx[last])
     }
 
     fun buildExtrudedRailsMesh(
@@ -730,6 +799,9 @@ private fun normalToTangentQuat(nx: Float, ny: Float, nz: Float): Quat {
 private inline fun mesh(engine: Engine, block: MeshBuilder.() -> Unit): MeshData =
     MeshBuilder().apply(block).upload(engine)
 
+private inline fun rawProceduralMesh(block: MeshBuilder.() -> Unit): RawMesh =
+    MeshBuilder().apply(block).toRawMesh()
+
 private class MeshBuilder {
     private var vertices = FloatArray(9 * 256)
     private var indices = IntArray(768)
@@ -981,6 +1053,22 @@ private class MeshBuilder {
         }
     }
 
+    fun toRawMesh(): RawMesh {
+        require(indexCount > 0) { "Cannot export empty geometry" }
+        return RawMesh(
+            vertices = vertices.copyOf(vertexCount * 9),
+            vertexCount = vertexCount,
+            indices = indices.copyOf(indexCount),
+            indexCount = indexCount,
+            minX = minX,
+            minY = minY,
+            minZ = minZ,
+            maxX = maxX,
+            maxY = maxY,
+            maxZ = maxZ
+        )
+    }
+
     fun upload(engine: Engine): MeshData {
         require(indexCount > 0) { "Cannot upload empty geometry" }
         val vertexBytes = ByteBuffer.allocateDirect(vertexCount * STRIDE).order(ByteOrder.nativeOrder())
@@ -1006,7 +1094,10 @@ private class MeshBuilder {
         val y = (minY + maxY) * 0.5f
         val z = (minZ + maxZ) * 0.5f
         val bounds = Box(
-            x, y, z, maxOf(x - minX, maxX - x), maxOf(y - minY, maxY - y), maxOf(z - minZ, maxZ - z)
+            x, y, z,
+            maxOf(x - minX, maxX - x, 1e-4f),
+            maxOf(y - minY, maxY - y, 1e-4f),
+            maxOf(z - minZ, maxZ - z, 1e-4f)
         )
         return MeshData(vb, ib, indexCount, bounds)
     }
