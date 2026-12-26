@@ -28,7 +28,8 @@ object GitHubApkUpdater {
 
     const val REPOSITORY = "lingmulongtai/VZone"
     const val RELEASES_PAGE_URL = "https://github.com/$REPOSITORY/releases/latest"
-    const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/$REPOSITORY/releases/latest"
+    const val REPO_API_URL = "https://api.github.com/repos/$REPOSITORY"
+    const val LATEST_RELEASE_API_URL = "$REPO_API_URL/releases/latest"
     private const val TRUSTED_RELEASE_PATH_PREFIX = "/$REPOSITORY/releases/"
     private const val TRUSTED_API_ASSET_PATH_PREFIX = "/repos/$REPOSITORY/releases/assets/"
     private const val MAX_APK_BYTES = 250L * 1024L * 1024L
@@ -45,23 +46,28 @@ object GitHubApkUpdater {
     private val SHA256_HEX_REGEX = Regex("""^[0-9a-f]{64}$""")
     private val DIGITS_ONLY_REGEX = Regex("""^\d+$""")
 
+    fun sanitizeToken(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.filter { ch -> ch.code in 0x21..0x7E }
+        return cleaned.takeIf { it.isNotEmpty() }
+    }
+
     fun loadAuthToken(context: Context): String? {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_GITHUB_PAT, null)
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+        return sanitizeToken(
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_GITHUB_PAT, null)
+        )
     }
 
     fun saveAuthToken(context: Context, token: String?) {
-        val clean = token?.trim().orEmpty()
+        val clean = sanitizeToken(token)
         val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-        if (clean.isEmpty()) editor.remove(KEY_GITHUB_PAT) else editor.putString(KEY_GITHUB_PAT, clean)
+        if (clean == null) editor.remove(KEY_GITHUB_PAT) else editor.putString(KEY_GITHUB_PAT, clean)
         editor.apply()
     }
 
     fun maskToken(token: String?): String {
-        val clean = token?.trim().orEmpty()
-        if (clean.isEmpty()) return ""
+        val clean = sanitizeToken(token) ?: return ""
         return if (clean.length <= 6) "••••" else "••••${clean.takeLast(4)}"
     }
 
@@ -117,11 +123,14 @@ object GitHubApkUpdater {
         if (rawUrl.isNullOrBlank()) return false
         return try {
             val uri = URI(rawUrl)
+            val rawPath = uri.rawPath ?: return false
             uri.scheme == "https" &&
-                uri.host == "github.com" &&
+                uri.host.equals("github.com", ignoreCase = true) &&
                 (uri.port == -1 || uri.port == 443) &&
-                uri.userInfo == null &&
-                (uri.path ?: "").startsWith(TRUSTED_RELEASE_PATH_PREFIX)
+                uri.rawUserInfo == null &&
+                '%' !in rawPath &&
+                uri.normalize().rawPath == rawPath &&
+                rawPath.startsWith(TRUSTED_RELEASE_PATH_PREFIX)
         } catch (_: Exception) {
             false
         }
@@ -131,9 +140,12 @@ object GitHubApkUpdater {
         if (!isTrustedReleaseUrl(rawUrl)) return false
         return try {
             val uri = URI(rawUrl)
-            uri.query == null &&
-                uri.fragment == null &&
-                uri.path == "${TRUSTED_RELEASE_PATH_PREFIX}download/$tagName/$assetName"
+            val rawPath = uri.rawPath ?: return false
+            uri.rawQuery == null &&
+                uri.rawFragment == null &&
+                '%' !in rawPath &&
+                uri.normalize().rawPath == rawPath &&
+                rawPath == "${TRUSTED_RELEASE_PATH_PREFIX}download/$tagName/$assetName"
         } catch (_: Exception) {
             false
         }
@@ -143,15 +155,16 @@ object GitHubApkUpdater {
         if (rawUrl.isNullOrBlank()) return false
         return try {
             val uri = URI(rawUrl)
-            val path = uri.path ?: return false
-            if (!path.startsWith(TRUSTED_API_ASSET_PATH_PREFIX)) return false
-            val assetId = path.removePrefix(TRUSTED_API_ASSET_PATH_PREFIX)
+            val rawPath = uri.rawPath ?: return false
+            if ('%' in rawPath || uri.normalize().rawPath != rawPath) return false
+            if (!rawPath.startsWith(TRUSTED_API_ASSET_PATH_PREFIX)) return false
+            val assetId = rawPath.removePrefix(TRUSTED_API_ASSET_PATH_PREFIX)
             uri.scheme == "https" &&
-                uri.host == "api.github.com" &&
+                uri.host.equals("api.github.com", ignoreCase = true) &&
                 (uri.port == -1 || uri.port == 443) &&
-                uri.userInfo == null &&
-                uri.query == null &&
-                uri.fragment == null &&
+                uri.rawUserInfo == null &&
+                uri.rawQuery == null &&
+                uri.rawFragment == null &&
                 DIGITS_ONLY_REGEX.matches(assetId)
         } catch (_: Exception) {
             false
@@ -164,7 +177,7 @@ object GitHubApkUpdater {
             uri.scheme == "https" &&
                 uri.host.equals("api.github.com", ignoreCase = true) &&
                 (uri.port == -1 || uri.port == 443) &&
-                uri.userInfo == null
+                uri.rawUserInfo == null
         } catch (_: Exception) {
             false
         }
@@ -244,10 +257,11 @@ object GitHubApkUpdater {
         currentVersion: String,
         authToken: String? = null
     ): CheckResult = withContext(Dispatchers.IO) {
-        val cleanToken = authToken?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanToken = sanitizeToken(authToken)
         try {
             val conn = (URL(LATEST_RELEASE_API_URL).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
+                instanceFollowRedirects = false
                 connectTimeout = 8_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -271,8 +285,14 @@ object GitHubApkUpdater {
                             "Private リポジトリのため、GitHub トークン（Contents: Read）を設定するとアプリ内更新できます。"
                         )
                     }
-                    // Authenticated and no published release yet on GitHub — cleanly report up to date
-                    return@withContext CheckResult.UpToDate
+                    // Distinguish "repo accessible, no published release yet" from "PAT lacks repo/Contents access"
+                    return@withContext if (canAccessRepositoryWithToken(currentVersion, cleanToken)) {
+                        CheckResult.UpToDate
+                    } else {
+                        CheckResult.NeedsAuth(
+                            "トークンに $REPOSITORY の Contents (Read-only) 権限がありません。対象リポジトリ権限を確認してください。"
+                        )
+                    }
                 }
                 if (code !in 200..299) {
                     return@withContext CheckResult.Error("GitHub API 応答エラー ($code)")
@@ -287,6 +307,30 @@ object GitHubApkUpdater {
         }
     }
 
+    private fun canAccessRepositoryWithToken(currentVersion: String, cleanToken: String): Boolean {
+        return try {
+            val probe = (URL(REPO_API_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = 6_000
+                readTimeout = 6_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "VZone-Android/$currentVersion")
+                if (shouldAttachAuthHeader(REPO_API_URL)) {
+                    setRequestProperty("Authorization", "Bearer $cleanToken")
+                }
+            }
+            try {
+                probe.responseCode in 200..299
+            } finally {
+                probe.disconnect()
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun downloadAndInstall(
         context: Context,
         update: AvailableUpdate,
@@ -295,7 +339,7 @@ object GitHubApkUpdater {
     ): InstallOutcome = withContext(Dispatchers.IO) {
         val artifact = update.artifact
             ?: return@withContext InstallOutcome.Error("このリリースに APK アセットが添付されていません")
-        val cleanToken = authToken?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanToken = sanitizeToken(authToken)
         val useApiAsset = cleanToken != null && isTrustedApiAssetUrl(artifact.apiAssetUrl)
         val initialUrl = if (useApiAsset) {
             artifact.apiAssetUrl!!
@@ -404,13 +448,21 @@ object GitHubApkUpdater {
         }
     }
 
-    private fun isTrustedRedirectUri(raw: String): Boolean {
+    fun isTrustedRedirectUri(raw: String): Boolean {
         return try {
             val uri = URI(raw)
-            uri.scheme == "https" &&
-                uri.userInfo == null &&
-                (uri.port == -1 || uri.port == 443) &&
-                (uri.host?.lowercase() in TRUSTED_CDN_HOSTS)
+            val host = uri.host?.lowercase() ?: return false
+            val rawPath = uri.rawPath ?: return false
+            if (uri.scheme != "https" || uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) {
+                return false
+            }
+            if (host !in TRUSTED_CDN_HOSTS) return false
+            if (host == "github.com") {
+                return '%' !in rawPath &&
+                    uri.normalize().rawPath == rawPath &&
+                    rawPath.startsWith(TRUSTED_RELEASE_PATH_PREFIX)
+            }
+            true
         } catch (_: Exception) {
             false
         }

@@ -97,10 +97,22 @@ class GitHubApkUpdaterTest {
         assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("https://github.com/lingmulongtai/VZone/releases/download/v1.6.0/VZone-v1.6.0.apk"))
         assertFalse(GitHubApkUpdater.shouldAttachAuthHeader("http://api.github.com/repos/lingmulongtai/VZone/releases/latest"))
 
-        // Token masking never exposes prefix or full secret
+        // Token masking & control-char sanitization never expose secrets or allow header injection
         assertEquals("", GitHubApkUpdater.maskToken(null))
         assertEquals("••••", GitHubApkUpdater.maskToken("123456"))
         assertEquals("••••9z8y", GitHubApkUpdater.maskToken("github_pat_dummyvalue9z8y"))
+        assertEquals("github_pat_clean123", GitHubApkUpdater.sanitizeToken("  github_pat_\r\nclean\t123  "))
+        assertNull(GitHubApkUpdater.sanitizeToken(" \r\n\t "))
+
+        // Path traversal (..) & encoded slash (%2F) bypass attempts MUST be rejected!
+        assertFalse(GitHubApkUpdater.isTrustedReleaseUrl("https://github.com/lingmulongtai/VZone/releases/../../evil/repo/releases/tag/v1"))
+        assertFalse(GitHubApkUpdater.isTrustedApkDownloadUrl("https://github.com/lingmulongtai/VZone/releases/download%2Fv1.6.0%2FVZone-v1.6.0.apk", "v1.6.0", "VZone-v1.6.0.apk"))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("https://api.github.com/repos/lingmulongtai/VZone/releases/assets%2F987654321"))
+        assertFalse(GitHubApkUpdater.isTrustedApiAssetUrl("https://api.github.com/repos/lingmulongtai/VZone/releases/assets/../assets/987654321"))
+        assertTrue(GitHubApkUpdater.isTrustedRedirectUri("https://objects.githubusercontent.com/signed-apk?sig=ok"))
+        assertTrue(GitHubApkUpdater.isTrustedRedirectUri("https://github.com/lingmulongtai/VZone/releases/download/v1.6.1/VZone-v1.6.1.apk"))
+        assertFalse(GitHubApkUpdater.isTrustedRedirectUri("https://github.com/other/repo/releases/download/v1.0.0/evil.apk"))
+        assertFalse(GitHubApkUpdater.isTrustedRedirectUri("https://github.com/lingmulongtai/VZone/releases/../../other/repo/evil.apk"))
 
         val payload = """
             {
