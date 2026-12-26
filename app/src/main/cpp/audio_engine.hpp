@@ -10,9 +10,11 @@
 
 namespace vzone {
 
-// Low-latency procedural modal synthesizer driven directly by physics CollisionEvents.
-// Separates high-priority jackpot/Saki-bare/pocket voices from collision voices so
-// intense brass-pin cascades can NEVER steal or drop scoring/dopamine audio!
+// Low-latency procedural modal & kinetic synthesizer driven directly by physics events:
+// - 28 collision voices (brass pin pings, steel clacks, glass clinks, rails, windmills)
+// - 8 priority voices (solenoid, pockets, Saki-bare sub-bass slam, 3-stage FEVER arpeggio,
+//   Kruun drop chimes, Reach heartbeat ticks, 0.1mm Nail Lab hammer taps)
+// - Continuous velocity-modulated Kruun bowl orbital rolling shimmer!
 class AudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     AudioEngine();
@@ -23,8 +25,8 @@ public:
     void setMuted(bool muted);
     bool isMuted() const { return muted_.load(std::memory_order_relaxed); }
 
-    // Lock-free enqueue from physics or UI thread (routes automatically to priority vs collision queue)
     void enqueueEvent(const CollisionEvent& ev);
+    void setKruunOrbitalSpeed(float speedMetersPerSec);
 
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
@@ -36,7 +38,7 @@ public:
 
 private:
     static constexpr int kCollisionVoices = 28;
-    static constexpr int kPriorityVoices = 8;
+    static constexpr int kPriorityVoices = 10;
     static constexpr int kQueueSize = 128;
     static constexpr int kPriorityQueueSize = 32;
 
@@ -61,7 +63,7 @@ private:
         float sweepRate = 0.0f;
         float elapsed = 0.0f;
         float duration = 0.1f;
-        int32_t startDelayFrames = 0;  // Stagger simultaneous triggers to preserve crisp percussion
+        int32_t startDelayFrames = 0;
         uint32_t noiseState = 1u;
     };
 
@@ -76,7 +78,6 @@ private:
     int nextCollisionIdx_ = 0;
     int nextPriorityIdx_ = 0;
 
-    // Independent lock-free SPSC ring buffers
     std::array<CollisionEvent, kQueueSize> collisionQueue_{};
     std::atomic<uint32_t> colWrite_{0};
     std::atomic<uint32_t> colRead_{0};
@@ -84,6 +85,12 @@ private:
     std::array<CollisionEvent, kPriorityQueueSize> priorityQueue_{};
     std::atomic<uint32_t> priWrite_{0};
     std::atomic<uint32_t> priRead_{0};
+
+    std::atomic<float> kruunSpeedTarget_{0.0f};
+    float kruunSpeedSmoothed_ = 0.0f;
+    float kruunRollPhase1_ = 0.0f;
+    float kruunRollPhase2_ = 0.0f;
+    uint32_t kruunNoiseState_ = 0x13579BDFu;
 
     std::atomic<bool> muted_{false};
     std::atomic<bool> running_{false};

@@ -152,10 +152,9 @@ BoardLayout createStandardVZoneBoard() {
     addSegment(board.rails, -0.062f, 0.242f, -0.022f, 0.226f, 0.0018f, 0.34f, 0.09f, RailKind::YakumonoAcrylic);
     addSegment(board.rails, 0.062f, 0.242f, 0.022f, 0.226f, 0.0018f, 0.34f, 0.09f, RailKind::YakumonoAcrylic);
 
-    // V-Zone cup walls (central gold pocket at x=0, y=0.266, clear mouth ~22mm)
-    addSegment(board.rails, -0.0130f, 0.282f, -0.0130f, 0.256f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, 0.0130f, 0.282f, 0.0130f, 0.256f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
-    addSegment(board.rails, -0.0130f, 0.256f, 0.0130f, 0.256f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
+    // Lower Stage subtle guide walls below Kruun drain exits directing stage balls toward 命釘!
+    addSegment(board.rails, -0.044f, 0.224f, -0.015f, 0.206f, 0.0015f, 0.22f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.044f, 0.224f, 0.015f, 0.206f, 0.0015f, 0.22f, 0.06f, RailKind::YakumonoAcrylic);
 
     // Heso (ヘソ) pocket cup housing at (0.0, 0.142)
     addSegment(board.rails, -0.0128f, 0.153f, -0.0128f, 0.132f, 0.0016f, 0.28f, 0.14f, RailKind::YakumonoAcrylic);
@@ -200,10 +199,11 @@ BoardLayout createStandardVZoneBoard() {
 
     // -------------------------------------------------------------------------
     // 7. DIRECTIONAL POCKETS (ヘソ / Vゾーン / 一般入賞 / アウト)
-    //    Each pocket captures only when crossing downward through its top opening plane.
+    //    V-Zone pocket sits at the Kruun bottom-center hole (0.0, 0.270) and is captured
+    //    either via the 3D Kruun hole physics OR direct descending top-entry.
     // -------------------------------------------------------------------------
     board.pockets.push_back({0.0f, 0.143f, 0.0092f, 0.0085f, 0.149f, 15, PocketKind::Heso});
-    board.pockets.push_back({0.0f, 0.268f, 0.0096f, 0.0092f, 0.278f, 100, PocketKind::VZone});
+    board.pockets.push_back({0.0f, 0.270f, 0.0086f, 0.0086f, 0.278f, 100, PocketKind::VZone});
     board.pockets.push_back({-0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideLeft});
     board.pockets.push_back({0.118f, 0.128f, 0.0082f, 0.0082f, 0.136f, 10, PocketKind::SideRight});
     board.pockets.push_back({0.0f, 0.036f, 0.0135f, 0.0145f, 0.044f, 0, PocketKind::Out});
@@ -289,9 +289,9 @@ BoardLayout createStandardVZoneBoard() {
     // Center-to-center = 15.4 mm -> shaft clear gap 13.5 mm, head clear gap 12.4 mm
     addPinPair(board.pins, 0.0077f, 0.161f, PinGroup::Inochi, 0.020f);
 
-    // H. Stage deflector pins under Yakumono drains
-    addPinPair(board.pins, 0.038f, 0.210f, PinGroup::YakumonoGuard, 0.015f);
-    addPinPair(board.pins, 0.018f, 0.198f, PinGroup::YakumonoGuard, 0.015f);
+    // H. Stage deflector pins flanking the Stage exit lane (wide clear corridor directly to 命釘)
+    addPinPair(board.pins, 0.046f, 0.208f, PinGroup::YakumonoGuard, 0.015f);
+    addPinPair(board.pins, 0.028f, 0.194f, PinGroup::YakumonoGuard, 0.015f);
 
     return board;
 }

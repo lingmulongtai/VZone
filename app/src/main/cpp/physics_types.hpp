@@ -144,6 +144,26 @@ struct OscillatingGate {
     float currentAngle = 0.0f;
 };
 
+// 3-Hole Parabolic Kruun Saucer (クルーン) inside central Yakumono
+struct KruunDish {
+    float centerX = 0.0f;
+    float centerY = 0.304f;
+    float dishRadius = 0.044f;    // 88 mm outer saucer radius
+    float centerBossRadius = 0.0055f;
+
+    // 3 drop holes on the same ~31.5-32.0 mm orbital ring -> true 1-in-3 Kruun roulette!
+    Vec2 vHole{0.0f, 0.272f};
+    float vHoleRadius = 0.0086f;
+
+    Vec2 leftDrainHole{-0.025f, 0.285f};
+    Vec2 rightDrainHole{+0.025f, 0.285f};
+    float drainHoleRadius = 0.0078f;
+
+    // Stage ejection targets directly above the 命釘 / ヘソ!
+    Vec2 leftStageExit{-0.022f, 0.220f};
+    Vec2 rightStageExit{+0.022f, 0.220f};
+};
+
 enum class PocketKind : uint8_t {
     Heso = 0,
     VZone = 1,
@@ -158,7 +178,7 @@ struct Pocket {
     float y = 0.0f;
     float captureRadius = 0.0085f;
     float entryHalfWidth = 0.0095f;
-    float entryPlaneY = 0.0f;     // Directional top opening plane Y
+    float entryPlaneY = 0.0f;
     int payoutBalls = 0;
     PocketKind kind = PocketKind::Out;
 };
@@ -174,6 +194,9 @@ struct Ball {
     float age = 0.0f;
     float restTimer = 0.0f;
     bool exitedLauncher = false;
+    bool inKruun = false;
+    float kruunTime = 0.0f;
+    float kruunExitCooldown = 0.0f;
     int8_t firstPinGroup = -1;
 };
 
@@ -190,7 +213,11 @@ enum class MaterialPair : uint8_t {
     PocketSide = 9,
     PocketOut = 10,
     SakiBareAlert = 11,
-    FeverFanfare = 12
+    FeverFanfare = 12,
+    KruunEnter = 13,
+    KruunStageDrop = 14,
+    ReachTick = 15,
+    NailHammerTap = 16
 };
 
 inline bool isPriorityAudioPair(MaterialPair pair) {
@@ -199,7 +226,11 @@ inline bool isPriorityAudioPair(MaterialPair pair) {
            pair == MaterialPair::PocketVZone ||
            pair == MaterialPair::PocketSide ||
            pair == MaterialPair::SakiBareAlert ||
-           pair == MaterialPair::FeverFanfare;
+           pair == MaterialPair::FeverFanfare ||
+           pair == MaterialPair::KruunEnter ||
+           pair == MaterialPair::KruunStageDrop ||
+           pair == MaterialPair::ReachTick ||
+           pair == MaterialPair::NailHammerTap;
 }
 
 struct CollisionEvent {
@@ -216,9 +247,12 @@ struct FrameEventCounts {
     int32_t hesoEntries = 0;
     int32_t vZoneEntries = 0;
     int32_t sideEntries = 0;
+    int32_t kruunEntries = 0;
+    int32_t kruunStageDrops = 0;
     float maxPinImpact = 0.0f;
     float maxPinImpactX = 0.0f;
     float maxPinImpactY = 0.0f;
+    float maxKruunOrbitalSpeed = 0.0f;
 };
 
 struct TelemetrySnapshot {
@@ -230,6 +264,8 @@ struct TelemetrySnapshot {
     int32_t sideHits = 0;
     int32_t outCount = 0;
     int32_t timeoutCount = 0;
+    int32_t kruunCount = 0;
+    int32_t kruunActiveBalls = 0;
     float handlePower = 0.0f;
     float lastLaunchSpeed = 0.0f;
     float gateAngle = 0.0f;
@@ -237,6 +273,7 @@ struct TelemetrySnapshot {
     float rightWindmillAngle = 0.0f;
     float vZoneGlow = 0.0f;
     float hesoGlow = 0.0f;
+    float kruunGlow = 0.0f;
 };
 
 }  // namespace vzone

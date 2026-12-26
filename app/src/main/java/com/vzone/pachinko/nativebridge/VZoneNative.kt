@@ -67,13 +67,17 @@ data class SimulationTelemetry(
     val frameSideEntries: Int = 0,
     val frameMaxPinImpact: Float = 0f,
     val frameMaxPinImpactX: Float = 0f,
-    val frameMaxPinImpactY: Float = 0f
+    val frameMaxPinImpactY: Float = 0f,
+    val kruunCount: Int = 0,
+    val kruunActiveBalls: Int = 0,
+    val kruunGlow: Float = 0f,
+    val frameKruunEntries: Int = 0
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(21)
+    private val telemetryBuffer = FloatArray(25)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -88,15 +92,34 @@ class VZoneNative : AutoCloseable {
     }
 
     fun triggerSakiBareAudio() = synchronized(lock) {
-        if (handle != 0L) nativeTriggerFx(handle, FX_SAKI_BARE)
+        if (handle != 0L) nativeTriggerFx(handle, FX_SAKI_BARE, 0.5f)
     }
 
     fun triggerFeverFanfareAudio() = synchronized(lock) {
-        if (handle != 0L) nativeTriggerFx(handle, FX_FEVER_FANFARE)
+        if (handle != 0L) nativeTriggerFx(handle, FX_FEVER_FANFARE, 0.5f)
+    }
+
+    fun triggerReachTickAudio(progress: Float) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_REACH_TICK, progress.coerceIn(0f, 1f))
+    }
+
+    fun triggerNailHammerAudio(pitchSeed: Float = 0.5f) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_NAIL_HAMMER, pitchSeed.coerceIn(0f, 1f))
     }
 
     fun setHandle(power: Float, shooting: Boolean) = synchronized(lock) {
         if (handle != 0L) nativeSetHandle(handle, power.coerceIn(0f, 1f), shooting)
+    }
+
+    fun setNailLabOffsets(
+        inochiDeltaMm: Float,
+        michiDeltaMm: Float,
+        yoriDeltaMm: Float,
+        rightWarpDeltaMm: Float
+    ) = synchronized(lock) {
+        if (handle != 0L) {
+            nativeSetNailLabOffsets(handle, inochiDeltaMm, michiDeltaMm, yoriDeltaMm, rightWarpDeltaMm)
+        }
     }
 
     fun fireOnce(powerOverride: Float = -1f): Boolean = synchronized(lock) {
@@ -131,23 +154,32 @@ class VZoneNative : AutoCloseable {
             frameSideEntries = telemetryBuffer[17].toInt(),
             frameMaxPinImpact = telemetryBuffer[18],
             frameMaxPinImpactX = telemetryBuffer[19],
-            frameMaxPinImpactY = telemetryBuffer[20]
+            frameMaxPinImpactY = telemetryBuffer[20],
+            kruunCount = telemetryBuffer[21].toInt(),
+            kruunActiveBalls = telemetryBuffer[22].toInt(),
+            kruunGlow = telemetryBuffer[23],
+            frameKruunEntries = telemetryBuffer[24].toInt()
         )
         return active to telemetry
     }
 
-    fun readBoardGeometry(): BoardGeometry = synchronized(lock) {
-        if (handle == 0L) {
-            return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList(), VGateSpec(0f, 0.344f, 0.022f, 0.002f))
-        }
+    fun readPins(): List<PinSpec> = synchronized(lock) {
+        if (handle == 0L) return emptyList()
         val rawPins = nativeGetPins(handle)
-        val pins = buildList(rawPins.size / 5) {
+        buildList(rawPins.size / 5) {
             var i = 0
             while (i + 4 < rawPins.size) {
                 add(PinSpec(rawPins[i], rawPins[i + 1], rawPins[i + 2], rawPins[i + 3], rawPins[i + 4].toInt()))
                 i += 5
             }
         }
+    }
+
+    fun readBoardGeometry(): BoardGeometry = synchronized(lock) {
+        if (handle == 0L) {
+            return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList(), VGateSpec(0f, 0.344f, 0.022f, 0.002f))
+        }
+        val pins = readPins()
         val rawRails = nativeGetRails(handle)
         val rails = buildList(rawRails.size / 6) {
             var i = 0
@@ -193,6 +225,8 @@ class VZoneNative : AutoCloseable {
         const val FLOATS_PER_BALL = 7
         private const val FX_SAKI_BARE = 1
         private const val FX_FEVER_FANFARE = 2
+        private const val FX_REACH_TICK = 3
+        private const val FX_NAIL_HAMMER = 4
 
         init {
             System.loadLibrary("vzone_native")
@@ -203,8 +237,15 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeStartAudio(handle: Long): Boolean
         @JvmStatic private external fun nativeStopAudio(handle: Long)
         @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
-        @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int)
+        @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
         @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)
+        @JvmStatic private external fun nativeSetNailLabOffsets(
+            handle: Long,
+            inochiDeltaMm: Float,
+            michiDeltaMm: Float,
+            yoriDeltaMm: Float,
+            rightWarpDeltaMm: Float
+        )
         @JvmStatic private external fun nativeFireOnce(handle: Long, powerOverride: Float): Boolean
         @JvmStatic private external fun nativeReset(handle: Long)
         @JvmStatic private external fun nativeStepAndRead(

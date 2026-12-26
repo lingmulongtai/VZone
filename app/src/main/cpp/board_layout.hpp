@@ -11,10 +11,9 @@ struct BoardLayout {
     std::vector<Windmill> windmills;
     std::vector<Pocket> pockets;
     OscillatingGate vGate;
+    KruunDish kruun;
 
-    // Launch lane reference coordinates:
-    // Outer radius = 0.2020 m, Inner radius = 0.1848 m (17.2 mm center-to-center;
-    // minus 3.2 mm combined rail thickness -> 14.0 mm clear channel for 11.0 mm ball = 3.0 mm smooth play)
+    // Launch lane reference coordinates (17.2 mm center-to-center, 14.0 mm clear width)
     Vec2 launchOrigin{-0.1934f, 0.068f};
     Vec2 domeCenter{0.0f, 0.335f};
     float outerDomeRadius = 0.2020f;

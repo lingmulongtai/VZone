@@ -14,7 +14,6 @@ struct NativeEngineState {
     std::mutex mutex;
     vzone::PhysicsWorld world;
     vzone::AudioEngine audio;
-    // Fixed pre-allocated scratch buffer for zero per-frame heap allocations
     std::array<float, vzone::constants::kMaxActiveBalls * 7> ballScratch{};
 
     NativeEngineState() {
@@ -68,7 +67,13 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetMuted(JNIEnv* /*env*/,
 }
 
 JNIEXPORT void JNICALL
-Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jint fxKind) {
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jint fxKind,
+    jfloat param
+) {
     auto* state = fromHandle(handle);
     if (!state) return;
     vzone::CollisionEvent ev;
@@ -76,13 +81,13 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(JNIEnv* /*env*/
     ev.x = 0.0f;
     ev.y = 0.27f;
     ev.z = 0.01f;
-    ev.pitchSeed = 0.5f;
-    if (fxKind == 1) {
-        ev.pair = vzone::MaterialPair::SakiBareAlert;
-    } else if (fxKind == 2) {
-        ev.pair = vzone::MaterialPair::FeverFanfare;
-    } else {
-        return;
+    ev.pitchSeed = std::max(0.0f, std::min(1.0f, param));
+    switch (fxKind) {
+        case 1: ev.pair = vzone::MaterialPair::SakiBareAlert; break;
+        case 2: ev.pair = vzone::MaterialPair::FeverFanfare; break;
+        case 3: ev.pair = vzone::MaterialPair::ReachTick; break;
+        case 4: ev.pair = vzone::MaterialPair::NailHammerTap; break;
+        default: return;
     }
     state->audio.enqueueEvent(ev);
 }
@@ -120,15 +125,33 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeReset(JNIEnv* /*env*/, jc
     if (!state) return;
     std::lock_guard<std::mutex> lock(state->mutex);
     state->world.reset();
+    state->audio.setKruunOrbitalSpeed(0.0f);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jfloat inochiDeltaMm,
+    jfloat michiDeltaMm,
+    jfloat yoriDeltaMm,
+    jfloat rightWarpDeltaMm
+) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->world.setNailLabOffsetsMm(inochiDeltaMm, michiDeltaMm, yoriDeltaMm, rightWarpDeltaMm);
 }
 
 // Steps physics and populates:
 // - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
-// - telemetryOut (21 floats):
+// - telemetryOut (25 floats):
 //   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
 //            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
 //   [14..20]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount,
 //             frameMaxPinImpact, frameMaxPinImpactX, frameMaxPinImpactY
+//   [21..24]: kruunCount, kruunActiveBalls, kruunGlow, frameKruunEntries
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -143,7 +166,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
 
     jsize maxFloats = env->GetArrayLength(ballTransformsOut);
     int maxBalls = std::min(vzone::constants::kMaxActiveBalls, static_cast<int>(maxFloats / 7));
-    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 21) return 0;
+    if (maxBalls <= 0 || env->GetArrayLength(telemetryOut) < 25) return 0;
 
     int activeCount = 0;
     vzone::TelemetrySnapshot snap{};
@@ -155,13 +178,14 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         snap = state->world.telemetry();
         counts = state->world.drainFrameCounts();
         activeCount = state->world.writeActiveBallTransforms(state->ballScratch.data(), maxBalls);
+        state->audio.setKruunOrbitalSpeed(counts.maxKruunOrbitalSpeed);
     }
 
     if (activeCount > 0) {
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[21] = {
+    float t[25] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -182,9 +206,13 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(counts.sideEntries),
         counts.maxPinImpact,
         counts.maxPinImpactX,
-        counts.maxPinImpactY
+        counts.maxPinImpactY,
+        static_cast<float>(snap.kruunCount),
+        static_cast<float>(snap.kruunActiveBalls),
+        snap.kruunGlow,
+        static_cast<float>(counts.kruunEntries)
     };
-    env->SetFloatArrayRegion(telemetryOut, 0, 21, t);
+    env->SetFloatArrayRegion(telemetryOut, 0, 25, t);
     return activeCount;
 }
 

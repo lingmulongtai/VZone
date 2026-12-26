@@ -23,12 +23,17 @@ public:
     void setHandleState(float power, bool shooting);
     bool fireBall(float powerOverride = -1.0f);
     int spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher = true);
-    bool adjustPinOffsetMm(size_t pinIndex, float dxMm, float dyMm);
-    void addCredits(int32_t delta);
 
+    // Individual 0.1 mm nail tuning + group-level nail lab adjustments:
+    // groupMode: 0 = Inochi gap (+mm widens), 1 = Michi slope (+mm lifts outer),
+    //            2 = Yori inward (+mm tightens toward windmills), 3 = RightWarp (+mm opens right entry)
+    bool adjustPinOffsetMm(size_t pinIndex, float dxMm, float dyMm);
+    void setNailLabOffsetsMm(float inochiDeltaMm, float michiDeltaMm, float yoriDeltaMm, float rightWarpDeltaMm);
+    void resetNailOffsets();
+
+    void addCredits(int32_t delta);
     void setEventCallback(EventCallback cb) { eventCallback_ = std::move(cb); }
 
-    // Drains collision events & exact per-frame gameplay counts (never dropped by high pin rate)
     FrameEventCounts drainFrameCounts();
     void drainEvents(std::vector<CollisionEvent>& outEvents);
 
@@ -41,6 +46,7 @@ public:
 private:
     void advanceBallWithCcd(Ball& ball, float dt);
     void integrateBallSubstep(Ball& ball, float dt);
+    void applyKruunPhysics(Ball& ball, float dt);
     void resolveBoardAndGlass(Ball& ball);
     void resolveRails(Ball& ball);
     void resolvePins(Ball& ball);
@@ -85,9 +91,11 @@ private:
     int32_t sideHits_ = 0;
     int32_t outCount_ = 0;
     int32_t timeoutCount_ = 0;
+    int32_t kruunCount_ = 0;
     float lastLaunchSpeed_ = 0.0f;
     float vZoneGlow_ = 0.0f;
     float hesoGlow_ = 0.0f;
+    float kruunGlow_ = 0.0f;
 };
 
 }  // namespace vzone

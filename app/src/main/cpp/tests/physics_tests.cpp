@@ -91,7 +91,8 @@ void testDirectionalPocketRejectsUpwardBall() {
 
 void testGlassClearanceAnd3DBounce() {
     PhysicsWorld world(999ULL);
-    int idx = world.spawnBallAt({0.0f, 0.30f, constants::kBallRadius}, {0.0f, 0.0f, 1.4f}, true);
+    // Spawn outside central Kruun dish to verify front-glass 3D bounce
+    int idx = world.spawnBallAt({-0.12f, 0.35f, constants::kBallRadius}, {0.0f, 0.0f, 1.4f}, true);
     assert(idx >= 0);
     bool hitGlass = false;
     world.setEventCallback([&](const CollisionEvent& ev) {
@@ -105,6 +106,57 @@ void testGlassClearanceAnd3DBounce() {
     }
     assert(hitGlass);
     std::cout << "[PASS] testGlassClearanceAnd3DBounce\n";
+}
+
+void testKruunSwirlAnd3HoleMechanics() {
+    int vWins = 0;
+    int stageDrops = 0;
+    int totalSwirlSteps = 0;
+
+    for (int seed = 1; seed <= 36; ++seed) {
+        PhysicsWorld world(static_cast<uint64_t>(seed) * 2654435761ULL);
+        // Drop ball cleanly into top-right of Kruun saucer with realistic entry velocity
+        float vx = -0.55f + (seed % 9) * 0.12f;
+        int idx = world.spawnBallAt({0.024f, 0.330f, constants::kBallRadius + 0.002f}, {vx, -0.45f, 0.0f}, true);
+        assert(idx >= 0);
+
+        int dwellSteps = 0;
+        for (int step = 0; step < 480 * 5; ++step) {
+            world.stepFixed(constants::kSubstepDt);
+            const auto& b = world.balls()[idx];
+            if (b.active && b.inKruun) dwellSteps++;
+            auto fc = world.drainFrameCounts();
+            vWins += fc.vZoneEntries;
+            stageDrops += fc.kruunStageDrops;
+            if (!b.active || (!b.inKruun && dwellSteps > 10)) break;
+        }
+        assert(dwellSteps >= 120 && "Kruun ball must swirl visibly (>=0.25s) before dropping into a hole");
+        totalSwirlSteps += dwellSteps;
+    }
+
+    assert(vWins >= 3 && "3-hole Kruun must produce genuine V-Zone hits");
+    assert(stageDrops >= 8 && "3-hole Kruun must eject non-V balls onto the Lower Stage");
+    float avgDwellSec = (static_cast<float>(totalSwirlSteps) / 36.0f) / 480.0f;
+    std::cout << "[PASS] testKruunSwirlAnd3HoleMechanics (avgSwirl=" << avgDwellSec
+              << "s, V=" << vWins << ", stageDrops=" << stageDrops << ")\n";
+}
+
+void testNailLab01MmGroupAdjustment() {
+    PhysicsWorld world(42ULL);
+    // Find the two Inochi pins
+    std::vector<size_t> inochiIdx;
+    for (size_t i = 0; i < world.board().pins.size(); ++i) {
+        if (world.board().pins[i].group == PinGroup::Inochi) inochiIdx.push_back(i);
+    }
+    assert(inochiIdx.size() == 2);
+    float baseGap = std::abs(world.board().pins[inochiIdx[0]].x - world.board().pins[inochiIdx[1]].x);
+    world.setNailLabOffsetsMm(0.8f, 0.4f, -0.2f, 0.5f);
+    float widenedGap = std::abs(world.board().pins[inochiIdx[0]].x - world.board().pins[inochiIdx[1]].x);
+    assert(std::abs((widenedGap - baseGap) - 0.0008f) < 1e-6f);
+    world.resetNailOffsets();
+    float restoredGap = std::abs(world.board().pins[inochiIdx[0]].x - world.board().pins[inochiIdx[1]].x);
+    assert(std::abs(restoredGap - baseGap) < 1e-6f);
+    std::cout << "[PASS] testNailLab01MmGroupAdjustment\n";
 }
 
 void test256SeedBallisticCalibration() {
@@ -189,6 +241,8 @@ int main() {
     testCcdPreventsPinAndBallTunneling();
     testDirectionalPocketRejectsUpwardBall();
     testGlassClearanceAnd3DBounce();
+    testKruunSwirlAnd3HoleMechanics();
+    testNailLab01MmGroupAdjustment();
     test256SeedBallisticCalibration();
     std::cout << "All VZone C++20 physics & ballistic tests passed!\n";
     return 0;
