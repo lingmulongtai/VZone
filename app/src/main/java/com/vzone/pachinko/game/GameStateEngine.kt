@@ -211,6 +211,23 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     fun onHesoEntry(): GameLoopTriggers {
         val m = settings.machine
+        // Authentic Hanemono (羽根モノ): 1-Chucker opens the mechanical wings in C++ physics!
+        // NEVER run a fake Digipachi RNG jackpot lottery from Heso — ONLY physical 3-Hole Kruun V-Zone wins!
+        if (m.id == MachineId.HANEMONO_CLASSIC) {
+            if (state.phase == SpinPhase.IDLE) {
+                state = state.copy(
+                    totalSpins = state.totalSpins + 1,
+                    headlineText = "1チャッカー!! 羽根開放!!",
+                    sublineText = "機械羽根から3穴クルーン・V入賞を狙え!",
+                    bannerText = "羽根開放!! クルーンVを狙え!",
+                    bannerTimer = 1.4f
+                )
+            } else {
+                state = state.copy(totalSpins = state.totalSpins + 1)
+            }
+            return GameLoopTriggers()
+        }
+
         val winProb = settings.normalWinProb
         val willWin = rng.nextFloat() < winProb
         val isSakiBare = settings.sakiBareEnabled && (
@@ -243,6 +260,39 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             )
         }
         return GameLoopTriggers(sakiBareTriggered = isSakiBare)
+    }
+
+    /** Called when a physical steel ball enters the 3-Hole Kruun on Hanemono! */
+    fun onKruunEntry(count: Int): GameLoopTriggers {
+        if (count <= 0) return GameLoopTriggers()
+        val m = settings.machine
+        if (m.id == MachineId.HANEMONO_CLASSIC && state.phase == SpinPhase.RUSH_ST) {
+            val nextLeft = (state.rushSpinsLeft - count).coerceAtLeast(0)
+            if (nextLeft <= 0) {
+                state = state.copy(
+                    phase = SpinPhase.IDLE,
+                    rushSpinsLeft = 0,
+                    denchuOpen = false,
+                    denchuOpenTimer = 0f,
+                    attackerOpen = false,
+                    vLampLit = false,
+                    rainbowStrobe = false,
+                    rightShootGuided = false,
+                    bgmMode = BGM_IDLE,
+                    headlineText = "${m.rushTitle} 終了",
+                    sublineText = "通常開放へ · 1/2チャッカーを狙え!",
+                    bannerText = "羽根RUSH 終了",
+                    bannerTimer = 2.0f
+                )
+            } else {
+                state = state.copy(
+                    rushSpinsLeft = nextLeft,
+                    totalSpins = state.totalSpins + count,
+                    sublineText = "羽根開放チャンス 残${nextLeft}回 · V入賞で16R継続!!"
+                )
+            }
+        }
+        return GameLoopTriggers()
     }
 
     fun onVZoneDirectEntry(): GameLoopTriggers {
@@ -475,7 +525,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         reachStarted = true
                         nextBgm = BGM_SP_BATTLE
                         nextHeadline = m.spReachTitle
-                        nextSubline = "撃破で大当り!!"
+                        nextSubline = if (m.id == MachineId.HANEMONO_CLASSIC) "V入賞で大当り!!" else "撃破で大当り!!"
                         nextBannerText = "SP リーチ!!"
                         nextBannerTimer = 1.3f
                     } else {
@@ -837,10 +887,14 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             balls >= 12000 -> "超12000 BONUS!!"
             balls >= 9000 -> "極限 9000 BONUS!!"
             balls >= 6000 -> "超 6000 BONUS!!"
+            balls >= 4800 -> "16R 4800 BONUS!!"
             balls >= 3000 -> "3000 BONUS!!"
             else -> "${balls} BONUS!!"
         }
         val maxRounds = when {
+            m.id == MachineId.HANEMONO_CLASSIC && balls >= 2400 -> 16
+            m.id == MachineId.HANEMONO_CLASSIC && balls >= 1200 -> 10
+            m.id == MachineId.HANEMONO_CLASSIC -> 6
             balls >= 9000 -> 10
             balls >= 6000 -> 10
             balls >= 3000 -> 10
@@ -888,6 +942,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
     }
 
     private fun enterBonusPayout() {
+        val isHanemono = settings.machineId == MachineId.HANEMONO_CLASSIC
         state = state.copy(
             phase = SpinPhase.BONUS_PAYOUT,
             phaseElapsed = 0f,
@@ -897,7 +952,11 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             rightShootGuided = true,
             bgmMode = BGM_BONUS,
             headlineText = state.bonusTypeLabel,
-            sublineText = "▶▶ 右打ちで大型アタッカーを狙え!! ▶▶"
+            sublineText = if (isHanemono) {
+                "▶▶ 機械羽根フル開放!! 16R出玉消化中!! ▶▶"
+            } else {
+                "▶▶ 右打ちで大型アタッカーを狙え!! ▶▶"
+            }
         )
     }
 

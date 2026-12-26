@@ -190,4 +190,53 @@ class GameStateEngineTest {
         lab = lab.applyPreset(NailPreset.AMAI)
         assertEquals(NailPreset.AMAI.inochiMm, lab.inochiDeltaMm, 0.001f)
     }
+
+    @Test
+    fun hanemonoRequiresPhysicalVZoneConservesAllCreditsAndTerminatesRush() {
+        val engine = GameStateEngine(Random(2026))
+        engine.selectMachine(MachineId.HANEMONO_CLASSIC)
+        engine.settings = engine.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349)
+
+        // 1. P0-3: 100 Heso (1-chucker) entries MUST NEVER award a phantom Digipachi jackpot!
+        repeat(100) {
+            val t = engine.onHesoEntry()
+            assertFalse("Hanemono Heso must not trigger Digipachi jackpot", t.jackpotWon)
+            assertEquals(SpinPhase.IDLE, engine.state.phase)
+        }
+        assertEquals(0, engine.state.totalJackpots)
+
+        // 2. Physical 3-Hole Kruun V-Zone triggers jackpot & conserves 100% of credits including V re-entries!
+        val vTrig = engine.onVZoneDirectEntry()
+        assertTrue(vTrig.jackpotWon)
+        assertEquals(16, engine.state.bonusRoundMax)
+        val targetBalls = engine.state.bonusTargetBalls
+
+        var totalPaidCredits = 0
+        var guard = 0
+        while (engine.state.phase != SpinPhase.BONUS_PAYOUT && guard++ < 240) {
+            totalPaidCredits += engine.update(0.02f).creditPayoutBalls
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+
+        // Simulate 2 extra physical V-Zone re-entries during BONUS_PAYOUT (Codex P0-2!)
+        totalPaidCredits += engine.onVZoneDirectEntry().creditPayoutBalls
+        totalPaidCredits += engine.onVZoneDirectEntry().creditPayoutBalls
+
+        guard = 0
+        while (engine.state.phase == SpinPhase.BONUS_PAYOUT && guard++ < 500) {
+            totalPaidCredits += engine.update(0.05f).creditPayoutBalls
+        }
+        assertEquals("100% of BONUS target balls must be conserved across V re-entries + auto ticks", targetBalls, totalPaidCredits)
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        val initialRushLeft = engine.state.rushSpinsLeft
+        assertTrue(initialRushLeft > 0)
+
+        // 3. P0-1: Non-V physical Kruun attempts decrement rushSpinsLeft and cleanly end RUSH back to IDLE!
+        repeat(initialRushLeft) {
+            engine.onKruunEntry(1)
+        }
+        assertEquals(0, engine.state.rushSpinsLeft)
+        assertEquals(SpinPhase.IDLE, engine.state.phase)
+        assertFalse(engine.state.denchuOpen)
+    }
 }
