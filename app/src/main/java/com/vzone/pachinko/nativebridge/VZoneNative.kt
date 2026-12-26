@@ -1,0 +1,184 @@
+package com.vzone.pachinko.nativebridge
+
+data class PinSpec(
+    val x: Float,
+    val y: Float,
+    val shaftRadius: Float,
+    val headRadius: Float,
+    val group: Int
+)
+
+data class RailSpec(
+    val ax: Float,
+    val ay: Float,
+    val bx: Float,
+    val by: Float,
+    val halfThickness: Float,
+    val kind: Int
+)
+
+data class WindmillSpec(
+    val x: Float,
+    val y: Float,
+    val radius: Float,
+    val hubRadius: Float
+)
+
+data class PocketSpec(
+    val x: Float,
+    val y: Float,
+    val radius: Float,
+    val kind: Int
+)
+
+data class BoardGeometry(
+    val pins: List<PinSpec>,
+    val rails: List<RailSpec>,
+    val windmills: List<WindmillSpec>,
+    val pockets: List<PocketSpec>
+)
+
+data class SimulationTelemetry(
+    val credits: Int = 250,
+    val ballsFired: Int = 0,
+    val activeBalls: Int = 0,
+    val hesoHits: Int = 0,
+    val vZoneHits: Int = 0,
+    val sideHits: Int = 0,
+    val outCount: Int = 0,
+    val handlePower: Float = 0.52f,
+    val lastLaunchSpeed: Float = 0f,
+    val gateAngle: Float = 0f,
+    val leftWindmillAngle: Float = 0f,
+    val rightWindmillAngle: Float = 0f,
+    val vZoneGlow: Float = 0f,
+    val hesoGlow: Float = 0f,
+    val eventFlags: Int = 0
+) {
+    val didLaunch: Boolean get() = (eventFlags and (1 shl 0)) != 0
+    val didHitHeso: Boolean get() = (eventFlags and (1 shl 1)) != 0
+    val didHitVZone: Boolean get() = (eventFlags and (1 shl 2)) != 0
+    val didHitSide: Boolean get() = (eventFlags and (1 shl 3)) != 0
+}
+
+class VZoneNative : AutoCloseable {
+    private var handle: Long = nativeCreate()
+    private val telemetryBuffer = FloatArray(15)
+
+    fun startAudio(): Boolean = if (handle != 0L) nativeStartAudio(handle) else false
+
+    fun stopAudio() {
+        if (handle != 0L) nativeStopAudio(handle)
+    }
+
+    fun setMuted(muted: Boolean) {
+        if (handle != 0L) nativeSetMuted(handle, muted)
+    }
+
+    fun setHandle(power: Float, shooting: Boolean) {
+        if (handle != 0L) nativeSetHandle(handle, power.coerceIn(0f, 1f), shooting)
+    }
+
+    fun fireOnce(powerOverride: Float = -1f): Boolean {
+        return if (handle != 0L) nativeFireOnce(handle, powerOverride) else false
+    }
+
+    fun reset() {
+        if (handle != 0L) nativeReset(handle)
+    }
+
+    fun stepAndRead(deltaSeconds: Float, ballTransformsOut: FloatArray): Pair<Int, SimulationTelemetry> {
+        if (handle == 0L) return 0 to SimulationTelemetry()
+        val active = nativeStepAndRead(handle, deltaSeconds, ballTransformsOut, telemetryBuffer)
+        val telemetry = SimulationTelemetry(
+            credits = telemetryBuffer[0].toInt(),
+            ballsFired = telemetryBuffer[1].toInt(),
+            activeBalls = telemetryBuffer[2].toInt(),
+            hesoHits = telemetryBuffer[3].toInt(),
+            vZoneHits = telemetryBuffer[4].toInt(),
+            sideHits = telemetryBuffer[5].toInt(),
+            outCount = telemetryBuffer[6].toInt(),
+            handlePower = telemetryBuffer[7],
+            lastLaunchSpeed = telemetryBuffer[8],
+            gateAngle = telemetryBuffer[9],
+            leftWindmillAngle = telemetryBuffer[10],
+            rightWindmillAngle = telemetryBuffer[11],
+            vZoneGlow = telemetryBuffer[12],
+            hesoGlow = telemetryBuffer[13],
+            eventFlags = telemetryBuffer[14].toInt()
+        )
+        return active to telemetry
+    }
+
+    fun readBoardGeometry(): BoardGeometry {
+        if (handle == 0L) return BoardGeometry(emptyList(), emptyList(), emptyList(), emptyList())
+        val rawPins = nativeGetPins(handle)
+        val pins = buildList(rawPins.size / 5) {
+            var i = 0
+            while (i + 4 < rawPins.size) {
+                add(PinSpec(rawPins[i], rawPins[i + 1], rawPins[i + 2], rawPins[i + 3], rawPins[i + 4].toInt()))
+                i += 5
+            }
+        }
+        val rawRails = nativeGetRails(handle)
+        val rails = buildList(rawRails.size / 6) {
+            var i = 0
+            while (i + 5 < rawRails.size) {
+                add(RailSpec(rawRails[i], rawRails[i + 1], rawRails[i + 2], rawRails[i + 3], rawRails[i + 4], rawRails[i + 5].toInt()))
+                i += 6
+            }
+        }
+        val rawMills = nativeGetWindmills(handle)
+        val windmills = buildList(rawMills.size / 4) {
+            var i = 0
+            while (i + 3 < rawMills.size) {
+                add(WindmillSpec(rawMills[i], rawMills[i + 1], rawMills[i + 2], rawMills[i + 3]))
+                i += 4
+            }
+        }
+        val rawPockets = nativeGetPockets(handle)
+        val pockets = buildList(rawPockets.size / 4) {
+            var i = 0
+            while (i + 3 < rawPockets.size) {
+                add(PocketSpec(rawPockets[i], rawPockets[i + 1], rawPockets[i + 2], rawPockets[i + 3].toInt()))
+                i += 4
+            }
+        }
+        return BoardGeometry(pins, rails, windmills, pockets)
+    }
+
+    override fun close() {
+        if (handle != 0L) {
+            nativeDestroy(handle)
+            handle = 0L
+        }
+    }
+
+    companion object {
+        const val MAX_ACTIVE_BALLS = 64
+        const val FLOATS_PER_BALL = 7
+
+        init {
+            System.loadLibrary("vzone_native")
+        }
+
+        @JvmStatic private external fun nativeCreate(): Long
+        @JvmStatic private external fun nativeDestroy(handle: Long)
+        @JvmStatic private external fun nativeStartAudio(handle: Long): Boolean
+        @JvmStatic private external fun nativeStopAudio(handle: Long)
+        @JvmStatic private external fun nativeSetMuted(handle: Long, muted: Boolean)
+        @JvmStatic private external fun nativeSetHandle(handle: Long, power: Float, shooting: Boolean)
+        @JvmStatic private external fun nativeFireOnce(handle: Long, powerOverride: Float): Boolean
+        @JvmStatic private external fun nativeReset(handle: Long)
+        @JvmStatic private external fun nativeStepAndRead(
+            handle: Long,
+            deltaSeconds: Float,
+            ballTransformsOut: FloatArray,
+            telemetryOut: FloatArray
+        ): Int
+        @JvmStatic private external fun nativeGetPins(handle: Long): FloatArray
+        @JvmStatic private external fun nativeGetRails(handle: Long): FloatArray
+        @JvmStatic private external fun nativeGetWindmills(handle: Long): FloatArray
+        @JvmStatic private external fun nativeGetPockets(handle: Long): FloatArray
+    }
+}
