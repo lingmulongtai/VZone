@@ -30,6 +30,7 @@ jobs:
 
       - name: Setup Android NDK 27.1 & CMake 3.22.1
         run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "ndk;27.1.12297006" \
             "cmake;3.22.1" \
