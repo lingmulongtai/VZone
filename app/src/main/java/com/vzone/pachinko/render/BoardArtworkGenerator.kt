@@ -785,19 +785,28 @@ object BoardArtworkGenerator {
         val portalClip = Path().apply { addCircle(portalCx, portalCy, portalR, Path.Direction.CW) }
         c.clipPath(portalClip)
 
-        // 2. Rich deep velvet / satin-carbon / crystal-ocean playfield base
-        //    Carefully darkened so 1.6 mm brass pins and 11 mm chrome steel balls pop immediately!
+        // 2. Deep rich laminated acrylic playfield base (セル盤面):
+        //    Preserves each machine's authentic rich theme lacquer & depth under clearcoat polycarbonate
+        //    with subtle overhead parlor key-light falloff so brass pins & chrome steel balls pop clearly!
         p.style = Paint.Style.FILL
         p.shader = RadialGradient(
-            portalCx, wy(0.285f), portalR * 1.12f,
-            intArrayOf(pal.baseCenter, pal.baseMid, pal.baseRim, pal.baseEdge),
-            floatArrayOf(0f, 0.44f, 0.78f, 1f),
+            portalCx - wr(0.032f), wy(0.320f), portalR * 1.18f,
+            intArrayOf(
+                pal.baseCenter,
+                pal.baseMid,
+                darkenColor(pal.baseRim, 0.90f),
+                darkenColor(pal.baseEdge, 0.85f)
+            ),
+            floatArrayOf(0f, 0.46f, 0.78f, 1f),
             Shader.TileMode.CLAMP
         )
         c.drawRect(0f, 0f, TEX_W.toFloat(), TEX_H.toFloat(), p)
         p.shader = null
 
-        // 3. Bespoke low-contrast theme filigree (ALL strokes/fills strictly alpha <= 35!)
+        // Subtle brushed polycarbonate laminate micro-grain across the entire printed acrylic sheet
+        drawLaminateMicroGrain(c, portalCx, portalCy, portalR)
+
+        // 3. Bespoke low-contrast hot-stamped metallic foil theme artwork (embedded under clearcoat laminate!)
         when (themeIndex) {
             0 -> drawOnigakariFiligree(c, portalCx, portalCy, portalR)
             1 -> drawEvaAtFieldBackdrop(c, portalCx, portalCy, portalR)
@@ -815,79 +824,511 @@ object BoardArtworkGenerator {
             13 -> drawRoyalPharaohBackdrop(c, portalCx, portalCy, portalR)
         }
 
-        if (MachineId.entries.getOrNull(themeIndex)?.isHanemono == true) {
-            // 100% AUTHENTIC SYMMETRIC HANEMONO PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
+        val isHanemono = MachineId.entries.getOrNull(themeIndex)?.isHanemono == true
+
+        // 3b. Physical launch-channel brushed steel ball track + baked contact AO beneath 3D rails & housing!
+        drawPhysicalRailChannelAndHardwareAo(c, isHanemono, pal)
+
+        if (isHanemono) {
+            // 100% AUTHENTIC SYMMETRIC HANEMONO LAMINATED PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
             drawHanemonoSymmetricPlayfield(c, pal)
         } else {
-            // 4. Subtle satin Left Normal-Shooting Zone glaze (low alpha to keep pin contrast razor-sharp)
-            val leftZoneRect = RectF(wx(-0.196f), wy(0.455f), wx(-0.088f), wy(0.075f))
-            p.style = Paint.Style.FILL
-            p.shader = LinearGradient(
-                leftZoneRect.left, leftZoneRect.top, leftZoneRect.right, leftZoneRect.bottom,
-                intArrayOf(pal.leftTintTop, pal.leftTintMid, pal.leftTintBot),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            c.drawRect(leftZoneRect, p)
-            p.shader = null
+            // 4. Physical Brushed-Metal & Dark Smoked-Acrylic Nail-Field Gauge Backing Plates (セル盤面ゲージ台座)
+            drawDigipachiNailGaugePlates(c, pal)
 
-            // Refined graduated metallic Bukkomi aiming arc (graphic-only, no debug text)
+            // Crisp silkscreened graduated metallic Bukkomi aiming arc (graphic-only, no debug text)
             drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
 
-            // Left Windmill precision rosette at (-0.132, 0.218)
-            drawWindmillRosette(c, -0.132f, 0.218f, 0.024f, pal.windmillOuter, pal.windmillInner)
+            // Left Windmill machined bearing escutcheon rosette at (-0.132, 0.218)
+            drawWindmillRosette(c, -0.132f, 0.218f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
 
-            // Left Warp Gate inlaid portal icon at (-0.114, 0.272) (graphic-only, no debug text)
-            drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight)
+            // Left Warp Gate machined foil portal escutcheon at (-0.114, 0.272)
+            drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight, pal)
 
-            // 5. DEDICATED RIGHT-SHOOTING HIGHWAY (x in [+0.090, +0.200])
+            // 5. RECESSED BRUSHED-METAL RIGHT-SHOOTING HIGHWAY (x in [+0.090, +0.200])
             drawRightShootingHighway(c, themeIndex, pal)
 
-            // 6. Glowing Right-Highway Station Halos + Integrated Parlor Micro-Emblems
-            drawPocketHalo(c, 0.148f, 0.352f, 0.030f, pal.throughInner, pal.throughOuter)
+            // 6. Recessed Physical Pocket Wells + Foil Trim Collars + Integrated Parlor Micro-Emblems
+            drawPocketHalo(c, 0.148f, 0.352f, 0.028f, pal.throughInner, pal.throughOuter, pal)
             drawHaloMicroEmblem(c, 0.148f, 0.371f, "スルー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
 
-            drawPocketHalo(c, 0.144f, 0.228f, 0.032f, pal.denchuInner, pal.denchuOuter)
+            drawPocketHalo(c, 0.144f, 0.228f, 0.030f, pal.denchuInner, pal.denchuOuter, pal)
             drawHaloMicroEmblem(c, 0.144f, 0.249f, "電チュー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
 
-            drawPocketHalo(c, 0.162f, 0.180f, 0.026f, pal.vLampInner, pal.vLampOuter)
+            drawPocketHalo(c, 0.162f, 0.180f, 0.024f, pal.vLampInner, pal.vLampOuter, pal)
             drawVLampJewelCrest(c, 0.162f, 0.180f, pal.vLampInner, pal.medalRimLight)
 
-            drawPocketHalo(c, 0.126f, 0.142f, 0.048f, pal.attackerInner, pal.attackerOuter)
+            drawPocketHalo(c, 0.126f, 0.142f, 0.044f, pal.attackerInner, pal.attackerOuter, pal)
             drawAttackerArmoredFrame(c, 0.126f, 0.142f, pal.attackerInner, pal.medalRimLight)
 
-            // 7. CENTER LOWER STAGE CRADLE + HESO + INLAID START MEDALLION + OUT DRAIN
-            p.style = Paint.Style.FILL
-            p.shader = RadialGradient(
-                wx(0f), wy(0.142f), wr(0.088f),
-                intArrayOf(pal.stageGlowInner, pal.stageGlowOuter, Color.TRANSPARENT),
-                floatArrayOf(0f, 0.56f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            c.drawCircle(wx(0f), wy(0.142f), wr(0.088f), p)
-            p.shader = null
-
+            // 7. CENTER LOWER STAGE CRADLE + RECESSED HESO WELL + INLAID START MEDALLION + OUT DRAIN
+            drawCenterHesoMountingPlate(c, pal)
             drawStageCradleAccent(c, pal.medalRimLight, pal.hesoInner)
 
-            drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
-            drawPocketHalo(c, -0.128f, 0.118f, 0.025f, pal.leftPocketInner, pal.leftPocketOuter)
+            drawPocketHalo(c, 0.0f, 0.132f, 0.033f, pal.hesoInner, pal.hesoOuter, pal)
+            drawPocketHalo(c, -0.128f, 0.118f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
             drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
 
-            // Authentic inlaid metallic START jewel medallion beneath Heso
+            // Authentic inlaid metallic START jewel medallion beneath Heso (aligned with 3D bezel & faceted jewels!)
             drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
         }
 
-        // 8. Double-beveled circular glass portal inner trim
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 6.5f
-        p.color = pal.portalTrimOuter
-        c.drawCircle(portalCx, portalCy, portalR - 4f, p)
-        p.strokeWidth = 2.0f
-        p.color = pal.portalTrimInner
-        c.drawCircle(portalCx, portalCy, portalR - 11.5f, p)
+        // 8. Laminated acrylic portal recessed edge shadow + double-beveled foil trim + perimeter mounting rivets
+        drawPortalBezelAndPerimeterHardware(c, portalCx, portalCy, portalR, pal)
 
         c.restore()
         return bmp
+    }
+
+    private fun darkenColor(color: Int, factor: Float): Int {
+        val f = factor.coerceIn(0f, 1f)
+        return Color.argb(
+            Color.alpha(color),
+            (Color.red(color) * f).toInt().coerceIn(0, 255),
+            (Color.green(color) * f).toInt().coerceIn(0, 255),
+            (Color.blue(color) * f).toInt().coerceIn(0, 255)
+        )
+    }
+
+    private fun blendColor(a: Int, b: Int, t: Float): Int {
+        val f = t.coerceIn(0f, 1f)
+        return Color.rgb(
+            (Color.red(a) * (1f - f) + Color.red(b) * f).toInt().coerceIn(0, 255),
+            (Color.green(a) * (1f - f) + Color.green(b) * f).toInt().coerceIn(0, 255),
+            (Color.blue(a) * (1f - f) + Color.blue(b) * f).toInt().coerceIn(0, 255)
+        )
+    }
+
+    /**
+     * Subtle physical brushed-laminate grain & directional overhead sheen across the printed acrylic board,
+     * breaking up flat digital gradients while staying ultra-clean beneath the clearcoat PBR layer.
+     */
+    private fun drawLaminateMicroGrain(c: Canvas, cx: Float, cy: Float, portalR: Float) {
+        val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 0.9f
+        }
+        val yTop = cy - portalR
+        val yBot = cy + portalR
+        var y = yTop
+        var row = 0
+        while (y <= yBot) {
+            val alpha = if (row % 3 == 0) 9 else 5
+            grain.color = if (row % 2 == 0) Color.argb(alpha, 255, 255, 255) else Color.argb(alpha + 2, 0, 0, 0)
+            c.drawLine(cx - portalR, y, cx + portalR, y, grain)
+            y += 4.5f
+            row++
+        }
+    }
+
+    /**
+     * Bakes physically grounded contact ambient occlusion and brushed launch-rail tracks directly onto
+     * the laminated board where the 3D steel launch rails, Center LCD frame / Yakumono house, and lower
+     * collector gutter rails bolt down.
+     */
+    private fun drawPhysicalRailChannelAndHardwareAo(c: Canvas, isHanemono: Boolean, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val domeCx = wx(0f)
+        val domeCy = wy(0.335f)
+        val rOutPx = wr(0.2020f)
+        val rInPx = wr(0.1848f)
+        val rMidPx = (rOutPx + rInPx) * 0.5f
+        val laneWidthPx = (rOutPx - rInPx).coerceAtLeast(16f)
+
+        // 1. Brushed stainless steel launch-channel ball track (left vertical lane + upper dome 180->132 deg)
+        val channelPath = Path().apply {
+            moveTo(wx(-0.1934f), wy(0.050f))
+            lineTo(wx(-0.1934f), domeCy)
+            arcTo(
+                RectF(domeCx - rMidPx, domeCy - rMidPx, domeCx + rMidPx, domeCy + rMidPx),
+                180f, 48f, false
+            )
+        }
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.BUTT
+        p.strokeWidth = laneWidthPx * 0.96f
+        p.color = Color.argb(145, 7, 9, 14)
+        c.drawPath(channelPath, p)
+
+        // Subtle satin metallic wear track from thousands of 11 mm steel balls rolling up the left shooter channel
+        p.strokeWidth = laneWidthPx * 0.42f
+        p.color = Color.argb(34, 198, 212, 232)
+        c.drawPath(channelPath, p)
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(72, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawPath(channelPath, p)
+
+        // 2. Contact AO drop shadow along the full top outer steel rail dome (180 -> 0 deg) & lower gutters
+        val outerDomeAo = Path().apply {
+            moveTo(wx(-0.2020f), wy(0.050f))
+            lineTo(wx(-0.2020f), domeCy)
+            arcTo(
+                RectF(domeCx - rOutPx, domeCy - rOutPx, domeCx + rOutPx, domeCy + rOutPx),
+                180f, 180f, false
+            )
+            lineTo(wx(0.197f), wy(0.285f))
+            lineTo(wx(0.193f), wy(0.220f))
+            lineTo(wx(0.182f), wy(if (isHanemono) 0.100f else 0.145f))
+        }
+        p.strokeWidth = 14f
+        p.color = Color.argb(92, 0, 0, 0)
+        c.drawPath(outerDomeAo, p)
+
+        // Lower sloped collector gutter rail contact shadows leading to Out pocket (0.0, 0.056)
+        p.strokeWidth = 15f
+        p.strokeCap = Paint.Cap.ROUND
+        p.color = Color.argb(105, 0, 0, 0)
+        c.drawLine(wx(-0.1848f), wy(0.100f), wx(-0.022f), wy(0.056f), p)
+        c.drawLine(wx(0.182f), wy(if (isHanemono) 0.100f else 0.145f), wx(0.022f), wy(0.058f), p)
+
+        // 3. Soft architectural contact AO beneath the Center LCD Frame (Digipachi) or Central Yakumono House (Hanemono)
+        val housingPath = if (isHanemono) {
+            Path().apply {
+                moveTo(wx(-0.068f), wy(0.198f))
+                lineTo(wx(-0.068f), wy(0.372f))
+                lineTo(wx(-0.060f), wy(0.412f))
+                lineTo(wx(0.0f), wy(0.430f))
+                lineTo(wx(0.060f), wy(0.412f))
+                lineTo(wx(0.068f), wy(0.372f))
+                lineTo(wx(0.068f), wy(0.198f))
+                lineTo(wx(0.0f), wy(0.206f))
+                close()
+            }
+        } else {
+            Path().apply {
+                moveTo(wx(-0.088f), wy(0.222f))
+                lineTo(wx(-0.088f), wy(0.422f))
+                lineTo(wx(0.0f), wy(0.438f))
+                lineTo(wx(0.088f), wy(0.422f))
+                lineTo(wx(0.088f), wy(0.196f))
+                lineTo(wx(0.072f), wy(0.214f))
+                lineTo(wx(0.0f), wy(0.196f))
+                lineTo(wx(-0.072f), wy(0.214f))
+                close()
+            }
+        }
+        p.style = Paint.Style.STROKE
+        p.strokeJoin = Paint.Join.ROUND
+        p.strokeWidth = 24f
+        p.color = Color.argb(72, 0, 0, 0)
+        c.drawPath(housingPath, p)
+        p.strokeWidth = 11f
+        p.color = Color.argb(128, 0, 0, 0)
+        c.drawPath(housingPath, p)
+    }
+
+    /**
+     * Draws a physical laminated dark-acrylic / brushed-metallic gauge backing plate with realistic
+     * directional cast shadow, fine horizontal brushed texture, beveled foil trim & inner hairline.
+     */
+    private fun drawBrushedGaugePlate(
+        c: Canvas,
+        platePath: Path,
+        bounds: RectF,
+        pal: BoardPalette,
+        darkTint: Int = pal.medalPlateBot,
+        tintBoost: Int = pal.medalPlateTop,
+        rimAlpha: Int = 175
+    ) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // 1. Directional cast contact shadow (offset left-down matching key light (-0.24, -0.52, -0.82))
+        c.save()
+        c.translate(-2.4f, 4.2f)
+        p.style = Paint.Style.FILL
+        p.color = Color.argb(135, 0, 0, 0)
+        c.drawPath(platePath, p)
+        c.restore()
+
+        // 2. Satin brushed anodized-metallic / tinted laminated backing fill:
+        //    Distinct brushed metal lightness over the deep theme lacquer so physical gauge plates read
+        //    like genuine Japanese pachinko cel-board hardware while keeping dark ball-contrast valleys!
+        val plateTop = blendColor(tintBoost, pal.medalRimDark, 0.30f)
+        val plateMid = blendColor(darkTint, pal.medalPlateTop, 0.42f)
+        val plateBot = blendColor(pal.outerSurround, darkTint, 0.55f)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(
+            bounds.left, bounds.top, bounds.right, bounds.bottom,
+            intArrayOf(
+                Color.argb(176, Color.red(plateTop), Color.green(plateTop), Color.blue(plateTop)),
+                Color.argb(188, Color.red(plateMid), Color.green(plateMid), Color.blue(plateMid)),
+                Color.argb(198, Color.red(plateBot), Color.green(plateBot), Color.blue(plateBot))
+            ),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawPath(platePath, p)
+        p.shader = null
+
+        // 3. Crisp horizontal brushed-metallic laminate grain clipped strictly inside the plate
+        c.save()
+        c.clipPath(platePath)
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.0f
+        }
+        var sy = bounds.top
+        var idx = 0
+        while (sy <= bounds.bottom) {
+            val a = if (idx % 4 == 0) 32 else 14
+            brush.color = if (idx % 2 == 0) {
+                Color.argb(a, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+            } else {
+                Color.argb(a + 8, 0, 0, 0)
+            }
+            c.drawLine(bounds.left, sy, bounds.right, sy, brush)
+            sy += 3.0f
+            idx++
+        }
+        // Subtle glossy diagonal polycarbonate laminate reflection highlight across upper half of plate
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(
+            bounds.left, bounds.top, bounds.right * 0.72f, bounds.top + bounds.height() * 0.56f,
+            intArrayOf(Color.argb(34, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        c.drawRect(bounds, p)
+        p.shader = null
+        c.restore()
+
+        // 4. Crisp machined bevel & silkscreen metallic foil double-hairline rim
+        p.style = Paint.Style.STROKE
+        p.strokeJoin = Paint.Join.ROUND
+        p.strokeWidth = 3.2f
+        p.color = Color.argb(190, 0, 0, 0)
+        c.drawPath(platePath, p)
+
+        p.strokeWidth = 1.85f
+        p.shader = LinearGradient(
+            bounds.right, bounds.top, bounds.left, bounds.bottom,
+            intArrayOf(
+                Color.argb(rimAlpha, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight)),
+                Color.argb((rimAlpha * 0.65f).toInt(), Color.red(pal.medalRimDark), Color.green(pal.medalRimDark), Color.blue(pal.medalRimDark)),
+                Color.argb((rimAlpha * 0.88f).toInt(), Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+            ),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawPath(platePath, p)
+        p.shader = null
+    }
+
+    /**
+     * Draws a realistic recessed flush stainless/brass pan-head mounting screw or machined rivet
+     * with counterbore recess, directional specular bevel & screw slot detail.
+     */
+    private fun drawMountingScrew(
+        c: Canvas,
+        xMeters: Float,
+        yMeters: Float,
+        radiusPx: Float,
+        rimLight: Int,
+        rimDark: Int,
+        slotted: Boolean = true,
+        slotAngleDeg: Float = 32f
+    ) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Recessed dark counterbore shadow well
+        p.style = Paint.Style.FILL
+        p.color = Color.argb(195, 0, 0, 0)
+        c.drawCircle(cx - radiusPx * 0.14f, cy + radiusPx * 0.24f, radiusPx * 1.42f, p)
+
+        // Counterbore subtle outer bevel glint
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.9f
+        p.color = Color.argb(115, Color.red(rimLight), Color.green(rimLight), Color.blue(rimLight))
+        c.drawCircle(cx, cy, radiusPx * 1.32f, p)
+
+        // Domed machined screw head (directional top-right studio specular catchlight -> bottom-left shadow)
+        p.style = Paint.Style.FILL
+        val screwHighlight = blendColor(rimLight, Color.WHITE, 0.45f)
+        val screwMid = blendColor(rimLight, rimDark, 0.42f)
+        val screwShadow = darkenColor(rimDark, 0.48f)
+        p.shader = RadialGradient(
+            cx + radiusPx * 0.30f, cy - radiusPx * 0.32f, radiusPx * 1.35f,
+            intArrayOf(screwHighlight, screwMid, screwShadow),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, radiusPx, p)
+        p.shader = null
+
+        if (slotted) {
+            // Precision machined screw slot groove + micro specular shoulder
+            c.save()
+            c.translate(cx, cy)
+            c.rotate(slotAngleDeg)
+            p.style = Paint.Style.STROKE
+            p.strokeCap = Paint.Cap.ROUND
+            p.strokeWidth = (radiusPx * 0.34f).coerceAtLeast(1.1f)
+            p.color = Color.argb(215, 8, 10, 14)
+            c.drawLine(-radiusPx * 0.62f, 0f, radiusPx * 0.62f, 0f, p)
+            p.strokeWidth = 0.7f
+            p.color = Color.argb(145, 255, 255, 255)
+            c.drawLine(-radiusPx * 0.55f, radiusPx * 0.20f, radiusPx * 0.55f, radiusPx * 0.20f, p)
+            c.restore()
+        } else {
+            // Flush center dimple rivet
+            p.style = Paint.Style.FILL
+            p.color = Color.argb(140, 10, 12, 16)
+            c.drawCircle(cx, cy, radiusPx * 0.30f, p)
+        }
+    }
+
+    /**
+     * Physical Japanese pachinko nail-gauge backing plates & crisp silkscreened hairlines for Digipachi:
+     * - Top crown (天釘) curved brushed-metal arch
+     * - Left Bukkomi & Yori recessed dark-tinted acrylic nail field (maximizes ball & brass pin contrast!)
+     * - Left Michi diagonal brushed gauge channel with 15 mm index ticks leading into Center Inochi
+     */
+    private fun drawDigipachiNailGaugePlates(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // 1. Top Crown (天釘) Arched Gauge Backing Plate (y in [0.442, 0.496], x in [-0.072, +0.072])
+        val tenBounds = RectF(wx(-0.074f), wy(0.498f), wx(0.074f), wy(0.440f))
+        val tenPath = Path().apply {
+            moveTo(wx(-0.070f), wy(0.448f))
+            quadTo(wx(0f), wy(0.464f), wx(0.070f), wy(0.448f))
+            lineTo(wx(0.064f), wy(0.478f))
+            quadTo(wx(0f), wy(0.502f), wx(-0.064f), wy(0.478f))
+            close()
+        }
+        drawBrushedGaugePlate(c, tenPath, tenBounds, pal, rimAlpha = 185)
+        // Precision apex sightline tick beneath center 天釘 (0.0, 0.484)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.4f
+        p.color = Color.argb(165, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawLine(wx(0f), wy(0.492f), wx(0f), wy(0.448f), p)
+        drawMountingScrew(c, -0.056f, 0.466f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.056f, 0.466f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+
+        // 2. Left Bukkomi / Scatter / Yori Recessed Smoked-Acrylic Nail Bed (lets laminated theme motif breathe through!)
+        val leftBedBounds = RectF(wx(-0.180f), wy(0.468f), wx(-0.094f), wy(0.192f))
+        val leftBedPath = Path().apply {
+            moveTo(wx(-0.175f), wy(0.360f))
+            quadTo(wx(-0.164f), wy(0.446f), wx(-0.098f), wy(0.466f))
+            lineTo(wx(-0.096f), wy(0.200f))
+            lineTo(wx(-0.172f), wy(0.196f))
+            close()
+        }
+        drawBrushedGaugePlate(
+            c, leftBedPath, leftBedBounds, pal,
+            darkTint = pal.baseRim,
+            tintBoost = pal.baseCenter,
+            rimAlpha = 180
+        )
+        // Subtle silkscreened vertical gauge reference hairlines inside the left nail bed
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.1f
+        p.color = Color.argb(62, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawLine(wx(-0.132f), wy(0.446f), wx(-0.132f), wy(0.244f), p)
+        c.drawLine(wx(-0.106f), wy(0.452f), wx(-0.106f), wy(0.284f), p)
+        drawMountingScrew(c, -0.167f, 0.412f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = 22f)
+        drawMountingScrew(c, -0.166f, 0.204f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = -35f)
+
+        // 3. Left Michi Diagonal Brushed Gauge Channel (aligned 1:1 with C++ Michi nail run (-0.140, 0.184)->(-0.023, 0.157))
+        val michiBounds = RectF(wx(-0.156f), wy(0.196f), wx(-0.016f), wy(0.128f))
+        val michiPath = Path().apply {
+            moveTo(wx(-0.152f), wy(0.192f))
+            lineTo(wx(-0.018f), wy(0.163f))
+            lineTo(wx(-0.020f), wy(0.132f))
+            lineTo(wx(-0.146f), wy(0.160f))
+            close()
+        }
+        drawBrushedGaugePlate(c, michiPath, michiBounds, pal, rimAlpha = 188)
+
+        // Crisp silkscreened Michi flow-gauge centerline + 15 mm calibration hairlines
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.4f
+        p.color = Color.argb(150, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawLine(wx(-0.144f), wy(0.175f), wx(-0.024f), wy(0.148f), p)
+        p.strokeWidth = 1.1f
+        p.color = Color.argb(115, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        for (i in 0..6) {
+            val t = i / 6f
+            val mx = -0.138f + t * 0.108f
+            val my = 0.174f - t * 0.025f
+            c.drawLine(wx(mx - 0.001f), wy(my + 0.0055f), wx(mx + 0.001f), wy(my - 0.0055f), p)
+        }
+        drawMountingScrew(c, -0.145f, 0.168f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+    }
+
+    /**
+     * Recessed brushed-metal mounting cradle behind Center Heso (0.0, 0.132), Inochi gate (±0.0074, 0.156),
+     * and the Stage drop chute centerline so the center start zone reads like a real precision-milled assembly.
+     */
+    private fun drawCenterHesoMountingPlate(c: Canvas, pal: BoardPalette) {
+        val bounds = RectF(wx(-0.056f), wy(0.196f), wx(0.056f), wy(0.082f))
+        val path = Path().apply {
+            moveTo(wx(-0.044f), wy(0.188f))
+            quadTo(wx(0f), wy(0.196f), wx(0.044f), wy(0.188f))
+            lineTo(wx(0.054f), wy(0.142f))
+            lineTo(wx(0.048f), wy(0.090f))
+            quadTo(wx(0f), wy(0.082f), wx(-0.048f), wy(0.090f))
+            lineTo(wx(-0.054f), wy(0.142f))
+            close()
+        }
+        drawBrushedGaugePlate(c, path, bounds, pal, rimAlpha = 195)
+
+        // Subtle silkscreened vertical drop-chute axis hairline connecting Stage spillway -> Inochi -> Heso
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.25f
+            color = Color.argb(128, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        }
+        c.drawLine(wx(0f), wy(0.188f), wx(0f), wy(0.148f), p)
+        // Subtle twin foil bracket ticks framing the 命釘 (Inochi-kugi) start gate at (±0.0074, 0.156)
+        p.color = Color.argb(175, Color.red(pal.hesoInner), Color.green(pal.hesoInner), Color.blue(pal.hesoInner))
+        c.drawLine(wx(-0.015f), wy(0.160f), wx(-0.011f), wy(0.156f), p)
+        c.drawLine(wx(0.015f), wy(0.160f), wx(0.011f), wy(0.156f), p)
+
+        // Flush mounting screws well clear of the 3D Heso flange (±0.0212, 0.141/0.121) & START bezel!
+        drawMountingScrew(c, -0.042f, 0.178f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = 40f)
+        drawMountingScrew(c, +0.042f, 0.178f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = -40f)
+        drawMountingScrew(c, -0.039f, 0.088f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.039f, 0.088f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+    }
+
+    /**
+     * Laminated polycarbonate circular perimeter bevel shadow, double-beveled foil rim & 12 flush bezel rivets.
+     */
+    private fun drawPortalBezelAndPerimeterHardware(c: Canvas, cx: Float, cy: Float, portalR: Float, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Deep recessed portal gasket shadow hugging the outer circular frame
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 24f
+        p.color = Color.argb(128, 0, 0, 0)
+        c.drawCircle(cx, cy, portalR - 6f, p)
+
+        // Outer metallic foil trim ring
+        p.strokeWidth = 5.5f
+        p.color = pal.portalTrimOuter
+        c.drawCircle(cx, cy, portalR - 4.5f, p)
+
+        // Crisp dark hairline separator groove
+        p.strokeWidth = 2.0f
+        p.color = Color.argb(195, 0, 0, 0)
+        c.drawCircle(cx, cy, portalR - 9.0f, p)
+
+        // Inner fine silkscreen accent hairline
+        p.strokeWidth = 1.6f
+        p.color = pal.portalTrimInner
+        c.drawCircle(cx, cy, portalR - 12.2f, p)
+
+        // 12 subtle flush perimeter bezel rivets seated cleanly along the inner bezel shoulder
+        val rivetOrbit = 0.1975f
+        for (i in 0 until 12) {
+            val ang = (i * 30.0 + 15.0) * PI / 180.0
+            val rx = (cos(ang) * rivetOrbit).toFloat()
+            val ry = 0.270f + (sin(ang) * rivetOrbit).toFloat()
+            // Skip bottom-left launch channel exit so rivets never sit inside the steel ball chute
+            if (rx < -0.170f && ry < 0.340f) continue
+            drawMountingScrew(c, rx, ry, 3.3f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -1324,10 +1765,24 @@ object BoardArtworkGenerator {
         }
 
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val laneBounds = RectF(wx(0.062f), wy(0.452f), wx(0.200f), wy(0.062f))
+        // Deep recessed dark brushed-metal right-highway backing plate (eliminates translucent flat neon wedge!)
+        drawBrushedGaugePlate(
+            c, rightLanePath, laneBounds, pal,
+            darkTint = darkenColor(pal.outerSurround, 0.92f),
+            tintBoost = darkenColor(pal.medalPlateTop, 0.86f),
+            rimAlpha = 210
+        )
+
+        // Subtle restrained theme lacquer wash clipped inside the brushed metal highway track
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(
             wx(0.090f), wy(0.45f), wx(0.198f), wy(0.08f),
-            intArrayOf(pal.highwayFillTop, pal.highwayFillMid, pal.highwayFillBot),
+            intArrayOf(
+                Color.argb(74, Color.red(pal.highwayFillTop), Color.green(pal.highwayFillTop), Color.blue(pal.highwayFillTop)),
+                Color.argb(82, Color.red(pal.highwayFillMid), Color.green(pal.highwayFillMid), Color.blue(pal.highwayFillMid)),
+                Color.argb(78, Color.red(pal.highwayFillBot), Color.green(pal.highwayFillBot), Color.blue(pal.highwayFillBot))
+            ),
             floatArrayOf(0f, 0.52f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -1497,52 +1952,72 @@ object BoardArtworkGenerator {
         }
         c.restore()
 
-        // Double-beveled metallic highway border rails
+        // Double-beveled metallic foil highway border rails + inner contact groove
         p.style = Paint.Style.STROKE
-        p.strokeWidth = 8.5f
-        p.color = Color.argb(180, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround))
+        p.strokeWidth = 8.0f
+        p.color = Color.argb(205, 4, 5, 9)
         c.drawPath(rightLanePath, p)
 
-        p.strokeWidth = 4.6f
+        p.strokeWidth = 3.8f
         p.color = pal.highwayRailOuter
         c.drawPath(rightLanePath, p)
 
-        p.strokeWidth = 1.8f
+        p.strokeWidth = 1.4f
         p.color = pal.highwayRailInner
         c.drawPath(rightLanePath, p)
 
-        // Sleek glowing downward directional chevron arrow lane (clean graphic guidance, no debug text)
-        val chevronGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Embossed metallic-foil directional flow chevrons (crisp inlaid foil with dark bevel shadow — NOT neon fog!)
+        val chevronShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 11.5f
+            strokeWidth = 5.4f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
+            color = Color.argb(185, 0, 0, 0)
         }
         val chevronCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 4.8f
+            strokeWidth = 3.2f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
+        }
+        val chevronHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.1f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.argb(165, 255, 255, 255)
         }
         val chevronYs = listOf(0.432f, 0.410f, 0.388f, 0.312f, 0.290f, 0.194f)
         chevronYs.forEachIndexed { idx, cyMeters ->
             val ax = wx(if (cyMeters < 0.21f) 0.132f else 0.148f)
             val ay = wy(cyMeters)
-            val hw = wr(if (idx == 0) 0.025f else 0.020f)
-            val hh = wr(if (idx == 0) 0.011f else 0.009f)
+            val hw = wr(if (idx == 0) 0.022f else 0.018f)
+            val hh = wr(if (idx == 0) 0.0095f else 0.008f)
             val isAlt = idx % 2 == 1
             val baseColor = if (isAlt) pal.highwayChevronSecondary else pal.highwayChevronPrimary
+
+            val shadowPath = Path().apply {
+                moveTo(ax - hw - 1.2f, ay - hh + 2.2f)
+                lineTo(ax - 1.2f, ay + hh + 2.2f)
+                lineTo(ax + hw - 1.2f, ay - hh + 2.2f)
+            }
+            c.drawPath(shadowPath, chevronShadow)
 
             val chevPath = Path().apply {
                 moveTo(ax - hw, ay - hh)
                 lineTo(ax, ay + hh)
                 lineTo(ax + hw, ay - hh)
             }
-            chevronGlow.color = Color.argb(92, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
-            c.drawPath(chevPath, chevronGlow)
-            chevronCore.color = Color.argb(240, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+            chevronCore.color = Color.argb(225, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
             c.drawPath(chevPath, chevronCore)
+            c.drawPath(chevPath, chevronHighlight)
         }
+
+        // Precision flush mounting screws securing the Right-Highway brushed channel plate
+        drawMountingScrew(c, 0.100f, 0.440f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = 15f)
+        drawMountingScrew(c, 0.184f, 0.340f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = -28f)
+        drawMountingScrew(c, 0.100f, 0.205f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, 0.172f, 0.145f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = 42f)
     }
 
     // -------------------------------------------------------------------------
@@ -1688,42 +2163,48 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Graphic-only inlaid Warp Gate portal emblem (no floating text).
+     * Physical brushed-metal inlaid Warp Gate portal escutcheon (replaces flat radial glow blob!).
      */
-    private fun drawWarpGateEmblem(c: Canvas, xMeters: Float, yMeters: Float, accent: Int, rim: Int) {
+    private fun drawWarpGateEmblem(c: Canvas, xMeters: Float, yMeters: Float, accent: Int, rim: Int, pal: BoardPalette) {
         val cx = wx(xMeters)
         val cy = wy(yMeters)
         val r = wr(0.017f)
 
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Recessed dark pocket shadow well behind the warp portal collar
         p.style = Paint.Style.FILL
         p.shader = RadialGradient(
-            cx, cy, r * 1.45f,
-            intArrayOf(
-                Color.argb(140, Color.red(accent), Color.green(accent), Color.blue(accent)),
-                Color.argb(0, Color.red(accent), Color.green(accent), Color.blue(accent))
-            ),
-            null,
+            cx - 1.5f, cy + 2.5f, r * 1.38f,
+            intArrayOf(Color.argb(225, 3, 4, 8), Color.argb(150, 5, 7, 12), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.65f, 1f),
             Shader.TileMode.CLAMP
         )
-        c.drawCircle(cx, cy, r * 1.45f, p)
+        c.drawCircle(cx, cy, r * 1.38f, p)
         p.shader = null
 
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 2.4f
-        p.color = Color.argb(215, Color.red(rim), Color.green(rim), Color.blue(rim))
-        c.drawCircle(cx, cy, r, p)
+        // Dark enamel plate core
+        p.color = Color.argb(232, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot))
+        c.drawCircle(cx, cy, r * 0.94f, p)
 
-        // Nested right-pointing warp entry chevrons
-        p.strokeWidth = 3.0f
+        // Beveled metallic foil rim
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.6f
+        p.color = Color.argb(225, Color.red(rim), Color.green(rim), Color.blue(rim))
+        c.drawCircle(cx, cy, r, p)
+        p.strokeWidth = 1.2f
+        p.color = Color.argb(175, Color.red(accent), Color.green(accent), Color.blue(accent))
+        c.drawCircle(cx, cy, r * 0.78f, p)
+
+        // Crisp embossed right-pointing warp entry chevrons
+        p.strokeWidth = 2.6f
         p.strokeCap = Paint.Cap.ROUND
         p.strokeJoin = Paint.Join.ROUND
         p.color = Color.argb(235, Color.red(accent), Color.green(accent), Color.blue(accent))
-        for (dx in listOf(-5.5f, 3.5f)) {
+        for (dx in listOf(-5.0f, 3.2f)) {
             val chev = Path().apply {
-                moveTo(cx + dx - 5f, cy - 8f)
-                lineTo(cx + dx + 4f, cy)
-                lineTo(cx + dx - 5f, cy + 8f)
+                moveTo(cx + dx - 4.5f, cy - 7.5f)
+                lineTo(cx + dx + 3.8f, cy)
+                lineTo(cx + dx - 4.5f, cy + 7.5f)
             }
             c.drawPath(chev, p)
         }
@@ -1825,55 +2306,118 @@ object BoardArtworkGenerator {
         c.drawCircle(cx, cy, r * 0.54f, p)
     }
 
-    private fun drawPocketHalo(c: Canvas, x: Float, y: Float, radiusM: Float, inner: Int, outer: Int) {
+    /**
+     * Authentic physical recessed pocket well + machined dark interior shadow + hot-stamped metallic
+     * foil bezel rings (replaces flat blurry neon circles so every pocket looks physically mounted!).
+     */
+    private fun drawPocketHalo(
+        c: Canvas,
+        x: Float,
+        y: Float,
+        radiusM: Float,
+        inner: Int,
+        outer: Int,
+        pal: BoardPalette
+    ) {
         val cx = wx(x)
         val cy = wy(y)
         val r = wr(radiusM)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx, cy, r,
-                intArrayOf(
-                    Color.argb(188, Color.red(inner), Color.green(inner), Color.blue(inner)),
-                    Color.argb(82, Color.red(outer), Color.green(outer), Color.blue(outer)),
-                    Color.argb(0, Color.red(outer), Color.green(outer), Color.blue(outer))
-                ),
-                floatArrayOf(0f, 0.56f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        c.drawCircle(cx, cy, r, p)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2.6f
-            color = Color.argb(208, Color.red(inner), Color.green(inner), Color.blue(inner))
-        }
-        c.drawCircle(cx, cy, r * 0.54f, rim)
-    }
+        // 1. Soft recessed physical housing shadow well on the acrylic board (directional offset left-down)
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx - 1.8f, cy + 3.0f, r * 1.15f,
+            intArrayOf(
+                Color.argb(236, 3, 4, 8),
+                Color.argb(175, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround)),
+                Color.argb(42, Color.red(outer), Color.green(outer), Color.blue(outer)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.46f, 0.78f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, r * 1.15f, p)
+        p.shader = null
 
-    private fun drawWindmillRosette(c: Canvas, x: Float, y: Float, radiusM: Float, outerColor: Int, innerColor: Int) {
-        val cx = wx(x)
-        val cy = wy(y)
-        val r = wr(radiusM)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2.6f
-            color = Color.argb(168, Color.red(outerColor), Color.green(outerColor), Color.blue(outerColor))
-        }
-        c.drawCircle(cx, cy, r, p)
-        p.strokeWidth = 1.8f
-        p.color = Color.argb(150, Color.red(innerColor), Color.green(innerColor), Color.blue(innerColor))
+        // 2. Subtle dark enamel recessed collar plate
+        p.color = Color.argb(218, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot))
         c.drawCircle(cx, cy, r * 0.64f, p)
 
-        // 8 refined radial compass ticks
+        // 3. Directional hot-stamped metallic foil outer bezel ring (bright top-right glint -> shaded bottom-left)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.2f
+        p.shader = LinearGradient(
+            cx + r * 0.55f, cy - r * 0.55f, cx - r * 0.55f, cy + r * 0.55f,
+            intArrayOf(
+                Color.argb(235, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight)),
+                Color.argb(215, Color.red(inner), Color.green(inner), Color.blue(inner)),
+                Color.argb(175, Color.red(pal.medalRimDark), Color.green(pal.medalRimDark), Color.blue(pal.medalRimDark))
+            ),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, r * 0.68f, p)
+        p.shader = null
+
+        // 4. Crisp recessed inner enamel accent hairline framing the 3D pocket cup throat
         p.strokeWidth = 1.6f
-        for (i in 0 until 8) {
-            val a = i * (PI / 4.0)
+        p.color = Color.argb(195, Color.red(inner), Color.green(inner), Color.blue(inner))
+        c.drawCircle(cx, cy, r * 0.52f, p)
+
+        // 5. Outer fine silkscreen registration ring
+        p.strokeWidth = 1.0f
+        p.color = Color.argb(110, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, r * 0.86f, p)
+    }
+
+    private fun drawWindmillRosette(
+        c: Canvas,
+        x: Float,
+        y: Float,
+        radiusM: Float,
+        outerColor: Int,
+        innerColor: Int,
+        pal: BoardPalette
+    ) {
+        val cx = wx(x)
+        val cy = wy(y)
+        val r = wr(radiusM)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Recessed dark bearing escutcheon plate behind the 6-vane crystal windmill
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx - 1.5f, cy + 2.5f, r * 1.18f,
+            intArrayOf(Color.argb(235, 3, 4, 8), Color.argb(185, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, r * 1.18f, p)
+        p.shader = null
+
+        // Beveled metallic foil bearing ring
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.6f
+        p.color = Color.argb(205, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, r, p)
+        p.strokeWidth = 1.5f
+        p.color = Color.argb(165, Color.red(outerColor), Color.green(outerColor), Color.blue(outerColor))
+        c.drawCircle(cx, cy, r * 0.78f, p)
+        p.strokeWidth = 1.3f
+        p.color = Color.argb(145, Color.red(innerColor), Color.green(innerColor), Color.blue(innerColor))
+        c.drawCircle(cx, cy, r * 0.56f, p)
+
+        // 12 precision silkscreened bearing gauge ticks
+        p.strokeWidth = 1.25f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            val r0 = if (i % 3 == 0) r * 0.62f else r * 0.78f
             c.drawLine(
-                cx + (cos(a) * r * 0.72f).toFloat(),
-                cy + (sin(a) * r * 0.72f).toFloat(),
-                cx + (cos(a) * r * 0.96f).toFloat(),
-                cy + (sin(a) * r * 0.96f).toFloat(),
+                cx + (cos(a) * r0).toFloat(),
+                cy + (sin(a) * r0).toFloat(),
+                cx + (cos(a) * r * 0.94f).toFloat(),
+                cy + (sin(a) * r * 0.94f).toFloat(),
                 p
             )
         }
@@ -1891,26 +2435,38 @@ object BoardArtworkGenerator {
     ) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 4.2f
             strokeCap = Paint.Cap.ROUND
-            color = arcColor
         }
         val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+        val innerOval = RectF(cx - r + 5.5f, cy - r + 5.5f, cx + r - 5.5f, cy + r - 5.5f)
+
+        // Crisp dark bevel backing under the silkscreened foil aiming arc
+        p.strokeWidth = 5.0f
+        p.color = Color.argb(150, 0, 0, 0)
         c.drawArc(oval, startDeg, endDeg - startDeg, false, p)
 
-        // Subtle graduated calibration ticks + center sweet-spot diamond pip
-        p.strokeWidth = 2.2f
+        // Primary fine metallic foil gauge arc + secondary inner hairline
+        p.strokeWidth = 2.6f
+        p.color = arcColor
+        c.drawArc(oval, startDeg, endDeg - startDeg, false, p)
+
+        p.strokeWidth = 1.0f
+        p.color = Color.argb(135, Color.red(arcColor), Color.green(arcColor), Color.blue(arcColor))
+        c.drawArc(innerOval, startDeg + 2f, (endDeg - startDeg) - 4f, false, p)
+
+        // Graduated silkscreen calibration ticks + crisp sweet-spot center index tick
+        p.strokeWidth = 1.7f
         p.color = tickColor
-        val tickCount = 6
+        val tickCount = 8
         for (i in 0..tickCount) {
             val deg = startDeg + (endDeg - startDeg) * (i / tickCount.toFloat())
             val rad = Math.toRadians(deg.toDouble())
-            val tickLen = if (i == tickCount / 2) 13f else 7f
+            val tickLen = if (i == tickCount / 2) 13f else if (i % 2 == 0) 8.5f else 5f
             c.drawLine(
                 cx + (cos(rad) * (r - tickLen)).toFloat(),
                 cy + (sin(rad) * (r - tickLen)).toFloat(),
-                cx + (cos(rad) * (r + tickLen * 0.5f)).toFloat(),
-                cy + (sin(rad) * (r + tickLen * 0.5f)).toFloat(),
+                cx + (cos(rad) * (r + tickLen * 0.4f)).toFloat(),
+                cy + (sin(rad) * (r + tickLen * 0.4f)).toFloat(),
                 p
             )
         }
@@ -1964,28 +2520,69 @@ object BoardArtworkGenerator {
     private fun drawHanemonoSymmetricPlayfield(c: Canvas, pal: BoardPalette) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // Symmetric left & right mahogany-gold velvet side panels
+        // 1. Top Crown (天釘) Arched Brass-Foil Backing Plate
+        val tenBounds = RectF(wx(-0.074f), wy(0.498f), wx(0.074f), wy(0.436f))
+        val tenPath = Path().apply {
+            moveTo(wx(-0.070f), wy(0.442f))
+            quadTo(wx(0f), wy(0.456f), wx(0.070f), wy(0.442f))
+            lineTo(wx(0.064f), wy(0.478f))
+            quadTo(wx(0f), wy(0.502f), wx(-0.064f), wy(0.478f))
+            close()
+        }
+        drawBrushedGaugePlate(c, tenPath, tenBounds, pal, rimAlpha = 190)
+        drawMountingScrew(c, -0.056f, 0.464f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.056f, 0.464f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+
+        // 2. Symmetric left & right contoured deep smoked-acrylic nail-field backing panels + diagonal Michi gauge tracks
         for (side in floatArrayOf(-1f, 1f)) {
-            val x0 = if (side < 0f) wx(-0.196f) else wx(0.088f)
-            val x1 = if (side < 0f) wx(-0.088f) else wx(0.196f)
-            p.style = Paint.Style.FILL
-            p.shader = LinearGradient(
-                x0, wy(0.455f), x1, wy(0.075f),
-                intArrayOf(pal.leftTintTop, pal.leftTintMid, pal.leftTintBot),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
+            val xOuter = side * 0.176f
+            val xInner = side * 0.084f
+            val panelBounds = RectF(
+                minOf(wx(xOuter), wx(xInner)),
+                wy(0.466f),
+                maxOf(wx(xOuter), wx(xInner)),
+                wy(0.118f)
             )
-            c.drawRect(x0, wy(0.455f), x1, wy(0.075f), p)
-            p.shader = null
+            val panelPath = Path().apply {
+                moveTo(wx(side * 0.172f), wy(0.362f))
+                quadTo(wx(side * 0.160f), wy(0.444f), wx(side * 0.086f), wy(0.464f))
+                lineTo(wx(side * 0.084f), wy(0.194f))
+                lineTo(wx(side * 0.168f), wy(0.194f))
+                close()
+            }
+            drawBrushedGaugePlate(
+                c, panelPath, panelBounds, pal,
+                darkTint = pal.baseRim,
+                tintBoost = pal.baseCenter,
+                rimAlpha = 185
+            )
+            drawMountingScrew(c, side * 0.164f, 0.408f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = side * 24f)
+            drawMountingScrew(c, side * 0.162f, 0.204f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+
+            // Symmetric lower Michi brushed gauge channel guiding balls into 2-chucker & center 1-chucker
+            val mBounds = RectF(
+                minOf(wx(side * 0.162f), wx(side * 0.024f)),
+                wy(0.202f),
+                maxOf(wx(side * 0.162f), wx(side * 0.024f)),
+                wy(0.128f)
+            )
+            val mPath = Path().apply {
+                moveTo(wx(side * 0.160f), wy(0.200f))
+                lineTo(wx(side * 0.026f), wy(0.168f))
+                lineTo(wx(side * 0.026f), wy(0.136f))
+                lineTo(wx(side * 0.156f), wy(0.170f))
+                close()
+            }
+            drawBrushedGaugePlate(c, mPath, mBounds, pal, rimAlpha = 185)
         }
 
-        // Graduated aiming guides on BOTH upper shoulders
+        // Graduated metallic foil aiming guides on BOTH upper shoulders
         drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
         drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 302f, 338f, pal.aimArcColor, pal.aimTickColor)
 
-        // Twin symmetric brass Windmill rosettes aligned with C++ board_layout.cpp (±0.134, 0.228)
-        drawWindmillRosette(c, -0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
-        drawWindmillRosette(c, +0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner)
+        // Twin symmetric brass Windmill machined bearing rosettes aligned with C++ board_layout.cpp (±0.134, 0.228)
+        drawWindmillRosette(c, -0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
+        drawWindmillRosette(c, +0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
 
         // Central 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258), R = 0.058 m (palette-driven per Hanemono machine!)
         val kcx = wx(0f)
@@ -1995,12 +2592,12 @@ object BoardArtworkGenerator {
         p.shader = RadialGradient(
             kcx, kcy, kr,
             intArrayOf(
-                Color.argb(190, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
-                Color.argb(150, Color.red(pal.baseMid), Color.green(pal.baseMid), Color.blue(pal.baseMid)),
-                Color.argb(46, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor)),
+                Color.argb(232, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                Color.argb(215, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                Color.argb(95, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround)),
                 Color.TRANSPARENT
             ),
-            floatArrayOf(0f, 0.62f, 0.85f, 1f),
+            floatArrayOf(0f, 0.64f, 0.86f, 1f),
             Shader.TileMode.CLAMP
         )
         c.drawCircle(kcx, kcy, kr, p)
@@ -2011,12 +2608,17 @@ object BoardArtworkGenerator {
         p.strokeWidth = 3.6f
         p.color = Color.argb(224, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
         c.drawCircle(kcx, kcy, wr(0.052f), p)
-        p.strokeWidth = 1.8f
+        p.strokeWidth = 1.6f
         p.color = Color.argb(190, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
         c.drawCircle(kcx, kcy, wr(0.046f), p)
+        // 4 flush brass sanctuary corner rivets
+        drawMountingScrew(c, -0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, -0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
 
-        // Blazing Ruby V-ZONE Halo right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
-        drawPocketHalo(c, 0.0f, 0.234f, 0.022f, Color.rgb(255, 48, 72), Color.rgb(196, 16, 36))
+        // Blazing Ruby V-ZONE Recessed Well right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
+        drawPocketHalo(c, 0.0f, 0.234f, 0.020f, Color.rgb(255, 58, 78), Color.rgb(196, 16, 36), pal)
         drawOutPocketDrainRing(c, -0.021f, 0.270f, 0.014f, pal)
         drawOutPocketDrainRing(c, +0.021f, 0.270f, 0.014f, pal)
         // Positioned cleanly below the 3D Art-Deco brass Yakumono plinth (y=0.1915) with zero clipping!
@@ -2025,14 +2627,15 @@ object BoardArtworkGenerator {
         // Mechanical Wings open indicator centered cleanly inside upper arch
         drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
 
-        // Twin symmetric 2-Chucker side pocket halos + medallions aligned with C++ (±0.126, 0.134)
-        drawPocketHalo(c, -0.126f, 0.134f, 0.028f, pal.throughInner, pal.throughOuter)
+        // Twin symmetric 2-Chucker side pocket recessed wells + medallions aligned with C++ (±0.126, 0.134)
+        drawPocketHalo(c, -0.126f, 0.134f, 0.026f, pal.throughInner, pal.throughOuter, pal)
         drawHaloMicroEmblem(c, -0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
-        drawPocketHalo(c, +0.126f, 0.134f, 0.028f, pal.throughInner, pal.throughOuter)
+        drawPocketHalo(c, +0.126f, 0.134f, 0.026f, pal.throughInner, pal.throughOuter, pal)
         drawHaloMicroEmblem(c, +0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
 
-        // Central 1-Chucker Heso halo + inlaid START medallion + Out drain (clean spacing between Inochi nails & V-ZONE!)
-        drawPocketHalo(c, 0.0f, 0.132f, 0.036f, pal.hesoInner, pal.hesoOuter)
+        // Central 1-Chucker Heso mounting cradle + recessed well + inlaid START medallion + Out drain
+        drawCenterHesoMountingPlate(c, pal)
+        drawPocketHalo(c, 0.0f, 0.132f, 0.033f, pal.hesoInner, pal.hesoOuter, pal)
         drawHaloMicroEmblem(c, 0.0f, 0.163f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
         drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
         drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
