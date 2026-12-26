@@ -719,6 +719,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                             when (m.id) {
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 超昇格!! $valNow!!"
                                 MachineId.SENGOKU_ZAN -> "天下無双 超昇格!! $valNow!!"
+                                MachineId.RAIJIN_GOD -> "雷神GOD 超昇格!! $valNow!!"
                                 else -> "超昇格!! $valNow!!"
                             }
                         } else {
@@ -733,6 +734,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.LUPIN_TRIGGER -> "怪盗GOLD昇格!! $valNow!!"
                                 MachineId.SENGOKU_ZAN -> "天下無双昇格!! $valNow!!"
                                 MachineId.STELLAR_ANGEL -> "蒼星∞ 昇格!! $valNow!!"
+                                MachineId.RAIJIN_GOD -> "雷神昇格!! $valNow!!"
                             }
                         }
                         state = state.copy(
@@ -924,6 +926,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val label = when {
             balls >= 12000 -> "超12000 BONUS!!"
             balls >= 9000 -> if (m.id == MachineId.STELLAR_ANGEL) "蒼星 9000 INFINITY BONUS!!" else "極限 9000 BONUS!!"
+            balls >= 7500 -> if (m.id == MachineId.RAIJIN_GOD) "雷神 7500 GOD BONUS!!" else "超 7500 BONUS!!"
             balls >= 6000 -> when (m.id) {
                 MachineId.SENGOKU_ZAN -> "天下無双 6000 BONUS!!"
                 MachineId.STELLAR_ANGEL -> "蒼星 6000 BONUS!!"

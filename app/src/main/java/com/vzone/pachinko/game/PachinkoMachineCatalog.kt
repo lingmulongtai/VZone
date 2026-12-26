@@ -10,7 +10,8 @@ enum class MachineId(val themeIndex: Int) {
     HAOU_FIST(6),
     LUPIN_TRIGGER(7),
     SENGOKU_ZAN(8),
-    STELLAR_ANGEL(9)
+    STELLAR_ANGEL(9),
+    RAIJIN_GOD(10)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -418,6 +419,42 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.24f, 0.58f, 1.0f),
                 accentHex = 0xFF3E9BFF,
                 secondaryHex = 0xFFFF88B8
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.RAIJIN_GOD,
+            title = "P 雷神・サンダーボルト GOD",
+            shortTitle = "雷神GOD",
+            subtitle = "黒曜雷神×電撃シアン×黄金雷鼓枠 · LT 84.5%",
+            typeTag = "雷神 84%",
+            specBadge = "1/319 · ST120 · 継続84.5% 7500発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 10f,
+            // 1 - (1 - 1/64.8)^120 = 84.53% exact ST120 continuation rate!
+            authenticRushProb = 1f / 64.8f,
+            practiceRushProb = 1f / 3.1f,
+            stSpins = 120,
+            rushEntryRate = 0.68f,
+            sakiBareCallout = "THUNDER STRIKE!! 雷神落雷フラッシュ!!",
+            cutInCallout = "天界震動!! 雷神サンダーボルト降臨!!",
+            spReachTitle = "黒曜雷神殿 · 天雷降臨 SP",
+            rushTitle = "THUNDERBOLT GOD RUSH 84.5%",
+            bonusTiers = listOf(1500, 3000, 4500, 7500),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.08f, 0.09f, 0.14f),
+                armorAccent = floatArrayOf(0.10f, 0.86f, 1.0f),
+                upperFrame = floatArrayOf(0.95f, 0.78f, 0.24f),
+                gimmickMetal = floatArrayOf(0.98f, 0.82f, 0.28f),
+                handleKnob = floatArrayOf(0.10f, 0.78f, 0.98f),
+                ledIdleA = floatArrayOf(0.12f, 0.92f, 1.0f),
+                ledIdleB = floatArrayOf(0.76f, 0.28f, 1.0f),
+                pushCoreIdle = floatArrayOf(0.22f, 0.92f, 1.0f),
+                throughColor = floatArrayOf(0.18f, 0.94f, 1.0f),
+                denchuColor = floatArrayOf(0.80f, 0.30f, 1.0f),
+                hesoColor = floatArrayOf(0.16f, 0.88f, 1.0f),
+                accentHex = 0xFF1CE8FF,
+                secondaryHex = 0xFFC054FF
             )
         )
     )

@@ -96,7 +96,7 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(10, PachinkoMachineCatalog.machines.size)
+        assertEquals(11, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -118,9 +118,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 10 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 11 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(10, cutIns.size)
+        assertEquals(11, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -146,6 +146,12 @@ class GameStateEngineTest {
         assertEquals(MachineId.STELLAR_ANGEL, engine.state.machineId)
         assertEquals(150, engine.settings.machine.stSpins)
         assertEquals(9000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.RAIJIN_GOD)
+        assertEquals(MachineId.RAIJIN_GOD, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(120, engine.settings.machine.stSpins)
+        assertEquals(7500, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -304,7 +310,7 @@ class GameStateEngineTest {
 
     @Test
     fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
-        assertEquals(10, PachinkoMachineCatalog.machines.size)
+        assertEquals(11, PachinkoMachineCatalog.machines.size)
         val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, lupin.id.themeIndex)
         val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
@@ -323,6 +329,12 @@ class GameStateEngineTest {
         val aCont = 1.0 - Math.pow(aMiss, stellar.stSpins.toDouble())
         assertTrue("STELLAR_ANGEL ST150 continuation rate must be ~88% (got $aCont)", aCont in 0.87..0.895)
 
+        val raijin = PachinkoMachineCatalog.byId(MachineId.RAIJIN_GOD)
+        assertEquals(10, raijin.id.themeIndex)
+        val rMiss = 1.0 - raijin.authenticRushProb.toDouble()
+        val rCont = 1.0 - Math.pow(rMiss, raijin.stSpins.toDouble())
+        assertTrue("RAIJIN_GOD ST120 continuation rate must be ~84.5% (got $rCont)", rCont in 0.835..0.855)
+
         // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
         val authEngine = GameStateEngine(Random(909))
         authEngine.selectMachine(MachineId.SENGOKU_ZAN)
@@ -337,9 +349,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 10 machines have unique theme indices 0..9 and positive specs
+        // Verify all 11 machines have unique theme indices 0..10 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..9).toSet(), indices)
+        assertEquals((0..10).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
