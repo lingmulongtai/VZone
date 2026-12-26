@@ -438,7 +438,8 @@ class PachinkoSceneRenderer(
                 7 -> GraphicaCabinetMeshes.buildLupinTriggerEmblemGimmickMesh(engine)
                 8 -> GraphicaCabinetMeshes.buildSengokuKatanaGimmickMesh(engine)
                 9 -> GraphicaCabinetMeshes.buildStellarAngelGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
+                10 -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildDragonPhoenixGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -461,7 +462,8 @@ class PachinkoSceneRenderer(
                 7 -> GraphicaCabinetMeshes.buildLupinPushCapMesh(engine)
                 8 -> GraphicaCabinetMeshes.buildSengokuPushCapMesh(engine)
                 9 -> GraphicaCabinetMeshes.buildStellarAngelPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
+                10 -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildDragonPhoenixPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -824,14 +826,14 @@ class PachinkoSceneRenderer(
     fun updateCustomSettings(custom: GameCustomSettings) {
         val machineChanged = gameEngine.settings.machineId != custom.machineId
         val specChanged = gameEngine.settings.specMode != custom.specMode
-        gameEngine.settings = custom
         nativeSim.setBgmMuted(!custom.bgmEnabled)
         if (machineChanged) {
+            gameEngine.settings = custom
             selectMachine(custom.machineId)
         } else {
-            // Codex P0-2: Switching specMode while in a Practice Showcase immediately resets so no demo win leaks!
-            if (specChanged && gameEngine.state.isPracticeShowcase) {
-                gameEngine.reset()
+            // Strictly clear ALL practice reserves, active spins & RUSH whenever specMode switches!
+            gameEngine.updateSettings(custom)
+            if (specChanged) {
                 nativeSim.setAttackerOpen(false)
                 nativeSim.setDenchuOpen(false)
                 lastAttackerOpenSent = false
@@ -1335,9 +1337,12 @@ class PachinkoSceneRenderer(
         val handleBaseMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleBaseMesh(engine))
         addStaticRenderable(handleBaseMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
 
-        // 2b. REAL 3D PHYSICAL UPPER BALL TRAY (上皿) + SMOKED CRYSTAL CLEAR GUARD + LOWER BALL TRAY & SPEAKERS (下皿)!
+        // 2b. REAL 3D PHYSICAL UPPER BALL TRAY (上皿) + RECESSED V-GROOVE BALL TRACK AO + SMOKED GUARD + LOWER TRAY!
         val upperTrayMesh = registerMesh(GraphicaCabinetMeshes.buildUpperBallTrayMesh(engine))
         addStaticRenderable(upperTrayMesh, materials.upperBallTrayMetal, castShadows = true, receiveShadows = true)
+
+        val upperTrayTrackAoMesh = registerMesh(GraphicaCabinetMeshes.buildUpperTrayBallTrackAoMesh(engine))
+        addStaticRenderable(upperTrayTrackAoMesh, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = true)
 
         val upperTrayGuardMesh = registerMesh(GraphicaCabinetMeshes.buildUpperTrayClearGuardMesh(engine))
         addTransparentRenderable(upperTrayGuardMesh, materials.upperTrayClearGuard, priority = 6)
@@ -1385,7 +1390,15 @@ class PachinkoSceneRenderer(
             digipachiOnlyEntities.add(jewelEntity)
         }
 
-        // 4 Precision CNC Mirror-Steel Micro-Screws symmetrically framing the Heso optical pocket flange at 28-deg macro!
+        // CNC Recessed Anodized Heso Mounting Flange Backplate with 4 circular counterbore bosses at (±21.2, 141/121 mm)!
+        val hesoFlangeMesh = registerMesh(ProceduralMeshes.buildHesoFlangePlateMesh(engine))
+        val hesoFlangeEntity = createUnattachedRenderable(hesoFlangeMesh, materials.cabinetChassisObsidian)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0.0f, 0.131f, 0.0f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(hesoFlangeEntity), tempMat)
+        digipachiOnlyEntities.add(hesoFlangeEntity)
+
+        // 4 Precision CNC Mirror-Steel Micro-Screws bolted flush inside the 4 counterbore bosses at 28-deg macro!
         val microScrewMesh = registerMesh(ProceduralMeshes.buildMicroScrewMesh(engine))
         val hesoScrewCoords = arrayOf(
             -0.0212f to 0.141f,

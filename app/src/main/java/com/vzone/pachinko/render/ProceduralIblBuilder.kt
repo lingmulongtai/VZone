@@ -107,32 +107,41 @@ object ProceduralIblBuilder {
                 val dy = cosT
                 val dz = sinT * cos(phi) // +Z is toward viewer in front of pachinko glass
 
-                // True photoreal chrome-ball studio environment (ZERO 4-wall white box / dark center hole!):
-                // Upper hemisphere + center (+Z) gleams with smooth cool-silver parlor studio light,
-                // transitioning across a sleek curved horizon (dy in [-0.24, +0.12]) into deep gunmetal lower steel.
-                val horizonT = ((dy + 0.24f) / 0.36f).coerceIn(0f, 1f)
+                // True photoreal chrome-ball & electroplated 24K gold studio environment (ZERO dark-box reflection!):
+                // Crisp horizon transition (dy in [-0.16, +0.08]) produces razor-sharp metallic studio reflection bands
+                // across gold bezels, candy-anodized lower decks, and 11mm mirror-chrome steel balls!
+                val horizonT = ((dy + 0.16f) / 0.24f).coerceIn(0f, 1f)
                 val skySmooth = horizonT * horizonT * (3f - 2f * horizonT)
-                val baseLum = 0.075f + 0.72f * skySmooth + 0.24f * max(0f, dy)
-                // Gentle front-center metallic sheen so +Z normal gleams like polished stainless steel
-                val frontSheen = exp(-2.2f * ((dx + 0.08f) * (dx + 0.08f) + (dy - 0.14f) * (dy - 0.14f) + (dz - 0.98f) * (dz - 0.98f)))
-                var r = baseLum * 0.99f + 0.68f * frontSheen
-                var g = baseLum * 0.99f + 0.70f * frontSheen
-                var b = baseLum * 1.04f + 0.74f * frontSheen
+                val baseLum = 0.055f + 0.68f * skySmooth + 0.28f * max(0f, dy)
+                // Polished front-center specular gradient so +Z normals gleam like mirror chrome & electroplated gold
+                val frontSheen = exp(-2.8f * ((dx + 0.06f) * (dx + 0.06f) + (dy - 0.16f) * (dy - 0.16f) + (dz - 0.98f) * (dz - 0.98f)))
+                var r = baseLum * 0.99f + 0.72f * frontSheen
+                var g = baseLum * 0.99f + 0.73f * frontSheen
+                var b = baseLum * 1.04f + 0.77f * frontSheen
 
-                // 1. Sleek curved overhead parlor ceiling softbox strip (clean upper-dome liquid-chrome highlight)
-                val stripCoord = (dy - 0.56f) + 0.18f * dx
-                val overheadStrip = exp(-52f * stripCoord * stripCoord) *
-                    exp(-2.8f * (dz - 0.74f) * (dz - 0.74f)) *
-                    exp(-1.8f * (dx + 0.12f) * (dx + 0.12f))
-                r += 7.8f * overheadStrip
-                g += 7.7f * overheadStrip
-                b += 7.7f * overheadStrip
+                // 1. Razor-sharp primary parlor overhead fluorescent light bar (crisp architectural band across gold & chrome!)
+                val stripCoord = (dy - 0.52f) + 0.20f * dx
+                val overheadStrip = exp(-96f * stripCoord * stripCoord) *
+                    exp(-2.4f * (dz - 0.76f) * (dz - 0.76f)) *
+                    exp(-1.5f * (dx + 0.10f) * (dx + 0.10f))
+                r += 10.5f * overheadStrip
+                g += 10.3f * overheadStrip
+                b += 10.2f * overheadStrip
+
+                // 1b. Secondary lower counter-angle architectural studio strip (eliminates flat waxy gold on curved bezels!)
+                val strip2Coord = (dy - 0.16f) - 0.26f * dx
+                val studioRib = exp(-125f * strip2Coord * strip2Coord) *
+                    exp(-3.2f * (dz - 0.88f) * (dz - 0.88f)) *
+                    exp(-1.4f * (dx - 0.18f) * (dx - 0.18f))
+                r += 5.4f * studioRib
+                g += 5.3f * studioRib
+                b += 5.6f * studioRib
 
                 // 2. Crisp asymmetric pinpoint diamond catchlight (upper-right specular glint on every 11mm ball & pin head!)
-                val keySpot = exp(-145f * ((dx - 0.24f) * (dx - 0.24f) + (dy - 0.36f) * (dy - 0.36f) + (dz - 0.90f) * (dz - 0.90f)))
-                r += 13.5f * keySpot
-                g += 13.3f * keySpot
-                b += 13.0f * keySpot
+                val keySpot = exp(-175f * ((dx - 0.24f) * (dx - 0.24f) + (dy - 0.36f) * (dy - 0.36f) + (dz - 0.90f) * (dz - 0.90f)))
+                r += 15.5f * keySpot
+                g += 15.2f * keySpot
+                b += 14.8f * keySpot
 
                 // 3. Strictly grazing warm champagne-gold left rim (illuminates cabinet bevels without boxing spheres!)
                 val leftGold = exp(-24f * (dx + 0.90f) * (dx + 0.90f)) *

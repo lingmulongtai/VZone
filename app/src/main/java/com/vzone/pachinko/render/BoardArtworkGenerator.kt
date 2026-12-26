@@ -91,7 +91,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, 10)
+        val clampedTheme = themeIndex.coerceIn(0, 11)
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +132,51 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 11: e V-ZONE 龍凰・ミレニアム Ω — Imperial Obsidian-Jade + Vermilion Phoenix + 24K Gold!
+        11 -> BoardPalette(
+            outerSurround = Color.rgb(6, 5, 7),
+            baseCenter = Color.rgb(18, 34, 28),
+            baseMid = Color.rgb(12, 20, 18),
+            baseRim = Color.rgb(14, 7, 9),
+            baseEdge = Color.rgb(7, 4, 6),
+            leftTintTop = Color.argb(34, 34, 232, 162),
+            leftTintMid = Color.argb(26, 255, 198, 56),
+            leftTintBot = Color.argb(24, 236, 48, 42),
+            aimArcColor = Color.argb(222, 255, 214, 78),
+            aimTickColor = Color.argb(232, 42, 244, 168),
+            warpAccent = Color.rgb(42, 244, 168),
+            windmillOuter = Color.rgb(255, 214, 76),
+            windmillInner = Color.rgb(255, 58, 52),
+            highwayFillTop = Color.argb(126, 14, 52, 40),
+            highwayFillMid = Color.argb(140, 88, 22, 20),
+            highwayFillBot = Color.argb(142, 16, 44, 36),
+            highwayRailOuter = Color.argb(244, 255, 218, 78),
+            highwayRailInner = Color.argb(228, 42, 244, 168),
+            highwayChevronPrimary = Color.rgb(255, 224, 86),
+            highwayChevronSecondary = Color.rgb(44, 244, 172),
+            throughInner = Color.rgb(44, 246, 172),
+            throughOuter = Color.rgb(16, 118, 82),
+            denchuInner = Color.rgb(255, 62, 54),
+            denchuOuter = Color.rgb(154, 18, 18),
+            attackerInner = Color.rgb(255, 222, 78),
+            attackerOuter = Color.rgb(204, 34, 28),
+            vLampInner = Color.rgb(255, 68, 56),
+            vLampOuter = Color.rgb(22, 134, 96),
+            hesoInner = Color.rgb(255, 62, 52),
+            hesoOuter = Color.rgb(164, 18, 22),
+            leftPocketInner = Color.rgb(44, 244, 172),
+            leftPocketOuter = Color.rgb(18, 112, 78),
+            stageGlowInner = Color.argb(114, 255, 216, 92),
+            stageGlowOuter = Color.argb(52, 42, 236, 166),
+            medalRimLight = Color.rgb(255, 232, 118),
+            medalRimDark = Color.rgb(142, 82, 18),
+            medalPlateTop = Color.rgb(22, 34, 28),
+            medalPlateBot = Color.rgb(10, 14, 12),
+            medalText = Color.rgb(255, 248, 218),
+            medalJewel = Color.rgb(42, 244, 168),
+            portalTrimOuter = Color.argb(244, 255, 222, 84),
+            portalTrimInner = Color.argb(190, 42, 244, 168)
+        )
         // 10: P 雷神・サンダーボルト GOD — Storm Obsidian Shrine + Electric Plasma Cyan + Violet Lightning + Zeus Gold!
         10 -> BoardPalette(
             outerSurround = Color.rgb(5, 6, 14),
@@ -677,6 +722,7 @@ object BoardArtworkGenerator {
             8 -> drawSengokuMakieBackdrop(c, portalCx, portalCy, portalR)
             9 -> drawStellarCathedralBackdrop(c, portalCx, portalCy, portalR)
             10 -> drawRaijinThunderBackdrop(c, portalCx, portalCy, portalR)
+            11 -> drawDragonPhoenixBackdrop(c, portalCx, portalCy, portalR)
         }
 
         if (themeIndex == 5) {
@@ -1328,6 +1374,20 @@ object BoardArtworkGenerator {
                     lineTo(wx(0.166f), wy(0.192f))
                 }
                 c.drawPath(bolt, boltPaint)
+            }
+
+            // Dragon Phoenix: Imperial overlapping jade & gold dragon-scale wave crests
+            11 -> {
+                val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.5f
+                    color = Color.argb(110, 44, 242, 168)
+                }
+                for (i in 0 until 7) {
+                    val sy = wy(0.432f - i * 0.044f)
+                    val sx = wx(0.146f)
+                    c.drawArc(RectF(sx - 28f, sy - 16f, sx + 28f, sy + 16f), 0f, 180f, false, scalePaint)
+                }
             }
         }
         c.restore()
@@ -2081,6 +2141,36 @@ object BoardArtworkGenerator {
                 lineTo(cx + (cos(a - 0.04) * r3).toFloat(), cy + (sin(a - 0.04) * r3).toFloat())
             }
             c.drawPath(zig, p)
+        }
+    }
+
+    /**
+     * Theme 11: e V-ZONE 龍凰・ミレニアム Ω — Subtle Imperial Cloud-Scroll Rings & Jade-Gold Bagua Lines
+     * strictly at alpha <= 32 over deep imperial obsidian-jade!
+     */
+    private fun drawDragonPhoenixBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        p.color = Color.argb(30, 255, 214, 78)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 44, 242, 168)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.74f, p)
+        p.color = Color.argb(24, 255, 68, 56)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.58f, p)
+
+        // Octagonal imperial palace celestial compass spokes
+        p.color = Color.argb(26, 255, 216, 86)
+        for (i in 0 until 8) {
+            val a = i * (PI / 4.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.44f).toFloat(),
+                cy + (sin(a) * r * 0.44f).toFloat(),
+                cx + (cos(a) * r * 0.88f).toFloat(),
+                cy + (sin(a) * r * 0.88f).toFloat(),
+                p
+            )
         }
     }
 }
