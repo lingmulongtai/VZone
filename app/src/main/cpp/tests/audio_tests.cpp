@@ -51,7 +51,9 @@ struct RenderStats {
 RenderStats renderAndMeasure(
     AudioEngine& engine,
     int32_t totalFrames,
-    std::vector<float>* outInterleaved = nullptr
+    std::vector<float>* outInterleaved = nullptr,
+    float initPrevL = 0.0f,
+    float initPrevR = 0.0f
 ) {
     RenderStats stats{};
     std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2u, 0.0f);
@@ -60,8 +62,8 @@ RenderStats renderAndMeasure(
         outInterleaved->reserve(static_cast<size_t>(totalFrames) * 2u);
     }
 
-    float prevL = 0.0f;
-    float prevR = 0.0f;
+    float prevL = initPrevL;
+    float prevR = initPrevR;
     int32_t rendered = 0;
     while (rendered < totalFrames) {
         const int32_t chunk = std::min(kBlockFrames, totalFrames - rendered);
@@ -120,6 +122,8 @@ void testAll14ThemesAnd4BgmModes() {
     float globalMinRms = 1e9f;
     float globalMaxDelta = 0.0f;
     float globalMaxDc = 0.0f;
+    float modeMinRms[4] = {1e9f, 1e9f, 1e9f, 1e9f};
+    float modeMaxRms[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     int32_t worstDeltaTheme = -1;
     int32_t worstDeltaMode = -1;
     int32_t minRmsTheme = -1;
@@ -142,8 +146,8 @@ void testAll14ThemesAnd4BgmModes() {
             const float rms = st.rms();
             const float dcOffset = st.maxAbsDcOffset();
 
-            if (st.nonFinite != 0 || st.peak > kPeakCeiling || rms <= 0.004f ||
-                st.maxSampleDelta >= 0.35f || dcOffset >= 0.01f) {
+            if (st.nonFinite != 0 || st.peak >= kPeakCeiling || rms <= 0.07f ||
+                st.maxSampleDelta >= 0.35f || dcOffset >= 0.005f) {
                 std::cerr << "[FAIL] theme=" << theme << " mode=" << mode
                           << " nonFinite=" << st.nonFinite
                           << " peak=" << st.peak
@@ -152,13 +156,21 @@ void testAll14ThemesAnd4BgmModes() {
                           << " dcOffset=" << dcOffset << "\n";
             }
             VZONE_CHECK(st.nonFinite == 0);
-            VZONE_CHECK(st.peak <= kPeakCeiling);
-            VZONE_CHECK(rms > 0.004f);
+            VZONE_CHECK(st.peak < kPeakCeiling);
+            VZONE_CHECK(rms > 0.07f);
+            if (mode == 1) {
+                VZONE_CHECK(rms >= 0.12f);
+            } else if (mode >= 2) {
+                // Genuine Tokyo parlor loudness on BONUS & RUSH across all 14 themes (strictly >= 0.08, targeting 0.20..0.32!)
+                VZONE_CHECK(rms >= 0.18f);
+            }
             VZONE_CHECK(st.maxSampleDelta < 0.35f);
-            VZONE_CHECK(dcOffset < 0.01f);
+            VZONE_CHECK(dcOffset < 0.005f);
 
             if (st.peak > globalMaxPeak) globalMaxPeak = st.peak;
             if (dcOffset > globalMaxDc) globalMaxDc = dcOffset;
+            if (rms < modeMinRms[mode]) modeMinRms[mode] = rms;
+            if (rms > modeMaxRms[mode]) modeMaxRms[mode] = rms;
             if (rms < globalMinRms) {
                 globalMinRms = rms;
                 minRmsTheme = theme;
@@ -174,9 +186,14 @@ void testAll14ThemesAnd4BgmModes() {
     }
 
     VZONE_CHECK(comboCount == 56);
+    VZONE_CHECK(modeMinRms[2] >= 0.08f && modeMinRms[3] >= 0.08f);
     std::cout << std::fixed << std::setprecision(5)
               << "[PASS] testAll14ThemesAnd4BgmModes (" << comboCount << "/56 combos"
               << ", maxPeak=" << globalMaxPeak
+              << ", IDLE=[" << modeMinRms[0] << ".." << modeMaxRms[0] << "]"
+              << ", REACH=[" << modeMinRms[1] << ".." << modeMaxRms[1] << "]"
+              << ", BONUS=[" << modeMinRms[2] << ".." << modeMaxRms[2] << "]"
+              << ", RUSH=[" << modeMinRms[3] << ".." << modeMaxRms[3] << "]"
               << ", minRms=" << globalMinRms << " [t" << minRmsTheme << "/m" << minRmsMode << "]"
               << ", maxDelta=" << globalMaxDelta << " [t" << worstDeltaTheme << "/m" << worstDeltaMode << "]"
               << ", maxDc=" << globalMaxDc << ")\n";
@@ -234,8 +251,14 @@ void testAllSignatureFxAcrossAll14Themes() {
                           << " rms=" << rms << "\n";
             }
             VZONE_CHECK(nonFinite == 0);
-            VZONE_CHECK(peak <= kPeakCeiling);
-            VZONE_CHECK(rms > 0.005f);
+            VZONE_CHECK(peak < kPeakCeiling);
+            VZONE_CHECK(rms > 0.02f);
+            if (fx.pair == MaterialPair::SakiBareAlert ||
+                fx.pair == MaterialPair::GimmickCrash ||
+                fx.pair == MaterialPair::FeverFanfare ||
+                fx.pair == MaterialPair::RainbowUpgrade) {
+                VZONE_CHECK(rms >= 0.06f);
+            }
 
             if (peak > globalMaxPeak) globalMaxPeak = peak;
             if (rms < globalMinRms) globalMinRms = rms;
@@ -501,8 +524,8 @@ void test24VoiceRapidStressAndPeakCeiling() {
         const float rms = burst2.rms();
 
         VZONE_CHECK(nonFinite == 0);
-        VZONE_CHECK(peak <= kPeakCeiling);
-        VZONE_CHECK(rms > 0.10f);
+        VZONE_CHECK(peak < kPeakCeiling);
+        VZONE_CHECK(rms > 0.18f);
 
         if (peak > worstPeak) worstPeak = peak;
         if (rms < minStressRms) minStressRms = rms;
@@ -574,10 +597,10 @@ void testModeSwitchContinuityAndFullCycle() {
             const int32_t frames = (m == 0 && theme == 13)
                 ? (kSampleRate * 74 / 10)
                 : ((m == 0 && (theme == 10 || theme == 11 || theme == 12)) ? (kSampleRate * 68 / 10) : (kSampleRate * 6 / 10));
-            const RenderStats st = renderAndMeasure(*engine, frames, &seg);
+            const RenderStats st = renderAndMeasure(*engine, frames, &seg, prevL, prevR);
             VZONE_CHECK(st.nonFinite == 0);
-            VZONE_CHECK(st.peak <= kPeakCeiling);
-            VZONE_CHECK(st.rms() > 0.005f);
+            VZONE_CHECK(st.peak < kPeakCeiling);
+            VZONE_CHECK(st.rms() > 0.07f);
             if (!seg.empty() && m > 0) {
                 const float seamDelta = std::max(std::fabs(seg[0] - prevL), std::fabs(seg[1] - prevR));
                 if (seamDelta > worstDelta) worstDelta = seamDelta;
@@ -596,6 +619,37 @@ void testModeSwitchContinuityAndFullCycle() {
               << ", worstDelta=" << worstDelta << ")\n";
 }
 
+void testPinPingsAndBallClacksCutThroughPresence() {
+    auto engine = std::make_shared<AudioEngine>();
+    VZONE_CHECK(engine->start());
+    engine->setMachineTheme(0);
+    engine->setBgmMuted(true);
+    engine->setMuted(false);
+    engine->setSfxVolume(1.0f);
+
+    engine->enqueueEvent(makeFxEvent(MaterialPair::SteelBrassPin, 0.5f, -0.05f));
+    const RenderStats pinStats = renderAndMeasure(*engine, kSampleRate / 10);  // 100 ms
+    VZONE_CHECK(pinStats.nonFinite == 0);
+    VZONE_CHECK(pinStats.peak < kPeakCeiling);
+    VZONE_CHECK(pinStats.peak >= 0.30f);
+    VZONE_CHECK(pinStats.rms() >= 0.020f);
+    VZONE_CHECK(pinStats.maxAbsDcOffset() < 0.005f);
+
+    engine->enqueueEvent(makeFxEvent(MaterialPair::SteelSteelBall, 0.7f, +0.05f));
+    const RenderStats ballStats = renderAndMeasure(*engine, kSampleRate / 10);  // 100 ms
+    VZONE_CHECK(ballStats.nonFinite == 0);
+    VZONE_CHECK(ballStats.peak < kPeakCeiling);
+    VZONE_CHECK(ballStats.peak >= 0.32f);
+    VZONE_CHECK(ballStats.rms() >= 0.020f);
+    VZONE_CHECK(ballStats.maxAbsDcOffset() < 0.005f);
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testPinPingsAndBallClacksCutThroughPresence (pinPeak=" << pinStats.peak
+              << ", pinRms=" << pinStats.rms()
+              << ", ballPeak=" << ballStats.peak
+              << ", ballRms=" << ballStats.rms() << ")\n";
+}
+
 }  // namespace
 
 int main() {
@@ -606,6 +660,7 @@ int main() {
     test24VoiceRapidStressAndPeakCeiling();
     testSharedPtrWeakCallbackLifecycleSafeAfterDestroy();
     testModeSwitchContinuityAndFullCycle();
-    std::cout << "ALL 7/7 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
+    testPinPingsAndBallClacksCutThroughPresence();
+    std::cout << "ALL 8/8 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
     return 0;
 }
