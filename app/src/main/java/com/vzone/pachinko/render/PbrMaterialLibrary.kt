@@ -87,15 +87,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             MaterialBuilder.shutdown()
         }
 
-        // 1. Mirror-polished hardened chrome steel pachinko ball (razor-sharp high-contrast reflection!)
+        // 1. High-contrast liquid-mercury mirror chrome steel ball (reads unmistakably in flight against dark boards!)
         chromeBall = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.94f, 0.96f, 1.0f)
+            setParameter("baseColor", 0.98f, 0.99f, 1.0f)
             setParameter("metallic", 1.0f)
-            setParameter("roughness", 0.058f)
+            setParameter("roughness", 0.048f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.45f)
-            setParameter("clearCoatRoughness", 0.03f)
-            setParameter("emissiveColor", 0.14f, 0.17f, 0.22f, 0.12f)
+            setParameter("clearCoat", 0.65f)
+            setParameter("clearCoatRoughness", 0.025f)
+            setParameter("emissiveColor", 0.36f, 0.42f, 0.52f, 0.32f)
         }
 
         // 2. Machined brass nail (warm champagne-gold specular sheen readable at full-cabinet distance!)
@@ -340,15 +340,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("opacity", 0.24f)
         }
 
-        // 11e5. Luminous Metallic Chrome-Gold Motion Trail behind fast-moving steel balls!
+        // 11e5. Blazing Chrome-Gold 38 mm Comet Motion Trail behind fast-moving steel balls!
         ballTrail = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.95f, 0.97f, 1.0f)
-            setParameter("metallic", 0.2f)
-            setParameter("roughness", 0.1f)
+            setParameter("baseColor", 1.0f, 0.98f, 0.88f)
+            setParameter("metallic", 0.15f)
+            setParameter("roughness", 0.08f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.4f)
-            setParameter("clearCoatRoughness", 0.05f)
-            setParameter("emissiveColor", 0.88f, 0.94f, 1.0f, 2.4f)
+            setParameter("clearCoat", 0.5f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0.94f, 0.97f, 1.0f, 4.2f)
         }
 
         // 11f. GRAPHICA Iconic Glossy Pearl-White / Metallic Automotive Clearcoat Lower Armor

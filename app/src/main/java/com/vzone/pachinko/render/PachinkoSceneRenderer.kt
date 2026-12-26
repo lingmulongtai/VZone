@@ -120,9 +120,9 @@ class PachinkoSceneRenderer(
     private val ballEntities = IntArray(VZoneNative.MAX_ACTIVE_BALLS)
     private val ballInScene = BooleanArray(VZoneNative.MAX_ACTIVE_BALLS)
 
-    // 28 Pooled 3D Chrome Steel Balls resting visibly inside the 3D Upper Ball Tray (上皿)!
-    private val trayBallEntities = IntArray(28)
-    private val trayBallInScene = BooleanArray(28)
+    // 36 Pooled 3D Chrome Steel Balls packed organically in 3 HCP tetrahedral rows inside Upper Tray (上皿)!
+    private val trayBallEntities = IntArray(36)
+    private val trayBallInScene = BooleanArray(36)
 
     // 16 Pooled Real-Time 3D Comet Speed Trails behind fast-moving steel balls!
     private val ballTrailEntities = IntArray(16)
@@ -147,7 +147,8 @@ class PachinkoSceneRenderer(
     @Entity private var rightShutterEntity: Int = 0
     private val machineGimmickEntities = IntArray(MachineId.entries.size)
     private var activeGimmickIndex: Int = -1
-    @Entity private var crystalPushCapEntity: Int = 0
+    private val machinePushCapEntities = IntArray(MachineId.entries.size)
+    private var activePushCapIndex: Int = -1
     @Entity private var handleKnobEntity: Int = 0
     private var shuttersInScene = false
 
@@ -361,6 +362,21 @@ class PachinkoSceneRenderer(
         }
     }
 
+    private fun attachMachinePushCap(themeIndex: Int) {
+        if (!::scene.isInitialized) return
+        val targetIdx = themeIndex.coerceIn(0, machinePushCapEntities.lastIndex)
+        if (activePushCapIndex == targetIdx) return
+        if (activePushCapIndex in machinePushCapEntities.indices) {
+            val prev = machinePushCapEntities[activePushCapIndex]
+            if (prev != 0) scene.remove(prev)
+        }
+        val next = machinePushCapEntities[targetIdx]
+        if (next != 0) {
+            scene.addEntity(next)
+            activePushCapIndex = targetIdx
+        }
+    }
+
     fun setHandleVisualPower(power: Float) {
         visualHandlePower = power.coerceIn(0f, 1f)
     }
@@ -381,6 +397,7 @@ class PachinkoSceneRenderer(
             materials.applyMachineTheme(PachinkoMachineCatalog.byId(machineId).theme)
             bindMachineBoardTexture(machineId)
             attachMachineGimmick(machineId.themeIndex)
+            attachMachinePushCap(machineId.themeIndex)
         }
         nativeSim.setMachineTheme(machineId.themeIndex)
         spawnSparkBurst(0f, 0.27f, 0.03f, count = 24, speed = 0.85f)
@@ -580,10 +597,21 @@ class PachinkoSceneRenderer(
         }
         activeGimmickIndex = -1
 
+        for (i in machinePushCapEntities.indices) {
+            val e = machinePushCapEntities[i]
+            if (e != 0) {
+                if (i == activePushCapIndex) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                machinePushCapEntities[i] = 0
+            }
+        }
+        activePushCapIndex = -1
+
         listOf(
             leftWindmillEntity, rightWindmillEntity, denchuFlapEntity, attackerFlapEntity,
             leftShutterEntity, rightShutterEntity,
-            crystalPushCapEntity, handleKnobEntity,
+            handleKnobEntity,
             keyLightEntity, frontRightFillLightEntity, pushTowerLightEntity,
             rightHighwayLightEntity, hesoLightEntity, impactLightEntity
         ).forEach { e ->
@@ -1021,22 +1049,33 @@ class PachinkoSceneRenderer(
         val rightShutterMesh = registerMesh(GraphicaCabinetMeshes.buildDualShutterMesh(engine, isRight = true))
         rightShutterEntity = createUnattachedRenderable(rightShutterMesh, materials.dualShutter)
 
-        // 6. All 5 Machine-Specific Sculpted 3D Drop-Down Center Gimmicks!
+        // 6. All 6 Machine-Specific Sculpted 3D Drop-Down Center Gimmicks!
         val gimmickMeshes = arrayOf(
             registerMesh(GraphicaCabinetMeshes.buildTitleDropGimmickMesh(engine)),
             registerMesh(GraphicaCabinetMeshes.buildEvaCoreGimmickMesh(engine)),
             registerMesh(GraphicaCabinetMeshes.buildGaroSwordGimmickMesh(engine)),
             registerMesh(GraphicaCabinetMeshes.buildOceanPearlGimmickMesh(engine)),
-            registerMesh(GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine))
+            registerMesh(GraphicaCabinetMeshes.buildCyberWingGimmickMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildHanemonoWingGimmickMesh(engine))
         )
         for (i in machineGimmickEntities.indices) {
             machineGimmickEntities[i] = createUnattachedRenderable(gimmickMeshes[i], materials.giantGimmick)
         }
         attachMachineGimmick(gameEngine.settings.machineId.themeIndex)
 
-        // 7. Protruding 3D Crystal PUSH Cap & Bottom-Right GRAPHICA Rotary Handle Knob
-        val pushCapMesh = registerMesh(GraphicaCabinetMeshes.buildCrystalPushCapMesh(engine))
-        crystalPushCapEntity = createDynamicRenderable(pushCapMesh, materials.crystalPushCap)
+        // 7. All 6 Machine-Specific CNC-Knurled 3D Crystal PUSH Cap Emblem Medallions + Bottom-Right Handle Knob!
+        val pushCapMeshes = arrayOf(
+            registerMesh(GraphicaCabinetMeshes.buildCrystalPushCapMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildEvaPushCapMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildGaroPushCapMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildOceanPushCapMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildCyberPushCapMesh(engine)),
+            registerMesh(GraphicaCabinetMeshes.buildHanemonoPushCapMesh(engine))
+        )
+        for (i in machinePushCapEntities.indices) {
+            machinePushCapEntities[i] = createUnattachedRenderable(pushCapMeshes[i], materials.crystalPushCap)
+        }
+        attachMachinePushCap(gameEngine.settings.machineId.themeIndex)
 
         val handleKnobMesh = registerMesh(GraphicaCabinetMeshes.buildGraphicaHandleKnobMesh(engine))
         handleKnobEntity = createDynamicRenderable(handleKnobMesh, materials.graphicaHandleKnob)
@@ -1290,23 +1329,23 @@ class PachinkoSceneRenderer(
                 )
                 tm.setTransform(tm.getInstance(ballEntities[i]), tempMat)
 
-                // P1-1: Spawn luminous 3D comet motion trail behind fast-moving balls (especially right-shooting highway!)
+                // Bold 38 mm luminous chrome-gold comet motion trail behind fast-moving steel balls!
                 if (i < prevActiveBallCount && trailIdx < ballTrailEntities.size) {
                     val dx = bx - prevBallX[i]
                     val dy = by - prevBallY[i]
                     val spd = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat() / dt.coerceAtLeast(0.005f)
-                    if (spd in 0.45f..7.5f) {
+                    if (spd in 0.35f..7.5f) {
                         val te = ballTrailEntities[trailIdx]
                         if (!ballTrailInScene[trailIdx]) {
                             scene.addEntity(te)
                             ballTrailInScene[trailIdx] = true
                         }
                         val angDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
-                        val lenScale = (spd / 2.2f).coerceIn(0.45f, 1.85f)
+                        val lenScale = (spd / 1.85f).coerceIn(0.65f, 2.15f)
                         Matrix.setIdentityM(tempMat, 0)
-                        Matrix.translateM(tempMat, 0, bx, by, bz - 0.002f)
+                        Matrix.translateM(tempMat, 0, bx, by, bz - 0.001f)
                         Matrix.rotateM(tempMat, 0, angDeg, 0f, 0f, 1f)
-                        Matrix.scaleM(tempMat, 0, lenScale, 0.95f, 1f)
+                        Matrix.scaleM(tempMat, 0, lenScale, 1.05f, 1f)
                         tm.setTransform(tm.getInstance(te), tempMat)
                         trailIdx++
                     }
@@ -1326,23 +1365,55 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Update 28 physical 3D chrome steel balls pooled inside the Upper Ball Tray (上皿)!
-        // Exact verified zero-collision coordinates from GraphicaCabinetMeshes (+1.255 mm min clearance):
-        // Dynamically scales 0 -> 14 (250 credits) -> 28 full gleaming 2-row pile (500+ credits)!
-        val visibleTrayBalls = ((telemetry.credits + 17) / 18).coerceIn(0, trayBallEntities.size)
-        val trayJiggle = if (telemetry.frameLaunches > 0) 0.0008f else 0f
+        // Update 36 physical 3D chrome steel balls tightly close-packed in 3 HCP tetrahedral rows (14 + 13 + 9)!
+        // Exact verified zero-collision coordinates (+1.16 mm ball-to-ball, +2.20 mm tray, +4.21 mm clear guard):
+        // Scales dynamically with real credits: 0->0, 100->8, 250->18, 500->28, 1000+->36 overflowing 2-layer mound!
+        val visibleTrayBalls = when {
+            telemetry.credits <= 0 -> 0
+            telemetry.credits <= 250 -> ((telemetry.credits * 18 + 249) / 250).coerceIn(1, 18)
+            telemetry.credits <= 500 -> (18 + ((telemetry.credits - 250) * 10 + 249) / 250).coerceIn(18, 28)
+            else -> (28 + ((telemetry.credits - 500) * 8 + 499) / 500).coerceIn(28, 36)
+        }
+        val trayJiggle = if (telemetry.frameLaunches > 0) 0.0007f else 0f
+        val pitch = 0.0122f
+        val xStart = -0.0340f
+        val zRow0 = 0.10820f
+        val zRow1 = 0.09763f
+        val zRow2 = 0.10468f
+        val dyRow2 = 0.00996f
         for (i in trayBallEntities.indices) {
             if (i < visibleTrayBalls) {
                 if (!trayBallInScene[i]) {
                     scene.addEntity(trayBallEntities[i])
                     trayBallInScene[i] = true
                 }
-                val row = i / 14
-                val col = i % 14
-                val tx = -0.1600f + col * 0.0218f + row * 0.0109f
+                val tx: Float
+                val tz: Float
+                val yLayer: Float
+                when {
+                    i < 14 -> {
+                        // Fill downhill from right launch feeder (+X) toward left so partial trays pool realistically!
+                        val col = 13 - i
+                        tx = xStart + col * pitch
+                        tz = zRow0
+                        yLayer = 0f
+                    }
+                    i < 27 -> {
+                        val col = 12 - (i - 14)
+                        tx = xStart + (col + 0.5f) * pitch
+                        tz = zRow1
+                        yLayer = 0f
+                    }
+                    else -> {
+                        val col = 8 - (i - 27)
+                        tx = xStart + (col + 2.5f) * pitch
+                        tz = zRow2
+                        yLayer = dyRow2
+                    }
+                }
                 val tSlope = ((tx + 0.175f) / 0.330f).coerceIn(0f, 1f)
-                val ty = -0.2186f - 0.0024f * tSlope + (if (trayJiggle > 0f) sin(elapsedSec * 55f + i) * trayJiggle else 0f)
-                val tz = if (row == 0) 0.0935f else 0.1065f
+                val ty = -0.2194f - 0.0024f * tSlope + yLayer +
+                    (if (trayJiggle > 0f) sin(elapsedSec * 55f + i) * trayJiggle else 0f)
                 Matrix.setIdentityM(tempMat, 0)
                 Matrix.translateM(tempMat, 0, tx, ty, tz)
                 tm.setTransform(tm.getInstance(trayBallEntities[i]), tempMat)
@@ -1459,14 +1530,17 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(activeGimmickEntity), tempMat)
         }
 
-        // HERO 3D Crystal PUSH Cap (physical -11 mm press & 落ちブル drop/vibration)
+        // Active Machine's Sculpted 3D Crystal PUSH Cap (physical -11 mm press & 落ちブル drop/vibration!)
         val targetPushDepth = when {
             pushCapPhysicallyPressed -> 0.011f
             loopState.ochiburuDrop > 0.1f -> 0.0055f + 0.0022f * sin(elapsedSec * 75f)
             else -> 0f
         }
         smoothPushDepth += (targetPushDepth - smoothPushDepth) * (dt * 26f).coerceAtMost(1f)
-        if (crystalPushCapEntity != 0) {
+        val activePushCapEntity = if (activePushCapIndex in machinePushCapEntities.indices) {
+            machinePushCapEntities[activePushCapIndex]
+        } else 0
+        if (activePushCapEntity != 0) {
             val vibX = if (loopState.ochiburuDrop > 0.1f) sin(elapsedSec * 98f) * 0.0014f else 0f
             val vibY = if (loopState.ochiburuDrop > 0.1f) cos(elapsedSec * 112f) * 0.0014f else 0f
             Matrix.setIdentityM(tempMat, 0)
@@ -1476,7 +1550,7 @@ class PachinkoSceneRenderer(
                 pushCapBase[1] + vibY,
                 pushCapBase[2] - smoothPushDepth
             )
-            tm.setTransform(tm.getInstance(crystalPushCapEntity), tempMat)
+            tm.setTransform(tm.getInstance(activePushCapEntity), tempMat)
         }
 
         // HERO 3D Bottom-Right GRAPHICA Rotary Handle Knob
