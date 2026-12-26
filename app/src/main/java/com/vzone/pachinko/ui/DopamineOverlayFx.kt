@@ -411,7 +411,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = 69.dp, start = 22.dp, end = 22.dp)
+            .padding(top = 86.dp, start = 22.dp, end = 22.dp)
     ) {
         val ratio = (gameLoop.bonusPaidBalls.toFloat() / gameLoop.bonusTargetBalls.coerceAtLeast(1)).coerceIn(0f, 1f)
         val borderColors = if (gameLoop.rainbowStrobe) {
@@ -477,7 +477,7 @@ fun BoxWithConstraintsScope.DopamineForegroundCta(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = 66.dp)
+            .padding(top = 86.dp)
     ) {
         val isRainbow = gameLoop.rainbowStrobe || gameLoop.phase == SpinPhase.BONUS_UPGRADE
         val gradColors = when {

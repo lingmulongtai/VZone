@@ -325,12 +325,12 @@ fun ParlorDataLampBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0x7802040B))
-                .padding(horizontal = 7.dp, vertical = 3.dp),
+                .padding(horizontal = 5.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -339,30 +339,36 @@ fun ParlorDataLampBar(
                         .background(accentColor.copy(alpha = if (showMachineSheet) 0.36f else 0.18f))
                         .border(1.dp, accentColor.copy(alpha = 0.85f), RoundedCornerShape(7.dp))
                         .clickable(onClick = onToggleMachines)
-                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                        .padding(horizontal = 5.5.dp, vertical = 2.5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(5.5.dp)
+                            .size(5.dp)
                             .clip(CircleShape)
                             .background(accentColor)
                     )
                     Text(
                         text = "${machine.shortTitle} ▾",
                         color = Color.White,
-                        fontSize = 9.5.sp,
+                        fontSize = 9.2.sp,
                         fontWeight = FontWeight.Black,
                         fontFamily = PachinkoDisplayFont,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
                 // P2: Add ▾ chevron to show camera mode is interactive
                 ParlorChip("${cameraMode.label} ▾", active = false, Color(0xFF5AE8FF), onCycleCamera)
+                val customChipLabel = if (customSettings.specMode == MachineSpecMode.PRACTICE) {
+                    "体験${customSettings.specChipLabel}"
+                } else {
+                    "${customSettings.specChipLabel}·カスタム"
+                }
                 ParlorChip(
-                    "${if (customSettings.specMode == MachineSpecMode.PRACTICE) "体験" else ""}${customSettings.specChipLabel}·カスタム",
+                    customChipLabel,
                     active = showCustomSheet,
                     accentColor,
                     onToggleCustom
@@ -370,7 +376,7 @@ fun ParlorDataLampBar(
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onOpenSandUnit != null) {
@@ -381,9 +387,9 @@ fun ParlorDataLampBar(
                             .background(if (showSandUnit) icAccent.copy(alpha = 0.30f) else icAccent.copy(alpha = 0.16f))
                             .border(1.dp, icAccent.copy(alpha = 0.88f), RoundedCornerShape(7.dp))
                             .clickable(onClick = onOpenSandUnit)
-                            .padding(horizontal = 5.5.dp, vertical = 2.5.dp),
+                            .padding(horizontal = 5.dp, vertical = 2.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(2.5.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -394,9 +400,11 @@ fun ParlorDataLampBar(
                         Text(
                             text = "IC",
                             color = Color.White,
-                            fontSize = 9.sp,
+                            fontSize = 8.8.sp,
                             fontWeight = FontWeight.Black,
-                            fontFamily = PachinkoDisplayFont
+                            fontFamily = PachinkoDisplayFont,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -409,7 +417,7 @@ fun ParlorDataLampBar(
                         .background(if (!isMuted) Color(0x2E45C9FF) else Color(0x2E24314A))
                         .border(1.dp, if (!isMuted) Color(0xAA45C9FF) else Color(0x336C82AB), RoundedCornerShape(7.dp))
                         .clickable(onClick = onToggleMute)
-                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                        .padding(horizontal = 5.dp, vertical = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     SpeakerVectorIcon(
@@ -429,7 +437,7 @@ fun ParlorDataLampBar(
                             RoundedCornerShape(7.dp)
                         )
                         .clickable(onClick = onToggleSettings)
-                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                        .padding(horizontal = 5.dp, vertical = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     GearVectorIcon(
@@ -712,14 +720,16 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
             .background(if (active) accent.copy(alpha = 0.26f) else Color(0x2E24314A))
             .border(1.dp, if (active) accent.copy(alpha = 0.82f) else Color(0x336C82AB), RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 2.5.dp)
+            .padding(horizontal = 5.dp, vertical = 2.5.dp)
     ) {
         Text(
             text = label,
             color = if (active) Color.White else Color(0xFFC4D2EC),
-            fontSize = 9.sp,
+            fontSize = 8.8.sp,
             fontWeight = FontWeight.ExtraBold,
-            fontFamily = PachinkoUiFont
+            fontFamily = PachinkoUiFont,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -1242,17 +1252,17 @@ fun ParlorCustomSheet(
                                 .clip(RoundedCornerShape(7.dp))
                                 .background(Color(0xFF090F1E))
                                 .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
                             Text(
-                                text = "全${jukeboxTracks.size}ジャンル · Oboe C++20 リアルタイム合成",
+                                text = "全${jukeboxTracks.size}曲 · Oboe C++20 生シンセ",
                                 color = Color(0xFF8AA4CF),
                                 fontSize = 8.0.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = PachinkoUiFont,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false
                             )
                         }
                     }

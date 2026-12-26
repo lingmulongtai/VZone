@@ -528,7 +528,7 @@ fun VZoneScreen() {
                     )
                 )
                 .statusBarsPadding()
-                .height(84.dp)
+                .height(86.dp)
                 .align(Alignment.TopCenter)
         )
 
@@ -1202,34 +1202,44 @@ private fun ParlorTorqueSliderBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(11.dp)
+                    .height(16.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
                 val trackW = maxWidth
                 Text(
                     text = if (isHanemono && rightShootGuided) "羽根 58%" else "左 50%",
                     color = if (isHanemono && rightShootGuided) Color(0xFF66FFB2) else themeAccent.copy(alpha = 0.85f),
-                    fontSize = 7.sp,
+                    fontSize = 7.5.sp,
+                    lineHeight = 10.sp,
                     fontWeight = if (isHanemono && rightShootGuided) FontWeight.Black else FontWeight.Bold,
                     fontFamily = PachinkoUiFont,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.offset(
-                        x = (trackW * (if (isHanemono && rightShootGuided) 0.58f else 0.50f) - 16.dp).coerceIn(0.dp, trackW - 40.dp)
+                        x = (trackW * (if (isHanemono && rightShootGuided) 0.58f else 0.50f) - 16.dp).coerceIn(0.dp, trackW - 42.dp)
                     )
                 )
                 Text(
                     text = "天 70%",
                     color = Color(0xAAFFD066),
-                    fontSize = 7.sp,
+                    fontSize = 7.5.sp,
+                    lineHeight = 10.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = PachinkoUiFont,
-                    modifier = Modifier.offset(x = (trackW * 0.70f - 14.dp).coerceIn(0.dp, trackW - 36.dp))
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.offset(x = (trackW * 0.70f - 14.dp).coerceIn(0.dp, trackW - 38.dp))
                 )
                 Text(
                     text = "右 92%",
                     color = if (!isHanemono && rightShootGuided) Color(0xFFFFEA78) else Color(0xBBFF5A7E),
-                    fontSize = 7.sp,
+                    fontSize = 7.5.sp,
+                    lineHeight = 10.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = PachinkoUiFont,
-                    modifier = Modifier.offset(x = (trackW * 0.92f - 22.dp).coerceIn(0.dp, trackW - 34.dp))
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.offset(x = (trackW * 0.92f - 22.dp).coerceIn(0.dp, trackW - 36.dp))
                 )
             }
             Box(
