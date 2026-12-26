@@ -1,6 +1,7 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 #include "physics_world.hpp"
@@ -180,7 +181,7 @@ void testRightHighwayStationsUnit() {
 
         PhysicsWorld openW(99ULL);
         openW.setAttackerOpen(true);
-        int creditsBefore = openW.telemetry().credits;
+        int64_t creditsBefore = openW.telemetry().credits;
         openW.spawnBallAt({0.126f, 0.168f, constants::kBallRadius}, {0.0f, -0.65f, 0.0f}, true);
         int openHits = 0;
         for (int step = 0; step < 120; ++step) {
@@ -440,7 +441,7 @@ void testHanemonoWingsAnd3HoleKruunPhysics() {
 
         float peakOrbitalSpeed = 0.0f;
         int totalVZoneFrameEntries = 0;
-        int creditsBefore = kWorld.telemetry().credits;
+        int64_t creditsBefore = kWorld.telemetry().credits;
 
         // Drop 36 balls alternating left & right open wing scoop trajectories
         for (int i = 0; i < 36; ++i) {
@@ -722,6 +723,188 @@ void testPinHead3DContactAndGlassBounds() {
     std::cout << "[PASS] testPinHead3DContactAndGlassBounds\n";
 }
 
+void testContinuousRightShootZeroLeftBounce() {
+    auto runContinuous100 = [](uint64_t seed, float power, bool denchuOpen, bool attackerOpen, const char* label) {
+        PhysicsWorld w(seed);
+        w.setBoardMode(0);
+        w.setDenchuOpen(denchuOpen);
+        w.setAttackerOpen(attackerOpen);
+        w.setHandleState(power, true);
+
+        int leftDrops = 0;
+        int frameDropTotal = 0;
+        int frameThroughTotal = 0;
+        std::vector<bool> sawLeft(512, false);
+
+        auto inspectActive = [&]() {
+            auto fc = w.drainFrameCounts();
+            frameDropTotal += fc.rightHighwayDrops;
+            frameThroughTotal += fc.throughEntries;
+            for (const auto& b : w.balls()) {
+                if (!b.active || !b.exitedLauncher) continue;
+                // Detect any ball bouncing back over the LCD roof or descending the left playfield
+                bool onLeftPlayfield = (b.pos.y < 0.415f) &&
+                    ((b.pos.x < 0.080f && b.pos.y > 0.160f) || (b.pos.x < -0.025f && b.pos.y > 0.080f));
+                if (onLeftPlayfield && b.id < sawLeft.size() && !sawLeft[b.id]) {
+                    sawLeft[b.id] = true;
+                    ++leftDrops;
+                }
+            }
+        };
+
+        int guardSteps = 480 * 120;
+        while (w.telemetry().ballsFired < 100 && guardSteps-- > 0) {
+            w.stepFixed(constants::kSubstepDt);
+            inspectActive();
+        }
+        assert(w.telemetry().ballsFired == 100 && "Must fire 100 continuous right-shoot balls");
+
+        w.setHandleState(power, false);
+        for (int step = 0; step < 480 * 16; ++step) {
+            w.stepFixed(constants::kSubstepDt);
+            inspectActive();
+            if (w.telemetry().activeBalls == 0) break;
+        }
+
+        auto t = w.telemetry();
+        std::cout << "  [Continuous100 " << label << " p=" << power << "] leftDrops=" << leftDrops
+                  << " thr=" << t.throughHits << " rDrop=" << t.rightHighwayDrops
+                  << " den=" << t.denchuHits << " atk=" << t.attackerHits
+                  << " out=" << t.outCount << " active=" << t.activeBalls
+                  << " to=" << t.timeoutCount << "\n";
+
+        assert(leftDrops == 0 && "Continuous right-shoot must yield ZERO left bounces/drops");
+        assert(t.activeBalls == 0 && "All 100 continuous balls must exit cleanly");
+        assert(t.timeoutCount == 0 && "Zero timeouts in continuous right-shoot");
+        assert(t.throughHits >= 98 && frameThroughTotal == t.throughHits &&
+               "Through-Gate must trigger reliably on every right-highway ball");
+        assert(t.rightHighwayDrops >= 98 && frameDropTotal == t.rightHighwayDrops &&
+               "rightHighwayDrops must track every ball descending right highway");
+        if (attackerOpen && !denchuOpen) {
+            assert(t.attackerHits >= 90 && "Giant Right Attacker must capture >= 90% of continuous right shots");
+            assert(t.denchuHits == 0 && "Closed Denchu must record 0 hits during BONUS_PAYOUT");
+        } else if (denchuOpen && !attackerOpen) {
+            assert(t.denchuHits >= 90 && "Open Denchu must capture >= 90% of continuous right shots");
+            assert(t.attackerHits == 0 && "Closed Attacker must record 0 hits during RUSH_ST");
+        } else if (!denchuOpen && !attackerOpen) {
+            assert(t.denchuHits == 0 && t.attackerHits == 0);
+            assert(t.outCount == 100 && "Normal-play closed right highway must drain cleanly to Out");
+        }
+    };
+
+    // 1. 100 continuous auto-fired balls at p = 0.92f across BONUS_PAYOUT, RUSH_ST, and Normal Play
+    runContinuous100(20260417ULL, 0.92f, false, true,  "BONUS-AtkOpen");
+    runContinuous100(20260418ULL, 0.92f, true,  false, "RUSH-DenOpen ");
+    runContinuous100(20260419ULL, 0.92f, false, false, "NORMAL-Closed");
+
+    // 2. Full right-shoot band p = 0.88..1.00 (50 single shots per power = 250 balls): 0 left drops!
+    int bandTotal = 0;
+    int bandRight = 0;
+    int bandLeft = 0;
+    for (float p : {0.88f, 0.90f, 0.92f, 0.95f, 1.00f}) {
+        for (int s = 1; s <= 50; ++s) {
+            PhysicsWorld w(static_cast<uint64_t>(s) * 1315423911ULL);
+            w.setAttackerOpen(true);
+            w.setDenchuOpen(false);
+            assert(w.fireBall(p));
+            ++bandTotal;
+            bool left = false;
+            for (int step = 0; step < 480 * 12; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                const auto& b = w.balls()[0];
+                if (!b.active) break;
+                if (b.exitedLauncher && b.pos.y < 0.415f &&
+                    ((b.pos.x < 0.080f && b.pos.y > 0.160f) || (b.pos.x < -0.025f && b.pos.y > 0.080f))) {
+                    left = true;
+                }
+            }
+            auto t = w.telemetry();
+            if (left) ++bandLeft;
+            if (t.throughHits > 0 && t.rightHighwayDrops > 0) ++bandRight;
+            assert(t.timeoutCount == 0);
+        }
+    }
+    std::cout << "  [RightBand p=0.88..1.00] right=" << bandRight << "/" << bandTotal
+              << " leftDrops=" << bandLeft << "\n";
+    assert(bandLeft == 0 && "Right-shoot band p=0.88..1.00 must have ZERO left drops");
+    assert(bandRight == bandTotal && "100% of p=0.88..1.00 shots must enter right highway cleanly");
+
+    // 3. Normal left-shoot Bukkomi (p = 0.50f) must produce ZERO false rightHighwayDrops!
+    {
+        int falseRightDrops = 0;
+        for (int s = 1; s <= 64; ++s) {
+            PhysicsWorld w(static_cast<uint64_t>(s) * 2654435761ULL);
+            assert(w.fireBall(0.50f));
+            for (int step = 0; step < 480 * 14; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                if (!w.balls()[0].active) break;
+            }
+            falseRightDrops += w.telemetry().rightHighwayDrops;
+            assert(w.telemetry().timeoutCount == 0);
+        }
+        assert(falseRightDrops == 0 && "Normal left-shoot Bukkomi must never false-trigger rightHighwayDrops");
+    }
+
+    std::cout << "[PASS] testContinuousRightShootZeroLeftBounce\n";
+}
+
+void testCredits64BitAndAutoRefillToggle() {
+    // 1. 64-bit credits exceed 32-bit INT_MAX cleanly with zero truncation or overflow
+    {
+        PhysicsWorld w(6464ULL);
+        assert(w.credits() == 250 && w.telemetry().credits == 250);
+        constexpr int64_t kFiveBillion = 5000000000LL;
+        w.addCredits64(kFiveBillion);
+        assert(w.credits() == kFiveBillion + 250LL);
+        assert(w.telemetry().credits == kFiveBillion + 250LL);
+
+        assert(w.fireBall(0.50f));
+        assert(w.credits() == kFiveBillion + 249LL);
+
+        // Legacy int32 addCredits still works cleanly alongside 64-bit balances
+        w.addCredits(1000);
+        assert(w.credits() == kFiveBillion + 1249LL);
+
+        // Saturate safely at INT64_MAX without signed overflow UB
+        w.addCredits64(std::numeric_limits<int64_t>::max() - 10LL);
+        assert(w.credits() == std::numeric_limits<int64_t>::max());
+
+        // Clamp cleanly at 0 on large negative delta (including INT64_MIN)
+        w.addCredits64(std::numeric_limits<int64_t>::min());
+        assert(w.credits() == 0);
+    }
+
+    // 2. setAutoRefill(false) prevents silent 250 refill so IC Card Sand lending controls ball supply
+    {
+        PhysicsWorld w(6465ULL);
+        assert(w.isAutoRefillEnabled());
+        w.setAutoRefill(false);
+        assert(!w.isAutoRefillEnabled());
+
+        w.addCredits64(-250);
+        assert(w.credits() == 0);
+        assert(!w.fireBall(0.50f) && "fireBall must refuse to launch at 0 credits when autoRefill is false");
+        assert(w.credits() == 0 && "credits must stay 0 without silent auto-refill");
+        assert(w.telemetry().ballsFired == 0);
+
+        // Lending via IC Card Sand restores shooting immediately
+        w.addCredits64(125);
+        assert(w.fireBall(0.50f));
+        assert(w.credits() == 124);
+    }
+
+    // 3. Default autoRefill == true keeps backward-compatible unit-test auto-refill behavior
+    {
+        PhysicsWorld w(6466ULL);
+        w.addCredits64(-250);
+        assert(w.credits() == 0);
+        assert(w.fireBall(0.50f) && "Default autoRefill=true must refill 250 and fire");
+        assert(w.credits() == 249);
+    }
+
+    std::cout << "[PASS] testCredits64BitAndAutoRefillToggle\n";
+}
+
 }  // namespace
 
 int main() {
@@ -736,6 +919,8 @@ int main() {
     test1024BallBallisticsAndRightHighway();
     testHanemonoWingsAnd3HoleKruunPhysics();
     testPinHead3DContactAndGlassBounds();
-    std::cout << "All 11 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head) passed!\n";
+    testContinuousRightShootZeroLeftBounce();
+    testCredits64BitAndAutoRefillToggle();
+    std::cout << "All 13 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head + RightShoot + 64-bit Credits) passed!\n";
     return 0;
 }
