@@ -81,13 +81,16 @@ data class SimulationTelemetry(
     val denchuHits: Int = 0,
     val attackerHits: Int = 0,
     val throughHits: Int = 0,
-    val wingOpenAngle: Float = 0f
+    val wingOpenAngle: Float = 0f,
+    val frameRightHighwayDrops: Int = 0,
+    val rightHighwayDrops: Int = 0,
+    val creditsLong: Long = 250L
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(35)
+    private val telemetryBuffer = FloatArray(37)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -229,11 +232,24 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeAddCredits(handle, delta)
     }
 
+    fun getCreditsLong(): Long = synchronized(lock) {
+        if (handle != 0L) nativeGetCreditsLong(handle) else 0L
+    }
+
+    fun addCreditsLong(delta: Long) = synchronized(lock) {
+        if (handle != 0L) nativeAddCreditsLong(handle, delta)
+    }
+
+    fun setAutoRefill(enabled: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeSetAutoRefill(handle, enabled)
+    }
+
     fun stepAndRead(deltaSeconds: Float, ballTransformsOut: FloatArray): Pair<Int, SimulationTelemetry> = synchronized(lock) {
         if (handle == 0L) return 0 to SimulationTelemetry()
         val active = nativeStepAndRead(handle, deltaSeconds, ballTransformsOut, telemetryBuffer)
+        val exactCredits = nativeGetCreditsLong(handle)
         val telemetry = SimulationTelemetry(
-            credits = telemetryBuffer[0].toInt(),
+            credits = exactCredits.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
             ballsFired = telemetryBuffer[1].toInt(),
             activeBalls = telemetryBuffer[2].toInt(),
             hesoHits = telemetryBuffer[3].toInt(),
@@ -267,7 +283,10 @@ class VZoneNative : AutoCloseable {
             denchuHits = telemetryBuffer[31].toInt(),
             attackerHits = telemetryBuffer[32].toInt(),
             throughHits = telemetryBuffer[33].toInt(),
-            wingOpenAngle = telemetryBuffer[34]
+            wingOpenAngle = telemetryBuffer[34],
+            frameRightHighwayDrops = telemetryBuffer[35].toInt(),
+            rightHighwayDrops = telemetryBuffer[36].toInt(),
+            creditsLong = exactCredits
         )
         return active to telemetry
     }
@@ -403,6 +422,9 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeFireOnce(handle: Long, powerOverride: Float): Boolean
         @JvmStatic private external fun nativeReset(handle: Long)
         @JvmStatic private external fun nativeAddCredits(handle: Long, delta: Int)
+        @JvmStatic private external fun nativeGetCreditsLong(handle: Long): Long
+        @JvmStatic private external fun nativeAddCreditsLong(handle: Long, delta: Long)
+        @JvmStatic private external fun nativeSetAutoRefill(handle: Long, enabled: Boolean)
         @JvmStatic private external fun nativeStepAndRead(
             handle: Long,
             deltaSeconds: Float,
