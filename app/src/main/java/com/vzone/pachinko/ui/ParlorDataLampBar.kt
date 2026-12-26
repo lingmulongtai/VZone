@@ -766,6 +766,7 @@ fun MachineSelectorSheet(
                             MachineId.NEON_CYBER -> "▲"
                             MachineId.HANEMONO_CLASSIC -> "V"
                             MachineId.HAOU_FIST -> "★"
+                            MachineId.LUPIN_TRIGGER -> "♦"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -888,7 +889,11 @@ fun MachineSelectorSheet(
 fun ParlorCustomSheet(
     settings: GameCustomSettings,
     bgmOverrideIndex: Int = -1,
+    bgmVolume: Float = 1.0f,
+    sfxVolume: Float = 1.0f,
     onSelectBgmOverride: (Int) -> Unit = {},
+    onChangeBgmVolume: (Float) -> Unit = {},
+    onChangeSfxVolume: (Float) -> Unit = {},
     onUpdate: (GameCustomSettings) -> Unit,
     onTriggerPracticeShowcase: () -> Unit,
     onClose: () -> Unit,
@@ -991,10 +996,10 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 7-Genre Oboe BGM Jukebox Selector (audition any machine's synth track on any cabinet!)
+        // Interactive 8-Genre Oboe BGM Jukebox Selector (keeps each machine's native SFX intact!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "♪ BGM ジュークボックス（7ジャンル Oboe 生シンセ切替）",
+                text = "♪ BGM ジュークボックス（全8ジャンル Oboe 生シンセ独立切替）",
                 color = Color(0xFF9EB6DE),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold
@@ -1007,10 +1012,11 @@ fun ParlorCustomSheet(
                 3 to "南国サンバ",
                 4 to "絶唱シンセ",
                 5 to "羽根ジャズ",
-                6 to "覇王ロック"
+                6 to "覇王ロック",
+                7 to "ルパンファンク"
             )
-            // 2-row x 4-column grid so ALL 8 options (including 羽根ジャズ & 覇王ロック!) are 100% visible at once!
-            jukeboxTracks.chunked(4).forEach { rowTracks ->
+            // 3x3 clean grid so ALL 9 options (機種標準 + all 8 genres) are 100% visible with zero scrolling!
+            jukeboxTracks.chunked(3).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1028,11 +1034,11 @@ fun ParlorCustomSheet(
                                     RoundedCornerShape(8.dp)
                                 )
                                 .clickable { onSelectBgmOverride(trackIdx) }
-                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                                .padding(horizontal = 4.dp, vertical = 4.5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (selected) "♪$label" else label,
+                                text = if (selected) "♪ $label" else label,
                                 color = if (selected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
                                 fontSize = 8.6.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -1043,6 +1049,27 @@ fun ParlorCustomSheet(
                     }
                 }
             }
+        }
+
+        // Independent Hardware LED Volume Mixer (BGM vs Physical Pin/Ball/Gimmick SFX)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ParlorLedVolumeMeter(
+                label = "BGM音量",
+                value = bgmVolume,
+                accent = Color(0xFF45D8FF),
+                onChange = onChangeBgmVolume,
+                modifier = Modifier.weight(1f)
+            )
+            ParlorLedVolumeMeter(
+                label = "SE・釘音",
+                value = sfxVolume,
+                accent = Color(0xFFFFD046),
+                onChange = onChangeSfxVolume,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Box(
@@ -1199,5 +1226,91 @@ private fun TogglePill(
     ) {
         Text(label, color = if (enabled) Color.White else Color(0xFF93A6C8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text(if (enabled) "ON" else "OFF", color = if (enabled) accent else Color(0xFF647594), fontSize = 9.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+    }
+}
+
+/**
+ * Clean 5-bar left-to-right hardware LED volume meter (25%, 50%, 75%, 100%, 125% Boost)
+ * paired with an explicit MUTE chip (0%) — zero dark-left-edge confusion, generous 16dp tap height!
+ */
+@Composable
+private fun ParlorLedVolumeMeter(
+    label: String,
+    value: Float,
+    accent: Color,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val barLevels = floatArrayOf(0.25f, 0.50f, 0.75f, 1.0f, 1.25f)
+    val pct = (value * 100f).roundToInt()
+    val isMuted = pct <= 1
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(Color(0xFF0D1426))
+            .border(1.dp, Color(0x33657CA6), RoundedCornerShape(9.dp))
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                color = Color(0xFFAEC2E6),
+                fontSize = 8.8.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isMuted) "OFF" else "$pct%",
+                    color = if (isMuted) Color(0xFFFF5E7E) else accent,
+                    fontSize = 8.8.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(if (isMuted) Color(0x44FF365E) else Color(0x28263554))
+                        .border(0.8.dp, if (isMuted) Color(0xFFFF5E7E) else Color(0x446C82B0), RoundedCornerShape(4.dp))
+                        .clickable { onChange(if (isMuted) 1.0f else 0f) }
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = if (isMuted) "戻す" else "消音",
+                        color = if (isMuted) Color(0xFFFFB8C8) else Color(0xFF9EB4D8),
+                        fontSize = 7.2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.5.dp)
+        ) {
+            barLevels.forEachIndexed { idx, level ->
+                val lit = !isMuted && value >= level - 0.04f
+                val segColor = when {
+                    idx == barLevels.lastIndex && lit -> Color(0xFFFF9633)
+                    lit -> accent
+                    else -> Color(0xFF1D273D)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(15.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(segColor)
+                        .clickable { onChange(level) }
+                )
+            }
+        }
     }
 }

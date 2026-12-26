@@ -107,6 +107,8 @@ fun VZoneScreen() {
     var showSettingsSheet by remember { mutableStateOf(false) }
     var customSettings by remember { mutableStateOf(statsRepo.loadSettings()) }
     var bgmOverrideIndex by remember { mutableStateOf(statsRepo.loadBgmOverrideIndex()) }
+    var bgmVolume by remember { mutableFloatStateOf(statsRepo.loadBgmVolume()) }
+    var sfxVolume by remember { mutableFloatStateOf(statsRepo.loadSfxVolume()) }
     var unlockedTrophies by remember { mutableStateOf(statsRepo.loadUnlockedTrophies()) }
     var trophyToastQueue by remember { mutableStateOf<List<ParlorTrophy>>(emptyList()) }
     val activeTrophyToast = trophyToastQueue.firstOrNull()
@@ -376,6 +378,8 @@ fun VZoneScreen() {
                     r.initialize()
                     r.updateCustomSettings(customSettings)
                     r.setBgmThemeOverride(bgmOverrideIndex)
+                    r.setBgmVolume(bgmVolume)
+                    r.setSfxVolume(sfxVolume)
                     r.setHandleVisualPower(handlePower)
                     r.resume()
                     rendererRef = r
@@ -521,10 +525,22 @@ fun VZoneScreen() {
                 ParlorCustomSheet(
                     settings = customSettings,
                     bgmOverrideIndex = bgmOverrideIndex,
+                    bgmVolume = bgmVolume,
+                    sfxVolume = sfxVolume,
                     onSelectBgmOverride = { idx ->
                         bgmOverrideIndex = idx
                         statsRepo.saveBgmOverrideIndex(idx)
                         rendererRef?.setBgmThemeOverride(idx)
+                    },
+                    onChangeBgmVolume = { vol ->
+                        bgmVolume = vol
+                        statsRepo.saveBgmVolume(vol)
+                        rendererRef?.setBgmVolume(vol)
+                    },
+                    onChangeSfxVolume = { vol ->
+                        sfxVolume = vol
+                        statsRepo.saveSfxVolume(vol)
+                        rendererRef?.setSfxVolume(vol)
                     },
                     onUpdate = { applyCustomSettings(it) },
                     onTriggerPracticeShowcase = { rendererRef?.triggerPracticeHotShowcase() },
