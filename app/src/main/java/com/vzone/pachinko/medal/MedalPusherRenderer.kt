@@ -194,9 +194,9 @@ class MedalPusherRenderer(
             .toneMapper(aces)
             .luminanceScaling(true)
             .gamutMapping(true)
-            .exposure(-0.22f)
-            .contrast(1.08f)
-            .saturation(1.05f)
+            .exposure(0.06f)
+            .contrast(1.05f)
+            .saturation(1.02f)
             .build(engine)
         view.colorGrading = colorGrading
 
@@ -461,11 +461,11 @@ class MedalPusherRenderer(
     private fun buildLights() {
         val em = EntityManager.get()
 
-        // 1. Neutral-daylight overhead arcade fluorescent key light with soft 2048px PCF shadows
+        // 1. Neutral-warm overhead arcade fluorescent key light with soft 2048px PCF shadows
         keyLightEntity = em.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(1.0f, 0.990f, 0.972f)
-            .intensity(76_000f)
+            .color(1.0f, 0.988f, 0.962f)
+            .intensity(72_000f)
             .direction(-0.22f, -0.82f, -0.52f)
             .castShadows(true)
             .shadowOptions(
@@ -524,8 +524,14 @@ class MedalPusherRenderer(
             receiveShadows = true
         )
         addStaticRenderable(
-            registerMesh(MedalMeshes.buildFrontStainlessApronAndScrewsMesh(engine)),
+            registerMesh(MedalMeshes.buildFrontApronPlateMesh(engine)),
             materials.brushedStainlessApron,
+            castShadows = true,
+            receiveShadows = true
+        )
+        addStaticRenderable(
+            registerMesh(MedalMeshes.buildFrontApronScrewsMesh(engine)),
+            materials.chromeHardware,
             castShadows = true,
             receiveShadows = true
         )
@@ -536,8 +542,14 @@ class MedalPusherRenderer(
             receiveShadows = true
         )
         addStaticRenderable(
-            registerMesh(MedalMeshes.buildCabinetWallsAndDeckMesh(engine)),
+            registerMesh(MedalMeshes.buildCabinetStripedSideWallsMesh(engine)),
             materials.cabinetWhiteWall,
+            castShadows = true,
+            receiveShadows = true
+        )
+        addStaticRenderable(
+            registerMesh(MedalMeshes.buildCabinetPlainShellMesh(engine)),
+            materials.cabinetPlainWhite,
             castShadows = true,
             receiveShadows = true
         )
@@ -925,28 +937,31 @@ class MedalPusherRenderer(
 
         when (cameraMode) {
             MedalCameraMode.ARCADE_FRONT -> {
+                // Edge-to-edge authentic game-center front framing: walnut cheeks, striped white walls,
+                // machined chute hinges, 100% unobstructed V-ZONE MEDAL / JACKPOT backboard, dense
+                // shingled coin beds, 14-layer tower, apron + chrome screws, AND lower tray coins!
                 desiredYaw = userOrbitYawDeg
-                desiredPitch = (if (isPortrait) 27.0f else 20.5f) + userOrbitPitchDeg
+                desiredPitch = (if (isPortrait) 27.5f else 21.0f) + userOrbitPitchDeg
                 desiredTx = 0.0f
-                desiredTy = if (isPortrait) 0.014f else 0.052f
-                desiredTz = 0.016f
-                val distW = 0.184 / (aspect * halfTanV)
-                val distH = 0.195 / halfTanV
-                desiredDist = maxOf(0.470, distW, distH).toFloat()
+                desiredTy = if (isPortrait) 0.005f else 0.044f
+                desiredTz = 0.012f
+                val distW = 0.214 / (aspect * halfTanV)
+                val distH = 0.218 / halfTanV
+                desiredDist = maxOf(0.515, distW, distH).toFloat()
             }
             MedalCameraMode.EDGE_MACRO -> {
                 desiredYaw = -26.0f + userOrbitYawDeg
-                desiredPitch = 24.0f + userOrbitPitchDeg
+                desiredPitch = 23.5f + userOrbitPitchDeg
                 desiredTx = 0.002f
-                desiredTy = if (isPortrait) 0.010f else 0.018f
+                desiredTy = if (isPortrait) 0.006f else 0.018f
                 desiredTz = 0.126f
-                desiredDist = maxOf(0.21, 0.072 / (aspect * halfTanV)).coerceAtMost(0.32).toFloat()
+                desiredDist = maxOf(0.20, 0.070 / (aspect * halfTanV)).coerceAtMost(0.30).toFloat()
             }
             MedalCameraMode.TOWER_ANGLE -> {
                 desiredYaw = 26.0f + userOrbitYawDeg
                 desiredPitch = 27.5f + userOrbitPitchDeg
                 desiredTx = 0.0f
-                desiredTy = if (isPortrait) 0.020f else 0.042f
+                desiredTy = if (isPortrait) 0.018f else 0.042f
                 desiredTz = 0.048f
                 desiredDist = maxOf(0.39, 0.180 / (aspect * halfTanV)).coerceAtMost(0.92).toFloat()
             }

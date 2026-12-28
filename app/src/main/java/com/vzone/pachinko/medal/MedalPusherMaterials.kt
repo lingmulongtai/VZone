@@ -47,6 +47,7 @@ class MedalPusherMaterials(private val engine: Engine) {
     val goldTrimRail: MaterialInstance
     val acrylicChute: MaterialInstance
     val cabinetWhiteWall: MaterialInstance
+    val cabinetPlainWhite: MaterialInstance
     val woodSideCheek: MaterialInstance
     val darkPayoutTrough: MaterialInstance
     val backboardPanel: MaterialInstance
@@ -80,139 +81,139 @@ class MedalPusherMaterials(private val engine: Engine) {
             TextureSampler.WrapMode.REPEAT
         )
 
-        // 1. Brushed satin nickel-silver V-star embossed medal (solid heavy cupronickel metal, crisp relief!)
+        // 1. Authentic Japanese cupronickel satin silver embossed medal (bright gleaming minted silver!)
         silverMedal = texturedNormalMetalMaterial.createInstance().apply {
             setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
             setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
             setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
-            setParameter("tint", 1.00f, 1.00f, 1.00f)
-            setParameter("metallic", 0.88f)
-            setParameter("roughnessScale", 0.92f)
-            setParameter("reflectance", 0.96f)
-            setParameter("clearCoat", 0.10f)
-            setParameter("clearCoatRoughness", 0.22f)
-            setParameter("normalStrength", 1.65f)
-            setParameter("uvScale", 1.0f, 1.0f)
-            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
-        }
-
-        // 2. Warm 24K satin stamped "10" gold medal (rich antique-gold specular glint inside silver tower!)
-        gold10Medal = texturedNormalMetalMaterial.createInstance().apply {
-            setParameter("albedoMap", gold10MedalTextures.albedo, clampSampler)
-            setParameter("normalMap", gold10MedalTextures.normalMap, clampSampler)
-            setParameter("roughnessMap", gold10MedalTextures.roughnessMap, clampSampler)
-            setParameter("tint", 1.00f, 0.94f, 0.80f)
+            setParameter("tint", 1.00f, 0.996f, 0.988f)
             setParameter("metallic", 0.94f)
             setParameter("roughnessScale", 0.86f)
             setParameter("reflectance", 0.98f)
             setParameter("clearCoat", 0.16f)
             setParameter("clearCoatRoughness", 0.16f)
-            setParameter("normalStrength", 1.60f)
+            setParameter("normalStrength", 1.05f)
+            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 2. Warm 24K satin stamped "10" gold medal (rich burnished mint gold inside silver tower!)
+        gold10Medal = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", gold10MedalTextures.albedo, clampSampler)
+            setParameter("normalMap", gold10MedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", gold10MedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 1.00f, 0.95f, 0.82f)
+            setParameter("metallic", 0.97f)
+            setParameter("roughnessScale", 0.86f)
+            setParameter("reflectance", 0.98f)
+            setParameter("clearCoat", 0.18f)
+            setParameter("clearCoatRoughness", 0.14f)
+            setParameter("normalStrength", 1.00f)
             setParameter("uvScale", 1.0f, 1.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 3. Stacked silver coin core inside translucent candy roll wrapper
         candyRollCoreSilver = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.80f, 0.82f, 0.85f)
-            setParameter("metallic", 0.95f)
-            setParameter("roughness", 0.30f)
-            setParameter("reflectance", 0.92f)
-            setParameter("clearCoat", 0.18f)
-            setParameter("clearCoatRoughness", 0.22f)
+            setParameter("baseColor", 0.84f, 0.84f, 0.83f)
+            setParameter("metallic", 0.97f)
+            setParameter("roughness", 0.24f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.20f)
+            setParameter("clearCoatRoughness", 0.16f)
             setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 4. Stacked gold coin core inside translucent red/gold candy roll wrapper
         candyRollCoreGold = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.90f, 0.72f, 0.28f)
-            setParameter("metallic", 0.96f)
-            setParameter("roughness", 0.28f)
-            setParameter("reflectance", 0.95f)
+            setParameter("baseColor", 0.92f, 0.74f, 0.30f)
+            setParameter("metallic", 0.97f)
+            setParameter("roughness", 0.22f)
+            setParameter("reflectance", 0.96f)
             setParameter("clearCoat", 0.22f)
-            setParameter("clearCoatRoughness", 0.18f)
+            setParameter("clearCoatRoughness", 0.15f)
             setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 5. Iconic cobalt-sapphire translucent twisted cellophane coin roll wrapper (rich deep jewel blue!)
+        // 5. High-gloss translucent cobalt-sapphire crinkled cellophane wrapper (metal coins shine through!)
         candyWrapperBlue = cellophaneWrapperMaterial.createInstance().apply {
-            setParameter("tintColor", 0.03f, 0.26f, 0.88f)
-            setParameter("opacity", 0.68f)
-            setParameter("fresnelBoost", 0.22f)
+            setParameter("tintColor", 0.04f, 0.30f, 0.92f)
+            setParameter("opacity", 0.44f)
+            setParameter("fresnelBoost", 0.44f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 6. Iconic crimson-ruby translucent twisted cellophane coin roll wrapper (rich deep glossy ruby!)
+        // 6. High-gloss translucent crimson-ruby crinkled cellophane wrapper (metal coins shine through!)
         candyWrapperRed = cellophaneWrapperMaterial.createInstance().apply {
-            setParameter("tintColor", 0.84f, 0.03f, 0.06f)
-            setParameter("opacity", 0.68f)
-            setParameter("fresnelBoost", 0.22f)
+            setParameter("tintColor", 0.86f, 0.04f, 0.08f)
+            setParameter("opacity", 0.44f)
+            setParameter("fresnelBoost", 0.44f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 7. Horizontal hairline brushed 304 stainless steel playfield & reciprocating pusher deck
+        // 7. True metallic horizontal hairline brushed 304 stainless steel playfield & pusher deck!
         brushedStainlessDeck = texturedNormalMetalMaterial.createInstance().apply {
             setParameter("albedoMap", stainlessTextures.albedo, repeatSampler)
             setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
             setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
-            setParameter("tint", 0.94f, 0.95f, 0.97f)
-            setParameter("metallic", 0.66f)
-            setParameter("roughnessScale", 0.96f)
-            setParameter("reflectance", 0.94f)
-            setParameter("clearCoat", 0.12f)
-            setParameter("clearCoatRoughness", 0.24f)
-            setParameter("normalStrength", 0.52f)
+            setParameter("tint", 0.96f, 0.958f, 0.952f)
+            setParameter("metallic", 0.86f)
+            setParameter("roughnessScale", 0.94f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.10f)
+            setParameter("clearCoatRoughness", 0.22f)
+            setParameter("normalStrength", 0.40f)
             setParameter("uvScale", 2.0f, 1.5f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 8. Front brushed stainless apron & Phillips screws (photographic mid-silver 304 steel!)
+        // 8. Front brushed 304 stainless apron (catches silky reflections of coins & bright chrome Phillips screws!)
         brushedStainlessApron = texturedNormalMetalMaterial.createInstance().apply {
             setParameter("albedoMap", stainlessTextures.albedo, repeatSampler)
             setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
             setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
-            setParameter("tint", 0.92f, 0.93f, 0.95f)
-            setParameter("metallic", 0.58f)
-            setParameter("roughnessScale", 0.98f)
-            setParameter("reflectance", 0.92f)
-            setParameter("clearCoat", 0.14f)
-            setParameter("clearCoatRoughness", 0.22f)
-            setParameter("normalStrength", 0.54f)
+            setParameter("tint", 0.95f, 0.948f, 0.942f)
+            setParameter("metallic", 0.82f)
+            setParameter("roughnessScale", 0.94f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.12f)
+            setParameter("clearCoatRoughness", 0.20f)
+            setParameter("normalStrength", 0.42f)
             setParameter("uvScale", 2.0f, 0.8f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 9. Machined steel/chrome chute hinge clamps, mounting brackets & bolts
+        // 9. Machined mirror-nickel chrome chute hinge clamps, hoppers & front Phillips screws!
         chromeHardware = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.76f, 0.78f, 0.82f)
-            setParameter("metallic", 0.98f)
-            setParameter("roughness", 0.16f)
+            setParameter("baseColor", 0.86f, 0.87f, 0.89f)
+            setParameter("metallic", 0.99f)
+            setParameter("roughness", 0.13f)
             setParameter("reflectance", 1.00f)
-            setParameter("clearCoat", 0.36f)
+            setParameter("clearCoat", 0.40f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 10. Rich warm anodized gold-brass front lip strip & playfield side guard rails
+        goldTrimRail = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.88f, 0.60f, 0.16f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughness", 0.18f)
+            setParameter("reflectance", 0.98f)
+            setParameter("clearCoat", 0.45f)
             setParameter("clearCoatRoughness", 0.08f)
             setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 10. Rich warm golden-brass front lip strip & playfield side guard rails
-        goldTrimRail = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.84f, 0.56f, 0.14f)
-            setParameter("metallic", 0.94f)
-            setParameter("roughness", 0.20f)
-            setParameter("reflectance", 0.96f)
-            setParameter("clearCoat", 0.42f)
-            setParameter("clearCoatRoughness", 0.10f)
-            setParameter("woodGrainStrength", 0.0f)
-            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
-        }
-
-        // 11. Crystal-clear double-sided optical acrylic coin entry chutes
+        // 11. Crystal-clear optical polycarbonate coin entry chutes (razor Fresnel edges, zero milky haze!)
         acrylicChute = clearAcrylicChuteMaterial.createInstance().apply {
-            setParameter("tintColor", 0.90f, 0.95f, 1.00f)
-            setParameter("opacity", 0.20f)
-            setParameter("fresnelBoost", 0.28f)
+            setParameter("tintColor", 0.92f, 0.96f, 1.00f)
+            setParameter("opacity", 0.075f)
+            setParameter("fresnelBoost", 0.56f)
         }
 
         // 12. Glossy pearl-white arcade cabinet inner side walls with original VZone blue/gold stripe decals!
@@ -220,36 +221,48 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("albedoMap", cabinetSideWallTexture, clampSampler)
             setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
             setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
-            setParameter("tint", 1.00f, 1.00f, 1.00f)
-            setParameter("metallic", 0.03f)
-            setParameter("roughnessScale", 0.52f)
+            setParameter("tint", 0.98f, 0.98f, 0.975f)
+            setParameter("metallic", 0.02f)
+            setParameter("roughnessScale", 0.48f)
             setParameter("reflectance", 0.78f)
-            setParameter("clearCoat", 0.86f)
-            setParameter("clearCoatRoughness", 0.06f)
-            setParameter("normalStrength", 0.03f)
+            setParameter("clearCoat", 0.88f)
+            setParameter("clearCoatRoughness", 0.055f)
+            setParameter("normalStrength", 0.02f)
             setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 12b. Clean glossy off-white Japanese arcade laminate for canopy, rear spine & front consoles (ZERO stripes!)
+        cabinetPlainWhite = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.86f, 0.87f, 0.885f)
+            setParameter("metallic", 0.03f)
+            setParameter("roughness", 0.18f)
+            setParameter("reflectance", 0.78f)
+            setParameter("clearCoat", 0.84f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
         // 13. Warm walnut-wood outer arcade cabinet cheek moldings (with procedural world-space grain!)
         woodSideCheek = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.44f, 0.27f, 0.14f)
+            setParameter("baseColor", 0.46f, 0.28f, 0.14f)
             setParameter("metallic", 0.00f)
-            setParameter("roughness", 0.34f)
+            setParameter("roughness", 0.32f)
             setParameter("reflectance", 0.58f)
-            setParameter("clearCoat", 0.48f)
-            setParameter("clearCoatRoughness", 0.15f)
+            setParameter("clearCoat", 0.52f)
+            setParameter("clearCoatRoughness", 0.14f)
             setParameter("woodGrainStrength", 1.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
-        // 14. Satin brushed-aluminum lower payout slide & tray (makes tumbling coins & contact shadows pop!)
+        // 14. Gleaming satin brushed-aluminum lower payout basin (matches real coin-pusher payout catch tray!)
         darkPayoutTrough = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.62f, 0.64f, 0.66f)
-            setParameter("metallic", 0.42f)
-            setParameter("roughness", 0.34f)
-            setParameter("reflectance", 0.82f)
-            setParameter("clearCoat", 0.24f)
+            setParameter("baseColor", 0.76f, 0.77f, 0.78f)
+            setParameter("metallic", 0.80f)
+            setParameter("roughness", 0.28f)
+            setParameter("reflectance", 0.90f)
+            setParameter("clearCoat", 0.18f)
             setParameter("clearCoatRoughness", 0.18f)
             setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
@@ -268,19 +281,19 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.045f)
             setParameter("normalStrength", 0.04f)
             setParameter("uvScale", 1.0f, 1.0f)
-            setParameter("emissiveColor", 1.0f, 1.0f, 1.0f, 0.32f)
+            setParameter("emissiveColor", 1.0f, 1.0f, 1.0f, 0.30f)
         }
 
-        // 16. Illuminated blue/silver `投入` pushbuttons & glowing START checker frame LED
+        // 16. Compact warm amber-orange CHANCE indicator & illuminated `投入` pushbuttons
         checkerGlowLed = standardMetalMaterial.createInstance().apply {
-            setParameter("baseColor", 0.20f, 0.78f, 1.00f)
-            setParameter("metallic", 0.12f)
-            setParameter("roughness", 0.12f)
-            setParameter("reflectance", 0.95f)
-            setParameter("clearCoat", 0.92f)
+            setParameter("baseColor", 0.98f, 0.56f, 0.12f)
+            setParameter("metallic", 0.10f)
+            setParameter("roughness", 0.14f)
+            setParameter("reflectance", 0.92f)
+            setParameter("clearCoat", 0.90f)
             setParameter("clearCoatRoughness", 0.04f)
             setParameter("woodGrainStrength", 0.0f)
-            setParameter("emissiveColor", 0.18f, 0.76f, 1.00f, 1.65f)
+            setParameter("emissiveColor", 1.00f, 0.52f, 0.10f, 1.35f)
         }
     }
 
@@ -301,12 +314,12 @@ class MedalPusherMaterials(private val engine: Engine) {
         val breath = 0.5f + 0.5f * sin(timeSeconds * 2.4f)
         val jpWave = 0.5f + 0.5f * sin(timeSeconds * (4.0f * PI.toFloat()))
 
-        // Blend calm arcade sky-blue idle glow -> crisp cyan-gold checker hit -> warm celebratory jackpot gold
-        val r = (0.18f + 0.72f * jp * (0.45f + 0.55f * jpWave) + 0.48f * flash + 0.22f * btn).coerceIn(0f, 1f)
-        val g = (0.76f + 0.12f * jp + 0.16f * flash + 0.14f * btn).coerceIn(0f, 1f)
-        val b = (1.00f - 0.68f * jp * jpWave - 0.18f * flash).coerceIn(0.18f, 1f)
-        val intensity = (1.42f + 0.34f * breath + 2.15f * flash + 1.85f * jp * (0.55f + 0.45f * jpWave) + 0.90f * btn)
-            .coerceIn(0.5f, 4.4f)
+        // Blend authentic warm amber CHANCE glow at idle -> crisp gold-cyan hit -> warm celebratory jackpot gold
+        val r = (0.98f - 0.56f * flash + 0.02f * jp).coerceIn(0f, 1f)
+        val g = (0.54f + 0.34f * flash + 0.30f * jp * (0.45f + 0.55f * jpWave) + 0.12f * btn).coerceIn(0f, 1f)
+        val b = (0.12f + 0.86f * flash + 0.24f * jp * (1f - jpWave) + 0.10f * btn).coerceIn(0.08f, 1f)
+        val intensity = (1.15f + 0.28f * breath + 2.10f * flash + 1.95f * jp * (0.55f + 0.45f * jpWave) + 0.75f * btn)
+            .coerceIn(0.5f, 4.2f)
 
         checkerGlowLed.setParameter("baseColor", r, g, b)
         checkerGlowLed.setParameter("emissiveColor", r, g, b, intensity)
@@ -334,6 +347,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             goldTrimRail,
             acrylicChute,
             cabinetWhiteWall,
+            cabinetPlainWhite,
             woodSideCheek,
             darkPayoutTrough,
             backboardPanel,
@@ -497,18 +511,21 @@ class MedalPusherMaterials(private val engine: Engine) {
                     prepareMaterial(material);
                     float3 n = normalize(getWorldNormalVector());
                     float3 v = normalize(getWorldViewVector());
+                    float3 wp = getWorldPosition();
                     float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
                     float om = 1.0 - ndotv;
                     float fresnel = om * om * om;
-                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost, 0.22, 0.88);
-                    // Slight glossy cellophane edge whitening at grazing angles while preserving rich candy tint
-                    float3 rgb = mix(materialParams.tintColor, materialParams.tintColor * 0.55 + float3(0.45), fresnel * 0.42);
+                    // Subtle diagonal crinkled-cellophane film shimmer (authentic stretched polythene highlights!)
+                    float crinkle = sin(wp.x * 360.0 + wp.y * 190.0 + sin(wp.z * 280.0) * 1.4) * 0.5 + 0.5;
+                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost + crinkle * 0.05, 0.20, 0.84);
+                    // Crisp glossy white-sheen grazing Fresnel edge while keeping translucent jewel core clear!
+                    float3 rgb = mix(materialParams.tintColor, materialParams.tintColor * 0.45 + float3(0.55), fresnel * 0.52 + crinkle * 0.06);
                     material.baseColor = float4(rgb * alpha, alpha);
-                    material.metallic = 0.04;
-                    material.roughness = 0.055;
+                    material.metallic = 0.03;
+                    material.roughness = clamp(0.030 + crinkle * 0.025, 0.025, 0.075);
                     material.reflectance = 1.0;
                     material.clearCoat = 1.0;
-                    material.clearCoatRoughness = 0.025;
+                    material.clearCoatRoughness = 0.020;
                     material.emissive = float4(
                         materialParams.emissiveColor.rgb * materialParams.emissiveColor.a,
                         0.0
@@ -543,7 +560,7 @@ class MedalPusherMaterials(private val engine: Engine) {
                     float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
                     float om = 1.0 - ndotv;
                     float fresnel = om * om * om * om;
-                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost, 0.08, 0.62);
+                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost, 0.05, 0.52);
                     float3 rgb = mix(materialParams.tintColor, float3(0.95, 0.98, 1.0), fresnel * 0.55);
                     material.baseColor = float4(rgb * alpha, alpha);
                     material.metallic = 0.02;

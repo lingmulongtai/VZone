@@ -112,26 +112,28 @@ object MedalMeshes {
         buildEmbossedMedalRaw().upload(engine)
 
     internal fun buildEmbossedMedalRaw(): MedalRawMesh = buildRawMesh {
-        val segments = 32
+        val segments = 40
         val r = MEDAL_RADIUS
         val ht = MEDAL_HALF_THICK
-        val knurlDepth = 0.00014f
 
-        // Bottom-to-top axial profile (radius, y, knurlFactor) with protective raised coin rim
-        // and recessed inner stamped field so stacked medals catch crisp metallic rim catchlights.
-        data class MedalRing(val rad: Float, val y: Float, val knurl: Float, val flatFace: Int)
+        // Smooth machined coin profile (no jagged vertex sawtooth!) with crisp rounded protective rim
+        // and shallow recessed minted field so stacked 14-layer coin columns catch silky curved catchlights
+        // and clean hairline contact seams between every coin.
+        data class MedalRing(val rad: Float, val y: Float, val flatFace: Int)
 
         val profile = listOf(
-            MedalRing(0.0000f, -ht * 0.84f, 0f, -1),          // 0: bottom recessed field center
-            MedalRing(r * 0.84f, -ht * 0.84f, 0f, -1),        // 1: bottom inner rim transition
-            MedalRing(r * 0.90f, -ht, 0f, -1),                // 2: bottom protective rim inner crest
-            MedalRing(r * 0.965f, -ht, 0f, -1),               // 3: bottom protective rim outer crest
-            MedalRing(r, -ht * 0.68f, 1f, 0),                 // 4: bottom milled edge shoulder
-            MedalRing(r, ht * 0.68f, 1f, 0),                  // 5: top milled edge shoulder
-            MedalRing(r * 0.965f, ht, 0f, 1),                 // 6: top protective rim outer crest
-            MedalRing(r * 0.90f, ht, 0f, 1),                  // 7: top protective rim inner crest
-            MedalRing(r * 0.84f, ht * 0.84f, 0f, 1),          // 8: top inner rim transition
-            MedalRing(0.0000f, ht * 0.84f, 0f, 1)             // 9: top recessed field center
+            MedalRing(0.0000f, -ht * 0.86f, -1),          // 0: bottom recessed field center
+            MedalRing(r * 0.86f, -ht * 0.86f, -1),        // 1: bottom inner rim transition
+            MedalRing(r * 0.905f, -ht, -1),               // 2: bottom protective rim inner crest
+            MedalRing(r * 0.962f, -ht, -1),               // 3: bottom protective rim outer crest
+            MedalRing(r * 0.992f, -ht * 0.80f, 0),        // 4: bottom rounded bevel shoulder
+            MedalRing(r, -ht * 0.48f, 0),                 // 5: bottom milled edge band
+            MedalRing(r, ht * 0.48f, 0),                  // 6: top milled edge band
+            MedalRing(r * 0.992f, ht * 0.80f, 0),         // 7: top rounded bevel shoulder
+            MedalRing(r * 0.962f, ht, 1),                 // 8: top protective rim outer crest
+            MedalRing(r * 0.905f, ht, 1),                 // 9: top protective rim inner crest
+            MedalRing(r * 0.86f, ht * 0.86f, 1),          // 10: top inner rim transition
+            MedalRing(0.0000f, ht * 0.86f, 1)             // 11: top recessed field center
         )
 
         // Precompute exact 3D ring coordinates (CCW around +Y: x = r cos a, z = -r sin a)
@@ -144,24 +146,19 @@ object MedalMeshes {
                 arrayOf(V3(0f, pr.y, 0f))
             } else {
                 Array(segments) { i ->
-                    val effectiveR = if (pr.knurl > 0f && (i and 1) == 1) {
-                        pr.rad - knurlDepth * pr.knurl
-                    } else {
-                        pr.rad
-                    }
-                    V3(effectiveR * cosA[i], pr.y, -effectiveR * sinA[i])
+                    V3(pr.rad * cosA[i], pr.y, -pr.rad * sinA[i])
                 }
             }
         }
 
-        // Planar UV0 helpers: top (+Y) uses T=+X, B=-Z; bottom (-Y) uses T=+X, B=+Z
-        fun topU(p: V3) = 0.5f + p.x / (2f * r)
-        fun topV(p: V3) = 0.5f - p.z / (2f * r)
-        fun botU(p: V3) = 0.5f + p.x / (2f * r)
-        fun botV(p: V3) = 0.5f + p.z / (2f * r)
+        // Two-sided 1024x512 atlas UVs:
+        // Top (+Y) Obverse -> u in [0.002, 0.498], v in [0.002, 0.998]
+        // Bottom (-Y) Reverse -> u in [0.502, 0.998], v in [0.002, 0.998]
+        fun topU(p: V3) = 0.25f + (p.x / (2f * r)) * 0.496f
+        fun topV(p: V3) = 0.5f - (p.z / (2f * r)) * 0.992f
+        fun botU(p: V3) = 0.75f + (p.x / (2f * r)) * 0.496f
+        fun botV(p: V3) = 0.5f + (p.z / (2f * r)) * 0.992f
 
-        // Emit crisp band-by-band triangles with exact face-aligned tangents so tangent-space
-        // normal maps on both flat faces and beveled rims have zero distortion or seam inversion!
         for (row in 0 until profile.lastIndex) {
             val lo = profile[row]
             val hi = profile[row + 1]
@@ -169,7 +166,6 @@ object MedalMeshes {
             val pHi = ringPts[row + 1]
 
             if (lo.rad == 0f) {
-                // Bottom recessed field center fan (-Y normal, T = +X)
                 val c = pLo[0]
                 val n = V3(0f, -1f, 0f)
                 val t = V3(1f, 0f, 0f)
@@ -185,7 +181,6 @@ object MedalMeshes {
                     )
                 }
             } else if (hi.rad == 0f) {
-                // Top recessed field center fan (+Y normal, T = +X)
                 val c = pHi[0]
                 val n = V3(0f, 1f, 0f)
                 val t = V3(1f, 0f, 0f)
@@ -203,8 +198,13 @@ object MedalMeshes {
             } else {
                 val isBottomFace = lo.flatFace < 0 && hi.flatFace < 0
                 val isTopFace = lo.flatFace > 0 && hi.flatFace > 0
-                val v0 = row.toFloat() / profile.lastIndex
-                val v1 = (row + 1).toFloat() / profile.lastIndex
+
+                // Analytical smooth axial normal slope for curved cylindrical rim & bevel shoulders
+                val dr = hi.rad - lo.rad
+                val dy = hi.y - lo.y
+                val segLen = sqrt(dr * dr + dy * dy).coerceAtLeast(1e-7f)
+                val nRad = dy / segLen
+                val nY = -dr / segLen
 
                 for (i in 0 until segments) {
                     val j = (i + 1) % segments
@@ -212,9 +212,9 @@ object MedalMeshes {
                     val b = pLo[j]
                     val c = pHi[j]
                     val d = pHi[i]
-                    val gn = (b - a).cross(d - a).unit()
 
                     if (isTopFace) {
+                        val gn = (b - a).cross(d - a).unit()
                         val t = V3(1f, 0f, 0f)
                         quad(
                             vertex(a, gn, t, topU(a), topV(a)),
@@ -223,6 +223,7 @@ object MedalMeshes {
                             vertex(d, gn, t, topU(d), topV(d))
                         )
                     } else if (isBottomFace) {
+                        val gn = (b - a).cross(d - a).unit()
                         val t = V3(1f, 0f, 0f)
                         quad(
                             vertex(a, gn, t, botU(a), botV(a)),
@@ -231,19 +232,22 @@ object MedalMeshes {
                             vertex(d, gn, t, botU(d), botV(d))
                         )
                     } else {
-                        // Knurled cylindrical rim & outer chamfer bands:
-                        // Sample outer r ~ 0.985 milled-edge margin of the coin texture so every coin edge
-                        // in a 14-layer stack shows authentic metallic reeding & light-dark layer separation!
-                        val t = (b - a).unit()
-                        val rimU0 = 0.5f + 0.492f * cosA[i]
-                        val rimV0 = 0.5f - 0.492f * sinA[i]
-                        val rimU1 = 0.5f + 0.492f * cosA[j]
-                        val rimV1 = 0.5f - 0.492f * sinA[j]
+                        // Smooth radial normals on cylindrical edge & bevel shoulders -> silky liquid-metal
+                        // cylindrical reflections on 14-layer coin stacks (zero flat polygonal edge stripes!)
+                        val na = V3(nRad * cosA[i], nY, -nRad * sinA[i]).unit()
+                        val nb = V3(nRad * cosA[j], nY, -nRad * sinA[j]).unit()
+                        val ta = V3(-sinA[i], 0f, -cosA[i]).unit()
+                        val tb = V3(-sinA[j], 0f, -cosA[j]).unit()
+                        // Sample outer milled margin of the Obverse half (r = 0.986) for crisp metallic reeding
+                        val rimU0 = 0.25f + 0.245f * cosA[i]
+                        val rimV0 = 0.50f - 0.490f * sinA[i]
+                        val rimU1 = 0.25f + 0.245f * cosA[j]
+                        val rimV1 = 0.50f - 0.490f * sinA[j]
                         quad(
-                            vertex(a, gn, t, rimU0, rimV0),
-                            vertex(b, gn, t, rimU1, rimV1),
-                            vertex(c, gn, t, rimU1, rimV1),
-                            vertex(d, gn, t, rimU0, rimV0)
+                            vertex(a, na, ta, rimU0, rimV0),
+                            vertex(b, nb, tb, rimU1, rimV1),
+                            vertex(c, nb, tb, rimU1, rimV1),
+                            vertex(d, na, ta, rimU0, rimV0)
                         )
                     }
                 }
@@ -303,7 +307,7 @@ object MedalMeshes {
         buildCandyRollWrapperRaw().upload(engine)
 
     internal fun buildCandyRollWrapperRaw(): MedalRawMesh = buildRawMesh {
-        val segments = 48 // 6 angular steps per flute across 8 ruffled pleats
+        val segments = 64 // 8 smooth angular steps per flute across 8 ruffled pleats
         val flutes = 8
         val rBody = CANDY_WRAP_BODY_RADIUS // 0.0133f
         val rPinch = 0.0036f
@@ -313,50 +317,40 @@ object MedalMeshes {
         val rTipPeak = 0.0115f
         val wallThick = 0.00042f
 
-        // Station describes one closed ring along the folded cellophane shell:
-        // Left inner seal -> left inner funnel -> left ruffled rim fold -> left outer flare ->
-        // left pinch -> cylindrical coin body -> right pinch -> right outer flare ->
-        // right ruffled rim fold -> right inner funnel -> right inner seal!
         data class WrapStation(
             val x: Float,
             val baseR: Float,
             val pleatAmp: Float,
             val twistRad: Float,
-            val isPole: Boolean = false
+            val isPole: Boolean = false,
+            val hardCrease: Boolean = false
         )
 
-        val stations = ArrayList<WrapStation>(48)
+        val stations = ArrayList<WrapStation>(52)
 
         fun addTail(sign: Float, reverse: Boolean) {
-            // Parametric flare stations from pinch -> tip (t in [0..1])
-            val flareSteps = 8
-            val list = ArrayList<WrapStation>(flareSteps + 12)
+            val flareSteps = 10
+            val list = ArrayList<WrapStation>(flareSteps + 14)
 
             if (!reverse) {
-                // Outer neck from cylindrical body -> pinch -> flared 8-pleat trumpet -> rounded rim fold -> inner return cone -> pinch seal
-                // Start at body shoulder (already emitted by center section)
                 list.add(WrapStation(sign * 0.0241f, 0.0124f, 0.00020f, 0.08f * sign))
                 list.add(WrapStation(sign * 0.0248f, 0.0082f, 0.00035f, 0.22f * sign))
                 list.add(WrapStation(sign * xPinch, rPinch, 0.00028f, 0.42f * sign))
 
-                // Flared outer pleated fan tail from xPinch (0.0255) to xTip (0.0365)
                 for (k in 1..flareSteps) {
                     val t = k.toFloat() / flareSteps
                     val ease = t * (1.28f - 0.28f * t)
                     val x = sign * (xPinch + (xTip - xPinch) * t)
-                    // Base + pleatAmp hits exact 0.0115f peak at t = 1.0 (base 0.0097f + pleat 0.0018f = 0.0115f!)
                     val pleat = 0.00028f + 0.00152f * t * t
                     val baseR = (rPinch + (rTipPeak - rPinch - 0.00180f) * ease).coerceAtLeast(rPinch)
                     val twist = sign * (0.42f + 0.30f * t)
-                    list.add(WrapStation(x, baseR, pleat, twist))
+                    list.add(WrapStation(x, baseR, pleat, twist, hardCrease = (k == flareSteps)))
                 }
 
-                // Fold cleanly over the thin cellophane fan rim into the hollow inner pleated funnel
                 val tipBaseOuter = rTipPeak - 0.00180f
                 val tipTwist = sign * 0.72f
-                list.add(WrapStation(sign * (xTip - 0.00018f), tipBaseOuter - wallThick, 0.00145f, tipTwist))
+                list.add(WrapStation(sign * (xTip - 0.00018f), tipBaseOuter - wallThick, 0.00145f, tipTwist, hardCrease = true))
 
-                // Inner funnel tapering cleanly back inside to the pinched cellophane core seal
                 val innerSteps = 5
                 for (k in innerSteps - 1 downTo 1) {
                     val t = k.toFloat() / innerSteps
@@ -368,13 +362,10 @@ object MedalMeshes {
                     val twist = sign * (0.42f + 0.30f * t)
                     list.add(WrapStation(x, baseR, pleat, twist))
                 }
-                // Inner seal core plug right inside the pinch collar
                 list.add(WrapStation(sign * (xPinch + 0.0003f), 0.0018f, 0.00010f, 0.42f * sign))
                 list.add(WrapStation(sign * (xPinch + 0.0001f), 0.0f, 0.0f, 0.42f * sign, isPole = true))
                 stations.addAll(list)
             } else {
-                // Mirror order for Left (-X) tail: starts at left inner seal pole -> inner funnel ->
-                // rim fold -> outer flare -> left pinch -> left body shoulder!
                 list.add(WrapStation(sign * (xPinch + 0.0001f), 0.0f, 0.0f, 0.42f * sign, isPole = true))
                 list.add(WrapStation(sign * (xPinch + 0.0003f), 0.0018f, 0.00010f, 0.42f * sign))
                 val innerSteps = 5
@@ -390,7 +381,7 @@ object MedalMeshes {
                 }
                 val tipBaseOuter = rTipPeak - 0.00180f
                 val tipTwist = sign * 0.72f
-                list.add(WrapStation(sign * (xTip - 0.00018f), tipBaseOuter - wallThick, 0.00145f, tipTwist))
+                list.add(WrapStation(sign * (xTip - 0.00018f), tipBaseOuter - wallThick, 0.00145f, tipTwist, hardCrease = true))
 
                 for (k in flareSteps downTo 1) {
                     val t = k.toFloat() / flareSteps
@@ -399,7 +390,7 @@ object MedalMeshes {
                     val pleat = 0.00028f + 0.00152f * t * t
                     val baseR = (rPinch + (rTipPeak - rPinch - 0.00180f) * ease).coerceAtLeast(rPinch)
                     val twist = sign * (0.42f + 0.30f * t)
-                    list.add(WrapStation(x, baseR, pleat, twist))
+                    list.add(WrapStation(x, baseR, pleat, twist, hardCrease = (k == flareSteps)))
                 }
                 list.add(WrapStation(sign * xPinch, rPinch, 0.00028f, 0.42f * sign))
                 list.add(WrapStation(sign * 0.0248f, 0.0082f, 0.00035f, 0.22f * sign))
@@ -408,22 +399,17 @@ object MedalMeshes {
             }
         }
 
-        // 1. Left (-X) pleated fan tail (inner seal -> outer rim -> left pinch -> left body edge)
         addTail(sign = -1f, reverse = true)
 
-        // 2. Smooth glossy cylindrical cellophane sleeve hugging x in [-0.0235, +0.0235] at r = 0.0133f
-        val bodySteps = 6
+        val bodySteps = 8
         for (k in 0..bodySteps) {
             val t = k.toFloat() / bodySteps
             val x = -xBody + (2f * xBody) * t
-            // Subtle micro-crinkle near cylinder shoulders while exact max radius stays 0.0133f
             stations.add(WrapStation(x, rBody, 0f, 0f))
         }
 
-        // 3. Right (+X) pleated fan tail (right body edge -> right pinch -> outer rim -> inner seal)
         addTail(sign = 1f, reverse = false)
 
-        // Evaluate exact 3D ring vertices for every station
         val rings = Array(stations.size) { row ->
             val st = stations[row]
             if (st.isPole) {
@@ -437,8 +423,38 @@ object MedalMeshes {
             }
         }
 
-        // Emit watertight faceted/smooth bands with exact geometric outward normals per quad/tri
-        // so sharp folds at the pleated rim edge and tight twist pinch NEVER invert any vertex normal!
+        // Compute smooth area-weighted per-ring vertex normals across non-crease bands so the glossy
+        // cylindrical sleeve & ruffled cellophane pleats show continuous silky studio reflections!
+        val smoothRingN = Array(stations.size) { row ->
+            Array(if (stations[row].isPole) 1 else segments) { V3(0f, 0f, 0f) }
+        }
+        for (row in 0 until stations.lastIndex) {
+            val stLo = stations[row]
+            val stHi = stations[row + 1]
+            if (stLo.isPole || stHi.isPole) continue
+            val isCreaseBand = stLo.hardCrease && stHi.hardCrease
+            if (isCreaseBand) continue
+            val pLo = rings[row]
+            val pHi = rings[row + 1]
+            for (i in 0 until segments) {
+                val j = (i + 1) % segments
+                val a = pLo[i]; val b = pLo[j]; val c = pHi[j]; val d = pHi[i]
+                val n1 = (b - a).cross(c - a)
+                val n2 = (c - a).cross(d - a)
+                smoothRingN[row][i] = smoothRingN[row][i] + n1 + n2
+                smoothRingN[row][j] = smoothRingN[row][j] + n1
+                smoothRingN[row + 1][j] = smoothRingN[row + 1][j] + n1 + n2
+                smoothRingN[row + 1][i] = smoothRingN[row + 1][i] + n2
+            }
+        }
+        for (row in stations.indices) {
+            for (i in smoothRingN[row].indices) {
+                if (smoothRingN[row][i].length() > 1e-9f) {
+                    smoothRingN[row][i] = smoothRingN[row][i].unit()
+                }
+            }
+        }
+
         for (row in 0 until stations.lastIndex) {
             val stLo = stations[row]
             val stHi = stations[row + 1]
@@ -446,6 +462,7 @@ object MedalMeshes {
             val pHi = rings[row + 1]
             val v0 = row.toFloat() / stations.lastIndex
             val v1 = (row + 1).toFloat() / stations.lastIndex
+            val useCrease = stLo.hardCrease && stHi.hardCrease
 
             if (stLo.isPole) {
                 val pole = pLo[0]
@@ -478,27 +495,29 @@ object MedalMeshes {
             } else {
                 for (i in 0 until segments) {
                     val j = (i + 1) % segments
-                    val a = pLo[i]
-                    val b = pLo[j]
-                    val c = pHi[j]
-                    val d = pHi[i]
+                    val a = pLo[i]; val b = pLo[j]; val c = pHi[j]; val d = pHi[i]
                     val u0 = i.toFloat() / segments
                     val u1 = (i + 1).toFloat() / segments
-                    // Split quad cleanly along (a, c) with per-triangle outward normals to guarantee
-                    // zero normal inversion across strongly pleated double-curved cellophane!
-                    val n1 = (b - a).cross(c - a).unit()
+                    val fn1 = (b - a).cross(c - a).unit()
+                    val fn2 = (c - a).cross(d - a).unit()
                     val t1 = (b - a).unit()
-                    triangle(
-                        vertex(a, n1, t1, u0, v0),
-                        vertex(b, n1, t1, u1, v0),
-                        vertex(c, n1, t1, u1, v1)
-                    )
-                    val n2 = (c - a).cross(d - a).unit()
                     val t2 = (c - d).unit()
+                    fun pickN(sn: V3, fn: V3): V3 = if (!useCrease && sn.dot(fn) > 0.35f) sn else fn
+                    val na1 = pickN(smoothRingN[row][i], fn1)
+                    val nb1 = pickN(smoothRingN[row][j], fn1)
+                    val nc1 = pickN(smoothRingN[row + 1][j], fn1)
                     triangle(
-                        vertex(a, n2, t2, u0, v0),
-                        vertex(c, n2, t2, u1, v1),
-                        vertex(d, n2, t2, u0, v1)
+                        vertex(a, na1, t1, u0, v0),
+                        vertex(b, nb1, t1, u1, v0),
+                        vertex(c, nc1, t1, u1, v1)
+                    )
+                    val na2 = pickN(smoothRingN[row][i], fn2)
+                    val nc2 = pickN(smoothRingN[row + 1][j], fn2)
+                    val nd2 = pickN(smoothRingN[row + 1][i], fn2)
+                    triangle(
+                        vertex(a, na2, t2, u0, v0),
+                        vertex(c, nc2, t2, u1, v1),
+                        vertex(d, nd2, t2, u0, v1)
                     )
                 }
             }
@@ -559,15 +578,18 @@ object MedalMeshes {
     fun buildFrontStainlessApronAndScrewsMesh(engine: Engine): MeshData =
         buildFrontStainlessApronAndScrewsRaw().upload(engine)
 
-    internal fun buildFrontStainlessApronAndScrewsRaw(): MedalRawMesh = buildRawMesh {
-        // Upper vertical stainless front lip face at exact z = +0.168f (y in [-0.048, -0.0015]),
-        // then smoothly angled lower stainless payout slide down to y = -0.110f!
+    fun buildFrontApronPlateMesh(engine: Engine): MeshData =
+        buildFrontApronPlateRaw().upload(engine)
+
+    fun buildFrontApronScrewsMesh(engine: Engine): MeshData =
+        buildFrontApronScrewsRaw().upload(engine)
+
+    internal fun buildFrontApronPlateRaw(): MedalRawMesh = buildRawMesh {
         val xMin = -0.208f
         val xMax = 0.208f
         val bX = 0.0012f
         val bY = 0.0012f
 
-        // Upper vertical brushed stainless apron face (exact z = +0.168f!)
         brushedStainlessSlab(
             xMin = xMin,
             xMax = xMax,
@@ -580,8 +602,53 @@ object MedalMeshes {
             bevelZ = 0.0010f
         )
 
-        // Lower angled stainless drop apron descending from y = -0.047f to y = -0.110f
-        // (stepped slightly inward to guide dropped coins cleanly into the lower payout trough)
+        val apronProfileYZ = listOf(
+            V2(-0.110f, 0.148f),
+            V2(-0.110f, 0.159f),
+            V2(-0.047f, 0.167f),
+            V2(-0.047f, 0.156f)
+        )
+        extrudeProfileAlongX(
+            profileYZ = apronProfileYZ,
+            xMin = xMin + 0.001f,
+            xMax = xMax - 0.001f,
+            bevelX = 0.0010f,
+            bevelYZ = 0.0008f
+        )
+    }
+
+    internal fun buildFrontApronScrewsRaw(): MedalRawMesh = buildRawMesh {
+        val screwXs = floatArrayOf(-0.165f, -0.055f, 0.055f, 0.165f)
+        val screwY = -0.018f
+        for (sx in screwXs) {
+            phillipsScrewZ(
+                cx = sx,
+                cy = screwY,
+                zBase = 0.1672f,
+                zCrown = 0.1704f,
+                outerR = 0.0044f
+            )
+        }
+    }
+
+    internal fun buildFrontStainlessApronAndScrewsRaw(): MedalRawMesh = buildRawMesh {
+        val xMin = -0.208f
+        val xMax = 0.208f
+        val bX = 0.0012f
+        val bY = 0.0012f
+
+        brushedStainlessSlab(
+            xMin = xMin,
+            xMax = xMax,
+            yMin = -0.048f,
+            yMax = -0.0015f,
+            zMin = 0.156f,
+            zMax = 0.168f,
+            bevelX = bX,
+            bevelY = bY,
+            bevelZ = 0.0010f
+        )
+
         val apronProfileYZ = listOf(
             V2(-0.110f, 0.148f),
             V2(-0.110f, 0.159f),
@@ -596,8 +663,6 @@ object MedalMeshes {
             bevelYZ = 0.0008f
         )
 
-        // 4 machined Phillips-head mounting screws along front lip at exact y = -0.018f,
-        // x = -0.165, -0.055, +0.055, +0.165!
         val screwXs = floatArrayOf(-0.165f, -0.055f, 0.055f, 0.165f)
         val screwY = -0.018f
         for (sx in screwXs) {
@@ -947,9 +1012,13 @@ object MedalMeshes {
     fun buildCabinetWallsAndDeckMesh(engine: Engine): MeshData =
         buildCabinetWallsAndDeckRaw().upload(engine)
 
-    internal fun buildCabinetWallsAndDeckRaw(): MedalRawMesh = buildRawMesh {
-        // 10a. Left & right white-ivory glossy arcade cabinet side walls (inner face at exact |x| = 0.215,
-        //      matching MedalWorld kCabinetHalfWidth = 0.215; outer face at |x| = 0.224)
+    fun buildCabinetStripedSideWallsMesh(engine: Engine): MeshData =
+        buildCabinetStripedSideWallsRaw().upload(engine)
+
+    fun buildCabinetPlainShellMesh(engine: Engine): MeshData =
+        buildCabinetPlainShellRaw().upload(engine)
+
+    private fun MedalMeshBuilder.emitStripedSideWalls() {
         val wallProfileYZ = listOf(
             V2(-0.155f, -0.250f),
             V2(-0.155f, 0.250f),
@@ -968,11 +1037,14 @@ object MedalMeshes {
                 xMin = x0,
                 xMax = x1,
                 bevelX = 0.0014f,
-                bevelYZ = 0.0014f
+                bevelYZ = 0.0014f,
+                flipCapV = false
             )
         }
+    }
 
-        // 10b. Rear cabinet structural enclosure spine behind the backboard (z in [-0.256, -0.244])
+    private fun MedalMeshBuilder.emitPlainWhiteShell() {
+        // Rear cabinet structural enclosure spine behind the backboard (z in [-0.256, -0.244])
         beveledBox(
             xMin = -0.224f, xMax = 0.224f,
             yMin = -0.155f, yMax = 0.265f,
@@ -980,15 +1052,15 @@ object MedalMeshes {
             bevel = 0.0018f
         )
 
-        // 10c. Upper arcade marquee canopy roof overhang (frames the overhead warm-neutral light feel)
+        // Slim rear header cap flush over the backboard (zMax = -0.222 leaves "V-ZONE MEDAL" 100% unobstructed!)
         beveledBox(
             xMin = -0.224f, xMax = 0.224f,
-            yMin = 0.250f, yMax = 0.268f,
-            zMin = -0.246f, zMax = 0.020f,
-            bevel = 0.0020f
+            yMin = 0.252f, yMax = 0.266f,
+            zMin = -0.246f, zMax = -0.222f,
+            bevel = 0.0018f
         )
 
-        // 10d. Lower cabinet structural floor plate beneath the lower deck and payout bay
+        // Lower cabinet structural floor plate beneath the lower deck and payout bay
         beveledBox(
             xMin = -0.224f, xMax = 0.224f,
             yMin = -0.155f, yMax = -0.140f,
@@ -996,7 +1068,7 @@ object MedalMeshes {
             bevel = 0.0016f
         )
 
-        // 10e. Front control deck left & right white-ivory consoles flanking the central payout trough (|x| in [0.132, 0.215])
+        // Front control deck left & right white-ivory consoles flanking the central payout trough
         for (sign in listOf(-1f, 1f)) {
             val x0 = if (sign < 0f) -0.215f else 0.132f
             val x1 = if (sign < 0f) -0.132f else 0.215f
@@ -1007,7 +1079,6 @@ object MedalMeshes {
                 bevel = 0.0022f
             )
 
-            // Raised ergonomic circular pushbutton bezel collar for the left/right `投入` arcade pushbuttons
             cylinderAlongY(
                 cx = sign * 0.172f,
                 cz = 0.215f,
@@ -1018,7 +1089,7 @@ object MedalMeshes {
             )
         }
 
-        // 10f. Front lower lip apron spanning beneath the payout trough mouth (z in [0.244, 0.254], y in [-0.155, -0.134])
+        // Front lower lip apron spanning beneath the payout trough mouth
         beveledBox(
             xMin = -0.215f, xMax = 0.215f,
             yMin = -0.155f, yMax = -0.134f,
@@ -1026,7 +1097,7 @@ object MedalMeshes {
             bevel = 0.0016f
         )
 
-        // 10g. Twin white-ivory angled 7-segment LED display bezel pods flanking the front console lip
+        // Twin white-ivory angled 7-segment LED display bezel pods flanking the front console lip
         for (sign in listOf(-1f, 1f)) {
             val cx = sign * 0.172f
             beveledBox(
@@ -1036,6 +1107,19 @@ object MedalMeshes {
                 bevel = 0.0015f
             )
         }
+    }
+
+    internal fun buildCabinetStripedSideWallsRaw(): MedalRawMesh = buildRawMesh {
+        emitStripedSideWalls()
+    }
+
+    internal fun buildCabinetPlainShellRaw(): MedalRawMesh = buildRawMesh {
+        emitPlainWhiteShell()
+    }
+
+    internal fun buildCabinetWallsAndDeckRaw(): MedalRawMesh = buildRawMesh {
+        emitStripedSideWalls()
+        emitPlainWhiteShell()
     }
 
     // -------------------------------------------------------------------------
@@ -1111,30 +1195,24 @@ object MedalMeshes {
             buildHopperBarrel(pBack, pFront, rOuter = 0.0215f, rFlange = 0.0245f, rInner = 0.0155f)
         }
 
-        // 12b. Central stainless START checker gate guide bracket aligned 1:1 with MedalWorld
-        //      (kCheckerHalfWidth = 0.026, y in [0.102, 0.132], z in [-0.220, -0.165])
-        beveledBox(
-            xMin = -0.040f, xMax = 0.040f,
-            yMin = 0.098f, yMax = 0.136f,
-            zMin = -0.236f, zMax = -0.228f,
-            bevel = 0.0014f
-        )
+        // 12b. Sleek low-profile chrome START/CHANCE coin-entry slot guide bracket flush against backboard
+        //      (compact profile leaves backboard "START" & "JACKPOT" artwork 100% crisp and unobstructed!)
         for (sign in listOf(-1f, 1f)) {
-            val x0 = if (sign < 0f) -0.039f else 0.027f
-            val x1 = if (sign < 0f) -0.027f else 0.039f
+            val x0 = if (sign < 0f) -0.031f else 0.025f
+            val x1 = if (sign < 0f) -0.025f else 0.031f
             beveledBox(
                 xMin = x0, xMax = x1,
-                yMin = 0.100f, yMax = 0.134f,
-                zMin = -0.230f, zMax = -0.170f,
-                bevel = 0.0014f
+                yMin = 0.088f, yMax = 0.110f,
+                zMin = -0.236f, zMax = -0.214f,
+                bevel = 0.0010f
             )
         }
-        // Upper stainless bridge hood spanning the START checker gate
+        // Thin machined chrome lower coin-catcher sill beneath checker throat
         beveledBox(
-            xMin = -0.039f, xMax = 0.039f,
-            yMin = 0.130f, yMax = 0.138f,
-            zMin = -0.230f, zMax = -0.170f,
-            bevel = 0.0012f
+            xMin = -0.031f, xMax = 0.031f,
+            yMin = 0.084f, yMax = 0.089f,
+            zMin = -0.236f, zMax = -0.212f,
+            bevel = 0.0009f
         )
     }
 
@@ -1337,25 +1415,26 @@ object MedalMeshes {
         buildPayoutTroughRaw().upload(engine)
 
     internal fun buildPayoutTroughRaw(): MedalRawMesh = buildRawMesh {
-        // Lower dark payout trough: y in [-0.140, -0.095], z in [0.168, 0.245], x in [-0.132, +0.132]
-        // Basin floor
+        // Raised brushed-aluminum payout catch trough aligned 1:1 with kPayoutTrayFloorY = -0.112f
+        // so paid-out silver medals bounce, settle, and gleam clearly right inside the visible tray!
+        // Basin floor (bottom at -0.140, coin-catch top surface at exact y = -0.112f)
         beveledBox(
             xMin = -0.132f, xMax = 0.132f,
-            yMin = -0.140f, yMax = -0.132f,
+            yMin = -0.140f, yMax = -0.112f,
             zMin = 0.168f, zMax = 0.245f,
             bevel = 0.0014f
         )
-        // Rear curved/angled payout catch wall
+        // Rear angled catch backstop wall
         beveledBox(
             xMin = -0.132f, xMax = 0.132f,
             yMin = -0.135f, yMax = -0.095f,
             zMin = 0.168f, zMax = 0.176f,
             bevel = 0.0014f
         )
-        // Front curved coin-scoop retainer lip (keeps paid-out medals neatly inside basin)
+        // Front curved coin-scoop retainer lip (keeps settled resting medals neatly inside tray)
         beveledBox(
             xMin = -0.132f, xMax = 0.132f,
-            yMin = -0.135f, yMax = -0.114f,
+            yMin = -0.135f, yMax = -0.095f,
             zMin = 0.236f, zMax = 0.245f,
             bevel = 0.0018f
         )
@@ -1381,28 +1460,28 @@ object MedalMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 15. Auxiliary: Illuminated START Checker Bar & Left/Right `投入` Button Caps
+    // 15. Auxiliary: Compact Illuminated CHANCE Bar & Left/Right `投入` Button Caps
     // -------------------------------------------------------------------------
 
     fun buildCheckerAndButtonLedsMesh(engine: Engine): MeshData =
         buildCheckerAndButtonLedsRaw().upload(engine)
 
     internal fun buildCheckerAndButtonLedsRaw(): MedalRawMesh = buildRawMesh {
-        // 15a. Glowing START checker gate header bar aligned 1:1 with MedalWorld checker (y in [0.102, 0.132])
+        // 15a. Sleek low-profile illuminated CHANCE indicator strip right beneath the START label
         beveledBox(
-            xMin = -0.032f, xMax = 0.032f,
-            yMin = 0.137f, yMax = 0.144f,
-            zMin = -0.226f, zMax = -0.168f,
-            bevel = 0.0012f
+            xMin = -0.026f, xMax = 0.026f,
+            yMin = 0.109f, yMax = 0.114f,
+            zMin = -0.235f, zMax = -0.214f,
+            bevel = 0.0009f
         )
-        // Left & right START gate sensor indicator pips
+        // Subtle twin side sensor LEDs on the compact chrome checker cheeks
         for (sign in listOf(-1f, 1f)) {
             beveledBox(
-                xMin = if (sign < 0f) -0.037f else 0.028f,
-                xMax = if (sign < 0f) -0.028f else 0.037f,
-                yMin = 0.104f, yMax = 0.128f,
-                zMin = -0.172f, zMax = -0.166f,
-                bevel = 0.0008f
+                xMin = if (sign < 0f) -0.030f else 0.025f,
+                xMax = if (sign < 0f) -0.025f else 0.030f,
+                yMin = 0.092f, yMax = 0.106f,
+                zMin = -0.218f, zMax = -0.213f,
+                bevel = 0.0007f
             )
         }
 
@@ -1725,7 +1804,8 @@ private class MedalMeshBuilder {
         xMin: Float,
         xMax: Float,
         bevelX: Float,
-        bevelYZ: Float
+        bevelYZ: Float,
+        flipCapV: Boolean = false
     ) {
         val n = profileYZ.size
         require(n >= 3 && xMax > xMin)
@@ -1809,15 +1889,20 @@ private class MedalMeshBuilder {
         // Ear-clipping triangulation of the inner cap polygon for guaranteed zero self-overlap on concave profiles
         val capTris = triangulateCcwPolygon(inner.toList())
 
+        fun capV(y: Float): Float {
+            val raw = (y - yMinB) / ySpan
+            return if (flipCapV) 1f - raw else raw
+        }
+
         // Left cap at x = xMin (-X outward -> reverse winding)
         val nLeft = V3(-1f, 0f, 0f)
         val tLeft = V3(0f, 0f, 1f)
         for (tri in capTris) {
             val p0 = r0[tri[0]]; val p1 = r0[tri[2]]; val p2 = r0[tri[1]]
             triangle(
-                vertex(p0, nLeft, tLeft, (p0.z - zMinB) / zSpan, (p0.y - yMinB) / ySpan),
-                vertex(p1, nLeft, tLeft, (p1.z - zMinB) / zSpan, (p1.y - yMinB) / ySpan),
-                vertex(p2, nLeft, tLeft, (p2.z - zMinB) / zSpan, (p2.y - yMinB) / ySpan)
+                vertex(p0, nLeft, tLeft, (p0.z - zMinB) / zSpan, capV(p0.y)),
+                vertex(p1, nLeft, tLeft, (p1.z - zMinB) / zSpan, capV(p1.y)),
+                vertex(p2, nLeft, tLeft, (p2.z - zMinB) / zSpan, capV(p2.y))
             )
         }
         // Right cap at x = xMax (+X outward -> forward CCW winding)
@@ -1826,9 +1911,9 @@ private class MedalMeshBuilder {
         for (tri in capTris) {
             val p0 = r3[tri[0]]; val p1 = r3[tri[1]]; val p2 = r3[tri[2]]
             triangle(
-                vertex(p0, nRight, tRight, (p0.z - zMinB) / zSpan, (p0.y - yMinB) / ySpan),
-                vertex(p1, nRight, tRight, (p1.z - zMinB) / zSpan, (p1.y - yMinB) / ySpan),
-                vertex(p2, nRight, tRight, (p2.z - zMinB) / zSpan, (p2.y - yMinB) / ySpan)
+                vertex(p0, nRight, tRight, (p0.z - zMinB) / zSpan, capV(p0.y)),
+                vertex(p1, nRight, tRight, (p1.z - zMinB) / zSpan, capV(p1.y)),
+                vertex(p2, nRight, tRight, (p2.z - zMinB) / zSpan, capV(p2.y))
             )
         }
     }
