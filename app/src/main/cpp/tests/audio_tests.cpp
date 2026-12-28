@@ -113,8 +113,8 @@ CollisionEvent makeFxEvent(MaterialPair pair, float pitchSeed = 0.5f, float x = 
     return ev;
 }
 
-void testAll14ThemesAnd4BgmModes() {
-    constexpr int32_t kNumThemes = 14;
+void testAll16ThemesAnd4BgmModes() {
+    constexpr int32_t kNumThemes = 16;
     constexpr int32_t kNumModes = 4;
     constexpr int32_t kDurationFrames = (kSampleRate * 3) / 2;  // 1.5 s = 72,000 frames
 
@@ -161,7 +161,7 @@ void testAll14ThemesAnd4BgmModes() {
             if (mode == 1) {
                 VZONE_CHECK(rms >= 0.12f);
             } else if (mode >= 2) {
-                // Genuine Tokyo parlor loudness on BONUS & RUSH across all 14 themes (strictly >= 0.08, targeting 0.20..0.32!)
+                // Genuine Tokyo parlor loudness on BONUS & RUSH across all 16 themes (strictly >= 0.08, targeting 0.20..0.32!)
                 VZONE_CHECK(rms >= 0.18f);
             }
             VZONE_CHECK(st.maxSampleDelta < 0.35f);
@@ -185,10 +185,10 @@ void testAll14ThemesAnd4BgmModes() {
         }
     }
 
-    VZONE_CHECK(comboCount == 56);
+    VZONE_CHECK(comboCount == 64);
     VZONE_CHECK(modeMinRms[2] >= 0.08f && modeMinRms[3] >= 0.08f);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAll14ThemesAnd4BgmModes (" << comboCount << "/56 combos"
+              << "[PASS] testAll16ThemesAnd4BgmModes (" << comboCount << "/64 combos"
               << ", maxPeak=" << globalMaxPeak
               << ", IDLE=[" << modeMinRms[0] << ".." << modeMaxRms[0] << "]"
               << ", REACH=[" << modeMinRms[1] << ".." << modeMaxRms[1] << "]"
@@ -199,7 +199,7 @@ void testAll14ThemesAnd4BgmModes() {
               << ", maxDc=" << globalMaxDc << ")\n";
 }
 
-void testAllSignatureFxAcrossAll14Themes() {
+void testAllSignatureFxAcrossAll16Themes() {
     struct FxCase {
         MaterialPair pair;
         const char* name;
@@ -223,7 +223,7 @@ void testAllSignatureFxAcrossAll14Themes() {
     float globalMinRms = 1e9f;
     int32_t comboCount = 0;
 
-    for (int32_t theme = 0; theme < 14; ++theme) {
+    for (int32_t theme = 0; theme < 16; ++theme) {
         for (const auto& fx : fxCases) {
             auto engine = std::make_shared<AudioEngine>();
             VZONE_CHECK(engine->start());
@@ -291,9 +291,9 @@ void testAllSignatureFxAcrossAll14Themes() {
         VZONE_CHECK(mutedWarn.peak == 0.0f);
     }
 
-    VZONE_CHECK(comboCount == 140);
+    VZONE_CHECK(comboCount == 160);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAllSignatureFxAcrossAll14Themes (" << comboCount << "/140 combos"
+              << "[PASS] testAllSignatureFxAcrossAll16Themes (" << comboCount << "/160 combos"
               << ", maxPeak=" << globalMaxPeak
               << ", minRms=" << globalMinRms << ")\n";
 }
@@ -363,23 +363,23 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     constexpr int32_t kSettleFrames = kSampleRate / 20;  // 50 ms volume glide settle
     constexpr int32_t kMeasureFrames = kSampleRate / 2;  // 500 ms
 
-    // A. Independent volume mixers on decoupled (machineTheme=13, bgmTheme=5) + strict 0..13 clamping (-1 follow preserved!)
+    // A. Independent volume mixers on decoupled (machineTheme=15, bgmTheme=5) + strict 0..15 clamping (-1 follow preserved!)
     auto engine = std::make_shared<AudioEngine>();
     VZONE_CHECK(engine->start());
     engine->setMachineTheme(99);
-    VZONE_CHECK(engine->machineTheme() == 13);
+    VZONE_CHECK(engine->machineTheme() == 15);
     engine->setMachineTheme(-3);
     VZONE_CHECK(engine->machineTheme() == 0);
     engine->setBgmTheme(99);
-    VZONE_CHECK(engine->bgmTheme() == 13);
+    VZONE_CHECK(engine->bgmTheme() == 15);
     engine->setBgmTheme(-5);
     VZONE_CHECK(engine->bgmTheme() == -1);
-    engine->setMachineTheme(13);
+    engine->setMachineTheme(15);
     engine->setBgmTheme(5);
     engine->setBgmMode(2);
     engine->setBgmMuted(false);
     engine->setMuted(false);
-    VZONE_CHECK(engine->machineTheme() == 13);
+    VZONE_CHECK(engine->machineTheme() == 15);
     VZONE_CHECK(engine->bgmTheme() == 5);
 
     // Bus check 1: bgmVolume=0, sfxVolume=1 -> BGM silent, SFX full!
@@ -391,8 +391,8 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     VZONE_CHECK(bgmZeroNoSfx.peak < 1e-4f);
 
     engine->enqueueEvent(makeFxEvent(MaterialPair::SakiBareAlert));
-    std::vector<float> sfxTheme13Buf;
-    const RenderStats bgmZeroWithSfx = renderAndMeasure(*engine, kMeasureFrames, &sfxTheme13Buf);
+    std::vector<float> sfxTheme15Buf;
+    const RenderStats bgmZeroWithSfx = renderAndMeasure(*engine, kMeasureFrames, &sfxTheme15Buf);
     VZONE_CHECK(bgmZeroWithSfx.nonFinite == 0);
     VZONE_CHECK(bgmZeroWithSfx.peak <= kPeakCeiling);
     VZONE_CHECK(bgmZeroWithSfx.rms() > 0.05f);
@@ -403,7 +403,7 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     VZONE_CHECK(bgmRef->start());
     VZONE_CHECK(bgmWithMutedSfx->start());
     for (auto* eng : {bgmRef.get(), bgmWithMutedSfx.get()}) {
-        eng->setMachineTheme(13);
+        eng->setMachineTheme(15);
         eng->setBgmTheme(5);
         eng->setBgmMode(2);
         eng->setBgmMuted(false);
@@ -427,7 +427,7 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     }
     VZONE_CHECK(maxSfxLeak < 1e-4f);
 
-    // B. Prove machineTheme=13 SFX is unaffected by bgmTheme=5 (differs from machineTheme=5 SFX)
+    // B. Prove machineTheme=15 SFX is unaffected by bgmTheme=5 (differs from machineTheme=5 SFX)
     auto sfxTheme5 = std::make_shared<AudioEngine>();
     VZONE_CHECK(sfxTheme5->start());
     sfxTheme5->setMachineTheme(5);
@@ -441,28 +441,28 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     renderAndMeasure(*sfxTheme5, kMeasureFrames, &sfxTheme5Buf);
 
     double sfxDiffSq = 0.0;
-    for (size_t i = 0; i < sfxTheme13Buf.size(); ++i) {
-        const double d = static_cast<double>(sfxTheme13Buf[i]) - static_cast<double>(sfxTheme5Buf[i]);
+    for (size_t i = 0; i < sfxTheme15Buf.size(); ++i) {
+        const double d = static_cast<double>(sfxTheme15Buf[i]) - static_cast<double>(sfxTheme5Buf[i]);
         sfxDiffSq += d * d;
     }
-    const float sfxDiffRms = static_cast<float>(std::sqrt(sfxDiffSq / static_cast<double>(sfxTheme13Buf.size())));
+    const float sfxDiffRms = static_cast<float>(std::sqrt(sfxDiffSq / static_cast<double>(sfxTheme15Buf.size())));
     VZONE_CHECK(sfxDiffRms > 0.05f);
 
-    // C. Prove bgmTheme=5 overrides BGM away from machineTheme=13 (differs from bgmTheme=-1 follow)
-    auto bgmFollow13 = std::make_shared<AudioEngine>();
-    VZONE_CHECK(bgmFollow13->start());
-    bgmFollow13->setMachineTheme(13);
-    bgmFollow13->setBgmTheme(-1);
-    bgmFollow13->setBgmMode(2);
-    bgmFollow13->setBgmVolume(1.0f);
-    bgmFollow13->setSfxVolume(0.0f);
-    renderAndMeasure(*bgmFollow13, kSettleFrames);
-    std::vector<float> bgmFollow13Buf;
-    renderAndMeasure(*bgmFollow13, kMeasureFrames, &bgmFollow13Buf);
+    // C. Prove bgmTheme=5 overrides BGM away from machineTheme=15 (differs from bgmTheme=-1 follow)
+    auto bgmFollow15 = std::make_shared<AudioEngine>();
+    VZONE_CHECK(bgmFollow15->start());
+    bgmFollow15->setMachineTheme(15);
+    bgmFollow15->setBgmTheme(-1);
+    bgmFollow15->setBgmMode(2);
+    bgmFollow15->setBgmVolume(1.0f);
+    bgmFollow15->setSfxVolume(0.0f);
+    renderAndMeasure(*bgmFollow15, kSettleFrames);
+    std::vector<float> bgmFollow15Buf;
+    renderAndMeasure(*bgmFollow15, kMeasureFrames, &bgmFollow15Buf);
 
     double bgmDiffSq = 0.0;
     for (size_t i = 0; i < bgmRefBuf.size(); ++i) {
-        const double d = static_cast<double>(bgmRefBuf[i]) - static_cast<double>(bgmFollow13Buf[i]);
+        const double d = static_cast<double>(bgmRefBuf[i]) - static_cast<double>(bgmFollow15Buf[i]);
         bgmDiffSq += d * d;
     }
     const float bgmDiffRms = static_cast<float>(std::sqrt(bgmDiffSq / static_cast<double>(bgmRefBuf.size())));
@@ -477,7 +477,7 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
 }
 
 void test24VoiceRapidStressAndPeakCeiling() {
-    const int32_t stressThemes[5] = {9, 10, 11, 12, 13};
+    const int32_t stressThemes[7] = {9, 10, 11, 12, 13, 14, 15};
     float worstPeak = 0.0f;
     float minStressRms = 1e9f;
 
@@ -574,11 +574,12 @@ void testSharedPtrWeakCallbackLifecycleSafeAfterDestroy() {
 }
 
 void testModeSwitchContinuityAndFullCycle() {
-    // Codex P1: Test live mode transitions 0->1->2->3->0 + full 64-step sweeps on Raijin (142 BPM),
-    // DragonPhoenix (144 BPM), ValkyrieTrance (168 BPM) & PharaohSwing (132 BPM)!
+    // Test live mode transitions 0->1->2->3->0 + full 64-step sweeps on Raijin (142 BPM),
+    // DragonPhoenix (144 BPM), ValkyrieTrance (168 BPM), PharaohSwing (132 BPM),
+    // PrismEuro (140 BPM) & AbyssalWave (134 BPM)!
     float worstDelta = 0.0f;
     float worstPeak = 0.0f;
-    for (int32_t theme : {9, 10, 11, 12, 13}) {
+    for (int32_t theme : {9, 10, 11, 12, 13, 14, 15}) {
         auto engine = std::make_shared<AudioEngine>();
         VZONE_CHECK(engine->start());
         engine->setMachineTheme(theme);
@@ -593,10 +594,10 @@ void testModeSwitchContinuityAndFullCycle() {
         float prevR = 0.0f;
         for (int m = 0; m < 5; ++m) {
             engine->setBgmMode(modes[m]);
-            // First mode sweeps full 64-step sequence (7.4s for PharaohSwing @ 132 BPM, 6.8s for Themes 10..12); subsequent transitions 0.6s
-            const int32_t frames = (m == 0 && theme == 13)
+            // First mode sweeps full 64-step sequence (7.4s for PharaohSwing/AbyssalWave, 6.9s for Themes 10..12/14); subsequent transitions 0.6s
+            const int32_t frames = (m == 0 && (theme == 13 || theme == 15))
                 ? (kSampleRate * 74 / 10)
-                : ((m == 0 && (theme == 10 || theme == 11 || theme == 12)) ? (kSampleRate * 68 / 10) : (kSampleRate * 6 / 10));
+                : ((m == 0 && (theme == 10 || theme == 11 || theme == 12 || theme == 14)) ? (kSampleRate * 69 / 10) : (kSampleRate * 6 / 10));
             const RenderStats st = renderAndMeasure(*engine, frames, &seg, prevL, prevR);
             VZONE_CHECK(st.nonFinite == 0);
             VZONE_CHECK(st.peak < kPeakCeiling);
@@ -653,8 +654,8 @@ void testPinPingsAndBallClacksCutThroughPresence() {
 }  // namespace
 
 int main() {
-    testAll14ThemesAnd4BgmModes();
-    testAllSignatureFxAcrossAll14Themes();
+    testAll16ThemesAnd4BgmModes();
+    testAllSignatureFxAcrossAll16Themes();
     testMuteEpochExactSilenceAndNoZombieReplay();
     testDecoupledMachineSfxVsBgmThemeAndVolumeMixers();
     test24VoiceRapidStressAndPeakCeiling();

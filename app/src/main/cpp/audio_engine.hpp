@@ -34,14 +34,16 @@ enum class MachineTheme : int32_t {
     RaijinGod = 10,
     DragonPhoenix = 11,
     ValkyrieTrance = 12,
-    PharaohSwing = 13
+    PharaohSwing = 13,
+    PrismEuro = 14,
+    AbyssalWave = 15
 };
 
 enum class SignatureFx : uint8_t {
     LeftShootWarning = 26
 };
 
-// Low-latency procedural pachinko sound & real-time 14-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 16-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -49,9 +51,10 @@ enum class SignatureFx : uint8_t {
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
 //     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus / Dragon-Phoenix
-//     Millennium Symphony / Valkyrie Eurobeat-Trance / Pharaoh Hijaz Big-Band Swing Fanfare,
+//     Millennium Symphony / Valkyrie Eurobeat-Trance / Pharaoh Hijaz Big-Band Swing /
+//     Prism Aurora Euro-Dance / Abyssal Tide Melodic DnB Fanfare,
 //     Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 14-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+// - Real-time lock-free step-sequenced 16-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -146,7 +149,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..13 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..15 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -512,6 +515,51 @@ private:
         float pharaohOudLpR = 0.0f;
         int32_t pharaohOudPanStep = 0;
 
+        // Theme 14 (PRISM_AURORA) 140-180 BPM Hologram Prism Euro-Dance / Synth-Pop state:
+        // Uplifting F#m/A/D/E euphoric stabs, octave driving bass, sparkling 16th FM prism bell arps,
+        // crisp Euro-Dance clap/snare body & wide stereo 3-oscillator Euro-Dance lead
+        float prismLeadPhaseC = 0.0f;
+        float prismVibPhase = 0.0f;
+        float prismLeadBrightEnv = 0.0f;
+        float prismBassOctPhase = 0.0f;
+        float prismSnareBodyPhase = 0.0f;
+        float prismSnareBodyEnv = 0.0f;
+        float prismSnareBodyPitch = 0.0f;
+        float prismClapLpL = 0.0f;
+        float prismClapLpR = 0.0f;
+        float prismStabPhase1R = 0.0f;
+        float prismStabPhase2R = 0.0f;
+        float prismStabPhase3R = 0.0f;
+        float prismStabBrightEnv = 0.0f;
+        float prismBellPhase = 0.0f;
+        float prismBellBrightEnv = 0.0f;
+        float prismBellLpL = 0.0f;
+        float prismBellLpR = 0.0f;
+        int32_t prismBellPanStep = 0;
+
+        // Theme 15 (ABYSSAL_TIDE) 134-172 BPM Deep-Sea Melodic DnB / Synth-Rock state:
+        // C#m/Em rolling sub-reese bassline, syncopated breakbeat kick-snare drive,
+        // bioluminescent sonar bell lead/arp, and soaring stereo string-synth pads
+        float abyssalReesePhaseR = 0.0f;
+        float abyssalSubDropEnv = 0.0f;
+        float abyssalLeadPhaseC = 0.0f;
+        float abyssalLeadVibPhase = 0.0f;
+        float abyssalLeadBrightEnv = 0.0f;
+        float abyssalSnareBodyPhase = 0.0f;
+        float abyssalSnareBodyEnv = 0.0f;
+        float abyssalSnareBodyPitch = 0.0f;
+        float abyssalBreakLpL = 0.0f;
+        float abyssalBreakLpR = 0.0f;
+        float abyssalPadPhase1R = 0.0f;
+        float abyssalPadPhase2R = 0.0f;
+        float abyssalPadPhase3R = 0.0f;
+        float abyssalPadBrightEnv = 0.0f;
+        float abyssalSonarPhase = 0.0f;
+        float abyssalSonarBrightEnv = 0.0f;
+        float abyssalSonarLpL = 0.0f;
+        float abyssalSonarLpR = 0.0f;
+        int32_t abyssalSonarPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -673,6 +721,39 @@ private:
         float dWallSustain = 0.9999f;
         float dWallBright = 0.9992f;
         float dSparkle = 0.9996f;
+        float dPrismKick = 0.9997f;
+        float dPrismKickPitch = 0.9982f;
+        float dPrismSnare = 0.9996f;
+        float dPrismSnareBody = 0.9992f;
+        float dPrismSnareBodyPitch = 0.9982f;
+        float dPrismBass = 0.9997f;
+        float dPrismBassFast = 0.9996f;
+        float dPrismLead = 0.9999f;
+        float dPrismLeadFast = 0.9998f;
+        float dPrismLeadBright = 0.9993f;
+        float dPrismStab = 0.9998f;
+        float dPrismStabShort = 0.9996f;
+        float dPrismStabBright = 0.9992f;
+        float dPrismBell = 0.9997f;
+        float dPrismBellFast = 0.9996f;
+        float dPrismBellBright = 0.9991f;
+        float dAbyssalKick = 0.9997f;
+        float dAbyssalKickPitch = 0.9984f;
+        float dAbyssalSnare = 0.9996f;
+        float dAbyssalSnareBody = 0.9992f;
+        float dAbyssalSnareBodyPitch = 0.9982f;
+        float dAbyssalReese = 0.9998f;
+        float dAbyssalReeseFast = 0.9997f;
+        float dAbyssalSubDrop = 0.9994f;
+        float dAbyssalLead = 0.9999f;
+        float dAbyssalLeadFast = 0.9998f;
+        float dAbyssalLeadBright = 0.9994f;
+        float dAbyssalPad = 0.9999f;
+        float dAbyssalPadShort = 0.9997f;
+        float dAbyssalPadBright = 0.9993f;
+        float dAbyssalSonar = 0.9997f;
+        float dAbyssalSonarFast = 0.9996f;
+        float dAbyssalSonarBright = 0.9992f;
 
         void resetSequence();
     };
