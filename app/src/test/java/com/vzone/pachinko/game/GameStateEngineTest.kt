@@ -39,8 +39,11 @@ class GameStateEngineTest {
         assertTrue(engine.state.rightShootGuided)
         assertTrue(engine.state.bonusTargetBalls >= 3000)
 
-        // Advance through GIMMICK_CRASH + BONUS_UPGRADE roulette -> BONUS_PAYOUT
-        repeat(160) { engine.update(0.02f) }
+        // Advance through GIMMICK_CRASH (2.35s) + BONUS_UPGRADE roulette (2 * 1.15s) -> BONUS_PAYOUT
+        var advanceGuard = 0
+        while (engine.state.phase != SpinPhase.BONUS_PAYOUT && advanceGuard++ < 320) {
+            engine.update(0.02f)
+        }
         assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
         assertTrue(engine.state.attackerOpen)
         assertFalse("Denchu must stay CLOSED during BONUS_PAYOUT", engine.state.denchuOpen)
@@ -78,7 +81,7 @@ class GameStateEngineTest {
         var sawPush = false
         var sawBlackout = false
         var sawUpgrade = false
-        for (step in 0 until 420) {
+        for (step in 0 until 950) {
             val t = engine.update(0.02f)
             if (engine.state.phase == SpinPhase.PUSH_CLIMAX && !sawPush) {
                 sawPush = true
@@ -251,7 +254,7 @@ class GameStateEngineTest {
 
         // Verify 3D gimmick peaks then retracts cleanly (<0.25) before BONUS_PAYOUT so digits stay clear!
         var peakGimmick = 0f
-        repeat(48) {
+        repeat(114) {
             engine.update(0.02f)
             if (engine.state.gimmickDropProgress > peakGimmick) peakGimmick = engine.state.gimmickDropProgress
         }
@@ -283,7 +286,7 @@ class GameStateEngineTest {
 
         // Enter RUSH_ST -> Through-Gate refreshes open Denchu without warning!
         engine.onVZoneDirectEntry()
-        repeat(300) {
+        repeat(420) {
             if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
             engine.update(0.05f)
         }
@@ -334,7 +337,7 @@ class GameStateEngineTest {
 
         var totalPaidCredits = 0
         var guard = 0
-        while (engine.state.phase != SpinPhase.BONUS_PAYOUT && guard++ < 240) {
+        while (engine.state.phase != SpinPhase.BONUS_PAYOUT && guard++ < 320) {
             totalPaidCredits += engine.update(0.02f).creditPayoutBalls
         }
         assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
@@ -373,7 +376,7 @@ class GameStateEngineTest {
         engine.selectMachine(MachineId.HAOU_FIST)
         // Enter RUSH via first V, then direct V in RUSH awards top tier 4500!
         engine.onVZoneDirectEntry()
-        repeat(300) {
+        repeat(420) {
             if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
             engine.update(0.05f)
         }
@@ -384,7 +387,7 @@ class GameStateEngineTest {
         assertEquals(2, engine.state.feverCombo)
 
         // Expiring ST cleanly resets feverCombo streak to 0 (single hits never accumulate to 5-chain!)
-        repeat(300) {
+        repeat(420) {
             if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
             engine.update(0.05f)
         }
@@ -529,7 +532,7 @@ class GameStateEngineTest {
         val phantomEngine = GameStateEngine(Random(77))
         phantomEngine.selectMachine(MachineId.LUPIN_TRIGGER)
         phantomEngine.onVZoneDirectEntry()
-        repeat(300) {
+        repeat(420) {
             if (phantomEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
             phantomEngine.update(0.05f)
         }
@@ -552,7 +555,7 @@ class GameStateEngineTest {
             probEngine.onHesoEntry()
             probEngine.onHesoEntry()
             var guard = 0
-            while ((probEngine.state.phase != SpinPhase.IDLE || probEngine.state.reserveCount > 0) && guard++ < 600) {
+            while ((probEngine.state.phase != SpinPhase.IDLE || probEngine.state.reserveCount > 0) && guard++ < 900) {
                 val trig = probEngine.update(0.05f)
                 if (probEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
                     probEngine.onPushButtonPressed()
@@ -576,7 +579,7 @@ class GameStateEngineTest {
             stEng.selectMachine(MachineId.LUPIN_TRIGGER)
             stEng.settings = stEng.settings.copy(specMode = MachineSpecMode.ONIGAKARI_349)
             stEng.onVZoneDirectEntry()
-            repeat(300) {
+            repeat(420) {
                 if (stEng.state.phase == SpinPhase.RUSH_ST) return@repeat
                 stEng.update(0.05f)
             }
@@ -616,7 +619,7 @@ class GameStateEngineTest {
         )
         repeat(400) {
             rushEngine.onVZoneDirectEntry()
-            repeat(260) {
+            repeat(450) {
                 if (rushEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
                 rushEngine.update(0.05f)
             }
@@ -656,7 +659,7 @@ class GameStateEngineTest {
             // 2. Physical V-zone entry triggers GIMMICK_CRASH -> BONUS_PAYOUT -> RUSH_ST!
             engine.onVZoneDirectEntry()
             assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
-            repeat(300) {
+            repeat(420) {
                 if (engine.state.phase == SpinPhase.RUSH_ST) return@repeat
                 engine.update(0.05f)
             }
@@ -705,7 +708,7 @@ class GameStateEngineTest {
         )
         prismEngine.triggerPracticeHotShowcase()
         val seenPrismUpgradeHeadlines = mutableListOf<String>()
-        for (step in 0 until 420) {
+        for (step in 0 until 950) {
             prismEngine.update(0.02f)
             if (prismEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
                 repeat(6) { prismEngine.onPushButtonPressed() }
@@ -731,7 +734,7 @@ class GameStateEngineTest {
         )
         abyssalEngine.triggerPracticeHotShowcase()
         val seenAbyssalUpgradeHeadlines = mutableListOf<String>()
-        for (step in 0 until 420) {
+        for (step in 0 until 950) {
             abyssalEngine.update(0.02f)
             if (abyssalEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
                 repeat(6) { abyssalEngine.onPushButtonPressed() }
@@ -803,7 +806,7 @@ class GameStateEngineTest {
     fun bonusPayoutKeepsDenchuClosedAttackerOpenAndAdvances10CountRounds() {
         val engine = GameStateEngine(Random(777))
         engine.onVZoneDirectEntry()
-        repeat(160) {
+        repeat(320) {
             if (engine.state.phase == SpinPhase.BONUS_PAYOUT) return@repeat
             engine.update(0.02f)
         }
@@ -858,11 +861,11 @@ class GameStateEngineTest {
         var slowElapsed = 0f
         slowEngine.onHesoEntry()
         assertEquals(SpinPhase.SPINNING, slowEngine.state.phase)
-        while (slowEngine.state.phase == SpinPhase.SPINNING && slowElapsed < 2.0f) {
+        while (slowEngine.state.phase == SpinPhase.SPINNING && slowElapsed < 2.2f) {
             slowEngine.update(0.02f)
             slowElapsed += 0.02f
         }
-        assertTrue("0-reserve normal spin must run full ~1.05s (got $slowElapsed)", slowElapsed >= 1.00f)
+        assertTrue("0-reserve normal spin must run full ~1.45s (got $slowElapsed)", slowElapsed >= 1.40f)
 
         val fastEngine = GameStateEngine(Random(9001))
         fastEngine.updateSettings(fastEngine.settings.copy(sakiBareEnabled = false))
@@ -872,7 +875,7 @@ class GameStateEngineTest {
 
         // Complete the first spin (which drains to IDLE then pops reserve #1 with reservesAtStart = 4)
         var guard = 0
-        while (fastEngine.state.reserveCount == GameStateEngine.MAX_RESERVES && guard++ < 200) {
+        while (fastEngine.state.reserveCount == GameStateEngine.MAX_RESERVES && guard++ < 400) {
             fastEngine.update(0.02f)
             if (fastEngine.state.phase == SpinPhase.PUSH_CLIMAX) fastEngine.onPushButtonPressed()
         }
@@ -905,7 +908,7 @@ class GameStateEngineTest {
         )
         solarEngine.triggerPracticeHotShowcase()
         val seenSolarUpgradeHeadlines = mutableListOf<String>()
-        for (step in 0 until 450) {
+        for (step in 0 until 950) {
             solarEngine.update(0.02f)
             if (solarEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
                 repeat(6) { solarEngine.onPushButtonPressed() }
@@ -936,7 +939,7 @@ class GameStateEngineTest {
         assertEquals(0, cyberEngine.state.totalJackpots)
 
         cyberEngine.onVZoneDirectEntry()
-        repeat(300) {
+        repeat(420) {
             if (cyberEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
             cyberEngine.update(0.05f)
         }
@@ -979,7 +982,7 @@ class GameStateEngineTest {
                 if (fired) sakiBareCount++
                 var won = false
                 var guard = 0
-                while (engine.state.phase != SpinPhase.IDLE && guard++ < 120) {
+                while (engine.state.phase != SpinPhase.IDLE && guard++ < 180) {
                     val trig = engine.update(0.15f)
                     if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
                         val pushTrig = engine.onPushButtonPressed()
@@ -1082,7 +1085,7 @@ class GameStateEngineTest {
         var sawPushStars = 0
         var sawFlashDecayToZero = false
 
-        for (step in 0 until 260) {
+        for (step in 0 until 450) {
             val trig = engine.update(0.02f)
             if (trig.reserveUpgraded) {
                 sawReserveUpgrade = true
@@ -1133,7 +1136,7 @@ class GameStateEngineTest {
         for (spin in 0 until 80) {
             normalEngine.onHesoEntry()
             var guard = 0
-            while (normalEngine.state.phase != SpinPhase.IDLE && guard++ < 260) {
+            while (normalEngine.state.phase != SpinPhase.IDLE && guard++ < 360) {
                 val trig = normalEngine.update(0.05f)
                 if (trig.reserveUpgraded) {
                     sawNaturalUpgrade = true
@@ -1205,13 +1208,13 @@ class GameStateEngineTest {
         assertFalse(gateDuringFreeze.leftShootWarningTriggered)
         assertFalse(engine.state.denchuOpen)
 
-        // 3. Step through 2.80s freeze: verify d1 == d2 == d3 progression, 7-7-7 lock >= 0.78f, and clean crash transition!
+        // 3. Step through 4.40s freeze: verify d1 == d2 == d3 progression, 7-7-7 lock >= 0.78f, and clean crash transition!
         val seenSyncDigits = mutableSetOf<Int>()
         var sawSevenLockBeforeCrash = false
         var prevDigit = 1
         var crashTrigger = GameLoopTriggers()
         var steps = 0
-        while (engine.state.phase == SpinPhase.ZENKAITEN_FREEZE && steps++ < 220) {
+        while (engine.state.phase == SpinPhase.ZENKAITEN_FREEZE && steps++ < 280) {
             val (d1, d2, d3) = engine.state.reelDigits
             assertEquals("Zenkaiten reels d1 and d2 must stay synchronized", d1, d2)
             assertEquals("Zenkaiten reels d2 and d3 must stay synchronized", d2, d3)
@@ -1328,7 +1331,7 @@ class GameStateEngineTest {
         )
         casinoEngine.triggerPracticeHotShowcase()
         val seenCasinoHeadlines = mutableListOf<String>()
-        for (step in 0 until 450) {
+        for (step in 0 until 950) {
             casinoEngine.update(0.02f)
             if (casinoEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
                 repeat(6) { casinoEngine.onPushButtonPressed() }
@@ -1346,5 +1349,270 @@ class GameStateEngineTest {
         assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 昇格!! 1500!!"))
         assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 昇格!! 3000!!"))
         assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 超昇格!! 6000!!"))
+    }
+
+    @Test
+    fun allSixPlayfieldArchitecturesCoveredAcross20MachinesAndConsistentWithHanemono() {
+        assertEquals(6, PlayfieldArchitecture.entries.size)
+        assertEquals((0..5).toSet(), PlayfieldArchitecture.entries.map { it.boardMode }.toSet())
+        assertEquals("王道ステージ", PlayfieldArchitecture.CLASSIC_STAGE.badgeLabel)
+        assertEquals("羽根3穴クルーン", PlayfieldArchitecture.HANEMONO_KRUUN.badgeLabel)
+        assertEquals("広域海ツイン風車", PlayfieldArchitecture.OCEAN_WIDE.badgeLabel)
+        assertEquals("電脳スラローム", PlayfieldArchitecture.CYBER_SLALOM.badgeLabel)
+        assertEquals("常設ミニクルーン", PlayfieldArchitecture.GOLD_MINIKRUUN.badgeLabel)
+        assertEquals("羽根6穴回転体V", PlayfieldArchitecture.HANEMONO_ROULETTE.badgeLabel)
+
+        val byArch = MachineId.entries.groupBy { it.playfieldArch }
+        assertEquals(PlayfieldArchitecture.entries.toSet(), byArch.keys)
+
+        assertEquals(
+            setOf(MachineId.ONIGAKARI_2, MachineId.HAOU_FIST, MachineId.SENGOKU_ZAN, MachineId.RAIJIN_GOD),
+            byArch[PlayfieldArchitecture.CLASSIC_STAGE]?.toSet()
+        )
+        assertEquals(
+            setOf(MachineId.HANEMONO_CLASSIC, MachineId.ROYAL_PHARAOH),
+            byArch[PlayfieldArchitecture.HANEMONO_KRUUN]?.toSet()
+        )
+        assertEquals(
+            setOf(MachineId.OCEAN_PARADISE, MachineId.ABYSSAL_TIDE, MachineId.STELLAR_ANGEL, MachineId.PRISM_AURORA),
+            byArch[PlayfieldArchitecture.OCEAN_WIDE]?.toSet()
+        )
+        assertEquals(
+            setOf(MachineId.EVA_IMPACT, MachineId.NEON_CYBER, MachineId.CRIMSON_VALKYRIE, MachineId.COSMIC_LEVIATHAN),
+            byArch[PlayfieldArchitecture.CYBER_SLALOM]?.toSet()
+        )
+        assertEquals(
+            setOf(
+                MachineId.GARO_GOLD,
+                MachineId.LUPIN_TRIGGER,
+                MachineId.DRAGON_PHOENIX,
+                MachineId.SOLAR_EMPEROR,
+                MachineId.MIDNIGHT_JAZZ_CASINO
+            ),
+            byArch[PlayfieldArchitecture.GOLD_MINIKRUUN]?.toSet()
+        )
+        assertEquals(
+            setOf(MachineId.CYBER_KRUUN),
+            byArch[PlayfieldArchitecture.HANEMONO_ROULETTE]?.toSet()
+        )
+
+        MachineId.entries.forEach { id ->
+            val expectedHanemono = id.playfieldArch.boardMode in setOf(1, 5)
+            assertEquals("$id isHanemono must match boardMode in {1, 5}", expectedHanemono, id.isHanemono)
+        }
+    }
+
+    @Test
+    fun spReachBattleProgressesThroughAllThreeActsFor4Point8SecondsAndLocksReelsSequentially() {
+        // 1. Verify sequential reelStopMask (0 -> 1 -> 5 -> 7) and reelBounceTimers during SPINNING
+        val spinEngine = GameStateEngine(Random(9001))
+        spinEngine.updateSettings(spinEngine.settings.copy(sakiBareEnabled = false))
+        spinEngine.onHesoEntry()
+        assertEquals(SpinPhase.SPINNING, spinEngine.state.phase)
+        assertEquals(0, spinEngine.state.reelStopMask)
+
+        val observedMasks = mutableListOf(spinEngine.state.reelStopMask)
+        var sawLeftBounce = false
+        var sawRightBounce = false
+        var sawCenterBounce = false
+        var spinSteps = 0
+        while (spinEngine.state.phase == SpinPhase.SPINNING && spinSteps++ < 120) {
+            spinEngine.update(0.02f)
+            val mask = spinEngine.state.reelStopMask
+            if (observedMasks.last() != mask) observedMasks.add(mask)
+            if (spinEngine.state.reelBounceTimers.first > 0.8f) sawLeftBounce = true
+            if (spinEngine.state.reelBounceTimers.third > 0.8f) sawRightBounce = true
+            if (spinEngine.state.reelBounceTimers.second > 0.8f) sawCenterBounce = true
+        }
+        assertEquals(listOf(0, 1, 5, 7), observedMasks)
+        assertTrue("Left reel lock must trigger left bounce timer", sawLeftBounce)
+        assertTrue("Right reel lock must trigger right bounce timer", sawRightBounce)
+        assertTrue("Center reel lock on miss settle must trigger center bounce timer", sawCenterBounce)
+
+        // 2. Verify SP_REACH_BATTLE progresses cleanly through Act 1 -> Act 2 -> Act 3 over ~4.80s
+        val spEngine = GameStateEngine(Random(202648))
+        spEngine.updateSettings(spEngine.settings.copy(specMode = MachineSpecMode.PRACTICE))
+        spEngine.triggerPracticeHotShowcase()
+
+        // Advance out of PSEUDO_3 (2.05s) into SP_REACH_BATTLE
+        var guard = 0
+        while (spEngine.state.phase == SpinPhase.PSEUDO_3 && guard++ < 150) {
+            spEngine.update(0.02f)
+        }
+        assertEquals(SpinPhase.SP_REACH_BATTLE, spEngine.state.phase)
+        assertEquals(1, spEngine.state.spActStage)
+        assertEquals(5, spEngine.state.reelStopMask)
+        assertTrue("spTitleColorTier must be in 0..3", spEngine.state.spTitleColorTier in 0..3)
+
+        val actSequence = mutableListOf(spEngine.state.spActStage)
+        var spElapsed = 0f
+        var sawChanceUpFlash = false
+        var sawChanceUpDecay = false
+        var sawAct3CutIn = false
+        while (spEngine.state.phase == SpinPhase.SP_REACH_BATTLE && spElapsed < 6.5f) {
+            spEngine.update(0.02f)
+            spElapsed += 0.02f
+            if (spEngine.state.phase == SpinPhase.SP_REACH_BATTLE) {
+                val act = spEngine.state.spActStage
+                if (actSequence.last() != act) actSequence.add(act)
+                if (act == 2 && spEngine.state.chanceUpFlash > 0.8f) sawChanceUpFlash = true
+                if (sawChanceUpFlash && spEngine.state.chanceUpFlash == 0f) sawChanceUpDecay = true
+                if (act == 3 && spEngine.state.cutInFlash > 0.8f) sawAct3CutIn = true
+            }
+        }
+        assertEquals(listOf(1, 2, 3), actSequence)
+        assertTrue("SP_REACH_BATTLE must last ~4.80s (got $spElapsed)", spElapsed in 4.74f..4.90f)
+        assertTrue("Act 2 must fire chanceUpFlash", sawChanceUpFlash)
+        assertTrue("chanceUpFlash must decay cleanly to 0", sawChanceUpDecay)
+        assertTrue("Act 3 must fire final climax cut-in", sawAct3CutIn)
+        assertEquals(SpinPhase.PUSH_CLIMAX, spEngine.state.phase)
+        assertEquals("spActStage must reset to 0 outside SP_REACH_BATTLE", 0, spEngine.state.spActStage)
+    }
+
+    @Test
+    fun losingPushResolvesIntoNearMissRevealWithPlusMinusOneDigitBeforeIdle() {
+        val engine = GameStateEngine(Random(202655))
+        engine.updateSettings(
+            engine.settings.copy(
+                machineId = MachineId.ONIGAKARI_2,
+                specMode = MachineSpecMode.ONIGAKARI_349,
+                sakiBareEnabled = true,
+                sakiBareReliability = SakiBareReliability.STANDARD_40
+            )
+        )
+
+        var verifiedLosingNearMiss = false
+        for (attempt in 0 until 200) {
+            engine.onHesoEntry()
+            var guard = 0
+            while (engine.state.phase != SpinPhase.IDLE && guard++ < 700) {
+                engine.update(0.02f)
+                if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    repeat(6) {
+                        if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                            engine.onPushButtonPressed()
+                        }
+                    }
+                    if (engine.state.phase == SpinPhase.NEAR_MISS_REVEAL) {
+                        val (d1, d2, d3) = engine.state.reelDigits
+                        assertEquals("Left and right reels must match on reach near-miss", d1, d3)
+                        val expectedMinus1 = ((d1 - 2 + 9) % 9) + 1
+                        val expectedPlus1 = (d1 % 9) + 1
+                        assertTrue(
+                            "Near-miss center digit must be exact ±1コマ from $d1 (got $d2)",
+                            d2 == expectedMinus1 || d2 == expectedPlus1
+                        )
+                        assertFalse("NEAR_MISS_REVEAL must not be a right-shoot phase", engine.state.isRightShootPhase)
+                        assertFalse("NEAR_MISS_REVEAL must not be fever active", engine.state.isFeverActive)
+                        assertEquals(7, engine.state.reelStopMask)
+                        assertEquals(1.0f, engine.state.reelBounceTimers.second, 0.001f)
+                        assertEquals("…あと1コマ!!", engine.state.headlineText)
+                        assertEquals("まだ終わらない…!?", engine.state.sublineText)
+                        assertEquals(GameStateEngine.BGM_IDLE, engine.state.bgmMode)
+
+                        // Linger through NEAR_MISS_REVEAL (~1.35s) and confirm it settles cleanly to IDLE (if miss)
+                        var linger = 0f
+                        var revived = false
+                        while (engine.state.phase == SpinPhase.NEAR_MISS_REVEAL && linger < 2.2f) {
+                            val t = engine.update(0.02f)
+                            linger += 0.02f
+                            if (t.revivalTriggered) revived = true
+                        }
+                        if (!revived) {
+                            assertTrue("Losing NEAR_MISS_REVEAL must linger ~1.35s (got $linger)", linger in 1.30f..1.45f)
+                            assertEquals(SpinPhase.IDLE, engine.state.phase)
+                            verifiedLosingNearMiss = true
+                            break
+                        } else {
+                            engine.reset()
+                            break
+                        }
+                    }
+                }
+                if (engine.state.isFeverActive || engine.state.phase == SpinPhase.BLACKOUT_FREEZE) {
+                    engine.reset()
+                    break
+                }
+            }
+            if (verifiedLosingNearMiss) break
+        }
+        assertTrue("Must observe and verify a losing PUSH -> ±1コマ NEAR_MISS_REVEAL -> IDLE spin", verifiedLosingNearMiss)
+    }
+
+    @Test
+    fun winningSpinsCanTriggerRevivalJackpotWhileBaseWinProbabilityStaysInvariant() {
+        val trials = 2500
+        val engine = GameStateEngine(Random(202699))
+        engine.updateSettings(
+            engine.settings.copy(
+                machineId = MachineId.ONIGAKARI_2,
+                specMode = MachineSpecMode.PRACTICE, // practiceNormalProb = 1/16 = 0.0625
+                sakiBareEnabled = false
+            )
+        )
+
+        var totalWins = 0
+        var revivalWins = 0
+        var verifiedFullRevivalFlow = false
+
+        repeat(trials) {
+            engine.onHesoEntry()
+            var guard = 0
+            while (engine.state.phase != SpinPhase.IDLE && guard++ < 220) {
+                val trig = engine.update(0.15f)
+                if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    repeat(6) {
+                        if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                            engine.onPushButtonPressed()
+                        }
+                    }
+                }
+                if (trig.revivalTriggered) {
+                    revivalWins++
+                    totalWins++
+                    assertTrue("Revival must shatter glass", trig.glassShattered)
+                    assertTrue("Revival must crash gimmick", trig.gimmickCrashed)
+                    assertTrue("Revival must award jackpot", trig.jackpotWon)
+                    assertTrue("isRevivalReveal must be true during revival crash", engine.state.isRevivalReveal)
+                    assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
+                    assertEquals("★ 衝撃!! 復活大当り!! ★", engine.state.headlineText)
+
+                    if (!verifiedFullRevivalFlow) {
+                        // Drive one full revival all the way to BONUS_PAYOUT
+                        var flowGuard = 0
+                        while (engine.state.phase != SpinPhase.BONUS_PAYOUT && flowGuard++ < 400) {
+                            engine.update(0.05f)
+                        }
+                        assertEquals(SpinPhase.BONUS_PAYOUT, engine.state.phase)
+                        assertFalse("isRevivalReveal must clear upon reaching BONUS_PAYOUT", engine.state.isRevivalReveal)
+                        verifiedFullRevivalFlow = true
+                    }
+                    engine.reset()
+                    break
+                }
+                if (trig.jackpotWon ||
+                    engine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                    engine.state.phase == SpinPhase.ZENKAITEN_FREEZE ||
+                    engine.state.phase == SpinPhase.GIMMICK_CRASH ||
+                    engine.state.phase == SpinPhase.BONUS_PAYOUT
+                ) {
+                    totalWins++
+                    engine.reset()
+                    break
+                }
+            }
+        }
+
+        val expectedProb = engine.settings.normalWinProb.toDouble() // 1/16 = 0.0625
+        val empiricalRate = totalWins.toDouble() / trials.toDouble()
+        assertTrue(
+            "Base win probability must remain strictly invariant at ~${"%.4f".format(expectedProb)} (got $empiricalRate from $totalWins/$trials)",
+            empiricalRate in (expectedProb - 0.015)..(expectedProb + 0.015)
+        )
+        assertTrue(
+            "Winning spins must trigger Revival Jackpot (~22% of non-blackout wins; got $revivalWins of $totalWins wins)",
+            revivalWins >= 5
+        )
+        assertTrue("Full Revival -> GIMMICK_CRASH -> BONUS_PAYOUT flow must succeed", verifiedFullRevivalFlow)
     }
 }

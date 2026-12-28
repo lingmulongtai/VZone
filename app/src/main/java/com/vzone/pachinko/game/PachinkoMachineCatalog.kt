@@ -1,26 +1,41 @@
 package com.vzone.pachinko.game
 
-enum class MachineId(val themeIndex: Int, val isHanemono: Boolean = false) {
-    ONIGAKARI_2(0),
-    EVA_IMPACT(1),
-    GARO_GOLD(2),
-    OCEAN_PARADISE(3),
-    NEON_CYBER(4),
-    HANEMONO_CLASSIC(5, isHanemono = true),
-    HAOU_FIST(6),
-    LUPIN_TRIGGER(7),
-    SENGOKU_ZAN(8),
-    STELLAR_ANGEL(9),
-    RAIJIN_GOD(10),
-    DRAGON_PHOENIX(11),
-    CRIMSON_VALKYRIE(12),
-    ROYAL_PHARAOH(13, isHanemono = true),
-    PRISM_AURORA(14),
-    ABYSSAL_TIDE(15),
-    SOLAR_EMPEROR(16),
-    CYBER_KRUUN(17, isHanemono = true),
-    COSMIC_LEVIATHAN(18),
-    MIDNIGHT_JAZZ_CASINO(19)
+enum class PlayfieldArchitecture(val boardMode: Int, val badgeLabel: String) {
+    CLASSIC_STAGE(0, "王道ステージ"),
+    HANEMONO_KRUUN(1, "羽根3穴クルーン"),
+    OCEAN_WIDE(2, "広域海ツイン風車"),
+    CYBER_SLALOM(3, "電脳スラローム"),
+    GOLD_MINIKRUUN(4, "常設ミニクルーン"),
+    HANEMONO_ROULETTE(5, "羽根6穴回転体V")
+}
+
+enum class MachineId(
+    val themeIndex: Int,
+    val playfieldArch: PlayfieldArchitecture
+) {
+    ONIGAKARI_2(0, PlayfieldArchitecture.CLASSIC_STAGE),
+    EVA_IMPACT(1, PlayfieldArchitecture.CYBER_SLALOM),
+    GARO_GOLD(2, PlayfieldArchitecture.GOLD_MINIKRUUN),
+    OCEAN_PARADISE(3, PlayfieldArchitecture.OCEAN_WIDE),
+    NEON_CYBER(4, PlayfieldArchitecture.CYBER_SLALOM),
+    HANEMONO_CLASSIC(5, PlayfieldArchitecture.HANEMONO_KRUUN),
+    HAOU_FIST(6, PlayfieldArchitecture.CLASSIC_STAGE),
+    LUPIN_TRIGGER(7, PlayfieldArchitecture.GOLD_MINIKRUUN),
+    SENGOKU_ZAN(8, PlayfieldArchitecture.CLASSIC_STAGE),
+    STELLAR_ANGEL(9, PlayfieldArchitecture.OCEAN_WIDE),
+    RAIJIN_GOD(10, PlayfieldArchitecture.CLASSIC_STAGE),
+    DRAGON_PHOENIX(11, PlayfieldArchitecture.GOLD_MINIKRUUN),
+    CRIMSON_VALKYRIE(12, PlayfieldArchitecture.CYBER_SLALOM),
+    ROYAL_PHARAOH(13, PlayfieldArchitecture.HANEMONO_KRUUN),
+    PRISM_AURORA(14, PlayfieldArchitecture.OCEAN_WIDE),
+    ABYSSAL_TIDE(15, PlayfieldArchitecture.OCEAN_WIDE),
+    SOLAR_EMPEROR(16, PlayfieldArchitecture.GOLD_MINIKRUUN),
+    CYBER_KRUUN(17, PlayfieldArchitecture.HANEMONO_ROULETTE),
+    COSMIC_LEVIATHAN(18, PlayfieldArchitecture.CYBER_SLALOM),
+    MIDNIGHT_JAZZ_CASINO(19, PlayfieldArchitecture.GOLD_MINIKRUUN);
+
+    val isHanemono: Boolean
+        get() = playfieldArch.boardMode == 1 || playfieldArch.boardMode == 5
 }
 
 enum class SakiBareReliability(val label: String, val desc: String, val targetReliability: Float) {
@@ -703,7 +718,7 @@ object PachinkoMachineCatalog {
             id = MachineId.CYBER_KRUUN,
             title = "P 羽根モノ・サイバークルーン NEO",
             shortTitle = "電脳羽根V",
-            subtitle = "チタン銀×電脳ライム枠 · 次世代3穴クルーン物理V",
+            subtitle = "チタン銀×電脳ライム枠 · 次世代6穴回転体V",
             typeTag = "羽根電脳V",
             specBadge = "1/22 物理V · 16R連チャン · 4800発",
             authenticNormalProb = 1f / 22.0f,
