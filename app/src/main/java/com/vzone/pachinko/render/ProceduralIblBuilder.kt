@@ -97,6 +97,178 @@ object ProceduralIblBuilder {
         )
     }
 
+    /**
+     * Builds a bright, neutral-warm Japanese game-center fluorescent studio HDRI spanning BOTH
+     * +Z and -Z hemispheres so horizontal brushed-silver medals, 24K gold coins, and brushed
+     * 304 stainless steel pusher decks reflect luminous arcade ceiling panels (never dark gunmetal!).
+     */
+    fun buildArcadeBrightEnvironment(engine: Engine): EnvironmentHandle {
+        val equirect = createArcadeBrightEquirectTexture(engine, EQUIRECT_WIDTH, EQUIRECT_HEIGHT)
+
+        val prefilterContext = IBLPrefilterContext(engine)
+        val eqToCube = IBLPrefilterContext.EquirectangularToCubemap(prefilterContext)
+        val specularFilter = IBLPrefilterContext.SpecularFilter(prefilterContext)
+
+        val rawCube = eqToCube.run(equirect)
+        val reflections = specularFilter.run(rawCube)
+
+        specularFilter.destroy()
+        eqToCube.destroy()
+        prefilterContext.destroy()
+        engine.destroyTexture(equirect)
+
+        val irradianceSh = floatArrayOf(
+            // Band 0: balanced neutral-daylight Japanese game-center ambient (zero white-out!)
+            0.84f, 0.83f, 0.82f,
+            // Band 1: overhead fluorescent ceiling dominance (+Y) with realistic dark horizontal shadow depth
+            0.42f, 0.41f, 0.40f,
+            0.14f, 0.14f, 0.15f,
+            0.03f, 0.02f, 0.01f,
+            // Band 2: crisp metallic bevel & stacked coin edge contrast
+            0.04f, 0.03f, 0.02f,
+            0.08f, 0.08f, 0.07f,
+            0.18f, 0.17f, 0.16f,
+            0.04f, 0.04f, 0.03f,
+            0.09f, 0.09f, 0.08f
+        )
+
+        val indirectLight = IndirectLight.Builder()
+            .reflections(reflections)
+            .irradiance(3, irradianceSh)
+            .intensity(31_000f)
+            .build(engine)
+
+        val skybox = Skybox.Builder()
+            .color(0.055f, 0.058f, 0.068f, 1.0f)
+            .build(engine)
+
+        return EnvironmentHandle(
+            indirectLight = indirectLight,
+            skybox = skybox,
+            reflectionsTexture = reflections,
+            skyboxTexture = rawCube
+        )
+    }
+
+    private fun createArcadeBrightEquirectTexture(engine: Engine, width: Int, height: Int): Texture {
+        val halfPixels = ShortArray(width * height * 4)
+        val oneHalf = floatToHalfInline(1.0f)
+
+        val sinPhiTable = FloatArray(width)
+        val cosPhiTable = FloatArray(width)
+        val piF = PI.toFloat()
+        val invW = 1f / width.toFloat()
+        val invH = 1f / height.toFloat()
+        for (x in 0 until width) {
+            val phi = (((x + 0.5f) * invW) * 2f - 1f) * piF
+            sinPhiTable[x] = sin(phi)
+            cosPhiTable[x] = cos(phi)
+        }
+
+        var outIdx = 0
+        for (y in 0 until height) {
+            val theta = ((y + 0.5f) * invH) * piF
+            val sinT = sin(theta)
+            val dy = cos(theta)
+
+            // Photoreal high-contrast game-center HDRI:
+            // Dark cabinet-interior equatorial band (carves crisp dark/silver stacked coin rims!)
+            // transitioning cleanly into bright neutral overhead fluorescent ceiling across BOTH +Z and -Z!
+            val upperMask = smoothstepInline(0.10f, 0.34f, dy)
+            val zenithLift = max(0f, dy)
+            val darkHorizonBand = softRectInline(dy + 0.04f, 0.16f, 0.12f)
+            val floorBounce = 0.16f + 0.10f * max(0f, -dy)
+            val ceilingAmbient = 0.68f + 0.42f * zenithLift
+            val baseLum = (ceilingAmbient * upperMask + floorBounce * (1f - upperMask)) *
+                (1f - 0.54f * darkHorizonBand)
+
+            val baseR = baseLum * 0.99f
+            val baseG = baseLum * 0.995f
+            val baseB = baseLum * 1.005f
+
+            // Overhead fluorescent softbox panel banks across -Z (reflected by horizontal medals!) and +Z
+            val midCeilingY = if (dy > 0.24f && dy < 0.78f) softRectInline(dy - 0.48f, 0.17f, 0.10f) else 0f
+            val highCeilingY = if (dy > 0.64f) smoothstepInline(0.64f, 0.88f, dy) else 0f
+
+            for (x in 0 until width) {
+                val dx = sinT * sinPhiTable[x]
+                val dz = sinT * cosPhiTable[x]
+
+                var r = baseR
+                var g = baseG
+                var b = baseB
+
+                // 1. Crisp neutral-white overhead fluorescent ceiling diffusers over & behind pusher (-Z)
+                //    Reflected by flat horizontal silver coin faces -> luminous 72% photographic silver!
+                if (midCeilingY > 0f) {
+                    val rearBank = softRectInline(dz + 0.62f, 0.26f, 0.12f) *
+                        softRectInline(dx, 0.64f, 0.16f) *
+                        midCeilingY
+                    val frontBank = softRectInline(dz - 0.56f, 0.22f, 0.12f) *
+                        softRectInline(dx, 0.60f, 0.16f) *
+                        midCeilingY
+                    // Dark ceiling grid baffle stripes between diffusers for authentic metallic specular depth
+                    val baffle = 1f - 0.38f * softRectInline(abs(dx) - 0.30f, 0.045f, 0.025f)
+                    val bankLum = (2.65f * rearBank + 2.05f * frontBank) * baffle
+                    if (bankLum > 0f) {
+                        r += bankLum * 1.005f
+                        g += bankLum * 1.00f
+                        b += bankLum * 0.99f
+                    }
+                }
+
+                // 2. Twin parallel overhead fluorescent tubes spanning the ceiling zenith
+                if (highCeilingY > 0f) {
+                    val tubeA = softRectInline(dx + 0.28f, 0.09f, 0.04f) * highCeilingY
+                    val tubeB = softRectInline(dx - 0.28f, 0.09f, 0.04f) * highCeilingY
+                    val tubeLum = 3.25f * (tubeA + tubeB)
+                    if (tubeLum > 0f) {
+                        r += tubeLum
+                        g += tubeLum * 0.996f
+                        b += tubeLum * 0.990f
+                    }
+                }
+
+                // 3. Dark arcade cabinet side/front structural reflection pillars (gives coins solid 3D weight!)
+                val contrastRib = softRectInline(dy - 0.02f, 0.22f, 0.10f) * softRectInline(abs(dx) - 0.84f, 0.16f, 0.08f)
+                if (contrastRib > 0f) {
+                    val darken = 1f - 0.58f * contrastRib
+                    r *= darken
+                    g *= darken
+                    b *= darken
+                }
+
+                halfPixels[outIdx++] = floatToHalfInline(r)
+                halfPixels[outIdx++] = floatToHalfInline(g)
+                halfPixels[outIdx++] = floatToHalfInline(b)
+                halfPixels[outIdx++] = oneHalf
+            }
+        }
+
+        val data = ByteBuffer.allocateDirect(halfPixels.size * 2).order(ByteOrder.nativeOrder())
+        data.asShortBuffer().put(halfPixels)
+        data.position(0)
+
+        val tex = Texture.Builder()
+            .width(width)
+            .height(height)
+            .levels(0xFF)
+            .sampler(Texture.Sampler.SAMPLER_2D)
+            .format(Texture.InternalFormat.RGBA16F)
+            .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
+            .build(engine)
+
+        @Suppress("DEPRECATION")
+        val descriptor = Texture.PixelBufferDescriptor(
+            data,
+            Texture.Format.RGBA,
+            Texture.Type.HALF
+        )
+        tex.setImage(engine, 0, descriptor)
+        tex.generateMipmaps(engine)
+        return tex
+    }
+
     private fun createHdrEquirectangularTexture(engine: Engine, width: Int, height: Int): Texture {
         val halfPixels = ShortArray(width * height * 4)
         val oneHalf = floatToHalfInline(1.0f)

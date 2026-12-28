@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -101,6 +102,7 @@ fun ParlorDataLampBar(
     showSandUnit: Boolean = false,
     sandCardInserted: Boolean = true,
     staffCallActive: Boolean = false,
+    onOpenMedalCorner: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val machine = customSettings.machine
@@ -324,47 +326,61 @@ fun ParlorDataLampBar(
         }
 
         // Row 2: Clean Compact Parlor Controls Strip
+        val compactControls = onOpenMedalCorner != null
+        val rowSpacing = if (compactControls) 2.dp else 3.dp
+        val chipPadH = if (compactControls) 4.dp else 5.dp
+        val chipFontSp = if (compactControls) 8.2.sp else 8.8.sp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0x7802040B))
-                .padding(horizontal = 5.dp, vertical = 3.dp),
+                .padding(horizontal = if (compactControls) 4.dp else 5.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.weight(1f, fill = false),
+                horizontalArrangement = Arrangement.spacedBy(rowSpacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .clip(RoundedCornerShape(7.dp))
                         .background(accentColor.copy(alpha = if (showMachineSheet) 0.36f else 0.18f))
                         .border(1.dp, accentColor.copy(alpha = 0.85f), RoundedCornerShape(7.dp))
                         .clickable(onClick = onToggleMachines)
-                        .padding(horizontal = 5.5.dp, vertical = 2.5.dp),
+                        .padding(horizontal = if (compactControls) 4.5.dp else 5.5.dp, vertical = 2.5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (compactControls) 2.5.dp else 3.5.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.8.dp)
                             .clip(CircleShape)
                             .background(accentColor)
                     )
                     Text(
                         text = "${machine.shortTitle} ▾",
                         color = Color.White,
-                        fontSize = 9.2.sp,
+                        fontSize = if (compactControls) 8.5.sp else 9.2.sp,
                         fontWeight = FontWeight.Black,
                         fontFamily = PachinkoDisplayFont,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 // P2: Add ▾ chevron to show camera mode is interactive
-                ParlorChip("${cameraMode.label} ▾", active = false, Color(0xFF5AE8FF), onCycleCamera)
+                ParlorChip(
+                    "${cameraMode.label} ▾",
+                    active = false,
+                    Color(0xFF5AE8FF),
+                    onCycleCamera,
+                    horizontalPadding = chipPadH,
+                    fontSize = chipFontSp
+                )
                 val customChipLabel = if (customSettings.specMode == MachineSpecMode.PRACTICE) {
                     "体験${customSettings.specChipLabel}"
                 } else {
@@ -374,12 +390,14 @@ fun ParlorDataLampBar(
                     customChipLabel,
                     active = showCustomSheet,
                     accentColor,
-                    onToggleCustom
+                    onToggleCustom,
+                    horizontalPadding = chipPadH,
+                    fontSize = chipFontSp
                 )
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(rowSpacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onOpenSandUnit != null) {
@@ -408,13 +426,13 @@ fun ParlorDataLampBar(
                                 RoundedCornerShape(7.dp)
                             )
                             .clickable(onClick = onOpenSandUnit)
-                            .padding(horizontal = 5.dp, vertical = 2.5.dp),
+                            .padding(horizontal = chipPadH, vertical = 2.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(5.dp)
+                                .size(4.5.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (staffCallActive && strobePhase > 0.5f) Color(0xFFFFF0A0) else icAccent
@@ -423,7 +441,7 @@ fun ParlorDataLampBar(
                         Text(
                             text = "IC",
                             color = if (staffCallActive) Color(0xFFFFF4C2) else Color.White,
-                            fontSize = 8.8.sp,
+                            fontSize = chipFontSp,
                             fontWeight = FontWeight.Black,
                             fontFamily = PachinkoDisplayFont,
                             maxLines = 1,
@@ -431,8 +449,60 @@ fun ParlorDataLampBar(
                         )
                     }
                 }
-                ParlorChip("グラフ", active = showDataLamp, Color(0xFFFFD466), onToggleDataLamp)
-                ParlorChip("釘ラボ", active = nailLabOpen, Color(0xFF45D8FF), onToggleNailLab)
+                if (onOpenMedalCorner != null) {
+                    val medalGold = Color(0xFFFFD046)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0x38FFB824), Color(0x28FF7E18))
+                                )
+                            )
+                            .border(1.dp, medalGold.copy(alpha = 0.88f), RoundedCornerShape(7.dp))
+                            .clickable(onClick = onOpenMedalCorner)
+                            .padding(horizontal = chipPadH, vertical = 2.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFFFFF6C2), Color(0xFFFFC228), Color(0xFFB86E08))
+                                    )
+                                )
+                                .border(0.6.dp, Color(0xFFFFF2A8), CircleShape)
+                        )
+                        Text(
+                            text = "メダル",
+                            color = Color(0xFFFFF0A8),
+                            fontSize = chipFontSp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoUiFont,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+                ParlorChip(
+                    "グラフ",
+                    active = showDataLamp,
+                    Color(0xFFFFD466),
+                    onToggleDataLamp,
+                    horizontalPadding = chipPadH,
+                    fontSize = chipFontSp
+                )
+                ParlorChip(
+                    "釘ラボ",
+                    active = nailLabOpen,
+                    Color(0xFF45D8FF),
+                    onToggleNailLab,
+                    horizontalPadding = chipPadH,
+                    fontSize = chipFontSp
+                )
 
                 Box(
                     modifier = Modifier
@@ -440,13 +510,13 @@ fun ParlorDataLampBar(
                         .background(if (!isMuted) Color(0x2E45C9FF) else Color(0x2E24314A))
                         .border(1.dp, if (!isMuted) Color(0xAA45C9FF) else Color(0x336C82AB), RoundedCornerShape(7.dp))
                         .clickable(onClick = onToggleMute)
-                        .padding(horizontal = 5.dp, vertical = 3.dp),
+                        .padding(horizontal = chipPadH, vertical = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     SpeakerVectorIcon(
                         muted = isMuted,
                         color = if (!isMuted) Color(0xFF66E0FF) else Color(0xFF8396B8),
-                        modifier = Modifier.size(11.5.dp)
+                        modifier = Modifier.size(if (compactControls) 10.5.dp else 11.5.dp)
                     )
                 }
 
@@ -460,12 +530,12 @@ fun ParlorDataLampBar(
                             RoundedCornerShape(7.dp)
                         )
                         .clickable(onClick = onToggleSettings)
-                        .padding(horizontal = 5.dp, vertical = 3.dp),
+                        .padding(horizontal = chipPadH, vertical = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     GearVectorIcon(
                         color = if (showSettingsSheet || hasUpdateAvailable) Color(0xFFFFDF73) else Color(0xFFB5C3DE),
-                        modifier = Modifier.size(11.5.dp)
+                        modifier = Modifier.size(if (compactControls) 10.5.dp else 11.5.dp)
                     )
                     if (hasUpdateAvailable) {
                         Box(
@@ -765,19 +835,26 @@ private fun GearVectorIcon(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
+private fun ParlorChip(
+    label: String,
+    active: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    horizontalPadding: Dp = 5.dp,
+    fontSize: TextUnit = 8.8.sp
+) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(7.dp))
             .background(if (active) accent.copy(alpha = 0.26f) else Color(0x2E24314A))
             .border(1.dp, if (active) accent.copy(alpha = 0.82f) else Color(0x336C82AB), RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 2.5.dp)
+            .padding(horizontal = horizontalPadding, vertical = 2.5.dp)
     ) {
         Text(
             text = label,
             color = if (active) Color.White else Color(0xFFC4D2EC),
-            fontSize = 8.8.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = PachinkoUiFont,
             maxLines = 1,
@@ -787,7 +864,7 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
 }
 
 /**
- * 20-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
+ * 22-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
  * Wider cards so full titles never truncate, theme top color stripe,
  * and dynamic page indicator dots below to telegraph swipeability!
  */
@@ -919,6 +996,8 @@ fun MachineSelectorSheet(
                             MachineId.CYBER_KRUUN -> "⬡"
                             MachineId.COSMIC_LEVIATHAN -> "☆"
                             MachineId.MIDNIGHT_JAZZ_CASINO -> "♠"
+                            MachineId.CHRONOS_OVERDRIVE -> "✦"
+                            MachineId.GOLD_TOWER_DESTINY -> "♛"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1033,7 +1112,7 @@ fun MachineSelectorSheet(
             }
         }
 
-        // 20-dot page indicator synchronized strictly with horizontal scroll position
+        // 22-dot page indicator synchronized strictly with horizontal scroll position
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -1314,7 +1393,7 @@ fun ParlorCustomSheet(
                 }
             }
 
-            // Interactive 20-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 5x4 grid of ALL 20 genres!)
+            // Interactive 22-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + balanced 4×4 + 2×3 rows!)
             Column(verticalArrangement = Arrangement.spacedBy(3.5.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1371,10 +1450,14 @@ fun ParlorCustomSheet(
                     16 to "☀ 太陽賛歌",
                     17 to "⬡ 電脳曲",
                     18 to "☆ 星海交響",
-                    19 to "♠ 紅玉爵士"
+                    19 to "♠ 紅玉爵士",
+                    20 to "✦ 時空交響",
+                    21 to "♛ 運命交響"
                 )
-                // Crisp 5x4 grid for ALL 20 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
-                jukeboxTracks.chunked(4).forEach { rowTracks ->
+                // Clean balanced rows for ALL 22 Oboe C++20 synth genres:
+                // 4 full 4-column rows (0..15) + 2 full 3-column rows for wider symbol-badged flagships (16..21) — zero orphan rows!
+                val jukeboxRows = jukeboxTracks.take(16).chunked(4) + jukeboxTracks.drop(16).chunked(3)
+                jukeboxRows.forEach { rowTracks ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(3.5.dp),

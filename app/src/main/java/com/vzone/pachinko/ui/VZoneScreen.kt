@@ -81,6 +81,7 @@ import com.vzone.pachinko.game.UnlimitedCreditLedger
 import com.vzone.pachinko.game.formatFullText
 import com.vzone.pachinko.game.formatJapaneseUnit
 import com.vzone.pachinko.haptics.HapticsController
+import com.vzone.pachinko.medal.MedalPusherScreen
 import com.vzone.pachinko.nativebridge.VZoneNative
 import com.vzone.pachinko.render.CameraViewMode
 import com.vzone.pachinko.render.PachinkoSceneRenderer
@@ -96,13 +97,45 @@ import kotlin.math.atan2
 @Composable
 fun VZoneScreen() {
     val context = LocalContext.current
+    val statsRepo = remember { SessionStatsRepository(context) }
+    var showMedalCorner by remember { mutableStateOf(false) }
+    var isMuted by remember { mutableStateOf(false) }
+    var turboHaptics by remember { mutableStateOf(statsRepo.loadTurboHaptics()) }
+
+    if (showMedalCorner) {
+        MedalPusherScreen(
+            onBackToPachinko = { showMedalCorner = false },
+            isMuted = isMuted,
+            onToggleMute = { isMuted = !isMuted },
+            turboHaptics = turboHaptics
+        )
+    } else {
+        PachinkoParlorScreen(
+            statsRepo = statsRepo,
+            isMuted = isMuted,
+            onToggleMute = { isMuted = !isMuted },
+            turboHaptics = turboHaptics,
+            onTurboHapticsChange = { turboHaptics = it },
+            onOpenMedalCorner = { showMedalCorner = true }
+        )
+    }
+}
+
+@Composable
+private fun PachinkoParlorScreen(
+    statsRepo: SessionStatsRepository,
+    isMuted: Boolean,
+    onToggleMute: () -> Unit,
+    turboHaptics: Boolean,
+    onTurboHapticsChange: (Boolean) -> Unit,
+    onOpenMedalCorner: () -> Unit
+) {
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
 
     val nativeSim = remember { VZoneNative() }
-    val statsRepo = remember { SessionStatsRepository(context) }
-    var turboHaptics by remember { mutableStateOf(statsRepo.loadTurboHaptics()) }
-    val haptics = remember { HapticsController(context).apply { this.turboHaptics = turboHaptics } }
+    val haptics = remember { HapticsController(context).apply { this.turboHaptics = turboHaptics; this.enabled = !isMuted } }
 
     LaunchedEffect(turboHaptics) {
         haptics.turboHaptics = turboHaptics
@@ -112,13 +145,18 @@ fun VZoneScreen() {
     var handlePower by remember { mutableFloatStateOf(0.50f) }
     var isShooting by remember { mutableStateOf(false) }
     var isHoldLocked by remember { mutableStateOf(false) }
-    var isMuted by remember { mutableStateOf(false) }
     var gyroEnabled by remember { mutableStateOf(statsRepo.loadGyroEnabled()) }
     var parlorAmbienceEnabled by remember { mutableStateOf(statsRepo.loadParlorAmbienceEnabled()) }
     var trajectoryGuideEnabled by remember { mutableStateOf(statsRepo.loadTrajectoryGuideEnabled()) }
     var freeOrbitEnabled by remember { mutableStateOf(false) }
     var cameraMode by remember { mutableStateOf(CameraViewMode.PARLOR_3D) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
+
+    LaunchedEffect(isMuted, rendererRef) {
+        nativeSim.setMuted(isMuted)
+        rendererRef?.setAudioMuted(isMuted)
+        haptics.enabled = !isMuted
+    }
 
     // Parlor Drawers: 16-Machine Island, IC Card Sand, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
     var showMachineSheet by remember { mutableStateOf(false) }
@@ -666,10 +704,7 @@ fun VZoneScreen() {
                     showSettingsSheet = next
                 },
                 onToggleMute = {
-                    isMuted = !isMuted
-                    nativeSim.setMuted(isMuted)
-                    rendererRef?.setAudioMuted(isMuted)
-                    haptics.enabled = !isMuted
+                    onToggleMute()
                 },
                 creditsDisplayText = creditsDisplayText,
                 creditsUnitLabel = creditsUnitLabel,
@@ -680,7 +715,13 @@ fun VZoneScreen() {
                 },
                 showSandUnit = showSandSheet,
                 sandCardInserted = sandState.cardInserted,
-                staffCallActive = sandState.staffCallActive
+                staffCallActive = sandState.staffCallActive,
+                onOpenMedalCorner = {
+                    closeAllDrawers()
+                    isHoldLocked = false
+                    setPowerAndHandle(handlePower, false)
+                    onOpenMedalCorner()
+                }
             )
 
             // Compact Brass Hanemono 3-Hole Kruun & Mechanical Wing Status Ribbon (hidden while BONUS/Peak bar occupies top slot!)
@@ -708,10 +749,13 @@ fun VZoneScreen() {
                         fontFamily = PachinkoImpactFont
                     )
                     Text(
-                        text = if (customSettings.machineId.playfieldArch.boardMode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE) {
-                            "6穴回転体V ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
-                        } else {
-                            "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
+                        text = when (customSettings.machineId.playfieldArch.boardMode) {
+                            VZoneNative.BOARD_MODE_HANEMONO_ROULETTE ->
+                                "6穴回転体V ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
+                            VZoneNative.BOARD_MODE_TRIPLE_KRUUN_TOWER ->
+                                "2段クルーンV ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
+                            else ->
+                                "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
                         },
                         color = if (telemetry.kruunActiveBalls > 0) Color(0xFF66FFB2) else Color(0xFFEBD9A8),
                         fontSize = 10.sp,
@@ -923,9 +967,10 @@ fun VZoneScreen() {
                     onClose = { showSettingsSheet = false },
                     turboHaptics = turboHaptics,
                     onToggleTurboHaptics = {
-                        turboHaptics = !turboHaptics
-                        statsRepo.saveTurboHaptics(turboHaptics)
-                        haptics.turboHaptics = turboHaptics
+                        val next = !turboHaptics
+                        onTurboHapticsChange(next)
+                        statsRepo.saveTurboHaptics(next)
+                        haptics.turboHaptics = next
                         if (!isMuted) {
                             haptics.onNailHammerTap()
                         }

@@ -1,0 +1,568 @@
+package com.vzone.pachinko.medal
+
+import com.google.android.filament.Engine
+import com.google.android.filament.Material
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
+import com.google.android.filament.filamat.MaterialBuilder
+import com.google.android.filament.filamat.MaterialPackage
+import kotlin.math.PI
+import kotlin.math.sin
+
+/**
+ * Runtime Filament 1.82.0 PBR material library for VZone's photoreal 3D arcade medal pusher.
+ *
+ * Compiles 4 focused materials:
+ * 1. `texturedNormalMetalMaterial`: tangent-space normal-mapped & roughness-mapped satin metals
+ *    (stamped silver/gold medals, horizontal hairline brushed stainless deck/apron, laminated backboard).
+ * 2. `standardMetalMaterial`: clean metallic, glossy white cabinet, walnut wood-grain, and emissive LED PBR.
+ * 3. `cellophaneWrapperMaterial`: glossy double-sided translucent candy-roll cellophane with Fresnel sheen.
+ * 4. `clearAcrylicChuteMaterial`: crystal-clear double-sided optical acrylic coin entry chutes.
+ *
+ * Call [destroy] when tearing down the Filament scene to release all instances, materials, and textures.
+ */
+class MedalPusherMaterials(private val engine: Engine) {
+
+    private val texturedNormalMetalMaterial: Material
+    private val standardMetalMaterial: Material
+    private val cellophaneWrapperMaterial: Material
+    private val clearAcrylicChuteMaterial: Material
+
+    private val silverMedalTextures: MedalTextureSet
+    private val gold10MedalTextures: MedalTextureSet
+    private val stainlessTextures: MedalTextureSet
+    private val cabinetSideWallTexture: Texture
+    private val backboardTexture: Texture
+
+    val silverMedal: MaterialInstance
+    val gold10Medal: MaterialInstance
+    val candyRollCoreSilver: MaterialInstance
+    val candyRollCoreGold: MaterialInstance
+    val candyWrapperBlue: MaterialInstance
+    val candyWrapperRed: MaterialInstance
+    val brushedStainlessDeck: MaterialInstance
+    val brushedStainlessApron: MaterialInstance
+    val chromeHardware: MaterialInstance
+    val goldTrimRail: MaterialInstance
+    val acrylicChute: MaterialInstance
+    val cabinetWhiteWall: MaterialInstance
+    val woodSideCheek: MaterialInstance
+    val darkPayoutTrough: MaterialInstance
+    val backboardPanel: MaterialInstance
+    val checkerGlowLed: MaterialInstance
+
+    init {
+        MaterialBuilder.init()
+        try {
+            texturedNormalMetalMaterial = buildTexturedNormalMetalMaterial()
+            standardMetalMaterial = buildStandardMetalMaterial()
+            cellophaneWrapperMaterial = buildCellophaneWrapperMaterial()
+            clearAcrylicChuteMaterial = buildClearAcrylicChuteMaterial()
+        } finally {
+            MaterialBuilder.shutdown()
+        }
+
+        silverMedalTextures = MedalTextureGenerator.createSilverMedalTextures(engine)
+        gold10MedalTextures = MedalTextureGenerator.createGold10MedalTextures(engine)
+        stainlessTextures = MedalTextureGenerator.createBrushedStainlessTextures(engine)
+        cabinetSideWallTexture = MedalTextureGenerator.createCabinetSideWallTexture(engine)
+        backboardTexture = MedalTextureGenerator.createArcadeBackboardTexture(engine)
+
+        val clampSampler = TextureSampler(
+            TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+            TextureSampler.MagFilter.LINEAR,
+            TextureSampler.WrapMode.CLAMP_TO_EDGE
+        )
+        val repeatSampler = TextureSampler(
+            TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+            TextureSampler.MagFilter.LINEAR,
+            TextureSampler.WrapMode.REPEAT
+        )
+
+        // 1. Brushed satin nickel-silver V-star embossed medal (solid heavy cupronickel metal, crisp relief!)
+        silverMedal = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
+            setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 1.00f, 1.00f, 1.00f)
+            setParameter("metallic", 0.88f)
+            setParameter("roughnessScale", 0.92f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.10f)
+            setParameter("clearCoatRoughness", 0.22f)
+            setParameter("normalStrength", 1.65f)
+            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 2. Warm 24K satin stamped "10" gold medal (rich antique-gold specular glint inside silver tower!)
+        gold10Medal = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", gold10MedalTextures.albedo, clampSampler)
+            setParameter("normalMap", gold10MedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", gold10MedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 1.00f, 0.94f, 0.80f)
+            setParameter("metallic", 0.94f)
+            setParameter("roughnessScale", 0.86f)
+            setParameter("reflectance", 0.98f)
+            setParameter("clearCoat", 0.16f)
+            setParameter("clearCoatRoughness", 0.16f)
+            setParameter("normalStrength", 1.60f)
+            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 3. Stacked silver coin core inside translucent candy roll wrapper
+        candyRollCoreSilver = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.80f, 0.82f, 0.85f)
+            setParameter("metallic", 0.95f)
+            setParameter("roughness", 0.30f)
+            setParameter("reflectance", 0.92f)
+            setParameter("clearCoat", 0.18f)
+            setParameter("clearCoatRoughness", 0.22f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 4. Stacked gold coin core inside translucent red/gold candy roll wrapper
+        candyRollCoreGold = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.90f, 0.72f, 0.28f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughness", 0.28f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.22f)
+            setParameter("clearCoatRoughness", 0.18f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 5. Iconic cobalt-sapphire translucent twisted cellophane coin roll wrapper (rich deep jewel blue!)
+        candyWrapperBlue = cellophaneWrapperMaterial.createInstance().apply {
+            setParameter("tintColor", 0.03f, 0.26f, 0.88f)
+            setParameter("opacity", 0.68f)
+            setParameter("fresnelBoost", 0.22f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 6. Iconic crimson-ruby translucent twisted cellophane coin roll wrapper (rich deep glossy ruby!)
+        candyWrapperRed = cellophaneWrapperMaterial.createInstance().apply {
+            setParameter("tintColor", 0.84f, 0.03f, 0.06f)
+            setParameter("opacity", 0.68f)
+            setParameter("fresnelBoost", 0.22f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 7. Horizontal hairline brushed 304 stainless steel playfield & reciprocating pusher deck
+        brushedStainlessDeck = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", stainlessTextures.albedo, repeatSampler)
+            setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
+            setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
+            setParameter("tint", 0.94f, 0.95f, 0.97f)
+            setParameter("metallic", 0.66f)
+            setParameter("roughnessScale", 0.96f)
+            setParameter("reflectance", 0.94f)
+            setParameter("clearCoat", 0.12f)
+            setParameter("clearCoatRoughness", 0.24f)
+            setParameter("normalStrength", 0.52f)
+            setParameter("uvScale", 2.0f, 1.5f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 8. Front brushed stainless apron & Phillips screws (photographic mid-silver 304 steel!)
+        brushedStainlessApron = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", stainlessTextures.albedo, repeatSampler)
+            setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
+            setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
+            setParameter("tint", 0.92f, 0.93f, 0.95f)
+            setParameter("metallic", 0.58f)
+            setParameter("roughnessScale", 0.98f)
+            setParameter("reflectance", 0.92f)
+            setParameter("clearCoat", 0.14f)
+            setParameter("clearCoatRoughness", 0.22f)
+            setParameter("normalStrength", 0.54f)
+            setParameter("uvScale", 2.0f, 0.8f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 9. Machined steel/chrome chute hinge clamps, mounting brackets & bolts
+        chromeHardware = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.76f, 0.78f, 0.82f)
+            setParameter("metallic", 0.98f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 1.00f)
+            setParameter("clearCoat", 0.36f)
+            setParameter("clearCoatRoughness", 0.08f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 10. Rich warm golden-brass front lip strip & playfield side guard rails
+        goldTrimRail = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.84f, 0.56f, 0.14f)
+            setParameter("metallic", 0.94f)
+            setParameter("roughness", 0.20f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.42f)
+            setParameter("clearCoatRoughness", 0.10f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11. Crystal-clear double-sided optical acrylic coin entry chutes
+        acrylicChute = clearAcrylicChuteMaterial.createInstance().apply {
+            setParameter("tintColor", 0.90f, 0.95f, 1.00f)
+            setParameter("opacity", 0.20f)
+            setParameter("fresnelBoost", 0.28f)
+        }
+
+        // 12. Glossy pearl-white arcade cabinet inner side walls with original VZone blue/gold stripe decals!
+        cabinetWhiteWall = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", cabinetSideWallTexture, clampSampler)
+            setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
+            setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
+            setParameter("tint", 1.00f, 1.00f, 1.00f)
+            setParameter("metallic", 0.03f)
+            setParameter("roughnessScale", 0.52f)
+            setParameter("reflectance", 0.78f)
+            setParameter("clearCoat", 0.86f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("normalStrength", 0.03f)
+            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 13. Warm walnut-wood outer arcade cabinet cheek moldings (with procedural world-space grain!)
+        woodSideCheek = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.44f, 0.27f, 0.14f)
+            setParameter("metallic", 0.00f)
+            setParameter("roughness", 0.34f)
+            setParameter("reflectance", 0.58f)
+            setParameter("clearCoat", 0.48f)
+            setParameter("clearCoatRoughness", 0.15f)
+            setParameter("woodGrainStrength", 1.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 14. Satin brushed-aluminum lower payout slide & tray (makes tumbling coins & contact shadows pop!)
+        darkPayoutTrough = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.62f, 0.64f, 0.66f)
+            setParameter("metallic", 0.42f)
+            setParameter("roughness", 0.34f)
+            setParameter("reflectance", 0.82f)
+            setParameter("clearCoat", 0.24f)
+            setParameter("clearCoatRoughness", 0.18f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 15. Glossy laminated arcade backboard fascia with gentle internal lightbox illumination
+        backboardPanel = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", backboardTexture, clampSampler)
+            setParameter("normalMap", stainlessTextures.normalMap, repeatSampler)
+            setParameter("roughnessMap", stainlessTextures.roughnessMap, repeatSampler)
+            setParameter("tint", 1.0f, 1.0f, 1.0f)
+            setParameter("metallic", 0.12f)
+            setParameter("roughnessScale", 0.45f)
+            setParameter("reflectance", 0.82f)
+            setParameter("clearCoat", 0.92f)
+            setParameter("clearCoatRoughness", 0.045f)
+            setParameter("normalStrength", 0.04f)
+            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("emissiveColor", 1.0f, 1.0f, 1.0f, 0.32f)
+        }
+
+        // 16. Illuminated blue/silver `投入` pushbuttons & glowing START checker frame LED
+        checkerGlowLed = standardMetalMaterial.createInstance().apply {
+            setParameter("baseColor", 0.20f, 0.78f, 1.00f)
+            setParameter("metallic", 0.12f)
+            setParameter("roughness", 0.12f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.92f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("woodGrainStrength", 0.0f)
+            setParameter("emissiveColor", 0.18f, 0.76f, 1.00f, 1.65f)
+        }
+    }
+
+    /**
+     * Updates subtle arcade cabinet illumination (`checkerGlowLed` and backlit `backboardPanel`)
+     * without introducing artificial cartoon neon onto brushed metallic surfaces.
+     */
+    fun updateDynamicLights(
+        timeSeconds: Float,
+        checkerFlash: Float = 0f,
+        jackpotIntensity: Float = 0f,
+        insertButtonPulse: Float = 0f
+    ) {
+        val flash = checkerFlash.coerceIn(0f, 1f)
+        val jp = jackpotIntensity.coerceIn(0f, 1f)
+        val btn = insertButtonPulse.coerceIn(0f, 1f)
+
+        val breath = 0.5f + 0.5f * sin(timeSeconds * 2.4f)
+        val jpWave = 0.5f + 0.5f * sin(timeSeconds * (4.0f * PI.toFloat()))
+
+        // Blend calm arcade sky-blue idle glow -> crisp cyan-gold checker hit -> warm celebratory jackpot gold
+        val r = (0.18f + 0.72f * jp * (0.45f + 0.55f * jpWave) + 0.48f * flash + 0.22f * btn).coerceIn(0f, 1f)
+        val g = (0.76f + 0.12f * jp + 0.16f * flash + 0.14f * btn).coerceIn(0f, 1f)
+        val b = (1.00f - 0.68f * jp * jpWave - 0.18f * flash).coerceIn(0.18f, 1f)
+        val intensity = (1.42f + 0.34f * breath + 2.15f * flash + 1.85f * jp * (0.55f + 0.45f * jpWave) + 0.90f * btn)
+            .coerceIn(0.5f, 4.4f)
+
+        checkerGlowLed.setParameter("baseColor", r, g, b)
+        checkerGlowLed.setParameter("emissiveColor", r, g, b, intensity)
+
+        // Subtle lightbox lift on the laminated backboard during START hits or JACKPOT payout
+        val boardGlow = (0.31f + 0.03f * breath + 0.16f * flash + 0.24f * jp * (0.6f + 0.4f * jpWave))
+            .coerceIn(0.24f, 0.72f)
+        val boardR = 1.00f
+        val boardG = (1.00f - 0.04f * jp * jpWave)
+        val boardB = (1.00f - 0.14f * jp * jpWave)
+        backboardPanel.setParameter("emissiveColor", boardR, boardG, boardB, boardGlow)
+    }
+
+    fun destroy() {
+        val instances = listOf(
+            silverMedal,
+            gold10Medal,
+            candyRollCoreSilver,
+            candyRollCoreGold,
+            candyWrapperBlue,
+            candyWrapperRed,
+            brushedStainlessDeck,
+            brushedStainlessApron,
+            chromeHardware,
+            goldTrimRail,
+            acrylicChute,
+            cabinetWhiteWall,
+            woodSideCheek,
+            darkPayoutTrough,
+            backboardPanel,
+            checkerGlowLed
+        )
+        instances.forEach { engine.destroyMaterialInstance(it) }
+
+        engine.destroyMaterial(texturedNormalMetalMaterial)
+        engine.destroyMaterial(standardMetalMaterial)
+        engine.destroyMaterial(cellophaneWrapperMaterial)
+        engine.destroyMaterial(clearAcrylicChuteMaterial)
+
+        silverMedalTextures.destroy(engine)
+        gold10MedalTextures.destroy(engine)
+        stainlessTextures.destroy(engine)
+        engine.destroyTexture(cabinetSideWallTexture)
+        engine.destroyTexture(backboardTexture)
+    }
+
+    // =========================================================================
+    // Filament 1.82.0 Runtime Material Builders
+    // =========================================================================
+
+    private fun buildTexturedNormalMetalMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .specularAntiAliasingVariance(0.16f)
+            .specularAntiAliasingThreshold(0.20f)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.BENT_NORMALS)
+            .name("VZoneMedalNormalMetal")
+            .shading(MaterialBuilder.Shading.LIT)
+            .require(MaterialBuilder.VertexAttribute.UV0)
+            .samplerParameter(
+                MaterialBuilder.SamplerType.SAMPLER_2D,
+                MaterialBuilder.SamplerFormat.FLOAT,
+                MaterialBuilder.ParameterPrecision.DEFAULT,
+                "albedoMap"
+            )
+            .samplerParameter(
+                MaterialBuilder.SamplerType.SAMPLER_2D,
+                MaterialBuilder.SamplerFormat.FLOAT,
+                MaterialBuilder.ParameterPrecision.DEFAULT,
+                "normalMap"
+            )
+            .samplerParameter(
+                MaterialBuilder.SamplerType.SAMPLER_2D,
+                MaterialBuilder.SamplerFormat.FLOAT,
+                MaterialBuilder.ParameterPrecision.DEFAULT,
+                "roughnessMap"
+            )
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "tint")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "metallic")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "roughnessScale")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "reflectance")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "clearCoat")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "clearCoatRoughness")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "normalStrength")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT2, "uvScale")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT4, "emissiveColor")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    float2 uv = getUV0() * materialParams.uvScale;
+                    float3 nTex = texture(materialParams_normalMap, uv).xyz * 2.0 - 1.0;
+                    nTex.xy *= materialParams.normalStrength;
+                    material.normal = normalize(nTex);
+                    prepareMaterial(material);
+
+                    float3 albedo = texture(materialParams_albedoMap, uv).rgb * materialParams.tint;
+                    float roughTex = texture(materialParams_roughnessMap, uv).r;
+                    material.baseColor.rgb = albedo;
+                    material.metallic = materialParams.metallic;
+                    material.roughness = clamp(roughTex * materialParams.roughnessScale, 0.08, 0.96);
+                    material.reflectance = materialParams.reflectance;
+                    material.clearCoat = materialParams.clearCoat;
+                    material.clearCoatRoughness = materialParams.clearCoatRoughness;
+                    material.emissive = float4(
+                        albedo * materialParams.emissiveColor.rgb * materialParams.emissiveColor.a,
+                        0.0
+                    );
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneMedalNormalMetal")
+    }
+
+    private fun buildStandardMetalMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .specularAntiAliasingVariance(0.15f)
+            .specularAntiAliasingThreshold(0.20f)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.BENT_NORMALS)
+            .name("VZoneMedalStandardPBR")
+            .shading(MaterialBuilder.Shading.LIT)
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "baseColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "metallic")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "roughness")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "reflectance")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "clearCoat")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "clearCoatRoughness")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "woodGrainStrength")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT4, "emissiveColor")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float3 col = materialParams.baseColor;
+                    float rough = materialParams.roughness;
+                    if (materialParams.woodGrainStrength > 0.01) {
+                        float3 wp = getWorldPosition();
+                        float warp = sin(wp.y * 14.0 + wp.z * 7.5) * 0.45 + sin(wp.z * 32.0) * 0.18;
+                        float ring = sin((wp.z * 56.0 + wp.y * 6.0 + warp * 4.2)) * 0.5 + 0.5;
+                        float fine = sin(wp.z * 210.0 + wp.y * 18.0) * 0.5 + 0.5;
+                        float grain = (ring * 0.72 + fine * 0.28) - 0.5;
+                        float g = materialParams.woodGrainStrength;
+                        col *= (1.0 + grain * 0.28 * g);
+                        rough = clamp(rough - grain * 0.09 * g, 0.18, 0.65);
+                    }
+                    material.baseColor.rgb = col;
+                    material.metallic = materialParams.metallic;
+                    material.roughness = rough;
+                    material.reflectance = materialParams.reflectance;
+                    material.clearCoat = materialParams.clearCoat;
+                    material.clearCoatRoughness = materialParams.clearCoatRoughness;
+                    material.emissive = float4(
+                        materialParams.emissiveColor.rgb * materialParams.emissiveColor.a,
+                        0.0
+                    );
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneMedalStandardPBR")
+    }
+
+    private fun buildCellophaneWrapperMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.SIMPLE)
+            .name("VZoneCandyCellophane")
+            .shading(MaterialBuilder.Shading.LIT)
+            .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
+            .doubleSided(true)
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "tintColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "opacity")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "fresnelBoost")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT4, "emissiveColor")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float3 n = normalize(getWorldNormalVector());
+                    float3 v = normalize(getWorldViewVector());
+                    float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
+                    float om = 1.0 - ndotv;
+                    float fresnel = om * om * om;
+                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost, 0.22, 0.88);
+                    // Slight glossy cellophane edge whitening at grazing angles while preserving rich candy tint
+                    float3 rgb = mix(materialParams.tintColor, materialParams.tintColor * 0.55 + float3(0.45), fresnel * 0.42);
+                    material.baseColor = float4(rgb * alpha, alpha);
+                    material.metallic = 0.04;
+                    material.roughness = 0.055;
+                    material.reflectance = 1.0;
+                    material.clearCoat = 1.0;
+                    material.clearCoatRoughness = 0.025;
+                    material.emissive = float4(
+                        materialParams.emissiveColor.rgb * materialParams.emissiveColor.a,
+                        0.0
+                    );
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneCandyCellophane")
+    }
+
+    private fun buildClearAcrylicChuteMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .specularAntiAliasing(true)
+            .multiBounceAmbientOcclusion(true)
+            .specularAmbientOcclusion(MaterialBuilder.SpecularAmbientOcclusion.SIMPLE)
+            .name("VZoneClearAcrylicChute")
+            .shading(MaterialBuilder.Shading.LIT)
+            .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
+            .doubleSided(true)
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "tintColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "opacity")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "fresnelBoost")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float3 n = normalize(getWorldNormalVector());
+                    float3 v = normalize(getWorldViewVector());
+                    float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
+                    float om = 1.0 - ndotv;
+                    float fresnel = om * om * om * om;
+                    float alpha = clamp(materialParams.opacity + fresnel * materialParams.fresnelBoost, 0.08, 0.62);
+                    float3 rgb = mix(materialParams.tintColor, float3(0.95, 0.98, 1.0), fresnel * 0.55);
+                    material.baseColor = float4(rgb * alpha, alpha);
+                    material.metallic = 0.02;
+                    material.roughness = 0.04;
+                    material.reflectance = 1.0;
+                    material.clearCoat = 1.0;
+                    material.clearCoatRoughness = 0.02;
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneClearAcrylicChute")
+    }
+
+    private fun createFromPackage(pkg: MaterialPackage, label: String): Material {
+        check(pkg.isValid) { "Failed to compile Filament runtime material: $label" }
+        val buf = pkg.buffer
+        return Material.Builder()
+            .payload(buf, buf.remaining())
+            .build(engine)
+    }
+}
