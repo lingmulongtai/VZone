@@ -453,10 +453,10 @@ class PachinkoSceneRenderer(
             .toneMapper(aces)
             .luminanceScaling(true)
             .gamutMapping(true)
-            .exposure(-0.14f)
-            .contrast(1.08f)
-            .saturation(1.06f)
-            .vibrance(1.04f)
+            .exposure(-0.18f)
+            .contrast(1.11f)
+            .saturation(1.03f)
+            .vibrance(1.02f)
             .build(engine)
         view.colorGrading = colorGrading
 
@@ -480,23 +480,23 @@ class PachinkoSceneRenderer(
             upsampling = View.QualityLevel.HIGH
             resolution = 0.5f
             bentNormals = true
-            intensity = 1.25f
-            power = 1.15f
-            radius = 0.042f
-            bias = 0.0005f
-            bilateralThreshold = 0.012f
-            minHorizonAngleRad = 0.04f
+            intensity = 1.48f
+            power = 1.24f
+            radius = 0.038f
+            bias = 0.00045f
+            bilateralThreshold = 0.011f
+            minHorizonAngleRad = 0.035f
             gtaoSampleSliceCount = 4
             gtaoSampleStepsPerSlice = 4
-            gtaoThicknessHeuristic = 0.004f
+            gtaoThicknessHeuristic = 0.0035f
             ssctEnabled = true
-            ssctLightConeRad = 0.85f
-            ssctShadowDistance = 0.08f
-            ssctContactDistanceMax = 0.03f
-            ssctIntensity = 1.15f
+            ssctLightConeRad = 0.82f
+            ssctShadowDistance = 0.075f
+            ssctContactDistanceMax = 0.028f
+            ssctIntensity = 1.38f
             ssctLightDirection = floatArrayOf(-0.24f, -0.52f, -0.82f)
-            ssctDepthBias = 0.002f
-            ssctDepthSlopeBias = 0.002f
+            ssctDepthBias = 0.0018f
+            ssctDepthSlopeBias = 0.0018f
             ssctSampleCount = 6
             ssctRayCount = 2
         }

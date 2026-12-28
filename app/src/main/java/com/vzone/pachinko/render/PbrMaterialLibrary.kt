@@ -459,14 +459,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11i. Electroplated Metallic Upper Frame Wings (refined roughness 0.19 prevents corner white-clip!)
+        // 11i. Electroplated Satin-Brushed Metallic Upper Frame Wings (machined micro-grain kills CG blob look!)
         graphicaUpperGold = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.84f, 0.68f, 0.30f)
+            setParameter("baseColor", 0.80f, 0.64f, 0.28f)
             setParameter("metallic", 0.96f)
-            setParameter("roughness", 0.19f)
+            setParameter("roughness", 0.22f)
             setParameter("reflectance", 1.0f)
-            setParameter("clearCoat", 0.92f)
-            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("clearCoat", 0.76f)
+            setParameter("clearCoatRoughness", 0.055f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
@@ -497,14 +497,14 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.65f, 0.78f, 1.0f, 0.02f)
         }
 
-        // 11m. Iconic Bottom-Right Pearl-White & Chrome Rotary Handle Knob
+        // 11m. Tactile Satin Gunmetal-Graphite Rotary Handle Grip (real rubberized/metallic parlor hardware!)
         graphicaHandleKnob = pbrMaterial.createInstance().apply {
-            setParameter("baseColor", 0.93f, 0.95f, 0.98f)
-            setParameter("metallic", 0.25f)
-            setParameter("roughness", 0.16f)
-            setParameter("reflectance", 0.95f)
-            setParameter("clearCoat", 1.0f)
-            setParameter("clearCoatRoughness", 0.05f)
+            setParameter("baseColor", 0.18f, 0.19f, 0.22f)
+            setParameter("metallic", 0.42f)
+            setParameter("roughness", 0.34f)
+            setParameter("reflectance", 0.82f)
+            setParameter("clearCoat", 0.38f)
+            setParameter("clearCoatRoughness", 0.14f)
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
@@ -760,10 +760,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("brightness", 1.16f)
         }
 
-        // 13. Front tempered glass pane (crisp subtle specular reflection streaks, zero milky haze)
+        // 13. Front 3 mm tempered glass pane (authentic subtle diagonal parlor ceiling reflection, zero milkiness!)
         frontGlass = glassMaterial.createInstance().apply {
-            setParameter("glassTint", 0.84f, 0.93f, 1.0f)
-            setParameter("baseOpacity", 0.012f)
+            setParameter("glassTint", 0.86f, 0.94f, 1.0f)
+            setParameter("baseOpacity", 0.016f)
         }
 
         // 14. Dynamic HDR emissive LED light bars (5-mode synchronized choreography!)
@@ -859,7 +859,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
         hesoOpticalLens.setParameter("baseColor", theme.ledIdleA[0] * 0.62f, theme.ledIdleA[1] * 0.62f, theme.ledIdleA[2] * 0.62f)
         hesoOpticalLens.setParameter("emissiveColor", theme.ledIdleA[0], theme.ledIdleA[1], theme.ledIdleA[2], 0.28f)
         yakumonoGold.setParameter("baseColor", uf[0], uf[1], uf[2])
-        graphicaHandleKnob.setParameter("baseColor", hk[0], hk[1], hk[2])
+        // Tactile satin dark-graphite rotary handle tinted subtly (32%) by machine theme — never flat bubblegum plastic!
+        graphicaHandleKnob.setParameter(
+            "baseColor",
+            0.14f + hk[0] * 0.32f,
+            0.15f + hk[1] * 0.32f,
+            0.17f + hk[2] * 0.32f
+        )
 
         // P1-3: Theme ALL playfield hardware (Through, Denchu, Heso, Windmill, Side Pocket, Yakumono, Shutters!) per machine!
         throughGateNeon.setParameter("baseColor", tc[0], tc[1], tc[2])
@@ -1162,23 +1168,23 @@ class PbrMaterialLibrary(private val engine: Engine) {
             gimmickEmissive
         )
 
-        // Articulated Side Interlock Claws (合体ギミック!!): restrained 24K gold at idle -> blazing ruby/gold/rainbow surge on slam!
-        val clawBoost = 0.02f + clawEngage * (0.95f + 1.25f * pulse) +
-            gimmickDropProgress * 2.15f + sakiBareFlash * 1.85f +
-            (if (rainbowStrobe) 1.45f * fastStrobe else 0f)
+        // Articulated Side Interlock Claws (合体ギミック!!): restrained metallic bevels so rainbow strobe never looks flat neon!
+        val clawBoost = 0.02f + clawEngage * (0.55f + 0.65f * pulse) +
+            gimmickDropProgress * 1.10f + sakiBareFlash * 1.05f +
+            (if (rainbowStrobe) 0.72f * fastStrobe else 0f)
         when {
-            rainbowStrobe -> sideInterlockClaw.setParameter("emissiveColor", hueR, hueG, hueB, clawBoost.coerceAtMost(4.4f))
-            sakiBareFlash > 0.06f -> sideInterlockClaw.setParameter("emissiveColor", 1.0f, 0.12f, 0.18f, clawBoost.coerceAtMost(4.4f))
-            else -> sideInterlockClaw.setParameter("emissiveColor", 1.0f, 0.68f, 0.16f, clawBoost.coerceAtMost(3.8f))
+            rainbowStrobe -> sideInterlockClaw.setParameter("emissiveColor", hueR, hueG, hueB, clawBoost.coerceAtMost(1.85f))
+            sakiBareFlash > 0.06f -> sideInterlockClaw.setParameter("emissiveColor", 1.0f, 0.12f, 0.18f, clawBoost.coerceAtMost(2.15f))
+            else -> sideInterlockClaw.setParameter("emissiveColor", 1.0f, 0.68f, 0.16f, clawBoost.coerceAtMost(1.85f))
         }
 
-        // Top-Center 12-Tooth Rotating Halo Gear + V Crest: metallic sheen at idle -> blazing turbine gold/ruby/rainbow!
-        val haloBoost = 0.02f + haloSpinEnergy * (1.25f + 1.15f * pulse) +
-            gimmickDropProgress * 1.95f + sakiBareFlash * 1.95f
+        // Top-Center 12-Tooth Rotating Halo Gear + V Crest: metallic machined teeth preserved even under FEVER!
+        val haloBoost = 0.02f + haloSpinEnergy * (0.65f + 0.55f * pulse) +
+            gimmickDropProgress * 1.05f + sakiBareFlash * 1.10f
         when {
-            rainbowStrobe -> rotatingHaloGear.setParameter("emissiveColor", hueB, hueR, hueG, haloBoost.coerceAtMost(4.6f))
-            sakiBareFlash > 0.06f -> rotatingHaloGear.setParameter("emissiveColor", 1.0f, 0.14f, 0.16f, haloBoost.coerceAtMost(4.6f))
-            else -> rotatingHaloGear.setParameter("emissiveColor", 1.0f, 0.78f, 0.22f, haloBoost.coerceAtMost(4.0f))
+            rainbowStrobe -> rotatingHaloGear.setParameter("emissiveColor", hueB, hueR, hueG, haloBoost.coerceAtMost(1.95f))
+            sakiBareFlash > 0.06f -> rotatingHaloGear.setParameter("emissiveColor", 1.0f, 0.14f, 0.16f, haloBoost.coerceAtMost(2.20f))
+            else -> rotatingHaloGear.setParameter("emissiveColor", 1.0f, 0.78f, 0.22f, haloBoost.coerceAtMost(1.95f))
         }
 
         // Iconic Crown 3D Revolving Pato-Light Siren Dome + Spinning Inner Parabolic Reflector Vane!
@@ -1460,12 +1466,45 @@ class PbrMaterialLibrary(private val engine: Engine) {
                 """
                 void material(inout MaterialInputs material) {
                     prepareMaterial(material);
-                    material.baseColor.rgb = materialParams.baseColor;
-                    material.metallic = materialParams.metallic;
-                    material.roughness = materialParams.roughness;
+                    float3 wp = getWorldPosition();
+                    float3 col = materialParams.baseColor;
+                    float met = materialParams.metallic;
+                    float rough = materialParams.roughness;
+                    float ccRough = materialParams.clearCoatRoughness;
+
+                    // 1. Fine anisotropic brushed-metal hairline grain on cabinet gold, steel rails & sand aluminum
+                    //    (cleanly excludes mirror-polished chrome balls roughness <= 0.07 so balls stay liquid mercury!)
+                    if (met > 0.72 && rough > 0.075) {
+                        float hFine = sin(wp.y * 580.0 + sin(wp.x * 82.0 + wp.z * 65.0) * 1.45) * 0.5 + 0.5;
+                        float hCoarse = sin(wp.y * 190.0 + wp.x * 24.0 - wp.z * 38.0) * 0.5 + 0.5;
+                        float brush = (hFine * 0.64 + hCoarse * 0.36) - 0.5;
+                        float metalAmt = smoothstep(0.075, 0.16, rough);
+                        col *= (1.0 + brush * 0.068 * metalAmt);
+                        rough = clamp(rough + brush * 0.056 * metalAmt, 0.06, 0.85);
+                        ccRough = clamp(ccRough + abs(brush) * 0.022 * metalAmt, 0.02, 0.45);
+                    } else if (met < 0.10 && rough > 0.24 && col.r > col.b * 1.55 && col.r < 0.38) {
+                        // 2. Natural dark-walnut parlor counter wood-ring grain (zero extra VRAM texture!)
+                        float warp = sin(wp.x * 16.0 + wp.z * 11.0) * 0.42 + sin(wp.z * 34.0) * 0.16;
+                        float ring = sin(wp.z * 68.0 + wp.x * 9.0 + warp * 4.4) * 0.5 + 0.5;
+                        float fiber = sin(wp.x * 260.0 + wp.z * 28.0) * 0.5 + 0.5;
+                        float grain = (ring * 0.70 + fiber * 0.30) - 0.5;
+                        col *= (1.0 + grain * 0.28);
+                        rough = clamp(rough - grain * 0.085, 0.18, 0.62);
+                    } else if (met < 0.72 && rough > 0.16 && rough < 0.82) {
+                        // 3. Tactile injection-molded satin ABS micro-pebble grain on dark chassis & rotary handle
+                        float p1 = sin(wp.x * 740.0 + wp.z * 390.0) * sin(wp.y * 710.0 - wp.z * 360.0);
+                        float p2 = sin((wp.x + wp.y) * 430.0 + wp.z * 210.0);
+                        float pebble = (p1 * 0.62 + p2 * 0.38) * 0.5;
+                        col *= (1.0 + pebble * 0.036);
+                        rough = clamp(rough + pebble * 0.042, 0.12, 0.88);
+                    }
+
+                    material.baseColor.rgb = col;
+                    material.metallic = met;
+                    material.roughness = rough;
                     material.reflectance = materialParams.reflectance;
                     material.clearCoat = materialParams.clearCoat;
-                    material.clearCoatRoughness = materialParams.clearCoatRoughness;
+                    material.clearCoatRoughness = ccRough;
                     material.emissive = float4(
                         materialParams.emissiveColor.rgb * materialParams.emissiveColor.a,
                         0.0
@@ -1611,15 +1650,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float viewShift = refl.x * 0.22 + refl.y * 0.18;
                     float diag = uv.x * 0.72 + uv.y * 0.64;
                     float d1 = abs(diag - (0.94 + viewShift));
-                    float bar1 = (1.0 - smoothstep(0.0, 0.048, d1)) * 0.068;
+                    float bar1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.088;
                     float d2 = abs(diag - (0.81 + viewShift));
-                    float bar2 = (1.0 - smoothstep(0.0, 0.015, d2)) * 0.046;
+                    float bar2 = (1.0 - smoothstep(0.0, 0.017, d2)) * 0.058;
                     // Grazing upper-arch specular sheen from parlor island overhead LED canopy
-                    float canopySheen = smoothstep(0.28, 0.495, uv.y) * (1.0 - smoothstep(0.36, 0.50, rad)) * 0.028;
+                    float canopySheen = smoothstep(0.26, 0.495, uv.y) * (1.0 - smoothstep(0.36, 0.50, rad)) * 0.038;
                     // Authentic soda-lime tempered glass green-cyan bevel edge refraction along 96-seg circular rim
-                    float circleRim = smoothstep(0.455, 0.50, rad) * 0.125;
-                    float edgeRefract = smoothstep(0.474, 0.498, rad) * 0.145;
-                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + bar1 + bar2 + canopySheen + circleRim + edgeRefract, 0.0, 0.26);
+                    float circleRim = smoothstep(0.452, 0.50, rad) * 0.145;
+                    float edgeRefract = smoothstep(0.472, 0.498, rad) * 0.165;
+                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + bar1 + bar2 + canopySheen + circleRim + edgeRefract, 0.0, 0.28);
                     float3 edgeColor = float3(0.58, 0.96, 0.92);
                     float3 finalRgb = mix(materialParams.glassTint, edgeColor, clamp(edgeRefract * 4.5, 0.0, 0.85));
                     material.baseColor = float4(finalRgb * alpha, alpha);
