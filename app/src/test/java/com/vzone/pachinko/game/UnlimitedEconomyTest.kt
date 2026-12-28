@@ -194,4 +194,148 @@ class UnlimitedEconomyTest {
         assertEquals(BigInteger.TEN.pow(80), parseHugeYenBill("10^80"))
         assertEquals(BigInteger.ZERO, parseHugeYenBill("invalid"))
     }
+
+    @Test
+    fun sandAnimationSequencesBillLabelsAndAccentsTrackEveryHardwareAction() {
+        var sand = IcCardSandController.initialState()
+        assertEquals(777, sand.seatNumber)
+        assertEquals(0, sand.billFeedSeq)
+        assertEquals(0, sand.cardAnimSeq)
+        assertEquals(0, sand.lendAnimSeq)
+        assertEquals("", sand.lastInsertedBillLabel)
+        assertEquals("VZ-0777-001", sand.receiptSerial)
+
+        // Standard bills increment billFeedSeq and assign crisp denomination labels & accents
+        sand = IcCardSandController.insertBill(sand, IcCardSandController.BILL_1K)
+        assertEquals(1, sand.billFeedSeq)
+        assertEquals("¥1,000", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_1K, sand.lastInsertedBillAccentHex)
+
+        sand = IcCardSandController.insertBill(sand, IcCardSandController.BILL_5K)
+        assertEquals(2, sand.billFeedSeq)
+        assertEquals("¥5,000", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_5K, sand.lastInsertedBillAccentHex)
+
+        sand = IcCardSandController.insertBill(sand, IcCardSandController.BILL_10K)
+        assertEquals(3, sand.billFeedSeq)
+        assertEquals("¥10,000", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_10K, sand.lastInsertedBillAccentHex)
+
+        // Hyper bills increment billFeedSeq with exact kanji labels & hyper accents
+        sand = IcCardSandController.insertHugeBill(sand, "100000000")
+        assertEquals(4, sand.billFeedSeq)
+        assertEquals("¥1億", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_100M, sand.lastInsertedBillAccentHex)
+
+        sand = IcCardSandController.insertHugeBill(sand, "¥1兆")
+        assertEquals(5, sand.billFeedSeq)
+        assertEquals("¥1兆", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_1T, sand.lastInsertedBillAccentHex)
+
+        sand = IcCardSandController.insertHugeBill(sand, "10000000000000000")
+        assertEquals(6, sand.billFeedSeq)
+        assertEquals("¥1京", sand.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_1Q, sand.lastInsertedBillAccentHex)
+
+        // Invalid bills do not bump billFeedSeq
+        val ignored = IcCardSandController.insertBill(sand, BigInteger.ZERO)
+        assertEquals(6, ignored.billFeedSeq)
+        val ignoredHuge = IcCardSandController.insertHugeBill(sand, "invalid")
+        assertEquals(6, ignoredHuge.billFeedSeq)
+
+        // Successful lend increments lendAnimSeq; cardAnimSeq untouched while inserted
+        val lend1 = IcCardSandController.lendUnit(sand, CreditScaleMode.NORMAL_1X)
+        assertTrue(lend1.succeeded)
+        assertEquals(1, lend1.state.lendAnimSeq)
+        assertEquals(0, lend1.state.cardAnimSeq)
+
+        // Eject & insert each increment cardAnimSeq; redundant calls are no-ops
+        val ejected = IcCardSandController.ejectCard(lend1.state, BigInteger.valueOf(500L))
+        assertEquals(1, ejected.cardAnimSeq)
+        assertEquals("VZ-0777-001", ejected.receiptSerial)
+        assertEquals(1, IcCardSandController.ejectCard(ejected, BigInteger.ZERO).cardAnimSeq)
+
+        // Failed lend while ejected does not bump lendAnimSeq
+        val failedLend = IcCardSandController.lendUnit(ejected, CreditScaleMode.NORMAL_1X)
+        assertFalse(failedLend.succeeded)
+        assertEquals(1, failedLend.state.lendAnimSeq)
+
+        val reinserted = IcCardSandController.insertCard(ejected)
+        assertEquals(2, reinserted.cardAnimSeq)
+        assertEquals(2, IcCardSandController.insertCard(reinserted).cardAnimSeq)
+
+        // Second eject advances receipt serial
+        val ejectedTwice = IcCardSandController.ejectCard(reinserted, BigInteger.valueOf(250L))
+        assertEquals(3, ejectedTwice.cardAnimSeq)
+        assertEquals("VZ-0777-002", ejectedTwice.receiptSerial)
+    }
+
+    @Test
+    fun strictBudgetRejectsLendBelow500YenUntilBillInserted() {
+        val strictLow = IcCardSandController.initialState(
+            cardInserted = true,
+            initialBalanceYen = BigInteger.valueOf(400L),
+            infiniteSpendEnabled = false
+        )
+
+        val denied = IcCardSandController.lendUnit(strictLow, CreditScaleMode.NORMAL_1X)
+        assertFalse(denied.succeeded)
+        assertEquals(BigInteger.ZERO, denied.ballsGranted)
+        assertEquals(BigInteger.ZERO, denied.yenSpent)
+        assertEquals(BigInteger.ZERO, denied.autoToppedUpYen)
+        assertEquals(BigInteger.valueOf(400L), denied.state.cardBalanceYen)
+        assertEquals(0, denied.state.lendCount)
+        assertEquals(0, denied.state.lendAnimSeq)
+        assertNotNull(denied.state.lastStatusMessage)
+        assertTrue(denied.state.lastStatusMessage!!.contains("残高不足"))
+
+        // Feeding a ¥1,000 bill brings balance to ¥1,400 so lending now succeeds cleanly
+        val funded = IcCardSandController.insertBill(denied.state, IcCardSandController.BILL_1K)
+        assertEquals(BigInteger.valueOf(1_400L), funded.cardBalanceYen)
+        val granted = IcCardSandController.lendUnit(funded, CreditScaleMode.NORMAL_1X)
+        assertTrue(granted.succeeded)
+        assertEquals(BigInteger.valueOf(900L), granted.state.cardBalanceYen)
+        assertEquals(BigInteger.valueOf(125L), granted.ballsGranted)
+        assertEquals(1, granted.state.lendAnimSeq)
+    }
+
+    @Test
+    fun billInsertAutoIssuesAndInsertsCardWhenEjected() {
+        val initial = IcCardSandController.initialState(cardInserted = true, initialBalanceYen = BigInteger.valueOf(2_000L))
+        val ejected = IcCardSandController.ejectCard(initial, BigInteger.valueOf(100L))
+        assertFalse(ejected.cardInserted)
+        assertEquals(1, ejected.cardAnimSeq)
+        assertEquals(0, ejected.billFeedSeq)
+
+        val afterBill = IcCardSandController.insertBill(ejected, IcCardSandController.BILL_10K)
+        assertTrue(afterBill.cardInserted)
+        assertEquals(BigInteger.valueOf(10_000L), afterBill.cardBalanceYen)
+        assertEquals(BigInteger.ZERO, afterBill.ejectedCardBalanceYen)
+        assertEquals(1, afterBill.billFeedSeq)
+        assertEquals(2, afterBill.cardAnimSeq)
+        assertEquals("¥10,000", afterBill.lastInsertedBillLabel)
+        assertEquals(IcCardSandController.BILL_ACCENT_10K, afterBill.lastInsertedBillAccentHex)
+    }
+
+    @Test
+    fun toggleStaffCallTracksLampStateCountAndStatusMessage() {
+        val initial = IcCardSandController.initialState(seatNumber = 777)
+        assertFalse(initial.staffCallActive)
+        assertEquals(0, initial.staffCallCount)
+
+        val on1 = IcCardSandController.toggleStaffCall(initial)
+        assertTrue(on1.staffCallActive)
+        assertEquals(1, on1.staffCallCount)
+        assertEquals("店員呼出ランプ点灯中 (No.777)", on1.lastStatusMessage)
+
+        val off1 = IcCardSandController.toggleStaffCall(on1)
+        assertFalse(off1.staffCallActive)
+        assertEquals(1, off1.staffCallCount)
+        assertEquals("店員呼出ランプ消灯 (No.777)", off1.lastStatusMessage)
+
+        val on2 = IcCardSandController.toggleStaffCall(off1)
+        assertTrue(on2.staffCallActive)
+        assertEquals(2, on2.staffCallCount)
+        assertEquals("店員呼出ランプ点灯中 (No.777)", on2.lastStatusMessage)
+    }
 }

@@ -830,4 +830,422 @@ class HapticsController(context: Context) {
             )
         }
     }
+
+    /** Rhythmic banknote-acceptor roller motor hum followed by a crisp optical acceptance click. */
+    fun onBillInsertMotor() {
+        val v = activeVibrator() ?: return
+        val motorTimings = longArrayOf(0, 35, 22, 35, 22, 45, 35, 28)
+        if (turboHaptics) {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_SPIN,
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_SPIN, 0.72f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.78f, 22)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_SPIN, 0.80f, 22)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.88f, 24)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 35)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                ),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.78f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.84f, 55)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.90f, 55)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 52)
+                        .compose()
+                },
+                fallbackTimings = motorTimings,
+                fallbackAmplitudes = intArrayOf(0, 180, 0, 195, 0, 220, 0, 255)
+            )
+        } else {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.48f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.54f, 52)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.60f, 54)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.75f, 58)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                ),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.48f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.54f, 54)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.72f, 60)
+                        .compose()
+                },
+                fallbackTimings = motorTimings,
+                fallbackAmplitudes = intArrayOf(0, 115, 0, 128, 0, 148, 0, 190)
+            )
+        }
+    }
+
+    /** Crisp IC card reader mechanical detent snap + confirmation tap on insert or eject. */
+    fun onIcCardClick(inserted: Boolean) {
+        val v = activeVibrator() ?: return
+        if (turboHaptics) {
+            if (inserted) {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.85f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 18)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.90f, 24)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.88f, 26)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 18, 16, 28, 18, 22),
+                    fallbackAmplitudes = intArrayOf(0, 210, 0, 250, 0, 215)
+                )
+            } else {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_FALL,
+                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL, 0.82f, 16)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.78f, 28)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL, 0.82f, 22)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 24, 18, 20),
+                    fallbackAmplitudes = intArrayOf(0, 245, 0, 175)
+                )
+            }
+        } else {
+            val scale1 = if (inserted) 0.72f else 0.68f
+            val scale2 = if (inserted) 0.58f else 0.46f
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale1)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, scale2, 24)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK
+                ),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale1)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, scale2, 24)
+                        .compose()
+                },
+                fallbackTimings = longArrayOf(0, 16, 20, 14),
+                fallbackAmplitudes = intArrayOf(0, 175, 0, if (inserted) 150 else 120)
+            )
+        }
+    }
+
+    /** Rapid cascading metallic rattle pulse train mimicking 125 steel balls pouring into the upper tray. */
+    fun onBallDispenseCascade() {
+        val v = activeVibrator() ?: return
+        if (turboHaptics) {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.82f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.92f, 16)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.96f, 14)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1.0f, 12)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.95f, 14)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 12)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.94f, 14)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.88f, 16)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.82f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.68f, 24)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK
+                ),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.84f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.94f, 16)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1.0f, 14)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.98f, 14)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.92f, 16)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.86f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.72f, 24)
+                        .compose()
+                },
+                fallbackTimings = longArrayOf(0, 14, 12, 16, 10, 18, 10, 18, 10, 16, 12, 16, 14, 14, 18, 12),
+                fallbackAmplitudes = intArrayOf(0, 185, 0, 215, 0, 240, 0, 255, 0, 245, 0, 225, 0, 195, 0, 155)
+            )
+        } else {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.55f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.65f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.70f, 16)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.62f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.56f, 20)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.44f, 26)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(VibrationEffect.Composition.PRIMITIVE_TICK),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.68f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.64f, 18)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.48f, 24)
+                        .compose()
+                },
+                fallbackTimings = longArrayOf(0, 12, 14, 14, 12, 14, 14, 12, 18, 10),
+                fallbackAmplitudes = intArrayOf(0, 130, 0, 160, 0, 175, 0, 145, 0, 110)
+            )
+        }
+    }
+
+    /** Warm, gentle parlor double-tap chime feel when toggling the staff-call lamp. */
+    fun onStaffCallChime() {
+        val v = activeVibrator() ?: return
+        if (turboHaptics) {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.72f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.78f, 105)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                ),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.70f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.76f, 105)
+                        .compose()
+                },
+                fallbackTimings = longArrayOf(0, 24, 96, 32),
+                fallbackAmplitudes = intArrayOf(0, 155, 0, 185)
+            )
+        } else {
+            vibrateHeavy(
+                v = v,
+                api31Primitives = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK
+                ),
+                buildApi31 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.45f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f, 105)
+                        .compose()
+                },
+                api30Primitives = intArrayOf(VibrationEffect.Composition.PRIMITIVE_TICK),
+                buildApi30 = {
+                    VibrationEffect.startComposition()
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.48f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f, 105)
+                        .compose()
+                },
+                fallbackTimings = longArrayOf(0, 18, 96, 24),
+                fallbackAmplitudes = intArrayOf(0, 110, 0, 135)
+            )
+        }
+    }
+
+    /** Sharp electric lightning kick when a reserve orb upgrades mid-spin (extra punch on gold/rainbow). */
+    fun onReserveUpgrade(isGoldOrRainbow: Boolean) {
+        val v = activeVibrator() ?: return
+        if (turboHaptics) {
+            if (isGoldOrRainbow) {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                        VibrationEffect.Composition.PRIMITIVE_THUD,
+                        VibrationEffect.Composition.PRIMITIVE_SPIN
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 1.0f, 10)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 16)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_SPIN, 1.0f, 14)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 12)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 16)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 1.0f, 14)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 16)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 1.0f, 16)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 20, 10, 56, 14, 24, 12, 68),
+                    fallbackAmplitudes = intArrayOf(0, 255, 0, 255, 0, 245, 0, 255)
+                )
+            } else {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.92f, 12)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.90f, 16)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.90f, 14)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 18, 10, 38, 12, 22),
+                    fallbackAmplitudes = intArrayOf(0, 240, 0, 250, 0, 210)
+                )
+            }
+        } else {
+            if (isGoldOrRainbow) {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                        VibrationEffect.Composition.PRIMITIVE_THUD
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.85f, 16)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.88f, 20)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.85f, 18)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 18, 14, 46),
+                    fallbackAmplitudes = intArrayOf(0, 205, 0, 230)
+                )
+            } else {
+                vibrateHeavy(
+                    v = v,
+                    api31Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_TICK
+                    ),
+                    buildApi31 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.76f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.66f, 16)
+                            .compose()
+                    },
+                    api30Primitives = intArrayOf(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK,
+                        VibrationEffect.Composition.PRIMITIVE_TICK
+                    ),
+                    buildApi30 = {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.76f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.66f, 16)
+                            .compose()
+                    },
+                    fallbackTimings = longArrayOf(0, 16, 12, 24),
+                    fallbackAmplitudes = intArrayOf(0, 180, 0, 155)
+                )
+            }
+        }
+    }
 }
