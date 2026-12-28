@@ -164,8 +164,14 @@ class PachinkoSceneRenderer(
     private val staticEntities = mutableListOf<Int>()
     private val digipachiOnlyEntities = mutableListOf<Int>()
     private var digipachiOnlyInScene = false
+    @Entity private var stageHighwayClassicEntity: Int = 0
+    @Entity private var stageHighwayOpenCenterEntity: Int = 0
+    private var stageHighwayClassicInScene = false
+    private var stageHighwayOpenCenterInScene = false
     private val hanemonoOnlyEntities = mutableListOf<Int>()
     private var hanemonoOnlyInScene = false
+    private val hanemonoKruunEntities = mutableListOf<Int>()
+    private var hanemonoKruunInScene = false
     private var hanemonoLoaded = false
     private val boardLayoutEntities = mutableListOf<Int>()
     private val boardLayoutMeshes = mutableListOf<MeshData>()
@@ -240,6 +246,10 @@ class PachinkoSceneRenderer(
     // Dynamic 3D Hardware Entities
     @Entity private var leftWindmillEntity: Int = 0
     @Entity private var rightWindmillEntity: Int = 0
+    @Entity private var thirdWindmillEntity: Int = 0
+    @Entity private var rouletteWheelDiscEntity: Int = 0
+    @Entity private var rouletteVSlotBeaconEntity: Int = 0
+    @Entity private var vGateDiverterEntity: Int = 0
     @Entity private var denchuFlapEntity: Int = 0
     @Entity private var attackerFlapEntity: Int = 0
     @Entity private var hanemonoLeftWingEntity: Int = 0
@@ -298,6 +308,8 @@ class PachinkoSceneRenderer(
 
     private var leftWindmillPos = floatArrayOf(-0.132f, 0.218f)
     private var rightWindmillPos = floatArrayOf(0.168f, 0.275f)
+    private var thirdWindmillPos = floatArrayOf(-0.044f, 0.186f)
+    private var vGatePivot = floatArrayOf(0.0f, 0.332f)
     private val denchuPivot = floatArrayOf(0.144f, 0.228f)
     private val attackerPivot = floatArrayOf(0.126f, 0.142f)
     private val pushCapBase = floatArrayOf(0.0f, -0.064f, 0.126f)
@@ -343,6 +355,7 @@ class PachinkoSceneRenderer(
     private var camShudderEnergy = 0f
     private var recoilToggleSign = 1f
     private var prevSakiBareFlash = 0f
+    private var prevChanceUpFlash = 0f
     private var gimmickPeakSlamFired = false
     private var prevPushMashGauge = 0f
     private var prevBonusDisplayBalls = 0
@@ -618,12 +631,11 @@ class PachinkoSceneRenderer(
         materials.bindBoardTexture(tex)
     }
 
+    private fun isHanemonoBoardMode(mode: Int): Boolean =
+        mode == VZoneNative.BOARD_MODE_HANEMONO || mode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE
+
     private fun boardModeFor(machineId: MachineId): Int =
-        if (machineId.isHanemono) {
-            VZoneNative.BOARD_MODE_HANEMONO
-        } else {
-            VZoneNative.BOARD_MODE_DIGIPACHI
-        }
+        machineId.playfieldArch.boardMode
 
     private fun getOrCreateMachineGimmick(idx: Int): Int {
         val existing = machineGimmickEntities[idx]
@@ -729,19 +741,19 @@ class PachinkoSceneRenderer(
 
         val dishMesh = registerMesh(ProceduralMeshes.buildKruunDishMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
         val dishEntity = createUnattachedRenderable(dishMesh, materials.kruunDish)
-        hanemonoOnlyEntities.add(dishEntity)
+        hanemonoKruunEntities.add(dishEntity)
 
         val trimMesh = registerMesh(ProceduralMeshes.buildKruunHolesTrimMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
         val trimEntity = createUnattachedRenderable(trimMesh, materials.kruunHolesTrim)
-        hanemonoOnlyEntities.add(trimEntity)
+        hanemonoKruunEntities.add(trimEntity)
 
         val deepPitsMesh = registerMesh(ProceduralMeshes.buildKruunDeepPitsMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
         val deepPitsEntity = createUnattachedRenderable(deepPitsMesh, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = false)
-        hanemonoOnlyEntities.add(deepPitsEntity)
+        hanemonoKruunEntities.add(deepPitsEntity)
 
         val vBeaconMesh = registerMesh(ProceduralMeshes.buildKruunVZoneBeaconMesh(engine, centerX = 0f, centerY = 0.258f, radius = 0.044f))
         val vBeaconEntity = createUnattachedRenderable(vBeaconMesh, materials.pocketVZone)
-        hanemonoOnlyEntities.add(vBeaconEntity)
+        hanemonoKruunEntities.add(vBeaconEntity)
 
         // High-contrast lacquered crimson-gold mechanical brass wings so CLOSED vs OPEN (64 deg) pops instantly!
         val leftWingMesh = registerMesh(GraphicaCabinetMeshes.buildHanemonoMechanicalWingMesh(engine, isRight = false))
@@ -780,6 +792,10 @@ class PachinkoSceneRenderer(
         boardLayoutMeshes.clear()
         leftWindmillEntity = 0
         rightWindmillEntity = 0
+        thirdWindmillEntity = 0
+        rouletteWheelDiscEntity = 0
+        rouletteVSlotBeaconEntity = 0
+        vGateDiverterEntity = 0
     }
 
     private fun ensureBoardMode(mode: Int) {
@@ -788,7 +804,11 @@ class PachinkoSceneRenderer(
         currentBoardMode = mode
         nativeSim.setBoardMode(mode)
 
-        val isHanemono = (mode == VZoneNative.BOARD_MODE_HANEMONO)
+        val isHanemono = isHanemonoBoardMode(mode)
+        val showClassicKruun = (mode == VZoneNative.BOARD_MODE_HANEMONO)
+        val showClassicStage = (mode == VZoneNative.BOARD_MODE_DIGIPACHI)
+        val showOpenCenterStage = !isHanemono && !showClassicStage
+
         if (isHanemono) {
             ensureHanemonoHardwareBuilt()
             if (digipachiOnlyInScene) {
@@ -804,7 +824,18 @@ class PachinkoSceneRenderer(
                 hanemonoOnlyEntities.forEach { scene.addEntity(it) }
                 hanemonoOnlyInScene = true
             }
+            if (showClassicKruun && !hanemonoKruunInScene) {
+                hanemonoKruunEntities.forEach { scene.addEntity(it) }
+                hanemonoKruunInScene = true
+            } else if (!showClassicKruun && hanemonoKruunInScene) {
+                hanemonoKruunEntities.forEach { scene.remove(it) }
+                hanemonoKruunInScene = false
+            }
         } else {
+            if (hanemonoKruunInScene) {
+                hanemonoKruunEntities.forEach { scene.remove(it) }
+                hanemonoKruunInScene = false
+            }
             if (hanemonoOnlyInScene) {
                 hanemonoOnlyEntities.forEach { scene.remove(it) }
                 hanemonoOnlyInScene = false
@@ -815,6 +846,22 @@ class PachinkoSceneRenderer(
             }
         }
 
+        if (showClassicStage && !stageHighwayClassicInScene && stageHighwayClassicEntity != 0) {
+            scene.addEntity(stageHighwayClassicEntity)
+            stageHighwayClassicInScene = true
+        } else if (!showClassicStage && stageHighwayClassicInScene && stageHighwayClassicEntity != 0) {
+            scene.remove(stageHighwayClassicEntity)
+            stageHighwayClassicInScene = false
+        }
+
+        if (showOpenCenterStage && !stageHighwayOpenCenterInScene && stageHighwayOpenCenterEntity != 0) {
+            scene.addEntity(stageHighwayOpenCenterEntity)
+            stageHighwayOpenCenterInScene = true
+        } else if (!showOpenCenterStage && stageHighwayOpenCenterInScene && stageHighwayOpenCenterEntity != 0) {
+            scene.remove(stageHighwayOpenCenterEntity)
+            stageHighwayOpenCenterInScene = false
+        }
+
         val geometry = nativeSim.readBoardGeometry()
         if (geometry.windmills.isNotEmpty()) {
             leftWindmillPos = floatArrayOf(geometry.windmills[0].x, geometry.windmills[0].y)
@@ -822,6 +869,10 @@ class PachinkoSceneRenderer(
         if (geometry.windmills.size > 1) {
             rightWindmillPos = floatArrayOf(geometry.windmills[1].x, geometry.windmills[1].y)
         }
+        if (geometry.windmills.size > 2) {
+            thirdWindmillPos = floatArrayOf(geometry.windmills[2].x, geometry.windmills[2].y)
+        }
+        vGatePivot = floatArrayOf(geometry.vGate.pivotX, geometry.vGate.pivotY)
 
         clearBoardLayoutEntities()
         val em = EntityManager.get()
@@ -855,12 +906,21 @@ class PachinkoSceneRenderer(
         val outerRails = geometry.rails.filter { it.kind == 0 || it.kind == 3 }
         val innerRails = geometry.rails.filter { it.kind == 1 || it.kind == 4 }
         val yakumonoRails = geometry.rails.filter {
-            it.kind == 2 && if (isHanemono) {
-                maxOf(it.ay, it.by) < 0.16f
-            } else {
-                val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
-                    maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
-                maxOf(it.ay, it.by) < 0.148f && !isHesoCup
+            it.kind == 2 && when {
+                isHanemono -> maxOf(it.ay, it.by) < 0.16f
+                mode == VZoneNative.BOARD_MODE_OCEAN_WIDE -> {
+                    val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
+                        maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
+                    val isOceanStageShelf = minOf(it.ay, it.by) >= 0.190f &&
+                        maxOf(it.ay, it.by) <= 0.224f &&
+                        maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) <= 0.089f
+                    (maxOf(it.ay, it.by) < 0.148f && !isHesoCup) || isOceanStageShelf
+                }
+                else -> {
+                    val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
+                        maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
+                    maxOf(it.ay, it.by) < 0.148f && !isHesoCup
+                }
             }
         }
         if (outerRails.isNotEmpty()) {
@@ -873,12 +933,17 @@ class PachinkoSceneRenderer(
         }
         if (yakumonoRails.isNotEmpty()) {
             val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails).also { boardLayoutMeshes.add(it) }
-            addLayoutRenderable(mesh, if (isHanemono) materials.graphicaUpperGold else materials.yakumonoAcrylic)
+            val railMat = if (isHanemono || mode == VZoneNative.BOARD_MODE_OCEAN_WIDE) {
+                materials.graphicaUpperGold
+            } else {
+                materials.yakumonoAcrylic
+            }
+            addLayoutRenderable(mesh, railMat)
         }
 
-        // Sculpted 3D molded translucent polycarbonate playfield guides & CNC chrome trim/rivets
-        // (registered in boardLayoutMeshes & boardLayoutEntities for leak-free mode switches!)
-        val plasticGuidesMesh = ProceduralMeshes.buildPlayfieldPlasticGuidesMesh(engine, isHanemono).also {
+        // Mode-specific sculpted 3D molded translucent polycarbonate playfield guides & CNC chrome trim/rivets
+        // (supports all 6 distinct physical playfield architectures with leak-free mode switches!)
+        val plasticGuidesMesh = ProceduralMeshes.buildPlayfieldPlasticGuidesMesh(engine, mode).also {
             boardLayoutMeshes.add(it)
         }
         addLayoutRenderable(
@@ -888,7 +953,7 @@ class PachinkoSceneRenderer(
             receiveShadows = true,
             priority = 6
         )
-        val plasticTrimMesh = ProceduralMeshes.buildPlayfieldPlasticTrimMesh(engine, isHanemono).also {
+        val plasticTrimMesh = ProceduralMeshes.buildPlayfieldPlasticTrimMesh(engine, mode).also {
             boardLayoutMeshes.add(it)
         }
         addLayoutRenderable(
@@ -897,6 +962,42 @@ class PachinkoSceneRenderer(
             castShadows = true,
             receiveShadows = true
         )
+
+        // Mode 4 (GOLD_MINIKRUUN): Permanent live physical 56 mm 3-Hole Mini-Kruun saucer directly below LCD!
+        if (mode == VZoneNative.BOARD_MODE_GOLD_MINIKRUUN) {
+            val miniDish = ProceduralMeshes.buildMiniKruunDishMesh(engine).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(miniDish, materials.kruunDish)
+            val miniTrim = ProceduralMeshes.buildMiniKruunTrimMesh(engine).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(miniTrim, materials.kruunHolesTrim)
+            val miniPits = ProceduralMeshes.buildMiniKruunDeepPitsMesh(engine).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(miniPits, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = false)
+            val miniGlow = ProceduralMeshes.buildMiniKruunFrontGateGlowMesh(engine).also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(miniGlow, materials.pocketVZone, castShadows = false, receiveShadows = false)
+        }
+
+        // Mode 5 (HANEMONO_ROULETTE): Live spinning 6-pocket mechanical Roulette Wheel + Oscillating V-Gate Diverter!
+        if (mode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE) {
+            val discMesh = ProceduralMeshes.buildRouletteWheelDiscMesh(engine, radius = 0.042f).also {
+                boardLayoutMeshes.add(it)
+            }
+            rouletteWheelDiscEntity = addLayoutRenderable(discMesh, materials.kruunDish)
+
+            val vBeaconMesh = ProceduralMeshes.buildRouletteVSlotBeaconMesh(engine, radius = 0.042f).also {
+                boardLayoutMeshes.add(it)
+            }
+            rouletteVSlotBeaconEntity = addLayoutRenderable(
+                vBeaconMesh,
+                materials.pocketVZone,
+                castShadows = false,
+                receiveShadows = false
+            )
+
+            val vBladeMesh = ProceduralMeshes.buildVGateDiverterBladeMesh(
+                engine,
+                armLength = geometry.vGate.armLength.coerceAtLeast(0.014f)
+            ).also { boardLayoutMeshes.add(it) }
+            vGateDiverterEntity = addLayoutRenderable(vBladeMesh, materials.vGateBlade)
+        }
 
         // Brass Pins + Matte Contact-Shadow Socket Collars + Pooled Nail Lab Highlight Rings for active board mode
         for (pin in geometry.pins) {
@@ -957,6 +1058,11 @@ class PachinkoSceneRenderer(
             val wm1 = geometry.windmills[1]
             val m1 = ProceduralMeshes.buildWindmillMesh(engine, radius = wm1.radius).also { boardLayoutMeshes.add(it) }
             rightWindmillEntity = addLayoutRenderable(m1, materials.windmillBlade)
+        }
+        if (geometry.windmills.size > 2) {
+            val wm2 = geometry.windmills[2]
+            val m2 = ProceduralMeshes.buildWindmillMesh(engine, radius = wm2.radius).also { boardLayoutMeshes.add(it) }
+            thirdWindmillEntity = addLayoutRenderable(m2, materials.windmillBlade)
         }
 
         if (lastAppliedNailLab.isOpen) {
@@ -1304,6 +1410,29 @@ class PachinkoSceneRenderer(
         }
         hanemonoOnlyEntities.clear()
         hanemonoOnlyInScene = false
+
+        for (entity in hanemonoKruunEntities) {
+            if (hanemonoKruunInScene) scene.remove(entity)
+            engine.destroyEntity(entity)
+            em.destroy(entity)
+        }
+        hanemonoKruunEntities.clear()
+        hanemonoKruunInScene = false
+
+        if (stageHighwayClassicEntity != 0) {
+            if (stageHighwayClassicInScene) scene.remove(stageHighwayClassicEntity)
+            engine.destroyEntity(stageHighwayClassicEntity)
+            em.destroy(stageHighwayClassicEntity)
+            stageHighwayClassicEntity = 0
+            stageHighwayClassicInScene = false
+        }
+        if (stageHighwayOpenCenterEntity != 0) {
+            if (stageHighwayOpenCenterInScene) scene.remove(stageHighwayOpenCenterEntity)
+            engine.destroyEntity(stageHighwayOpenCenterEntity)
+            em.destroy(stageHighwayOpenCenterEntity)
+            stageHighwayOpenCenterEntity = 0
+            stageHighwayOpenCenterInScene = false
+        }
         hanemonoLeftWingEntity = 0
         hanemonoRightWingEntity = 0
         hanemonoLoaded = false
@@ -1510,6 +1639,7 @@ class PachinkoSceneRenderer(
         camRollDeg = 0f; camRollVelDeg = 0f
         camShudderEnergy = 0f
         prevSakiBareFlash = 0f
+        prevChanceUpFlash = 0f
         gimmickPeakSlamFired = false
         prevPushMashGauge = 0f
         prevBonusDisplayBalls = 0
@@ -1688,7 +1818,7 @@ class PachinkoSceneRenderer(
                     desiredDist = 0.42f * macroDistScale
                 }
             }
-        } else if (kruunCameraHoldTimer > 0f && !sandSheetOpen && currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && cameraMode == CameraViewMode.PARLOR_3D) {
+        } else if (kruunCameraHoldTimer > 0f && !sandSheetOpen && isHanemonoBoardMode(currentBoardMode) && cameraMode == CameraViewMode.PARLOR_3D) {
             // Dramatic auto-zoom suspense camera framing BOTH open 64-deg crimson wings + full 3-Hole Kruun!
             val kruunScale = (0.45 / aspect.coerceAtLeast(0.40)).coerceIn(0.90, 1.15).toFloat()
             desiredYaw = -6f + userOrbitYawDeg + gyroYawDeg * 0.5f
@@ -2098,8 +2228,15 @@ class PachinkoSceneRenderer(
         addTransparentRenderable(pushHousingMesh, materials.crystalPushHousing, priority = 6)
 
         // 4. DIGIPACHI-ONLY 3D STAGE, RIGHT-SHOOTING HIGHWAY, THROUGH-GATE ARCH & STAR V-LAMP
-        val stageHighwayMesh = registerMesh(GraphicaCabinetMeshes.buildStageAndRightHighwayMesh(engine))
-        digipachiOnlyEntities.add(createUnattachedRenderable(stageHighwayMesh, materials.graphicaUpperGold))
+        val stageHighwayClassicMesh = registerMesh(
+            GraphicaCabinetMeshes.buildStageAndRightHighwayMesh(engine, includeCenterStage = true)
+        )
+        stageHighwayClassicEntity = createUnattachedRenderable(stageHighwayClassicMesh, materials.graphicaUpperGold)
+
+        val stageHighwayOpenCenterMesh = registerMesh(
+            GraphicaCabinetMeshes.buildStageAndRightHighwayMesh(engine, includeCenterStage = false)
+        )
+        stageHighwayOpenCenterEntity = createUnattachedRenderable(stageHighwayOpenCenterMesh, materials.graphicaUpperGold)
 
         val throughArchMesh = registerMesh(GraphicaCabinetMeshes.buildThroughGateArchMesh(engine))
         digipachiOnlyEntities.add(createUnattachedRenderable(throughArchMesh, materials.throughGateNeon, castShadows = false, receiveShadows = false))
@@ -2660,6 +2797,14 @@ class PachinkoSceneRenderer(
                 haptics.onVZoneFever()
             }
         }
+        if (loopTriggers.revivalTriggered) {
+            // Dramatic Revival shatter after near-miss linger: rainbow haptics + heavy Z-zoom punch + gold spark shower!
+            haptics.onRainbowImpact()
+            camPunchVelZ += 0.96f
+            camRecoilVelY -= 0.14f
+            camShudderEnergy = 1.0f
+            spawnSparkBurst(0f, 0.328f, 0.036f, count = 24, speed = 1.20f)
+        }
         if (loopTriggers.reserveUpgraded) {
             if (!isAudioMuted) {
                 nativeSim.triggerReserveUpgradeAudio(loopTriggers.reserveUpgradeTier)
@@ -2677,6 +2822,16 @@ class PachinkoSceneRenderer(
             haptics.onLeftShootWarning()
         }
         val loopState = gameEngine.state
+        if (loopState.chanceUpFlash > prevChanceUpFlash + 0.35f) {
+            if (!isAudioMuted) {
+                nativeSim.triggerReserveUpgradeAudio(0.67f)
+                haptics.onReserveUpgrade(false)
+            }
+            camPunchVelZ += 0.38f
+            camShudderEnergy = maxOf(camShudderEnergy, 0.42f)
+            spawnSparkBurst(0f, 0.328f, 0.028f, count = 14, speed = 0.85f)
+        }
+        prevChanceUpFlash = loopState.chanceUpFlash
 
         // Keep motorized Right-Highway gates 100% synced every frame (BONUS_PAYOUT: Denchu closed, Attacker open!)
         nativeSim.setDenchuOpen(loopState.denchuOpen)
@@ -2686,13 +2841,13 @@ class PachinkoSceneRenderer(
             nativeSim.setBgmMode(loopState.bgmMode)
         }
 
-        // Update embedded 3D Center Anime LCD texture (skip upload on Hanemono where 3D Kruun takes center stage!)
-        if (currentBoardMode != VZoneNative.BOARD_MODE_HANEMONO) {
+        // Update embedded 3D Center Anime LCD texture (skip upload on Hanemono where 3D Kruun/Roulette takes center stage!)
+        if (!isHanemonoBoardMode(currentBoardMode)) {
             lcdRenderer.render(loopState, elapsedSec)
         }
 
-        // Update Hanemono 3-Hole Kruun dramatic auto-zoom suspense timer
-        if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && telemetry.kruunActiveBalls > 0) {
+        // Update Hanemono 3-Hole Kruun / 6-Pocket Roulette dramatic auto-zoom suspense timer
+        if (isHanemonoBoardMode(currentBoardMode) && telemetry.kruunActiveBalls > 0) {
             kruunCameraHoldTimer = 0.65f
         } else if (kruunCameraHoldTimer > 0f) {
             kruunCameraHoldTimer = (kruunCameraHoldTimer - dt).coerceAtLeast(0f)
@@ -2790,7 +2945,7 @@ class PachinkoSceneRenderer(
                     }
                     if (matched) {
                         val spd = kotlin.math.sqrt(bestDistSq.toDouble()).toFloat() / dt.coerceAtLeast(0.005f)
-                        if (spd in 0.42f..7.5f) {
+                        if (spd in 1.45f..7.5f) {
                             val te = ballTrailEntities[trailIdx]
                             if (!ballTrailInScene[trailIdx]) {
                                 scene.addEntity(te)
@@ -2978,7 +3133,7 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Windmills
+        // Windmills (2 or 3 depending on active playfield architecture!)
         if (leftWindmillEntity != 0) {
             zRotAndTranslationToMat4(telemetry.leftWindmillAngle, leftWindmillPos[0], leftWindmillPos[1], 0f, tempMat)
             tm.setTransform(tm.getInstance(leftWindmillEntity), tempMat)
@@ -2987,9 +3142,29 @@ class PachinkoSceneRenderer(
             zRotAndTranslationToMat4(telemetry.rightWindmillAngle, rightWindmillPos[0], rightWindmillPos[1], 0f, tempMat)
             tm.setTransform(tm.getInstance(rightWindmillEntity), tempMat)
         }
+        if (thirdWindmillEntity != 0) {
+            zRotAndTranslationToMat4(telemetry.thirdWindmillAngle, thirdWindmillPos[0], thirdWindmillPos[1], 0f, tempMat)
+            tm.setTransform(tm.getInstance(thirdWindmillEntity), tempMat)
+        }
+
+        // Mode 5 (HANEMONO_ROULETTE): Live spinning 6-pocket mechanical Roulette Wheel + Oscillating V-Gate Blade!
+        if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE) {
+            if (rouletteWheelDiscEntity != 0) {
+                zRotAndTranslationToMat4(telemetry.rouletteWheelAngle, 0.0f, 0.254f, 0f, tempMat)
+                tm.setTransform(tm.getInstance(rouletteWheelDiscEntity), tempMat)
+            }
+            if (rouletteVSlotBeaconEntity != 0) {
+                zRotAndTranslationToMat4(telemetry.rouletteWheelAngle, 0.0f, 0.254f, 0f, tempMat)
+                tm.setTransform(tm.getInstance(rouletteVSlotBeaconEntity), tempMat)
+            }
+            if (vGateDiverterEntity != 0) {
+                zRotAndTranslationToMat4(telemetry.gateAngle, vGatePivot[0], vGatePivot[1], 0f, tempMat)
+                tm.setTransform(tm.getInstance(vGateDiverterEntity), tempMat)
+            }
+        }
 
         // Motorized Right-Highway Denchu Flap & Giant 58 mm Attacker Flap (Digipachi) OR Mechanical Brass Wings (Hanemono)
-        if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) {
+        if (isHanemonoBoardMode(currentBoardMode)) {
             // Exact C++ match: 35.36 deg aligns mesh spine (inward*0.5787, 0.8155) vertically closed at wingOpenAngle=0,
             // then swings outward CCW (+deg) on left and CW (-deg) on right as wings snap open to 0.95 rad!
             val wingDeg = 35.36f + telemetry.wingOpenAngle * (180f / PI.toFloat())
@@ -3026,7 +3201,7 @@ class PachinkoSceneRenderer(
         }
 
         // P0-2: Dual 3D Forged Sliding Shutters strictly confined inside the Digipachi LCD opening & only during PSEUDO slam!
-        val allowShutters = currentBoardMode != VZoneNative.BOARD_MODE_HANEMONO &&
+        val allowShutters = !isHanemonoBoardMode(currentBoardMode) &&
             (loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_2 ||
                 loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3)
         val scProg = if (allowShutters) loopState.shutterCloseProgress.coerceIn(0f, 1f) else 0f
@@ -3061,7 +3236,7 @@ class PachinkoSceneRenderer(
         } else 0
         val p = loopState.gimmickDropProgress.coerceIn(0f, 1f)
         val slamEase = if (p < 0.85f) (p / 0.85f) * (p / 0.85f) else 1f + 0.06f * sin((p - 0.85f) * 28f)
-        val hideHanemonoGimmick = currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && p < 0.02f
+        val hideHanemonoGimmick = isHanemonoBoardMode(currentBoardMode) && p < 0.02f
         val gy = 0.450f - slamEase * 0.124f
         val gScale = 0.86f + p * 0.24f
 
@@ -3244,11 +3419,15 @@ class PachinkoSceneRenderer(
                 (0.56f + 0.36f * loopState.pushMashGauge + 0.05f * sin(elapsedSec * 22f)).coerceIn(0f, 1f)
             }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.SP_REACH_BATTLE -> {
-                if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) 0.0f
+                if (isHanemonoBoardMode(currentBoardMode)) 0.0f
                 else 0.42f + 0.10f * sin(elapsedSec * 11f)
             }
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.NEAR_MISS_REVEAL -> {
+                if (isHanemonoBoardMode(currentBoardMode)) 0.0f
+                else 0.22f
+            }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.PSEUDO_3 -> {
-                if (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO) 0.0f
+                if (isHanemonoBoardMode(currentBoardMode)) 0.0f
                 else 0.24f + 0.06f * sin(elapsedSec * 10f)
             }
             loopState.sakiBareFlash > 0.08f -> (0.48f * loopState.sakiBareFlash).coerceIn(0f, 0.55f)
@@ -3610,7 +3789,7 @@ class PachinkoSceneRenderer(
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
             loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
             loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon ||
-            loopTriggers.reserveUpgraded || leftShootWarnTriggered
+            loopTriggers.revivalTriggered || loopTriggers.reserveUpgraded || leftShootWarnTriggered
         if (uiThrottleAccum >= 0.05f || hasEvent) {
             uiThrottleAccum = 0f
             onUiSnapshot(
@@ -3787,7 +3966,7 @@ class PachinkoSceneRenderer(
         }
 
         val p = visualHandlePower.coerceIn(0.08f, 1.0f)
-        val isHanemono = currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO
+        val isHanemono = isHanemonoBoardMode(currentBoardMode)
 
         // Color-code guide beads cleanly by real Japanese pachinko aim zone!
         val pulse = 0.88f + 0.12f * sin(elapsedSec * 7.5f)

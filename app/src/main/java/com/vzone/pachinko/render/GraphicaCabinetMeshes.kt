@@ -4397,10 +4397,10 @@ object GraphicaCabinetMeshes {
     //     Through-Gate Arch & Star V-Lamp
     // -------------------------------------------------------------------------
 
-    fun buildStageAndRightHighwayMesh(engine: Engine): MeshData =
-        buildStageAndRightHighwayRaw().upload(engine)
+    fun buildStageAndRightHighwayMesh(engine: Engine, includeCenterStage: Boolean = true): MeshData =
+        buildStageAndRightHighwayRaw(includeCenterStage).upload(engine)
 
-    internal fun buildStageAndRightHighwayRaw(): RawMesh = rawMesh {
+    internal fun buildStageAndRightHighwayRaw(includeCenterStage: Boolean = true): RawMesh = rawMesh {
         // 11a. Sculpted 3D recessed LCD surround frame (outer x in [-0.092, +0.088], y in [0.226, 0.430],
         //      leaving interior LCD window x in [-0.088, +0.084], y in [0.232, 0.424] completely open!)
         val xInL = -0.088f
@@ -4462,9 +4462,10 @@ object GraphicaCabinetMeshes {
 
         // 11b. High-Craft 48-Segment Beveled Curved Center Stage Cradle & Gracefully Tapered Ball-Guide Deflectors
         //      (x in [-0.0785, +0.0785], y in [0.1875, 0.2275], z in [0.0002, 0.0178])
-        //      Recessed curved backplate stays cleanly behind dropping balls (z <= 0.0022m at center throat) while
-        //      twin curved retaining lips & tapered central funnel deflectors frame an OPEN [-0.0115, +0.0115] chute!
-        val stageSteps = 48
+        //      Mounted on CLASSIC_STAGE (Mode 0) and omitted on Modes 2/3/4 so Wide Ocean Stage,
+        //      Cyber Slalom Deck, and Live 56 mm Gold Mini-Kruun saucer sit 100% unobstructed!
+        if (includeCenterStage) {
+            val stageSteps = 48
         fun stageYBot(t: Float): Float = 0.1945f + 0.0102f * t * t
         fun stageYTop(t: Float): Float = stageYBot(t) + 0.0182f + 0.0046f * t * t
 
@@ -4584,7 +4585,8 @@ object GraphicaCabinetMeshes {
             val h = 1.00f - 0.14f * u * u
             CabCut(V2(x, y), w, h)
         }
-        sweep(warpCheekPath, low = 0.0002f, high = 0.0174f, bevel = 0.44f)
+            sweep(warpCheekPath, low = 0.0002f, high = 0.0174f, bevel = 0.44f)
+        }
 
         // 11c. Right-Shooting Highway (x in [+0.094, +0.192], y in [0.080, 0.430])
         // Inner right-lane metallic divider chute wall (separating LCD / center from right lane)

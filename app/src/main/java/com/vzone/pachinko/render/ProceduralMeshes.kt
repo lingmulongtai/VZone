@@ -1904,24 +1904,38 @@ object ProceduralMeshes {
      * 1:1 with `board_layout.cpp` exact coordinates (`z in [0.0010, 0.0135] m`, safely inside the
      * 14.4 mm glass clearance, with overhead tunnel visors at `z >= 0.0114 m` clearing 11 mm steel balls).
      *
-     * - Digipachi (`!isHanemono`):
-     *   1. Upper-Right Curved Polycarbonate Intake Hood & Enclosed Right-Highway Channel Shroud
-     *      (Through-Gate arch collar, Denchu guide wings, Giant Attacker plastic chute lips).
-     *   2. Left Bukkomi Shoulder Cowl, Left Warp Tunnel Housing, and Crystal Curved Stage Apron
-     *      with beveled prism catchlight ridges & side cheeks.
-     * - Hanemono (`isHanemono`):
-     *   1. Symmetric Molded Polycarbonate Crown Hood, Wing-Entry Funnels & Chamber Side Cheeks
-     *      framing the mechanical wing pivots and keeping the 3-Hole Kruun saucer 100% open.
-     *   2. Upper-Right Curved Dome Shoulder Guide & Symmetric Lower Side-Pocket Moldings.
+     * Backward-compatible overload forwarding `false -> 0` (`CLASSIC_STAGE`) and `true -> 1` (`HANEMONO_KRUUN`).
      */
     fun buildPlayfieldPlasticGuidesMesh(engine: Engine, isHanemono: Boolean): MeshData =
-        buildPlayfieldPlasticGuidesRaw(isHanemono).upload(engine)
+        buildPlayfieldPlasticGuidesMesh(engine, if (isHanemono) 1 else 0)
 
-    internal fun buildPlayfieldPlasticGuidesRaw(isHanemono: Boolean): RawMesh = rawProceduralMesh {
-        if (!isHanemono) {
-            buildDigipachiPlasticGuides()
-        } else {
-            buildHanemonoPlasticGuides()
+    internal fun buildPlayfieldPlasticGuidesRaw(isHanemono: Boolean): RawMesh =
+        buildPlayfieldPlasticGuidesRaw(if (isHanemono) 1 else 0)
+
+    /**
+     * Mode-specific 3D molded translucent polycarbonate playfield guide housings (`boardMode = 0..5`):
+     * - `0` (`CLASSIC_STAGE`): Flagship Digipachi right-highway hood/chutes, left warp & curved stage.
+     * - `1` (`HANEMONO_KRUUN`): Hanemono right shoulder hood & symmetric funnel opening onto the 3-Hole Kruun.
+     * - `2` (`OCEAN_WIDE`): Digipachi right-highway + higher Ocean Wave Warp tunnel (`y = 0.305..0.332`)
+     *   + extra-wide sweeping Ocean Stage apron (`x in [-0.080, +0.080]`, `y = 0.204..0.218`) with dual scalloped flare lips.
+     * - `3` (`CYBER_SLALOM`): Digipachi right-highway + twin sculpted angular Cyber Slalom Bumper housings
+     *   at `(-0.162, 0.376)->(-0.124, 0.348)` and `(-0.112, 0.312)->(-0.152, 0.284)` + sleek angular cyber stage deck.
+     * - `4` (`GOLD_MINIKRUUN`): Digipachi right-highway + curved Left Warp -> Mini-Kruun golden delivery chute
+     *   sweeping cleanly from `(-0.088, 0.268)` into the Mini-Kruun rim at `(-0.026, 0.216)`.
+     * - `5` (`HANEMONO_ROULETTE`): Hanemono right shoulder hood + flared mechanical funnel & concentric shroud
+     *   opening cleanly onto the 6-Pocket Mechanical Roulette Arena at `(0.0, 0.254)`.
+     */
+    fun buildPlayfieldPlasticGuidesMesh(engine: Engine, boardMode: Int): MeshData =
+        buildPlayfieldPlasticGuidesRaw(boardMode).upload(engine)
+
+    internal fun buildPlayfieldPlasticGuidesRaw(boardMode: Int): RawMesh = rawProceduralMesh {
+        when (boardMode) {
+            1 -> buildHanemonoPlasticGuides()
+            2 -> buildOceanWidePlasticGuides()
+            3 -> buildCyberSlalomPlasticGuides()
+            4 -> buildGoldMiniKruunPlasticGuides()
+            5 -> buildHanemonoRoulettePlasticGuides()
+            else -> buildDigipachiPlasticGuides()
         }
     }
 
@@ -1929,17 +1943,594 @@ object ProceduralMeshes {
      * Crisp chamfered chrome/metallic specular highlight edge-trim lips (`z in [0.0118, 0.0139] m`)
      * and CNC turned dome mounting rivets (`z in [0.0014, 0.0139] m`) anchoring every molded
      * polycarbonate plastic guide piece so Cycles specular catchlights read unmistakably on screen.
+     *
+     * Backward-compatible overload forwarding `false -> 0` (`CLASSIC_STAGE`) and `true -> 1` (`HANEMONO_KRUUN`).
      */
     fun buildPlayfieldPlasticTrimMesh(engine: Engine, isHanemono: Boolean): MeshData =
-        buildPlayfieldPlasticTrimRaw(isHanemono).upload(engine)
+        buildPlayfieldPlasticTrimMesh(engine, if (isHanemono) 1 else 0)
 
-    internal fun buildPlayfieldPlasticTrimRaw(isHanemono: Boolean): RawMesh = rawProceduralMesh {
-        if (!isHanemono) {
-            buildDigipachiPlasticTrim()
-        } else {
-            buildHanemonoPlasticTrim()
+    internal fun buildPlayfieldPlasticTrimRaw(isHanemono: Boolean): RawMesh =
+        buildPlayfieldPlasticTrimRaw(if (isHanemono) 1 else 0)
+
+    /**
+     * Mode-specific chamfered chrome specular edge-trim & CNC mounting rivets (`boardMode = 0..5`).
+     */
+    fun buildPlayfieldPlasticTrimMesh(engine: Engine, boardMode: Int): MeshData =
+        buildPlayfieldPlasticTrimRaw(boardMode).upload(engine)
+
+    internal fun buildPlayfieldPlasticTrimRaw(boardMode: Int): RawMesh = rawProceduralMesh {
+        when (boardMode) {
+            1 -> buildHanemonoPlasticTrim()
+            2 -> buildOceanWidePlasticTrim()
+            3 -> buildCyberSlalomPlasticTrim()
+            4 -> buildGoldMiniKruunPlasticTrim()
+            5 -> buildHanemonoRoulettePlasticTrim()
+            else -> buildDigipachiPlasticTrim()
         }
     }
+
+    /**
+     * Sculpted 3D compact golden Mini-Kruun parabolic saucer dish for Mode 4 (`GOLD_MINIKRUUN`),
+     * default centered at `(0.0, 0.194)`, `radius = 0.028f`.
+     * Keeps a shallow parabolic ball bed (`z = 0.0006..0.00135 m`) through all 3 hole collars before
+     * sweeping steeply up to the chamfered `z = 0.0048 m` outer rim wall and central deflector cone.
+     */
+    fun buildMiniKruunDishMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): MeshData = buildMiniKruunDishRaw(centerX, centerY, radius).upload(engine)
+
+    internal fun buildMiniKruunDishRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.028f
+        val center = Vec(centerX, centerY)
+        val rInnerBed = 0.0086f * scale
+        val rTrackOuter = 0.0246f * scale
+        val rRimInnerTop = 0.0266f * scale
+        val rRimOuter = 0.0284f * scale
+        val zBed = 0.00060f
+        val zTrackRise = 0.00072f
+        val zRimTop = 0.00480f
+
+        val profile = buildList {
+            // Closed machined underside & chamfered outer cylindrical rim wall
+            add(0f to 0f)
+            add((rRimOuter - 0.00050f * scale) to 0f)
+            add(rRimOuter to 0.00048f)
+            add(rRimOuter to 0.00425f)
+            add((rRimOuter - 0.00045f * scale) to zRimTop)
+            add((rRimInnerTop + 0.00040f * scale) to zRimTop)
+            add(rRimInnerTop to 0.00455f)
+            // Steep outer parabolic ball-capture wall cleanly outside all 3 hole collars (r > 0.0246)
+            add(0.0260f * scale to 0.00315f)
+            add(0.0254f * scale to 0.00205f)
+            add(rTrackOuter to (zBed + zTrackRise))
+            // Shallow 10-step parabolic inner saucer bed leaving all 3 collars completely proud
+            val steps = 10
+            val span = rTrackOuter - rInnerBed
+            for (i in 1..steps) {
+                val t = 1f - i.toFloat() / steps
+                val r = rInnerBed + span * t
+                val z = zBed + zTrackRise * t * t
+                add(r to z)
+            }
+            // Inner saucer floor approaching compact central deflector cone
+            add(0.0056f * scale to zBed)
+            add(0.0042f * scale to 0.00068f)
+            add(0.0038f * scale to 0.00105f)
+            add(0.0026f * scale to 0.00240f)
+            add(0.0015f * scale to 0.00350f)
+            add(0.0008f * scale to 0.00385f)
+            add(0f to 0.00395f)
+        }
+        lathe(64, computeSmoothLatheRings(profile, closedLoop = false), center)
+    }
+
+    /**
+     * Sculpted 3-hole metallic collar trim + chamfered outer rim bezel crown for Mode 4 (`GOLD_MINIKRUUN`).
+     * Front center Super-Heso gate hole is locked cleanly at `(centerX, centerY - 0.016f * scale)`
+     * (`(0.0, 0.178)` at default) directly above 命釘/Heso; twin upper drain holes sit at 10 & 2 o'clock.
+     */
+    fun buildMiniKruunTrimMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): MeshData = buildMiniKruunTrimRaw(centerX, centerY, radius).upload(engine)
+
+    internal fun buildMiniKruunTrimRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.028f
+        val center = Vec(centerX, centerY)
+        val frontGateCenter = Vec(centerX, centerY - 0.0160f * scale)
+
+        fun miniHoleCollar(
+            holeCenter: Vec,
+            innerR: Float,
+            outerR: Float,
+            zBottom: Float,
+            zTop: Float,
+            segments: Int
+        ) {
+            val dr = outerR - innerR
+            val zStepMid = zBottom + (zTop - zBottom) * 0.56f
+            val zStepTop = zBottom + (zTop - zBottom) * 0.72f
+            val profile = listOf(
+                (innerR + 0.00018f * scale) to zBottom,
+                (outerR - 0.00024f * scale) to zBottom,
+                outerR to (zBottom + 0.00024f),
+                outerR to zStepMid,
+                (outerR - dr * 0.16f) to zStepTop,
+                (outerR - dr * 0.16f) to (zTop - 0.00032f),
+                (outerR - dr * 0.34f) to zTop,
+                (innerR + dr * 0.26f) to zTop,
+                (innerR + 0.00026f * scale) to (zTop - 0.00024f),
+                innerR to (zTop - 0.00056f),
+                innerR to (zBottom + 0.00018f)
+            )
+            lathe(segments, computeSmoothLatheRings(profile, closedLoop = true), holeCenter)
+        }
+
+        // 1. Front center Super-Heso gate collar at exact (0.0, 0.178)
+        miniHoleCollar(frontGateCenter, 0.0059f * scale, 0.0083f * scale, 0.00040f, 0.00340f, 44)
+
+        // Sculpted golden crescent eyebrow rib framing the front center drop lip
+        val crownSteps = 12
+        val crownRadius = 0.0072f * scale
+        val crownPath = List(crownSteps + 1) { i ->
+            val t = i.toFloat() / crownSteps
+            val angle = (205.0 + 130.0 * t) * PI / 180.0
+            val arch = sin(PI * t).toFloat()
+            Cut(
+                center = frontGateCenter + Vec(cos(angle).toFloat(), sin(angle).toFloat()) * crownRadius,
+                width = (0.00038f + 0.00054f * arch) * scale,
+                height = 0.58f + 0.42f * arch
+            )
+        }
+        sweep(crownPath, low = 0.00255f, high = 0.00342f, bevel = 0.58f)
+
+        // 2. Twin symmetric upper-left & upper-right drain hole collars synced 1:1 with C++ (±0.015, 0.200)
+        for (sign in listOf(-1f, 1f)) {
+            val drainCenter = Vec(centerX + sign * 0.0150f * scale, centerY + 0.0060f * scale)
+            miniHoleCollar(drainCenter, 0.0052f * scale, 0.0074f * scale, 0.00040f, 0.00315f, 36)
+        }
+
+        // 3. Chamfered gleaming outer rim bezel crown crowning the Mini-Kruun saucer lip (clears zRimTop = 0.00480)
+        val bezelProfile = listOf(
+            0.02685f * scale to 0.00462f,
+            0.02845f * scale to 0.00462f,
+            0.02860f * scale to 0.00482f,
+            0.02860f * scale to 0.00516f,
+            0.02825f * scale to 0.00542f,
+            0.02710f * scale to 0.00542f,
+            0.02670f * scale to 0.00512f,
+            0.02670f * scale to 0.00480f
+        )
+        lathe(64, computeSmoothLatheRings(bezelProfile, closedLoop = true), center)
+    }
+
+    /**
+     * Recessed jet-black drop-pit floor discs nested cleanly inside the 3 Mini-Kruun holes
+     * (`z in [0.00165, 0.00195]`, strictly above the `<= 0.00132` saucer bed for zero Z-fighting).
+     */
+    fun buildMiniKruunDeepPitsMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): MeshData = buildMiniKruunDeepPitsRaw(centerX, centerY, radius).upload(engine)
+
+    internal fun buildMiniKruunDeepPitsRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.028f
+        fun pitDisc(cx: Float, cy: Float, r: Float, segs: Int) {
+            val zBot = 0.00165f
+            val zTop = 0.00195f
+            val cut = 0.00010f
+            val profile = listOf(
+                0f to zBot,
+                (r - cut) to zBot,
+                r to (zBot + cut),
+                r to (zTop - cut),
+                (r - cut) to zTop,
+                0f to zTop
+            )
+            lathe(segs, computeSmoothLatheRings(profile, closedLoop = false), Vec(cx, cy))
+        }
+        pitDisc(centerX, centerY - 0.0160f * scale, 0.0058f * scale, 36)
+        pitDisc(centerX - 0.0150f * scale, centerY + 0.0060f * scale, 0.0051f * scale, 32)
+        pitDisc(centerX + 0.0150f * scale, centerY + 0.0060f * scale, 0.0051f * scale, 32)
+    }
+
+    /**
+     * Glowing sculpted golden-ruby front-gate beacon collar & downward directional arrow locked onto
+     * the Mini-Kruun front center hole `(0.0, 0.178)` that drops balls dead-center onto 命釘/Heso!
+     * Seated strictly at `z in [0.00352, 0.00462]` above the `0.00342` trim collar (zero Z-fighting).
+     */
+    fun buildMiniKruunFrontGateGlowMesh(
+        engine: Engine,
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): MeshData = buildMiniKruunFrontGateGlowRaw(centerX, centerY, radius).upload(engine)
+
+    internal fun buildMiniKruunFrontGateGlowRaw(
+        centerX: Float = 0f,
+        centerY: Float = 0.194f,
+        radius: Float = 0.028f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.01f)
+        val scale = radius / 0.028f
+        val frontCenter = Vec(centerX, centerY - 0.0160f * scale)
+        val rIn = 0.0060f * scale
+        val rOut = 0.0085f * scale
+        val zMin = 0.00352f
+        val zMax = 0.00456f
+        val cut = 0.00028f
+
+        // 1. Chamfered glowing annular beacon collar framing the front center Super-Heso gate hole
+        val ringProfile = listOf(
+            (rIn + cut) to zMin,
+            (rOut - cut) to zMin,
+            rOut to (zMin + cut),
+            rOut to (zMax - cut),
+            (rOut - cut) to zMax,
+            (rIn + cut) to zMax,
+            rIn to (zMax - cut),
+            rIn to (zMin + cut)
+        )
+        lathe(48, computeSmoothLatheRings(ringProfile, closedLoop = true), frontCenter)
+
+        // 2. Illuminated downward V-chevron pointer tucked cleanly along the 6 o'clock lip pointing at 命釘/Heso
+        sweep(
+            listOf(
+                Cut(frontCenter + Vec(-0.0042f * scale, -0.0089f * scale), 0.00055f * scale, 0.80f),
+                Cut(frontCenter + Vec(0f, -0.0108f * scale), 0.00088f * scale, 1.00f),
+                Cut(frontCenter + Vec(0.0042f * scale, -0.0089f * scale), 0.00055f * scale, 0.80f)
+            ),
+            low = 0.00368f,
+            high = 0.00462f,
+            bevel = 0.44f
+        )
+    }
+
+    /**
+     * Sculpted 3D Live-Spinning 6-Pocket Mechanical Roulette Turntable Disc for Mode 5 (`HANEMONO_ROULETTE`),
+     * centered at local origin `(0, 0, 0)` so `PachinkoSceneRenderer` rotates it at `rouletteWheelAngle`
+     * around +Z at world `(0.0, 0.254)`.
+     *
+     * Features:
+     * - Watertight precision-machined circular turntable base (`z in [0.0008, 0.0052] m`).
+     * - Raised outer retaining rim wall (`r = 0.039..0.042 m`, `z` up to `0.0095 m`).
+     * - Central conical machined turbine hub (`r = 0.009 m`, peaking at `z = 0.0104 m`).
+     * - 6 raised radial divider vanes spaced every `60°` (`30°, 90°, 150°, 210°, 270°, 330°`) separating
+     *   6 recessed ball pocket cradles centered at `r = 0.024 m` (`0°, 60°, 120°, 180°, 240°, 300°`).
+     */
+    fun buildRouletteWheelDiscMesh(
+        engine: Engine,
+        radius: Float = 0.042f
+    ): MeshData = buildRouletteWheelDiscRaw(radius).upload(engine)
+
+    internal fun buildRouletteWheelDiscRaw(
+        radius: Float = 0.042f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.015f)
+        val scale = radius / 0.042f
+
+        // 1. Unified watertight turntable disc + raised outer rim wall + central conical turbine hub
+        val discProfile = listOf(
+            // Closed machined underside at exact zMin = 0.0008 m
+            0f to 0.00080f,
+            0.0413f * scale to 0.00080f,
+            // Outer machined cylindrical rim wall (r = 0.042 m, z up to 0.0095 m)
+            0.0420f * scale to 0.00145f,
+            0.0420f * scale to 0.00890f,
+            0.0414f * scale to 0.00950f,
+            0.0396f * scale to 0.00950f,
+            0.0390f * scale to 0.00895f,
+            // Steep inner retaining wall descending smoothly onto the z = 0.0052 m pocket deck
+            0.0388f * scale to 0.00565f,
+            0.0380f * scale to 0.00520f,
+            0.0338f * scale to 0.00505f,
+            // Gently dished orbital ball-pocket track centered at exact r = 0.024 m
+            0.0240f * scale to 0.00465f,
+            0.0142f * scale to 0.00505f,
+            0.0098f * scale to 0.00520f,
+            // Central conical turbine hub (r = 0.009 m base -> gleaming chamfered conical peak)
+            0.0090f * scale to 0.00585f,
+            0.0076f * scale to 0.00720f,
+            0.0068f * scale to 0.00758f,
+            0.0038f * scale to 0.00950f,
+            0.0018f * scale to 0.01020f,
+            0f to 0.01040f
+        )
+        lathe(72, computeSmoothLatheRings(discProfile, closedLoop = false), ORIGIN)
+
+        // 2. 6 Raised Radial Divider Vanes at 30°, 90°, 150°, 210°, 270°, 330° (separating the 6 pockets!)
+        //    Plus 6 machined rim anchor bolts capping each vane junction on the outer rim crown.
+        for (i in 0 until 6) {
+            val ang = (30.0 + i * 60.0) * PI / 180.0
+            val dir = Vec(cos(ang).toFloat(), sin(ang).toFloat())
+            sweep(
+                listOf(
+                    Cut(dir * (0.0091f * scale), 0.00185f * scale, 0.86f),
+                    Cut(dir * (0.0160f * scale), 0.00170f * scale, 0.96f),
+                    Cut(dir * (0.0245f * scale), 0.00155f * scale, 1.00f),
+                    Cut(dir * (0.0330f * scale), 0.00168f * scale, 0.98f),
+                    Cut(dir * (0.0389f * scale), 0.00185f * scale, 0.94f)
+                ),
+                low = 0.00360f,
+                high = 0.00930f,
+                bevel = 0.44f
+            )
+            // Outer rim crown index stud at each divider vane angle (leaves angle = 0° open for V-Slot crown!)
+            boss(
+                center = dir * (0.0405f * scale),
+                r = 0.00110f * scale,
+                low = 0.00850f,
+                high = 0.00995f,
+                sides = 12,
+                bevel = 0.30f
+            )
+        }
+
+        // 3. 6 Precision Machined Recessed Ball-Pocket Cradle Rings at r = 0.024 m (0°, 60°, 120°, 180°, 240°, 300°)
+        val pocketInnerR = 0.0058f * scale
+        val pocketOuterR = 0.0079f * scale
+        val pocketProfile = listOf(
+            (pocketInnerR + 0.00018f * scale) to 0.00380f,
+            (pocketOuterR - 0.00022f * scale) to 0.00380f,
+            pocketOuterR to 0.00405f,
+            pocketOuterR to 0.00545f,
+            (pocketOuterR - 0.00042f * scale) to 0.00590f,
+            (pocketInnerR + 0.00042f * scale) to 0.00590f,
+            pocketInnerR to 0.00545f,
+            pocketInnerR to 0.00405f
+        )
+        val pocketRings = computeSmoothLatheRings(pocketProfile, closedLoop = true)
+        for (i in 0 until 6) {
+            val ang = (i * 60.0) * PI / 180.0
+            val pCenter = Vec(cos(ang).toFloat() * (0.0240f * scale), sin(ang).toFloat() * (0.0240f * scale))
+            lathe(32, pocketRings, pCenter)
+        }
+    }
+
+    /**
+     * Glowing sculpted golden V-Zone pocket collar, directional V-chevron wedge, and outer rim beacon arc
+     * strictly highlighting **Pocket 0 (`angle = 0°`, `(r = 0.024, 0)`)** on the spinning 6-pocket roulette
+     * wheel so the player can effortlessly track the golden V-slot orbiting in real time!
+     * Seated strictly clear of [buildRouletteWheelDiscMesh] (`z >= 0.00605` on collar, `z >= 0.00965` on rim crown).
+     */
+    fun buildRouletteVSlotBeaconMesh(
+        engine: Engine,
+        radius: Float = 0.042f
+    ): MeshData = buildRouletteVSlotBeaconRaw(radius).upload(engine)
+
+    internal fun buildRouletteVSlotBeaconRaw(
+        radius: Float = 0.042f
+    ): RawMesh = rawProceduralMesh {
+        require(radius > 0.015f)
+        val scale = radius / 0.042f
+        val pocket0Center = Vec(0.0240f * scale, 0f)
+
+        // 1. Glowing chamfered golden V-Zone pocket collar seated cleanly above Pocket 0's 0.00590 cradle
+        val rIn = 0.0056f * scale
+        val rOut = 0.0085f * scale
+        val zBot = 0.00605f
+        val zTop = 0.00745f
+        val cut = 0.00030f
+        val collarProfile = listOf(
+            (rIn + cut) to zBot,
+            (rOut - cut) to zBot,
+            rOut to (zBot + cut),
+            rOut to (zTop - cut),
+            (rOut - cut) to zTop,
+            (rIn + cut) to zTop,
+            rIn to (zTop - cut),
+            rIn to (zBot + cut)
+        )
+        lathe(48, computeSmoothLatheRings(collarProfile, closedLoop = true), pocket0Center)
+
+        // 2. Sculpted illuminated V-Chevron wedge pointing radially outward from hub straight into Pocket 0
+        sweep(
+            listOf(
+                Cut(Vec(0.0110f * scale, -0.0036f * scale), 0.00062f * scale, 0.84f),
+                Cut(Vec(0.0150f * scale, 0f), 0.00095f * scale, 1.00f),
+                Cut(Vec(0.0110f * scale, 0.0036f * scale), 0.00062f * scale, 0.84f)
+            ),
+            low = 0.00545f,
+            high = 0.00765f,
+            bevel = 0.44f
+        )
+
+        // 3. Glowing inner sector wall beacon arc hugging Pocket 0's outer pocket boundary (angle in [-21°, +21°])
+        val arcSteps = 10
+        val innerArc = List(arcSteps + 1) { i ->
+            val deg = -21.0 + 42.0 * i / arcSteps
+            val rad = deg * PI / 180.0
+            Vec(cos(rad).toFloat() * (0.0344f * scale), sin(rad).toFloat() * (0.0344f * scale))
+        }
+        val outerArc = List(arcSteps + 1) { i ->
+            val deg = -21.0 + 42.0 * i / arcSteps
+            val rad = deg * PI / 180.0
+            Vec(cos(rad).toFloat() * (0.0381f * scale), sin(rad).toFloat() * (0.0381f * scale))
+        }
+        beveledWallBand(
+            sideA = innerArc,
+            sideB = outerArc,
+            zMin = 0.00545f,
+            zMax = 0.00855f,
+            bevelXY = 0.00055f * scale,
+            bevelZ = 0.00055f
+        )
+
+        // 4. High-visibility golden crown marker jewel riding atop Pocket 0's outer rim (angle in [-14°, +14°])
+        val crownSteps = 8
+        val crownInner = List(crownSteps + 1) { i ->
+            val deg = -14.0 + 28.0 * i / crownSteps
+            val rad = deg * PI / 180.0
+            Vec(cos(rad).toFloat() * (0.0394f * scale), sin(rad).toFloat() * (0.0394f * scale))
+        }
+        val crownOuter = List(crownSteps + 1) { i ->
+            val deg = -14.0 + 28.0 * i / crownSteps
+            val rad = deg * PI / 180.0
+            Vec(cos(rad).toFloat() * (0.0416f * scale), sin(rad).toFloat() * (0.0416f * scale))
+        }
+        beveledWallBand(
+            sideA = crownInner,
+            sideB = crownOuter,
+            zMin = 0.00965f,
+            zMax = 0.01085f,
+            bevelXY = 0.00040f * scale,
+            bevelZ = 0.00035f
+        )
+    }
+
+    /**
+     * Sculpted beveled mechanical V-Gate diverter blade pivoting around local `(0, 0, 0)` and extending
+     * downward to `(0, -armLength, 0)` within strict `z in [0.0010, 0.0115] m` so `PachinkoSceneRenderer`
+     * can oscillate it cleanly at world `(0.0, 0.332)` by `telemetry.gateAngle`.
+     */
+    fun buildVGateDiverterBladeMesh(
+        engine: Engine,
+        armLength: Float = 0.020f
+    ): MeshData = buildVGateDiverterBladeRaw(armLength).upload(engine)
+
+    internal fun buildVGateDiverterBladeRaw(
+        armLength: Float = 0.020f
+    ): RawMesh = rawProceduralMesh {
+        require(armLength > 0.005f)
+        val zMin = 0.0010f
+        val zMax = 0.0115f
+
+        // 1. Precision lathe-turned mechanical axle pivot hub & stepped retaining collar at (0, 0)
+        val hubProfile = listOf(
+            0f to zMin,
+            0.0038f to zMin,
+            0.0042f to 0.00145f,
+            0.0042f to 0.00310f,
+            0.0036f to 0.00355f,
+            0.0036f to 0.00965f,
+            0.0039f to 0.01005f,
+            0.0039f to 0.01070f,
+            0.0031f to 0.01130f,
+            0.0021f to zMax,
+            0f to zMax
+        )
+        lathe(32, computeSmoothLatheRings(hubProfile, closedLoop = false), ORIGIN)
+
+        // 2. Sculpted beveled mechanical diverter blade extending downward cleanly to exact y = -armLength
+        sweep(
+            listOf(
+                Cut(Vec(0f, -armLength * 0.08f), 0.00255f, 0.94f),
+                Cut(Vec(0f, -armLength * 0.28f), 0.00305f, 1.00f),
+                Cut(Vec(0f, -armLength * 0.70f), 0.00240f, 0.96f),
+                Cut(Vec(0f, -armLength * 0.92f), 0.00160f, 0.86f),
+                Cut(Vec(0f, -armLength), 0.00090f, 0.68f)
+            ),
+            low = 0.00125f,
+            high = 0.01095f,
+            bevel = 0.56f
+        )
+
+        // 3. Raised machined specular spine rib running down the front face of the oscillating blade
+        sweep(
+            listOf(
+                Cut(Vec(0f, -armLength * 0.16f), 0.00095f, 1.00f),
+                Cut(Vec(0f, -armLength * 0.56f), 0.00080f, 1.00f),
+                Cut(Vec(0f, -armLength * 0.88f), 0.00050f, 0.82f)
+            ),
+            low = 0.00940f,
+            high = 0.01140f,
+            bevel = 0.44f
+        )
+    }
+}
+
+private fun computeSmoothLatheRings(
+    profile: List<Pair<Float, Float>>,
+    closedLoop: Boolean
+): List<Ring> {
+    val n = profile.size
+    return if (closedLoop) {
+        List(n + 1) { idx ->
+            val i = idx % n
+            val (r, z) = profile[i]
+            val (rp, zp) = profile[(i + n - 1) % n]
+            val (rn, zn) = profile[(i + 1) % n]
+            val d1r = r - rp; val d1z = z - zp
+            val d2r = rn - r; val d2z = zn - z
+            val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+            val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+            val nr = d1z / l1 + d2z / l2
+            val nz = -d1r / l1 - d2r / l2
+            val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+            Ring(r, z, nr / nl, nz / nl)
+        }
+    } else {
+        profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == n - 1 -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+    }
+}
+
+private fun sampleCubicBezier(p0: Vec, p1: Vec, p2: Vec, p3: Vec, segments: Int): List<Vec> =
+    List(segments + 1) { i ->
+        val t = i.toFloat() / segments
+        val u = 1f - t
+        val w0 = u * u * u
+        val w1 = 3f * u * u * t
+        val w2 = 3f * u * t * t
+        val w3 = t * t * t
+        Vec(
+            w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * p3.x,
+            w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * p3.y
+        )
+    }
+
+private fun cyberBumperPolygonCCW(a: Vec, b: Vec, halfWidth: Float, tipExt: Float): List<Vec> {
+    val span = b - a
+    val len = span.length().coerceAtLeast(1e-4f)
+    val dir = span * (1f / len)
+    val nLeft = dir.left()
+    val shoulder = len * 0.16f
+    return listOf(
+        a - dir * tipExt,
+        a + dir * shoulder - nLeft * halfWidth,
+        b - dir * shoulder - nLeft * halfWidth,
+        b + dir * tipExt,
+        b - dir * shoulder + nLeft * halfWidth,
+        a + dir * shoulder + nLeft * halfWidth
+    )
 }
 
 private fun digipachiRightIntakeInnerPoints(): List<Vec> {
@@ -2020,7 +2611,7 @@ private fun sampleSmoothPolyline(anchors: List<Vec>, subdivisionsPerSeg: Int): L
     return out
 }
 
-private fun MeshBuilder.buildDigipachiPlasticGuides() {
+private fun MeshBuilder.buildDigipachiRightHighwayAndCrownGuides() {
     // -------------------------------------------------------------------------
     // 1. UPPER-RIGHT CURVED POLYCARBONATE INTAKE HOOD & RIGHT-HIGHWAY SHROUD
     //    Synced 1:1 with C++ kDigipachiRightIntakeHood & right-highway cheeks!
@@ -2190,10 +2781,6 @@ private fun MeshBuilder.buildDigipachiPlasticGuides() {
     }
     beveledWallBand(atkBot, atkTop, zMin = 0.0116f, zMax = 0.0134f, bevelXY = 0.0008f, bevelZ = 0.00055f)
 
-    // -------------------------------------------------------------------------
-    // 2. LEFT BUKKOMI / LEFT-WARP MOLDED POLYCARBONATE HOUSING & CRYSTAL STAGE APRON
-    //    Visibly thick crystal-clear molded polycarbonate with beveled ridges!
-    // -------------------------------------------------------------------------
     // 2a. Pitched Center-Case Crown Polycarbonate Splitter Roof matching C++ (-0.088,0.422)->(0,0.438)->(0.088,0.422)
     //     Inner soffit stays cleanly at y >= 0.4242 above LCD top edge (y = 0.424)!
     val roofSteps = 12
@@ -2217,6 +2804,33 @@ private fun MeshBuilder.buildDigipachiPlasticGuides() {
         bevelXY = 0.0010f,
         bevelZ = 0.0016f
     )
+}
+
+private fun MeshBuilder.buildDigipachiOuterLeftLinerGuides() {
+    // 2e. Outer-Left Return-Flap Molded Polycarbonate Exit Brow & Lower Inner-Rail Liner
+    //     Sits flush on outer side of inner rail (x <= -0.185) -> zero Bukkomi/left-lane interference!
+    sweep(
+        listOf(
+            Cut(Vec(-0.1856f, 0.3320f), 0.0020f, 0.92f),
+            Cut(Vec(-0.1856f, 0.2200f), 0.0022f, 1.00f),
+            Cut(Vec(-0.1856f, 0.1040f), 0.0020f, 0.92f)
+        ),
+        low = 0.0010f,
+        high = 0.0132f,
+        bevel = 0.42f
+    )
+    // Compact curved polycarbonate brow collar framing the 132 deg launch-exit flap at (-0.1237, 0.4723)
+    val flapSteps = 6
+    val flapPath = List(flapSteps + 1) { i ->
+        val ang = (146.0 - 14.0 * i / flapSteps) * PI / 180.0
+        val r = 0.1828f
+        Cut(Vec(DOME.x + cos(ang).toFloat() * r, DOME.y + sin(ang).toFloat() * r), 0.0020f, 0.94f)
+    }
+    sweep(flapPath, low = 0.0012f, high = 0.0132f, bevel = 0.42f)
+}
+
+private fun MeshBuilder.buildDigipachiPlasticGuides() {
+    buildDigipachiRightHighwayAndCrownGuides()
 
     // 2b. Left Bukkomi Center-Case Shoulder Molded Polycarbonate Cowl matching C++ (-0.088, 0.422)->(-0.088, 0.282)
     //     Spans x in [-0.0918, -0.0882] -> zero LCD overlap (x >= -0.088) AND zero Bukkomi pin crowding!
@@ -2353,29 +2967,10 @@ private fun MeshBuilder.buildDigipachiPlasticGuides() {
         bevelZ = 0.0016f
     )
 
-    // 2e. Outer-Left Return-Flap Molded Polycarbonate Exit Brow & Lower Inner-Rail Liner
-    //     Sits flush on outer side of inner rail (x <= -0.185) -> zero Bukkomi/left-lane interference!
-    sweep(
-        listOf(
-            Cut(Vec(-0.1856f, 0.3320f), 0.0020f, 0.92f),
-            Cut(Vec(-0.1856f, 0.2200f), 0.0022f, 1.00f),
-            Cut(Vec(-0.1856f, 0.1040f), 0.0020f, 0.92f)
-        ),
-        low = 0.0010f,
-        high = 0.0132f,
-        bevel = 0.42f
-    )
-    // Compact curved polycarbonate brow collar framing the 132 deg launch-exit flap at (-0.1237, 0.4723)
-    val flapSteps = 6
-    val flapPath = List(flapSteps + 1) { i ->
-        val ang = (146.0 - 14.0 * i / flapSteps) * PI / 180.0
-        val r = 0.1828f
-        Cut(Vec(DOME.x + cos(ang).toFloat() * r, DOME.y + sin(ang).toFloat() * r), 0.0020f, 0.94f)
-    }
-    sweep(flapPath, low = 0.0012f, high = 0.0132f, bevel = 0.42f)
+    buildDigipachiOuterLeftLinerGuides()
 }
 
-private fun MeshBuilder.buildDigipachiPlasticTrim() {
+private fun MeshBuilder.buildDigipachiRightHighwayAndCrownTrim() {
     // -------------------------------------------------------------------------
     // CRISP CHROME EDGE TRIM LIPS & CNC MOUNTING RIVETS (z in [0.0014, 0.0139])
     // -------------------------------------------------------------------------
@@ -2435,11 +3030,34 @@ private fun MeshBuilder.buildDigipachiPlasticTrim() {
         low = 0.0120f, high = 0.01380f, bevel = 0.40f
     )
 
-    // 4. Center Crown Roof splitter chrome ridge & Left Bukkomi / Left Warp / Curved Stage chrome rails
+    // 4. Center Crown Roof splitter chrome ridge
     sweep(
         listOf(Cut(Vec(-0.0868f, 0.4270f), 0.0010f), Cut(Vec(0.0f, 0.4378f), 0.00115f), Cut(Vec(0.0868f, 0.4270f), 0.0010f)),
         low = 0.0120f, high = 0.01385f, bevel = 0.40f
     )
+
+    // Shared Right-Highway & Crown CNC Chrome Mounting Rivets (10)
+    val sharedRivets = listOf(
+        // Upper-right curved intake hood (3, centered strictly inside r <= 0.1995 m!)
+        Vec(0.132f, 0.482f), Vec(0.164f, 0.448f), Vec(0.184f, 0.408f),
+        // Through-Gate inner & outer cheeks (2)
+        Vec(0.097f, 0.362f), Vec(0.188f, 0.358f),
+        // Denchu inner & outer wings (2)
+        Vec(0.098f, 0.239f), Vec(0.184f, 0.239f),
+        // Attacker chute inner & outer anchor rivets (2)
+        Vec(0.093f, 0.180f), Vec(0.178f, 0.166f),
+        // Center crown apex (1)
+        Vec(0.000f, 0.4355f)
+    )
+    for (rv in sharedRivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun MeshBuilder.buildDigipachiPlasticTrim() {
+    buildDigipachiRightHighwayAndCrownTrim()
+
+    // Left Bukkomi / Left Warp chrome rails
     sweep(
         listOf(Cut(Vec(-0.0900f, 0.4220f), 0.00095f), Cut(Vec(-0.0900f, 0.2845f), 0.00095f)),
         low = 0.0120f, high = 0.01385f, bevel = 0.40f
@@ -2464,31 +3082,700 @@ private fun MeshBuilder.buildDigipachiPlasticTrim() {
         sweep(trimArc, low = 0.0122f, high = 0.01385f, bevel = 0.40f)
     }
 
-    // 5. 16 Turned CNC Chrome Mounting Rivets anchoring every plastic guide module
-    val rivets = listOf(
-        // Upper-right curved intake hood (3, centered strictly inside r <= 0.1995 m!)
-        Vec(0.132f, 0.482f), Vec(0.164f, 0.448f), Vec(0.184f, 0.408f),
-        // Through-Gate inner & outer cheeks (2)
-        Vec(0.097f, 0.362f), Vec(0.188f, 0.358f),
-        // Denchu inner & outer wings (2)
-        Vec(0.098f, 0.239f), Vec(0.184f, 0.239f),
-        // Attacker chute inner & outer anchor rivets (2)
-        Vec(0.093f, 0.180f), Vec(0.178f, 0.166f),
-        // Center crown & Left Bukkomi shoulder (3)
-        Vec(0.000f, 0.4355f), Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.312f),
-        // Left Warp mouth & Stage outer cheeks (4)
+    // Left Bukkomi, Left Warp & Stage outer cheek CNC rivets (6)
+    val leftRivets = listOf(
+        Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.312f),
         Vec(-0.082f, 0.264f), Vec(-0.068f, 0.242f), Vec(-0.081f, 0.222f), Vec(0.079f, 0.224f)
     )
-    for (rv in rivets) {
+    for (rv in leftRivets) {
         boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
     }
 }
 
-private fun MeshBuilder.buildHanemonoPlasticGuides() {
-    // -------------------------------------------------------------------------
-    // 1. SYMMETRIC MOLDED TRANSLUCENT PLASTIC CROWN, WING-ENTRY FUNNELS & CHAMBER
-    //    Synced 1:1 with createHanemonoLayout(); keeps 3-Hole Kruun (r<=0.044) 100% OPEN!
-    // -------------------------------------------------------------------------
+private fun oceanWideStageDeckY(x: Float): Float {
+    val u = (abs(x) / 0.080f).coerceIn(0f, 1.0f)
+    return 0.2040f + 0.0138f * u * u
+}
+
+/**
+ * Mode 2 (`OCEAN_WIDE`): Digipachi right-highway hood/chutes + higher curved Ocean Wave Warp tunnel
+ * (`y = 0.305..0.332`) + extra-wide sweeping Ocean Stage apron (`x in [-0.080, +0.080]`, `y = 0.204..0.218`)
+ * with dual scalloped wave flare lips!
+ */
+private fun MeshBuilder.buildOceanWidePlasticGuides() {
+    buildDigipachiRightHighwayAndCrownGuides()
+
+    // 1. Upper Left Bukkomi Shoulder Cowl stopping cleanly above the higher Ocean Wave Warp mouth (y = 0.332)
+    sweep(
+        listOf(
+            Cut(Vec(-0.0900f, 0.4235f), 0.0018f, 0.94f),
+            Cut(Vec(-0.0900f, 0.3780f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.3340f), 0.0018f, 0.96f)
+        ),
+        low = 0.0010f,
+        high = 0.0135f,
+        bevel = 0.42f
+    )
+    // Lower left bezel spine below Ocean Wave Warp mouth down to Ocean Stage cheek (x <= -0.0882 -> zero LCD overlap)
+    sweep(
+        listOf(
+            Cut(Vec(-0.0900f, 0.3032f), 0.0018f, 0.96f),
+            Cut(Vec(-0.0900f, 0.2660f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.2310f), 0.0018f, 0.94f)
+        ),
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+
+    // 2. Higher Curved Ocean Wave Warp Tunnel (y = 0.305..0.332) synced 1:1 with C++ createOceanWideLayout(),
+    //    clearing both Yori pin (-0.114, 0.326) and lower 34mm Ocean Windmill (-0.104, 0.206)!
+    val waveUpperWall = sampleCubicBezier(
+        Vec(-0.1028f, 0.3265f),
+        Vec(-0.0985f, 0.3318f),
+        Vec(-0.0935f, 0.3320f),
+        Vec(-0.0890f, 0.3302f),
+        segments = 8
+    )
+    val waveLowerWall = sampleCubicBezier(
+        Vec(-0.1020f, 0.3060f),
+        Vec(-0.0972f, 0.3086f),
+        Vec(-0.0928f, 0.3074f),
+        Vec(-0.0888f, 0.3052f),
+        segments = 8
+    )
+    sweep(
+        waveUpperWall.mapIndexed { i, p ->
+            val taper = 0.88f + 0.12f * sin(PI.toFloat() * i / waveUpperWall.lastIndex)
+            Cut(p, 0.0019f * taper, 1.0f)
+        },
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    sweep(
+        waveLowerWall.mapIndexed { i, p ->
+            val taper = 0.88f + 0.12f * sin(PI.toFloat() * i / waveLowerWall.lastIndex)
+            Cut(p, 0.0019f * taper, 1.0f)
+        },
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    // Overhead crystal Ocean Wave Warp canopy spanning y = 0.305..0.332 (z = 0.0115..0.0135, clears 11 mm balls!)
+    beveledWallBand(
+        sideA = waveLowerWall,
+        sideB = waveUpperWall,
+        zMin = 0.0115f,
+        zMax = 0.0135f,
+        bevelXY = 0.00085f,
+        bevelZ = 0.00060f
+    )
+    // Downward curved wave delivery chute synced with C++ (-0.088,0.305)->(-0.084,0.285)->(-0.080,0.218)
+    // staying tucked strictly inside x in [-0.094, -0.0884] above y = 0.231 (clears LCD & lower Ocean Mill!)
+    val dropInner = listOf(
+        Vec(-0.0888f, 0.3035f),
+        Vec(-0.0886f, 0.2780f),
+        Vec(-0.0885f, 0.2540f),
+        Vec(-0.0884f, 0.2310f),
+        Vec(-0.0804f, 0.2184f)
+    )
+    val dropOuter = listOf(
+        Vec(-0.0946f, 0.3025f),
+        Vec(-0.0942f, 0.2775f),
+        Vec(-0.0938f, 0.2535f),
+        Vec(-0.0934f, 0.2305f),
+        Vec(-0.0868f, 0.2170f)
+    )
+    sweep(
+        dropOuter.map { Cut(it, 0.0018f, 0.96f) },
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    beveledWallBand(
+        sideA = dropOuter,
+        sideB = dropInner,
+        zMin = 0.0115f,
+        zMax = 0.0135f,
+        bevelXY = 0.00075f,
+        bevelZ = 0.00060f
+    )
+
+    // 3. Extra-Wide Sweeping Ocean Stage Apron (x in [-0.080, +0.080], y = 0.204..0.218) + Dual Scalloped Wave Flare Lips!
+    val stageSteps = 28
+    val apronBot = List(stageSteps + 1) { i ->
+        val t = -1f + 2f * i / stageSteps
+        val x = 0.0800f * t
+        Vec(x, oceanWideStageDeckY(x) - 0.0008f)
+    }
+    val apronTop = List(stageSteps + 1) { i ->
+        val t = -1f + 2f * i / stageSteps
+        val x = 0.0800f * t
+        Vec(x, minOf(oceanWideStageDeckY(x) + 0.0126f, 0.2306f))
+    }
+    beveledWallBand(
+        sideA = apronBot,
+        sideB = apronTop,
+        zMin = 0.0114f,
+        zMax = 0.0135f,
+        bevelXY = 0.0010f,
+        bevelZ = 0.00065f
+    )
+
+    // Dual Scalloped Wave Flare Lips on both left and right flanks (inner swell crest + outer flaring wave wing!)
+    for (sign in listOf(-1f, 1f)) {
+        val innerWaveSteps = 10
+        val innerWavePath = List(innerWaveSteps + 1) { i ->
+            val u = i.toFloat() / innerWaveSteps
+            val ax = 0.0145f + 0.0415f * u
+            val swell = 0.0024f * sin(PI.toFloat() * u)
+            Cut(
+                Vec(sign * ax, oceanWideStageDeckY(ax) + 0.0018f + swell),
+                width = 0.00125f * (0.76f + 0.24f * sin(PI.toFloat() * u)),
+                height = 1.0f
+            )
+        }
+        sweep(innerWavePath, low = 0.0121f, high = 0.0135f, bevel = 0.42f)
+
+        val outerFlareSteps = 10
+        val flareBot = List(outerFlareSteps + 1) { i ->
+            val u = i.toFloat() / outerFlareSteps
+            val ax = 0.0440f + 0.0360f * u
+            val baseY = oceanWideStageDeckY(ax)
+            val scallop = 0.0016f * sin(PI.toFloat() * u) + 0.0018f * u * u
+            Vec(sign * ax, baseY + 0.0040f + scallop * 0.35f)
+        }
+        val flareTop = List(outerFlareSteps + 1) { i ->
+            val u = i.toFloat() / outerFlareSteps
+            val ax = 0.0440f + 0.0360f * u
+            val baseY = oceanWideStageDeckY(ax)
+            val scallop = 0.0022f * sin(PI.toFloat() * u) + 0.0022f * u * u
+            Vec(sign * ax, minOf(baseY + 0.0114f + scallop, 0.2310f))
+        }
+        beveledWallBand(
+            sideA = flareBot,
+            sideB = flareTop,
+            zMin = 0.0118f,
+            zMax = 0.0135f,
+            bevelXY = 0.00085f,
+            bevelZ = 0.00055f
+        )
+    }
+
+    // 9 Sculpted Crystal Wave Diffuser Flutes spanning the extra-wide Ocean Stage apron
+    for (rx in floatArrayOf(-0.072f, -0.054f, -0.036f, -0.018f, 0.000f, 0.018f, 0.036f, 0.054f, 0.072f)) {
+        val y0 = oceanWideStageDeckY(rx) + 0.0018f
+        val y1 = minOf(oceanWideStageDeckY(rx) + 0.0102f, 0.2292f)
+        sweep(
+            listOf(
+                Cut(Vec(rx, y0), 0.00105f, 0.86f),
+                Cut(Vec(rx, (y0 + y1) * 0.5f), 0.00125f, 1.00f),
+                Cut(Vec(rx, y1), 0.00105f, 0.86f)
+            ),
+            low = 0.0124f,
+            high = 0.0135f,
+            bevel = 0.42f
+        )
+    }
+
+    // Twin central Ocean Stage drop-slot guide cheeks directing balls onto 命釘/Heso
+    for (sign in listOf(-1f, 1f)) {
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.0116f, 0.2044f), 0.0020f, 1.00f),
+                Cut(Vec(sign * 0.0116f, 0.1972f), 0.0019f, 0.96f),
+                Cut(Vec(sign * 0.0116f, 0.1904f), 0.0015f, 0.84f)
+            ),
+            low = 0.0012f,
+            high = 0.0134f,
+            bevel = 0.42f
+        )
+    }
+
+    // Twin molded Ocean Stage outer flank cheek bolsters anchoring left wave drop-tube & right divider wall
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(-0.0884f, 0.2156f),
+            Vec(-0.0772f, 0.2170f),
+            Vec(-0.0784f, 0.2308f),
+            Vec(-0.0884f, 0.2312f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0016f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0772f, 0.2170f),
+            Vec(0.0862f, 0.2202f),
+            Vec(0.0862f, 0.2312f),
+            Vec(0.0764f, 0.2308f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0016f
+    )
+
+    buildDigipachiOuterLeftLinerGuides()
+}
+
+private fun MeshBuilder.buildOceanWidePlasticTrim() {
+    buildDigipachiRightHighwayAndCrownTrim()
+
+    // Left Bukkomi upper & lower cowl chrome accents flanking the Ocean Wave Warp mouth
+    sweep(
+        listOf(Cut(Vec(-0.0900f, 0.4220f), 0.00095f), Cut(Vec(-0.0900f, 0.3355f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+    sweep(
+        listOf(Cut(Vec(-0.0900f, 0.3020f), 0.00095f), Cut(Vec(-0.0900f, 0.2320f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Higher Curved Ocean Wave Warp tunnel upper & lower chrome wave crest rails
+    val waveUpperTrim = sampleCubicBezier(
+        Vec(-0.1024f, 0.3266f),
+        Vec(-0.0982f, 0.3316f),
+        Vec(-0.0934f, 0.3318f),
+        Vec(-0.0892f, 0.3302f),
+        segments = 8
+    )
+    sweep(
+        waveUpperTrim.mapIndexed { i, p ->
+            Cut(p, 0.00095f * (0.80f + 0.20f * sin(PI.toFloat() * i / waveUpperTrim.lastIndex)), 1.0f)
+        },
+        low = 0.0122f, high = 0.01385f, bevel = 0.40f
+    )
+    val waveLowerTrim = sampleCubicBezier(
+        Vec(-0.1016f, 0.3062f),
+        Vec(-0.0970f, 0.3086f),
+        Vec(-0.0926f, 0.3074f),
+        Vec(-0.0890f, 0.3052f),
+        segments = 8
+    )
+    sweep(
+        waveLowerTrim.mapIndexed { i, p ->
+            Cut(p, 0.00090f * (0.80f + 0.20f * sin(PI.toFloat() * i / waveLowerTrim.lastIndex)), 1.0f)
+        },
+        low = 0.0122f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Extra-Wide Sweeping Ocean Stage upper & lower chrome smile rails + dual scalloped flare eyebrow accents
+    val stageSteps = 24
+    for (yOff in floatArrayOf(-0.0004f, 0.0122f)) {
+        val trimArc = List(stageSteps + 1) { i ->
+            val t = -1f + 2f * i / stageSteps
+            val x = 0.0796f * t
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / stageSteps)
+            Cut(Vec(x, minOf(oceanWideStageDeckY(x) + yOff, 0.2305f)), 0.00090f * taper, 1.0f)
+        }
+        sweep(trimArc, low = 0.0122f, high = 0.01385f, bevel = 0.40f)
+    }
+    for (sign in listOf(-1f, 1f)) {
+        val flareCrest = List(9) { i ->
+            val u = i / 8f
+            val ax = 0.0445f + 0.0350f * u
+            val baseY = oceanWideStageDeckY(ax)
+            val scallop = 0.0022f * sin(PI.toFloat() * u) + 0.0020f * u * u
+            Cut(Vec(sign * ax, minOf(baseY + 0.0112f + scallop, 0.2308f)), 0.00088f, 1.0f)
+        }
+        sweep(flareCrest, low = 0.0123f, high = 0.01385f, bevel = 0.40f)
+    }
+
+    // CNC chrome mounting rivets for Ocean Wave Warp & Wide Stage flanks
+    val oceanRivets = listOf(
+        Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.348f),
+        Vec(-0.096f, 0.331f), Vec(-0.0915f, 0.270f),
+        Vec(-0.083f, 0.224f), Vec(0.082f, 0.225f)
+    )
+    for (rv in oceanRivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun cyberStageDeckY(x: Float): Float {
+    val ax = abs(x)
+    return when {
+        ax <= 0.015f -> 0.1998f
+        ax <= 0.048f -> 0.1998f + (ax - 0.015f) / (0.048f - 0.015f) * 0.0076f
+        else -> 0.2074f + ((ax - 0.048f) / (0.078f - 0.048f)).coerceIn(0f, 1.15f) * 0.0082f
+    }
+}
+
+/**
+ * Mode 3 (`CYBER_SLALOM`): Digipachi right-highway hood/chutes + twin sculpted angular Cyber Slalom
+ * Bumper Deflector Housings at `(-0.162, 0.376)->(-0.124, 0.348)` and `(-0.112, 0.312)->(-0.152, 0.284)`
+ * + sleek angular stealth cyber stage deck!
+ */
+private fun MeshBuilder.buildCyberSlalomPlasticGuides() {
+    buildDigipachiRightHighwayAndCrownGuides()
+
+    // 1. Sealed Cyber Left Center-Case Armor Spine synced 1:1 with C++ (-0.088, 0.422)->(-0.088, 0.234)
+    sweep(
+        listOf(
+            Cut(Vec(-0.0900f, 0.4235f), 0.0018f, 0.94f),
+            Cut(Vec(-0.0900f, 0.3600f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.2950f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.2325f), 0.0018f, 0.96f)
+        ),
+        low = 0.0010f,
+        high = 0.0135f,
+        bevel = 0.42f
+    )
+
+    // 2. Twin Sculpted Angular Cyber Slalom Bumper Deflector Housings matching exact C++ coordinates:
+    //    Upper bumper: (-0.162, 0.376) -> (-0.124, 0.348)
+    //    Lower bumper: (-0.112, 0.312) -> (-0.152, 0.284)
+    val bumpers = listOf(
+        Vec(-0.162f, 0.376f) to Vec(-0.124f, 0.348f),
+        Vec(-0.112f, 0.312f) to Vec(-0.152f, 0.284f)
+    )
+    for ((a, b) in bumpers) {
+        // Faceted hexagonal angular deflector chassis (strictly CCW convex, z = 0.0010..0.0134)
+        beveledPrism(
+            polyCCW = cyberBumperPolygonCCW(a, b, halfWidth = 0.0044f, tipExt = 0.0016f),
+            zMin = 0.0010f,
+            zMax = 0.0134f,
+            bevelXY = 0.0012f,
+            bevelZ = 0.0018f
+        )
+        // Raised angular cyber prism spine ridge running along bumper centerline
+        val mid = (a + b) * 0.5f
+        val q1 = a * 0.78f + b * 0.22f
+        val q3 = a * 0.22f + b * 0.78f
+        sweep(
+            listOf(
+                Cut(a, 0.0010f, 0.72f),
+                Cut(q1, 0.0018f, 1.00f),
+                Cut(mid, 0.0020f, 1.00f),
+                Cut(q3, 0.0018f, 1.00f),
+                Cut(b, 0.0010f, 0.72f)
+            ),
+            low = 0.0114f,
+            high = 0.0135f,
+            bevel = 0.44f
+        )
+    }
+
+    // 3. Sleek Angular Cyber Stage Deck (piecewise-faceted stealth apron, diagonal circuit louver fins!)
+    val cyberXs = floatArrayOf(-0.078f, -0.063f, -0.048f, -0.0315f, -0.015f, 0.0f, 0.015f, 0.0315f, 0.048f, 0.063f, 0.078f)
+    val apronBot = cyberXs.map { x -> Vec(x, cyberStageDeckY(x) - 0.0010f) }
+    val apronTop = cyberXs.map { x -> Vec(x, minOf(cyberStageDeckY(x) + 0.0136f, 0.2308f)) }
+    beveledWallBand(
+        sideA = apronBot,
+        sideB = apronTop,
+        zMin = 0.0114f,
+        zMax = 0.0135f,
+        bevelXY = 0.0010f,
+        bevelZ = 0.00065f
+    )
+
+    // Twin sharp faceted horizontal cyber bevel ridges across the angular stage deck
+    for (yOff in floatArrayOf(0.0014f, 0.0114f)) {
+        sweep(
+            cyberXs.mapIndexed { i, x ->
+                val endTaper = if (i == 0 || i == cyberXs.lastIndex) 0.74f else 1.0f
+                Cut(Vec(x, minOf(cyberStageDeckY(x) + yOff, 0.2298f)), 0.00115f * endTaper, 1.0f)
+            },
+            low = 0.0122f,
+            high = 0.0135f,
+            bevel = 0.42f
+        )
+    }
+
+    // 6 Angled Diagonal Stealth Louver Diffuser Fins (\ \ \ / / /) across the Cyber Stage
+    for (sign in listOf(-1f, 1f)) {
+        for (ax in floatArrayOf(0.024f, 0.042f, 0.060f)) {
+            val x0 = sign * ax
+            val x1 = sign * (ax + 0.0075f)
+            val y0 = cyberStageDeckY(ax) + 0.0022f
+            val y1 = minOf(cyberStageDeckY(ax + 0.0075f) + 0.0108f, 0.2292f)
+            sweep(
+                listOf(
+                    Cut(Vec(x0, y0), 0.00105f, 0.85f),
+                    Cut(Vec((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), 0.00125f, 1.00f),
+                    Cut(Vec(x1, y1), 0.00105f, 0.85f)
+                ),
+                low = 0.0124f,
+                high = 0.0135f,
+                bevel = 0.42f
+            )
+        }
+        // Twin central angular drop-slot centering cheeks
+        sweep(
+            listOf(
+                Cut(Vec(sign * 0.0116f, 0.2005f), 0.0020f, 1.00f),
+                Cut(Vec(sign * 0.0116f, 0.1940f), 0.0019f, 0.96f),
+                Cut(Vec(sign * 0.0116f, 0.1882f), 0.0015f, 0.84f)
+            ),
+            low = 0.0012f,
+            high = 0.0134f,
+            bevel = 0.42f
+        )
+    }
+
+    // Angular Stealth Cyber Stage Side Wing Cheeks
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(-0.0884f, 0.2134f),
+            Vec(-0.0726f, 0.2144f),
+            Vec(-0.0772f, 0.2308f),
+            Vec(-0.0884f, 0.2312f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0016f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0726f, 0.2144f),
+            Vec(0.0862f, 0.2196f),
+            Vec(0.0862f, 0.2312f),
+            Vec(0.0752f, 0.2308f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0016f
+    )
+
+    buildDigipachiOuterLeftLinerGuides()
+}
+
+private fun MeshBuilder.buildCyberSlalomPlasticTrim() {
+    buildDigipachiRightHighwayAndCrownTrim()
+
+    // Sealed Left Cyber Center-Case chrome spine trim
+    sweep(
+        listOf(Cut(Vec(-0.0900f, 0.4220f), 0.00095f), Cut(Vec(-0.0900f, 0.2340f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Twin Cyber Slalom Bumper chrome strike-edge blades & 4 CNC mounting rivets
+    val bumpers = listOf(
+        Vec(-0.162f, 0.376f) to Vec(-0.124f, 0.348f),
+        Vec(-0.112f, 0.312f) to Vec(-0.152f, 0.284f)
+    )
+    for ((a, b) in bumpers) {
+        val dir = (b - a).unit()
+        val nLeft = dir.left()
+        val upperN = if (nLeft.y >= 0f) nLeft else nLeft * -1f
+        val strikeA = a + dir * 0.0035f + upperN * 0.0028f
+        val strikeMid = (a + b) * 0.5f + upperN * 0.0032f
+        val strikeB = b - dir * 0.0035f + upperN * 0.0028f
+        sweep(
+            listOf(
+                Cut(strikeA, 0.00085f, 0.90f),
+                Cut(strikeMid, 0.00105f, 1.00f),
+                Cut(strikeB, 0.00085f, 0.90f)
+            ),
+            low = 0.0120f,
+            high = 0.01385f,
+            bevel = 0.40f
+        )
+        // Twin CNC chrome anchor bolts seated on each bumper spine
+        boss(a * 0.74f + b * 0.26f, r = 0.00175f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+        boss(a * 0.26f + b * 0.74f, r = 0.00175f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+
+    // Crisp piecewise-angular chrome chevron rails framing the Cyber Stage Deck
+    val cyberXs = floatArrayOf(-0.0775f, -0.0480f, -0.0150f, 0.0150f, 0.0480f, 0.0775f)
+    for (yOff in floatArrayOf(-0.0005f, 0.0126f)) {
+        sweep(
+            cyberXs.map { x -> Cut(Vec(x, minOf(cyberStageDeckY(x) + yOff, 0.2305f)), 0.00092f, 1.0f) },
+            low = 0.0122f,
+            high = 0.01385f,
+            bevel = 0.40f
+        )
+    }
+
+    // Left Cyber spine & Angular Stage cheek CNC rivets (5)
+    val cyberRivets = listOf(
+        Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.312f), Vec(-0.0902f, 0.246f),
+        Vec(-0.081f, 0.222f), Vec(0.080f, 0.224f)
+    )
+    for (rv in cyberRivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun goldMiniKruunDeliveryRails(): Pair<List<Vec>, List<Vec>> {
+    // Smooth curved Left Warp -> Mini-Kruun delivery channel sweeping cleanly from (-0.088, 0.268)
+    // to (-0.026, 0.216) tangent to the Mini-Kruun outer rim (center (0.0, 0.194), radius 0.028 m),
+    // clearing both LCD opening and Mini-Kruun saucer!
+    val centerPts = sampleCubicBezier(
+        Vec(-0.0880f, 0.2680f),
+        Vec(-0.0800f, 0.2360f),
+        Vec(-0.0560f, 0.2180f),
+        Vec(-0.0260f, 0.2160f),
+        segments = 14
+    )
+    val count = centerPts.size
+    val upper = ArrayList<Vec>(count)
+    val lower = ArrayList<Vec>(count)
+    for (i in 0 until count) {
+        val prev = centerPts[maxOf(0, i - 1)]
+        val next = centerPts[minOf(count - 1, i + 1)]
+        val nLeft = (next - prev).left().unit() // Points up-right away from saucer center
+        val u = i.toFloat() / (count - 1)
+        val halfUp = 0.0062f - 0.0008f * u
+        val halfLo = 0.0066f - 0.0008f * u
+        val rawUp = centerPts[i] + nLeft * halfUp
+        val safeUp = if (rawUp.x > -0.058f) rawUp.copy(y = minOf(rawUp.y, 0.2308f)) else rawUp
+        val rawLo = centerPts[i] - nLeft * halfLo
+        upper.add(safeUp)
+        lower.add(rawLo)
+    }
+    return lower to upper
+}
+
+/**
+ * Mode 4 (`GOLD_MINIKRUUN`): Digipachi right-highway hood/chutes + sculpted Left Warp -> Mini-Kruun
+ * Golden Delivery Chute curving cleanly from `(-0.088, 0.268)` into the Mini-Kruun rim at `(-0.026, 0.216)`,
+ * keeping the entire Mini-Kruun saucer zone `(0.0, 0.194), R = 0.028 m` 100% unobstructed!
+ */
+private fun MeshBuilder.buildGoldMiniKruunPlasticGuides() {
+    buildDigipachiRightHighwayAndCrownGuides()
+
+    // 1. Left Bukkomi Center-Case Shoulder Cowl down to Left Warp -> Mini-Kruun delivery intake
+    sweep(
+        listOf(
+            Cut(Vec(-0.0900f, 0.4235f), 0.0018f, 0.94f),
+            Cut(Vec(-0.0900f, 0.3760f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.3280f), 0.0018f, 1.00f),
+            Cut(Vec(-0.0900f, 0.2780f), 0.0018f, 0.96f)
+        ),
+        low = 0.0010f,
+        high = 0.0135f,
+        bevel = 0.42f
+    )
+
+    // 2. Sculpted Left Warp -> Mini-Kruun Golden Delivery Chute: (-0.088, 0.268) -> (-0.026, 0.216)
+    val (chuteLo, chuteHi) = goldMiniKruunDeliveryRails()
+    // Upper guide rail wall
+    sweep(
+        chuteHi.mapIndexed { i, p ->
+            val taper = 0.86f + 0.14f * sin(PI.toFloat() * i / chuteHi.lastIndex)
+            Cut(p, 0.0019f * taper, 1.0f)
+        },
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    // Lower curved delivery chute floor rail wall (tangential feed into Mini-Kruun upper-left rim!)
+    sweep(
+        chuteLo.mapIndexed { i, p ->
+            val taper = 0.86f + 0.14f * sin(PI.toFloat() * i / chuteLo.lastIndex)
+            Cut(p, 0.0021f * taper, 1.0f)
+        },
+        low = 0.0010f,
+        high = 0.0134f,
+        bevel = 0.42f
+    )
+    // Translucent overhead curved delivery canopy (z = 0.0115..0.0135, 11 mm steel balls glide visibly underneath!)
+    beveledWallBand(
+        sideA = chuteLo,
+        sideB = chuteHi,
+        zMin = 0.0115f,
+        zMax = 0.0135f,
+        bevelXY = 0.00085f,
+        bevelZ = 0.00060f
+    )
+
+    // 3. Symmetrical Right Mini-Kruun Flanking Wing Cowl (strictly outside r > 0.032 m from (0.0, 0.194) & y < 0.232)
+    val rightArcSteps = 10
+    val rightLo = List(rightArcSteps + 1) { i ->
+        val u = i.toFloat() / rightArcSteps
+        val x = 0.0332f + 0.0520f * u
+        val y = 0.2072f + 0.0112f * u * u
+        Vec(x, y)
+    }
+    val rightHi = List(rightArcSteps + 1) { i ->
+        val u = i.toFloat() / rightArcSteps
+        val x = 0.0332f + 0.0520f * u
+        val y = minOf(0.2196f + 0.0112f * u, 0.2308f)
+        Vec(x, y)
+    }
+    beveledWallBand(
+        sideA = rightLo,
+        sideB = rightHi,
+        zMin = 0.0114f,
+        zMax = 0.0135f,
+        bevelXY = 0.00090f,
+        bevelZ = 0.00060f
+    )
+    beveledPrism(
+        polyCCW = listOf(
+            Vec(0.0720f, 0.2138f),
+            Vec(0.0862f, 0.2194f),
+            Vec(0.0862f, 0.2310f),
+            Vec(0.0708f, 0.2310f)
+        ),
+        zMin = 0.0012f,
+        zMax = 0.0134f,
+        bevelXY = 0.0011f,
+        bevelZ = 0.0016f
+    )
+
+    buildDigipachiOuterLeftLinerGuides()
+}
+
+private fun MeshBuilder.buildGoldMiniKruunPlasticTrim() {
+    buildDigipachiRightHighwayAndCrownTrim()
+
+    // Left Bukkomi shoulder trim
+    sweep(
+        listOf(Cut(Vec(-0.0900f, 0.4220f), 0.00095f), Cut(Vec(-0.0900f, 0.2795f), 0.00095f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Curved Left Warp -> Mini-Kruun Golden Delivery Chute dual chrome accent rails
+    val (chuteLo, chuteHi) = goldMiniKruunDeliveryRails()
+    sweep(
+        chuteHi.mapIndexed { i, p ->
+            Cut(p, 0.00095f * (0.80f + 0.20f * sin(PI.toFloat() * i / chuteHi.lastIndex)), 1.0f)
+        },
+        low = 0.0122f, high = 0.01385f, bevel = 0.40f
+    )
+    sweep(
+        chuteLo.mapIndexed { i, p ->
+            Cut(p, 0.00095f * (0.80f + 0.20f * sin(PI.toFloat() * i / chuteLo.lastIndex)), 1.0f)
+        },
+        low = 0.0122f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Right flanking cowl chrome rail
+    val rightSteps = 8
+    sweep(
+        List(rightSteps + 1) { i ->
+            val u = i.toFloat() / rightSteps
+            val x = 0.0340f + 0.0505f * u
+            val y = minOf(0.2194f + 0.0110f * u, 0.2304f)
+            Cut(Vec(x, y), 0.00090f, 1.0f)
+        },
+        low = 0.0122f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Left Bukkomi, Delivery Chute & Right Cheek CNC chrome rivets (6, all strictly clear of Mini-Kruun!)
+    val miniRivets = listOf(
+        Vec(-0.0902f, 0.398f), Vec(-0.0902f, 0.312f),
+        Vec(-0.083f, 0.264f), Vec(-0.064f, 0.229f), Vec(-0.038f, 0.218f), Vec(0.079f, 0.224f)
+    )
+    for (rv in miniRivets) {
+        boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun MeshBuilder.buildHanemonoSharedCrownAndOuterLinersGuides(
+    funnelEndAbsX: Float,
+    funnelEndY: Float,
+    chuckerAbsX: Float,
+    chuckerVisorY: Float
+) {
     // 1a. Pitched Top Yakumono Crown Polycarbonate Hood matching C++ (-0.060,0.412)->(0,0.430)->(0.060,0.412)
     val crownSteps = 12
     val crownOuter = List(crownSteps + 1) { i ->
@@ -2503,27 +3790,28 @@ private fun MeshBuilder.buildHanemonoPlasticGuides() {
 
     // 1b. Symmetric Wing-Entry Funnel Polycarbonate Cowls, Shoulder Bolsters & Chamber Walls
     for (sign in listOf(-1f, 1f)) {
-        // Inner Wing-Entry Funnel Wall matching C++ (±0.065, 0.365) -> (±0.025, 0.316)
+        val midX = (0.0650f + funnelEndAbsX) * 0.5f
+        val midY = (0.3650f + funnelEndY) * 0.5f
         sweep(
             listOf(
                 Cut(Vec(sign * 0.0650f, 0.3650f), 0.0026f, 0.96f),
-                Cut(Vec(sign * 0.0450f, 0.3405f), 0.0028f, 1.00f),
-                Cut(Vec(sign * 0.0252f, 0.3164f), 0.0024f, 0.92f)
+                Cut(Vec(sign * midX, midY), 0.0028f, 1.00f),
+                Cut(Vec(sign * funnelEndAbsX, funnelEndY), 0.0024f, 0.92f)
             ),
             low = 0.0010f,
             high = 0.0134f,
             bevel = 0.42f
         )
 
-        // Overhead crystal polycarbonate Wing-Entry Funnel Visor Canopy (z = 0.0115..0.0135, strictly y >= 0.315!)
+        // Overhead crystal polycarbonate Wing-Entry Funnel Visor Canopy (z = 0.0115..0.0135)
         val fSteps = 8
         val fBot = List(fSteps + 1) { i ->
             val u = i.toFloat() / fSteps
-            Vec(sign * (0.0642f - 0.0392f * u), 0.3636f - 0.0476f * u)
+            Vec(sign * (0.0642f - (0.0642f - funnelEndAbsX) * u), 0.3636f - (0.3636f - (funnelEndY - 0.0004f)) * u)
         }
         val fTop = List(fSteps + 1) { i ->
             val u = i.toFloat() / fSteps
-            Vec(sign * (0.0642f - 0.0384f * u), 0.3712f - 0.0442f * u)
+            Vec(sign * (0.0642f - (0.0642f - (funnelEndAbsX + 0.0008f)) * u), 0.3712f - (0.3712f - (funnelEndY + 0.0106f)) * u)
         }
         beveledWallBand(fBot, fTop, zMin = 0.0115f, zMax = 0.0135f, bevelXY = 0.0008f, bevelZ = 0.00055f)
 
@@ -2555,35 +3843,21 @@ private fun MeshBuilder.buildHanemonoPlasticGuides() {
             bevelZ = 0.0016f
         )
 
-        // Symmetric 2-Chucker Side-Pocket Overhead Crystal Eyebrow Visors at (±0.126, 0.134)
+        // Symmetric 2-Chucker Side-Pocket Overhead Crystal Eyebrow Visors
         val chSteps = 6
         val chBot = List(chSteps + 1) { i ->
             val t = -1f + 2f * i / chSteps
-            Vec(sign * 0.1260f + 0.0145f * t, 0.1436f + 0.0018f * (1f - t * t))
+            Vec(sign * chuckerAbsX + 0.0145f * t, chuckerVisorY + 0.0018f * (1f - t * t))
         }
         val chTop = List(chSteps + 1) { i ->
             val t = -1f + 2f * i / chSteps
-            Vec(sign * 0.1260f + 0.0145f * t, 0.1496f + 0.0022f * (1f - t * t))
+            Vec(sign * chuckerAbsX + 0.0145f * t, (chuckerVisorY + 0.0060f) + 0.0022f * (1f - t * t))
         }
         beveledWallBand(chBot, chTop, zMin = 0.0115f, zMax = 0.0134f, bevelXY = 0.0007f, bevelZ = 0.00055f)
     }
 
-    // 1c. Lower Angled Crystal Polycarbonate Chamber Apron matching C++ (-0.068, 0.198)->(0, 0.206)->(+0.068, 0.198)
-    val lowSteps = 12
-    val lowBot = List(lowSteps + 1) { i ->
-        val t = -1f + 2f * i / lowSteps
-        Vec(0.0672f * t, 0.2016f - 0.0076f * abs(t))
-    }
-    val lowTop = List(lowSteps + 1) { i ->
-        val t = -1f + 2f * i / lowSteps
-        Vec(0.0672f * t, 0.2078f - 0.0076f * abs(t))
-    }
-    beveledWallBand(lowBot, lowTop, zMin = 0.0012f, zMax = 0.0134f, bevelXY = 0.0010f, bevelZ = 0.0015f)
-
-    // -------------------------------------------------------------------------
     // 2. UPPER-RIGHT CURVED DOME SHOULDER GUIDE & SYMMETRIC OUTER SIDE LINERS
     //    Synced 1:1 with C++ kHanemonoRightShoulderHood (leaves left launch lane 100% open!)
-    // -------------------------------------------------------------------------
     val shoulderInner = hanemonoRightShoulderInnerPoints()
     val shoulderOuter = hanemonoRightShoulderOuterPoints(shoulderInner)
     beveledWallBand(
@@ -2618,7 +3892,85 @@ private fun MeshBuilder.buildHanemonoPlasticGuides() {
     )
 }
 
-private fun MeshBuilder.buildHanemonoPlasticTrim() {
+private fun MeshBuilder.buildHanemonoPlasticGuides() {
+    buildHanemonoSharedCrownAndOuterLinersGuides(
+        funnelEndAbsX = 0.0252f,
+        funnelEndY = 0.3164f,
+        chuckerAbsX = 0.1260f,
+        chuckerVisorY = 0.1436f
+    )
+
+    // 1c. Lower Angled Crystal Polycarbonate Chamber Apron matching C++ (-0.068, 0.198)->(0, 0.206)->(+0.068, 0.198)
+    val lowSteps = 12
+    val lowBot = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.2016f - 0.0076f * abs(t))
+    }
+    val lowTop = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.2078f - 0.0076f * abs(t))
+    }
+    beveledWallBand(lowBot, lowTop, zMin = 0.0012f, zMax = 0.0134f, bevelXY = 0.0010f, bevelZ = 0.0015f)
+}
+
+/**
+ * Mode 5 (`HANEMONO_ROULETTE`): Hanemono right shoulder hood + wide central mechanical funnel
+ * (`(±0.065, 0.365)->(±0.034, 0.304)`, synced 1:1 with C++ `createHanemonoRouletteLayout`) + twin
+ * concentric arena shroud arcs opening cleanly onto the 6-Pocket Mechanical Roulette Arena at
+ * `(0.0, 0.254)` (`radius = 0.042 m`) while leaving the oscillating V-Gate blade at `(0.0, 0.332)` 100% free!
+ */
+private fun MeshBuilder.buildHanemonoRoulettePlasticGuides() {
+    buildHanemonoSharedCrownAndOuterLinersGuides(
+        funnelEndAbsX = 0.0340f,
+        funnelEndY = 0.3040f,
+        chuckerAbsX = 0.1320f,
+        chuckerVisorY = 0.1376f
+    )
+
+    val arenaCenter = Vec(0f, 0.254f)
+
+    // Twin concentric translucent Roulette Arena cradle shroud arcs framing the lower flanks of the
+    // spinning 6-pocket wheel at r in [0.0468, 0.0522] m (clean >= 4.8 mm clearance past R = 0.042 m!)
+    val arcSegs = 12
+    val arcRanges = listOf(192.0 to 242.0, 298.0 to 348.0)
+    for ((degStart, degEnd) in arcRanges) {
+        val innerPts = List(arcSegs + 1) { i ->
+            val rad = (degStart + (degEnd - degStart) * i / arcSegs) * PI / 180.0
+            arenaCenter + Vec(cos(rad).toFloat() * 0.0468f, sin(rad).toFloat() * 0.0468f)
+        }
+        val outerPts = List(arcSegs + 1) { i ->
+            val rad = (degStart + (degEnd - degStart) * i / arcSegs) * PI / 180.0
+            arenaCenter + Vec(cos(rad).toFloat() * 0.0522f, sin(rad).toFloat() * 0.0522f)
+        }
+        beveledWallBand(
+            sideA = innerPts,
+            sideB = outerPts,
+            zMin = 0.0012f,
+            zMax = 0.0134f,
+            bevelXY = 0.00095f,
+            bevelZ = 0.0015f
+        )
+    }
+
+    // Lower scalloped chamber apron synced with C++ (-0.068, 0.194)->(0, 0.202)->(+0.068, 0.194)
+    val lowSteps = 12
+    val lowBot = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.1984f - 0.0046f * abs(t))
+    }
+    val lowTop = List(lowSteps + 1) { i ->
+        val t = -1f + 2f * i / lowSteps
+        Vec(0.0672f * t, 0.2044f - 0.0046f * abs(t))
+    }
+    beveledWallBand(lowBot, lowTop, zMin = 0.0012f, zMax = 0.0134f, bevelXY = 0.0010f, bevelZ = 0.0015f)
+}
+
+private fun MeshBuilder.buildHanemonoUpperFrameTrim(
+    funnelEndAbsX: Float,
+    funnelEndY: Float,
+    chuckerAbsX: Float,
+    chuckerCrestY: Float
+) {
     // 1. Pitched Yakumono crown roof chrome specular crest
     sweep(
         listOf(Cut(Vec(-0.0588f, 0.4122f), 0.0010f), Cut(Vec(0.0f, 0.4294f), 0.00115f), Cut(Vec(0.0588f, 0.4122f), 0.0010f)),
@@ -2628,7 +3980,7 @@ private fun MeshBuilder.buildHanemonoPlasticTrim() {
     // 2. Symmetric Wing-Entry Funnel lip trim, chamber side trim, and 2-chucker visor crests
     for (sign in listOf(-1f, 1f)) {
         sweep(
-            listOf(Cut(Vec(sign * 0.0644f, 0.3650f), 0.0010f), Cut(Vec(sign * 0.0256f, 0.3170f), 0.00095f)),
+            listOf(Cut(Vec(sign * 0.0644f, 0.3650f), 0.0010f), Cut(Vec(sign * funnelEndAbsX, funnelEndY), 0.00095f)),
             low = 0.0120f, high = 0.01385f, bevel = 0.40f
         )
         sweep(
@@ -2637,19 +3989,13 @@ private fun MeshBuilder.buildHanemonoPlasticTrim() {
         )
         sweep(
             listOf(
-                Cut(Vec(sign * 0.1125f, 0.1494f), 0.00090f),
-                Cut(Vec(sign * 0.1260f, 0.1516f), 0.00100f),
-                Cut(Vec(sign * 0.1395f, 0.1494f), 0.00090f)
+                Cut(Vec(sign * (chuckerAbsX - 0.0135f), chuckerCrestY - 0.0022f), 0.00090f),
+                Cut(Vec(sign * chuckerAbsX, chuckerCrestY), 0.00100f),
+                Cut(Vec(sign * (chuckerAbsX + 0.0135f), chuckerCrestY - 0.0022f), 0.00090f)
             ),
             low = 0.0122f, high = 0.01385f, bevel = 0.40f
         )
     }
-
-    // 3. Lower Yakumono chamber apron chrome highlight rail
-    sweep(
-        listOf(Cut(Vec(-0.0660f, 0.1986f), 0.0010f), Cut(Vec(0.0f, 0.2062f), 0.0011f), Cut(Vec(0.0660f, 0.1986f), 0.0010f)),
-        low = 0.0120f, high = 0.01385f, bevel = 0.40f
-    )
 
     // 4. Upper-Right Curved Dome Shoulder Guide chrome edge catchlight rail
     val shoulderInner = hanemonoRightShoulderInnerPoints()
@@ -2663,10 +4009,12 @@ private fun MeshBuilder.buildHanemonoPlasticTrim() {
     )
 
     // 5. 14 Turned CNC Chrome Mounting Rivets anchoring symmetric Hanemono plastic guides
+    val funnelMidX = (0.0644f + funnelEndAbsX) * 0.5f
+    val funnelMidY = (0.3650f + funnelEndY) * 0.5f
     val rivets = listOf(
         Vec(0.000f, 0.427f),
         Vec(-0.074f, 0.356f), Vec(0.074f, 0.356f),
-        Vec(-0.044f, 0.342f), Vec(0.044f, 0.342f),
+        Vec(-funnelMidX, funnelMidY), Vec(funnelMidX, funnelMidY),
         Vec(-0.068f, 0.285f), Vec(0.068f, 0.285f),
         Vec(-0.068f, 0.205f), Vec(0.068f, 0.205f),
         Vec(0.154f, 0.458f), Vec(0.180f, 0.414f), Vec(0.194f, 0.364f),
@@ -2674,6 +4022,62 @@ private fun MeshBuilder.buildHanemonoPlasticTrim() {
     )
     for (rv in rivets) {
         boss(rv, r = 0.00185f, low = 0.0014f, high = 0.01390f, sides = 16, bevel = 0.32f)
+    }
+}
+
+private fun MeshBuilder.buildHanemonoPlasticTrim() {
+    buildHanemonoUpperFrameTrim(
+        funnelEndAbsX = 0.0256f,
+        funnelEndY = 0.3170f,
+        chuckerAbsX = 0.1260f,
+        chuckerCrestY = 0.1516f
+    )
+
+    // 3. Lower Yakumono chamber apron chrome highlight rail
+    sweep(
+        listOf(Cut(Vec(-0.0660f, 0.1986f), 0.0010f), Cut(Vec(0.0f, 0.2062f), 0.0011f), Cut(Vec(0.0660f, 0.1986f), 0.0010f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+}
+
+private fun MeshBuilder.buildHanemonoRoulettePlasticTrim() {
+    buildHanemonoUpperFrameTrim(
+        funnelEndAbsX = 0.0344f,
+        funnelEndY = 0.3044f,
+        chuckerAbsX = 0.1320f,
+        chuckerCrestY = 0.1456f
+    )
+
+    val arenaCenter = Vec(0f, 0.254f)
+
+    // Twin concentric chrome Roulette Arena shroud arc highlights (r = 0.0494 m around (0.0, 0.254))
+    val arcSegs = 12
+    for ((degStart, degEnd) in listOf(194.0 to 240.0, 300.0 to 346.0)) {
+        val trimArc = List(arcSegs + 1) { i ->
+            val rad = (degStart + (degEnd - degStart) * i / arcSegs) * PI / 180.0
+            val taper = 0.78f + 0.22f * sin(PI.toFloat() * i / arcSegs)
+            Cut(arenaCenter + Vec(cos(rad).toFloat() * 0.0494f, sin(rad).toFloat() * 0.0494f), 0.00095f * taper, 1.0f)
+        }
+        sweep(trimArc, low = 0.0122f, high = 0.01385f, bevel = 0.40f)
+    }
+
+    // Lower scalloped Roulette chamber apron chrome highlight rail
+    sweep(
+        listOf(Cut(Vec(-0.0660f, 0.1972f), 0.0010f), Cut(Vec(0.0f, 0.2030f), 0.0011f), Cut(Vec(0.0660f, 0.1972f), 0.0010f)),
+        low = 0.0120f, high = 0.01385f, bevel = 0.40f
+    )
+
+    // Twin CNC chrome anchor rivets on the lower Roulette Arena cradle shroud arcs
+    for (deg in listOf(217.0, 323.0)) {
+        val rad = deg * PI / 180.0
+        boss(
+            arenaCenter + Vec(cos(rad).toFloat() * 0.0495f, sin(rad).toFloat() * 0.0495f),
+            r = 0.00175f,
+            low = 0.0014f,
+            high = 0.01390f,
+            sides = 16,
+            bevel = 0.32f
+        )
     }
 }
 

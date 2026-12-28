@@ -708,7 +708,11 @@ fun VZoneScreen() {
                         fontFamily = PachinkoImpactFont
                     )
                     Text(
-                        text = "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回",
+                        text = if (customSettings.machineId.playfieldArch.boardMode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE) {
+                            "6穴回転体V ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
+                        } else {
+                            "3穴クルーン ${telemetry.kruunCount}回  |  物理V入賞 ${telemetry.vZoneHits}回"
+                        },
                         color = if (telemetry.kruunActiveBalls > 0) Color(0xFF66FFB2) else Color(0xFFEBD9A8),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,

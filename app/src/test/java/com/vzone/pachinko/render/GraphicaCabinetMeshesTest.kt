@@ -642,6 +642,14 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun stageAndRightHighwayOpenCenterIsWatertightForMultiPlayfieldModes() {
+        val raw = GraphicaCabinetMeshes.buildStageAndRightHighwayRaw(includeCenterStage = false)
+        val stats = auditRawMesh("StageAndRightHighwayOpenCenter", raw)
+        assertWatertightSolid("StageAndRightHighwayOpenCenter", stats)
+        assertTrue("OpenCenter variant should be a substantial watertight solid", stats.triangles > 200)
+    }
+
+    @Test
     fun stageAndRightHighwayIsWatertightWithSmoothBeveledStageAndClearSpillway() {
         val raw = GraphicaCabinetMeshes.buildStageAndRightHighwayRaw()
         val stats = auditRawMesh("StageAndRightHighway", raw)

@@ -895,7 +895,7 @@ fun MachineSelectorSheet(
                             .background(Brush.horizontalGradient(listOf(accent, sec)))
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         val emblemMark = when (m.id) {
@@ -922,16 +922,17 @@ fun MachineSelectorSheet(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(18.dp)
+                                        .size(16.dp)
                                         .clip(CircleShape)
                                         .background(accent.copy(alpha = 0.24f))
                                         .border(1.dp, accent, CircleShape),
@@ -940,7 +941,7 @@ fun MachineSelectorSheet(
                                     Text(
                                         text = emblemMark,
                                         color = accent,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 8.8.sp,
                                         fontWeight = FontWeight.Black,
                                         fontFamily = PachinkoDisplayFont
                                     )
@@ -949,42 +950,44 @@ fun MachineSelectorSheet(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(5.dp))
                                         .background(Brush.horizontalGradient(listOf(accent, sec)))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .padding(horizontal = 4.5.dp, vertical = 1.8.dp)
                                 ) {
                                     Text(
                                         text = m.typeTag,
                                         color = Color(0xFF070A14),
-                                        fontSize = 8.8.sp,
+                                        fontSize = 7.8.sp,
                                         fontWeight = FontWeight.Black,
-                                        fontFamily = PachinkoUiFont
+                                        fontFamily = PachinkoUiFont,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
-                                if (m.id.isHanemono) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(accent.copy(alpha = 0.18f))
-                                            .border(0.8.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
-                                            .padding(horizontal = 4.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = "3穴V",
-                                            color = accent,
-                                            fontSize = 7.6.sp,
-                                            fontWeight = FontWeight.Black,
-                                            fontFamily = PachinkoDisplayFont,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(accent.copy(alpha = 0.16f))
+                                        .border(0.8.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 4.dp, vertical = 1.5.dp)
+                                ) {
+                                    Text(
+                                        text = m.id.playfieldArch.badgeLabel,
+                                        color = accent.copy(alpha = 0.96f),
+                                        fontSize = 7.4.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = PachinkoUiFont,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                             Text(
                                 text = if (selected) "● 着席中" else "着席 ▶",
                                 color = if (selected) accent else Color(0xFFC4D6F5),
-                                fontSize = 9.2.sp,
+                                fontSize = 8.4.sp,
                                 fontWeight = FontWeight.Black,
-                                fontFamily = PachinkoUiFont
+                                fontFamily = PachinkoUiFont,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
