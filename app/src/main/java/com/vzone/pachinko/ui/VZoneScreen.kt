@@ -114,6 +114,8 @@ fun VZoneScreen() {
     var isHoldLocked by remember { mutableStateOf(false) }
     var isMuted by remember { mutableStateOf(false) }
     var gyroEnabled by remember { mutableStateOf(statsRepo.loadGyroEnabled()) }
+    var parlorAmbienceEnabled by remember { mutableStateOf(statsRepo.loadParlorAmbienceEnabled()) }
+    var trajectoryGuideEnabled by remember { mutableStateOf(statsRepo.loadTrajectoryGuideEnabled()) }
     var freeOrbitEnabled by remember { mutableStateOf(false) }
     var cameraMode by remember { mutableStateOf(CameraViewMode.PARLOR_3D) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
@@ -268,6 +270,22 @@ fun VZoneScreen() {
         rendererRef?.setSandUiState(sandState.cardInserted, sandState.staffCallActive, showSandSheet)
     }
 
+    LaunchedEffect(parlorAmbienceEnabled) {
+        nativeSim.setParlorAmbienceEnabled(parlorAmbienceEnabled)
+    }
+
+    LaunchedEffect(trajectoryGuideEnabled, rendererRef) {
+        rendererRef?.setTrajectoryGuideEnabled(trajectoryGuideEnabled)
+    }
+
+    LaunchedEffect(creditLedger.balanceBalls, rendererRef) {
+        val clamped = creditLedger.balanceBalls
+            .min(BigInteger.valueOf(Long.MAX_VALUE))
+            .max(BigInteger.ZERO)
+            .toLong()
+        rendererRef?.setTotalHeldBallsForDolubako(clamped)
+    }
+
     // Sync native 64-bit ball deltas seamlessly into uncapped BigInteger UnlimitedCreditLedger
     LaunchedEffect(telemetry.creditsLong) {
         val currentNative = telemetry.creditsLong
@@ -389,6 +407,41 @@ fun VZoneScreen() {
         nativeSim.setHandle(handlePower, shooting)
         if (!isHanemonoActive && shooting && handlePower >= 0.84f && !gameLoop.isRightShootPhase) {
             rendererRef?.notifyRightShootInputInNormalPlay()
+        }
+    }
+
+    fun performSandToggleCard() {
+        val next = if (sandState.cardInserted) {
+            IcCardSandController.ejectCard(sandState, creditLedger.balanceBalls)
+        } else {
+            IcCardSandController.insertCard(sandState)
+        }
+        sandState = next
+        if (!isMuted) {
+            nativeSim.triggerIcCardSlideAudio(next.cardInserted)
+            haptics.onIcCardClick(next.cardInserted)
+        }
+    }
+
+    fun performSandInsertBill(yen: Long) {
+        val prevSeq = sandState.billFeedSeq
+        val next = IcCardSandController.insertBill(sandState, BigInteger.valueOf(yen))
+        sandState = next
+        if (next.billFeedSeq > prevSeq) {
+            if (!isMuted) {
+                nativeSim.triggerBillAcceptAudio()
+                haptics.onBillInsertMotor()
+            }
+            rendererRef?.triggerSandBillFeed(next.lastInsertedBillAccentHex)
+        }
+    }
+
+    fun performSandToggleStaffCall() {
+        val next = IcCardSandController.toggleStaffCall(sandState)
+        sandState = next
+        if (next.staffCallActive && !isMuted) {
+            nativeSim.triggerStaffCallChimeAudio()
+            haptics.onStaffCallChime()
         }
     }
 
@@ -516,6 +569,8 @@ fun VZoneScreen() {
                     r.setSfxVolume(sfxVolume)
                     r.setHandleVisualPower(handlePower)
                     r.setSandUiState(sandState.cardInserted, sandState.staffCallActive, showSandSheet)
+                    r.setTrajectoryGuideEnabled(trajectoryGuideEnabled)
+                    nativeSim.setParlorAmbienceEnabled(parlorAmbienceEnabled)
                     r.resume()
                     rendererRef = r
                 }
@@ -695,30 +750,8 @@ fun VZoneScreen() {
                     lastInsertedBillLabel = sandState.lastInsertedBillLabel,
                     lastInsertedBillAccentHex = sandState.lastInsertedBillAccentHex,
                     lastStatusMessage = sandState.lastStatusMessage,
-                    onToggleCard = {
-                        val next = if (sandState.cardInserted) {
-                            IcCardSandController.ejectCard(sandState, creditLedger.balanceBalls)
-                        } else {
-                            IcCardSandController.insertCard(sandState)
-                        }
-                        sandState = next
-                        if (!isMuted) {
-                            nativeSim.triggerIcCardSlideAudio(next.cardInserted)
-                            haptics.onIcCardClick(next.cardInserted)
-                        }
-                    },
-                    onInsertBill = { yen ->
-                        val prevSeq = sandState.billFeedSeq
-                        val next = IcCardSandController.insertBill(sandState, BigInteger.valueOf(yen))
-                        sandState = next
-                        if (next.billFeedSeq > prevSeq) {
-                            if (!isMuted) {
-                                nativeSim.triggerBillAcceptAudio()
-                                haptics.onBillInsertMotor()
-                            }
-                            rendererRef?.triggerSandBillFeed(next.lastInsertedBillAccentHex)
-                        }
-                    },
+                    onToggleCard = { performSandToggleCard() },
+                    onInsertBill = { yen -> performSandInsertBill(yen) },
                     onInsertHugeBill = { rawYen ->
                         val prevSeq = sandState.billFeedSeq
                         val next = IcCardSandController.insertHugeBill(sandState, rawYen)
@@ -740,14 +773,7 @@ fun VZoneScreen() {
                     onToggleInfiniteSpend = {
                         sandState = IcCardSandController.setInfiniteSpend(sandState, !sandState.infiniteSpendEnabled)
                     },
-                    onToggleStaffCall = {
-                        val next = IcCardSandController.toggleStaffCall(sandState)
-                        sandState = next
-                        if (next.staffCallActive && !isMuted) {
-                            nativeSim.triggerStaffCallChimeAudio()
-                            haptics.onStaffCallChime()
-                        }
-                    },
+                    onToggleStaffCall = { performSandToggleStaffCall() },
                     onClose = { showSandSheet = false }
                 )
             }
@@ -775,7 +801,14 @@ fun VZoneScreen() {
                     },
                     onUpdate = { applyCustomSettings(it) },
                     onTriggerPracticeShowcase = { rendererRef?.triggerPracticeHotShowcase() },
-                    onClose = { showCustomSheet = false }
+                    onClose = { showCustomSheet = false },
+                    trajectoryGuideEnabled = trajectoryGuideEnabled,
+                    onToggleTrajectoryGuide = {
+                        trajectoryGuideEnabled = !trajectoryGuideEnabled
+                        statsRepo.saveTrajectoryGuideEnabled(trajectoryGuideEnabled)
+                        rendererRef?.setTrajectoryGuideEnabled(trajectoryGuideEnabled)
+                    },
+                    onTriggerPracticeZenkaiten = { rendererRef?.triggerPracticeZenkaitenShowcase() }
                 )
             }
 
@@ -891,6 +924,24 @@ fun VZoneScreen() {
                         haptics.turboHaptics = turboHaptics
                         if (!isMuted) {
                             haptics.onNailHammerTap()
+                        }
+                    },
+                    parlorAmbienceEnabled = parlorAmbienceEnabled,
+                    onToggleParlorAmbience = {
+                        parlorAmbienceEnabled = !parlorAmbienceEnabled
+                        statsRepo.saveParlorAmbienceEnabled(parlorAmbienceEnabled)
+                        nativeSim.setParlorAmbienceEnabled(parlorAmbienceEnabled)
+                    },
+                    trajectoryGuideEnabled = trajectoryGuideEnabled,
+                    onToggleTrajectoryGuide = {
+                        trajectoryGuideEnabled = !trajectoryGuideEnabled
+                        statsRepo.saveTrajectoryGuideEnabled(trajectoryGuideEnabled)
+                        rendererRef?.setTrajectoryGuideEnabled(trajectoryGuideEnabled)
+                    },
+                    onTestZenkaiten = {
+                        if (!isMuted) {
+                            nativeSim.triggerZenkaitenFanfareAudio()
+                            haptics.onZenkaitenFreeze()
                         }
                     }
                 )
@@ -1112,6 +1163,92 @@ fun VZoneScreen() {
                 }
             }
 
+            // Direct 3D Smart Sand Interactive Tap Hotspots (visible diegetic pills in SAND_3D; silent tap zones in SIDE_3D!)
+            if (cameraMode == CameraViewMode.SAND_3D || cameraMode == CameraViewMode.SIDE_3D) {
+                val showDiegeticBadges = cameraMode == CameraViewMode.SAND_3D
+                if (uiSnapshot.sandCallVisible) {
+                    Sand3DHotspot(
+                        normX = uiSnapshot.sandCallX,
+                        normY = uiSnapshot.sandCallY,
+                        screenW = screenW,
+                        screenH = screenH,
+                        label = if (sandState.staffCallActive) "呼出中" else "店員呼出",
+                        accent = if (sandState.staffCallActive) Color(0xFFFFB020) else Color(0xFFFF6E8A),
+                        showBadge = showDiegeticBadges,
+                        onClick = { performSandToggleStaffCall() }
+                    )
+                }
+                if (uiSnapshot.sandBillVisible) {
+                    Sand3DHotspot(
+                        normX = uiSnapshot.sandBillX,
+                        normY = uiSnapshot.sandBillY,
+                        screenW = screenW,
+                        screenH = screenH,
+                        label = "紙幣 ¥1万",
+                        accent = Color(0xFF3BE8B0),
+                        showBadge = showDiegeticBadges,
+                        onClick = { performSandInsertBill(10_000L) }
+                    )
+                }
+                if (uiSnapshot.sandCardVisible) {
+                    Sand3DHotspot(
+                        normX = uiSnapshot.sandCardX,
+                        normY = uiSnapshot.sandCardY,
+                        screenW = screenW,
+                        screenH = screenH,
+                        label = if (sandState.cardInserted) "IC 返却" else "IC 挿入",
+                        accent = Color(0xFFFFD046),
+                        showBadge = showDiegeticBadges,
+                        onClick = { performSandToggleCard() }
+                    )
+                }
+                if (uiSnapshot.sandLendVisible) {
+                    Sand3DHotspot(
+                        normX = uiSnapshot.sandLendX,
+                        normY = uiSnapshot.sandLendY,
+                        screenW = screenW,
+                        screenH = screenH,
+                        label = "玉貸し",
+                        accent = Color(0xFF45D8FF),
+                        showBadge = showDiegeticBadges,
+                        onClick = { performSandLend() }
+                    )
+                }
+                if (showDiegeticBadges) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .navigationBarsPadding()
+                            .padding(start = 10.dp, bottom = 112.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xDD0A1224))
+                            .border(1.1.dp, Color(0xAA45D8FF), RoundedCornerShape(10.dp))
+                            .clickable {
+                                closeAllDrawers()
+                                showSandSheet = true
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "台間3D直接操作 · 残高 ${sandState.cardBalanceText}",
+                            color = Color(0xFFCCE8FF),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PachinkoUiFont
+                        )
+                        Text(
+                            text = "詳細 ▶",
+                            color = Color(0xFFFFE078),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoDisplayFont
+                        )
+                    }
+                }
+            }
+
             // Invisible direct touch target over the 3D V-FRAME rotary handle knob (twisting it directly works too!)
             if (uiSnapshot.handleOnScreen) {
                 val handleSize = 96.dp
@@ -1213,6 +1350,51 @@ fun VZoneScreen() {
                     },
                     onTriggerShowcase = { rendererRef?.triggerPracticeHotShowcase() },
                     isFeverActive = gameLoop.isFeverActive
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Sand3DHotspot(
+    normX: Float,
+    normY: Float,
+    screenW: androidx.compose.ui.unit.Dp,
+    screenH: androidx.compose.ui.unit.Dp,
+    label: String,
+    accent: Color,
+    showBadge: Boolean,
+    onClick: () -> Unit
+) {
+    val hitW = if (showBadge) 88.dp else 64.dp
+    val hitH = if (showBadge) 44.dp else 44.dp
+    val ox = (screenW * normX - hitW / 2).coerceIn(6.dp, screenW - hitW - 6.dp)
+    val oy = (screenH * normY - hitH / 2).coerceIn(96.dp, screenH - hitH - 116.dp)
+    Box(
+        modifier = Modifier
+            .offset(x = ox, y = oy)
+            .size(width = hitW, height = hitH)
+            .clip(RoundedCornerShape(11.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (showBadge) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color(0xD8081020))
+                    .border(1.2.dp, accent.copy(alpha = 0.88f), RoundedCornerShape(9.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "● $label",
+                    color = accent,
+                    fontSize = 9.2.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = PachinkoDisplayFont,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

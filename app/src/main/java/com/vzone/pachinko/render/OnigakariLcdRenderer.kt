@@ -29,11 +29,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 18-Machine Bespoke Original Homage 3D Center LCD Engine:
+ * 20-Machine Bespoke Original Homage 3D Center LCD Engine:
  * Zero cross-machine visual leakage across machines!
  * All in-machine telemetry (bonus totals, live round progress, ST countdown, combo count,
  * right-shoot guides, left-shoot hazard alerts, saki-bare callouts, mid-spin 保留変化 lightning,
- * SP 5-star expectation meter, and 3D PUSH console)
+ * SP 5-star expectation meter, プレミア全回転フリーズ cinema, and 3D PUSH console)
  * renders directly inside the 512x512 recessed 3D cabinet LCD screen.
  */
 class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
@@ -61,6 +61,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private var lastSakiBareActive: Boolean = false
     private var lastReserveUpgradeActive: Boolean = false
     private var lastSpExpectationStars: Int = 0
+    private var lastZenkaitenStep: Int = -1
     private var upgradeFlashTimer: Float = 0f
     private var lastRenderTimeSec: Float = -1f
 
@@ -89,6 +90,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
     private val bgAbyssal: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_abyssal_tide)
     private val bgSolar: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_solar_emperor)
     private val bgCyberKruun: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_cyber_kruun)
+    private val bgCosmic: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_cosmic_leviathan)
+    private val bgCasino: Bitmap? = loadScaledDrawable(context, R.drawable.lcd_midnight_casino)
 
     private val dstRect = Rect(0, 0, LCD_W, LCD_H)
     private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -166,6 +169,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val pushMashStep = (state.pushMashGauge * 24f).toInt()
         val sakiBareActive = state.sakiBareFlash > 0.05f
         val reserveUpgradeActive = state.reserveUpgradeFlash > 0.02f
+        val zenkaitenActive = state.phase == SpinPhase.ZENKAITEN_FREEZE
+        val zenkaitenStep = (state.zenkaitenProgress * 120f).toInt()
         if (state.phase == SpinPhase.BONUS_UPGRADE) {
             if (state.phase != lastPhase || state.bonusDisplayBalls != lastBonusDisplayBalls) {
                 upgradeFlashTimer = 0.28f
@@ -190,6 +195,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             reserveUpgradeActive ||
             reserveUpgradeActive != lastReserveUpgradeActive ||
             state.spExpectationStars != lastSpExpectationStars ||
+            zenkaitenActive ||
+            zenkaitenStep != lastZenkaitenStep ||
             impactFlashActive
         lastPhase = state.phase
         lastMachine = state.machineId
@@ -203,6 +210,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         lastSakiBareActive = sakiBareActive
         lastReserveUpgradeActive = reserveUpgradeActive
         lastSpExpectationStars = state.spExpectationStars
+        lastZenkaitenStep = zenkaitenStep
         if (!forceUpload && !changed && frameCounter % 3 != 0) {
             return
         }
@@ -302,7 +310,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         listOf(
             bgNormal, bgOni, bgBeast, bgRush, bgCutIn, bgEva, bgGaro, bgOcean, bgCyber,
             bgHanemono, bgHaou, bgLupin, bgSengoku, bgStellar, bgRaijin, bgDragon,
-            bgValkyrie, bgPharaoh, bgPrism, bgAbyssal, bgSolar, bgCyberKruun
+            bgValkyrie, bgPharaoh, bgPrism, bgAbyssal, bgSolar, bgCyberKruun,
+            bgCosmic, bgCasino
         ).forEach { it?.recycle() }
     }
 
@@ -332,6 +341,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.ABYSSAL_TIDE -> bgAbyssal ?: bgOcean
             MachineId.SOLAR_EMPEROR -> bgSolar ?: bgGaro
             MachineId.CYBER_KRUUN -> bgCyberKruun ?: bgCyber
+            MachineId.COSMIC_LEVIATHAN -> bgCosmic ?: bgStellar ?: bgRush
+            MachineId.MIDNIGHT_JAZZ_CASINO -> bgCasino ?: bgGaro ?: bgLupin
         }
 
         if (activeBmp != null) {
@@ -364,6 +375,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.ABYSSAL_TIDE -> Color.argb(74, 0, 229, 184)
                 MachineId.SOLAR_EMPEROR -> Color.argb(76, 255, 198, 42)
                 MachineId.CYBER_KRUUN -> Color.argb(74, 152, 255, 36)
+                MachineId.COSMIC_LEVIATHAN -> Color.argb(74, 36, 236, 255)
+                MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(76, 255, 206, 78)
                 MachineId.ONIGAKARI_2 -> Color.TRANSPARENT
             }
             fillPaint.shader = null
@@ -372,6 +385,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         }
 
         val scrimAlpha = when {
+            state.phase == SpinPhase.ZENKAITEN_FREEZE -> 118
             state.isFeverActive -> 48
             state.isHotSpin -> 68
             else -> 88
@@ -975,6 +989,179 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     canvas.drawCircle(nx, ny, 16f, strokePaint)
                 }
             }
+            MachineId.COSMIC_LEVIATHAN -> {
+                // Celestial Constellation 12-Star Ring & Electric Cyan-Aurora Nebula Cut-In!
+                val cx = LCD_W * 0.5f
+                val cy = 225f
+                fillPaint.shader = RadialGradient(
+                    cx, cy, 265f,
+                    intArrayOf(
+                        Color.argb(alpha, 224, 248, 255),
+                        Color.argb(alpha, 36, 236, 255),
+                        Color.argb(alpha, 22, 54, 152),
+                        Color.argb(alpha, 8, 14, 42)
+                    ),
+                    floatArrayOf(0f, 0.34f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+
+                // Twin tilted platinum-silver & cyan-aurora orbital ellipses
+                for (tilt in listOf(-24f, 24f)) {
+                    canvas.save()
+                    canvas.translate(cx, cy)
+                    canvas.rotate(tilt + timeSec * (if (tilt < 0f) 18f else -14f))
+                    strokePaint.strokeWidth = 3.2f
+                    strokePaint.color = if (tilt < 0f) {
+                        Color.argb((alpha * 0.85f).toInt(), 220, 236, 255)
+                    } else {
+                        Color.argb((alpha * 0.82f).toInt(), 42, 242, 255)
+                    }
+                    canvas.drawOval(RectF(-172f, -66f, 172f, 66f), strokePaint)
+                    canvas.restore()
+                }
+
+                // Celestial 12-star constellation ring connected with luminous platinum chords
+                val ringR = 118f
+                val innerR = 68f
+                strokePaint.color = Color.argb((alpha * 0.72f).toInt(), 206, 232, 255)
+                strokePaint.strokeWidth = 2.4f
+                canvas.drawCircle(cx, cy, ringR, strokePaint)
+                strokePaint.color = Color.argb((alpha * 0.55f).toInt(), 48, 240, 255)
+                strokePaint.strokeWidth = 1.8f
+                canvas.drawCircle(cx, cy, innerR, strokePaint)
+
+                scratchPath.reset()
+                for (s in 0 until 12) {
+                    val a = (s * 30.0 + timeSec * 34.0) * PI / 180.0
+                    val sx = cx + (cos(a) * ringR).toFloat()
+                    val sy = cy + (sin(a) * ringR).toFloat()
+                    if (s == 0) scratchPath.moveTo(sx, sy) else scratchPath.lineTo(sx, sy)
+                }
+                scratchPath.close()
+                strokePaint.color = Color.argb((alpha * 0.85f).toInt(), 228, 244, 255)
+                strokePaint.strokeWidth = 2.0f
+                canvas.drawPath(scratchPath, strokePaint)
+
+                for (s in 0 until 12) {
+                    val a = (s * 30.0 + timeSec * 34.0) * PI / 180.0
+                    val sx = cx + (cos(a) * ringR).toFloat()
+                    val sy = cy + (sin(a) * ringR).toFloat()
+                    val glintR = if (s % 2 == 0) 11.5f else 7.5f
+                    val starCol = if (s % 2 == 0) {
+                        Color.argb(alpha, 242, 252, 255)
+                    } else {
+                        Color.argb(alpha, 48, 244, 255)
+                    }
+                    drawFourPointSparkle(sx, sy, glintR, starCol)
+                }
+            }
+            MachineId.MIDNIGHT_JAZZ_CASINO -> {
+                // Spinning Golden VIP Roulette-Crown Cut-In!
+                val cx = LCD_W * 0.5f
+                val cy = 225f
+                fillPaint.shader = RadialGradient(
+                    cx, cy, 265f,
+                    intArrayOf(
+                        Color.argb(alpha, 255, 226, 128),
+                        Color.argb(alpha, 178, 16, 44),
+                        Color.argb(alpha, 12, 74, 48),
+                        Color.argb(alpha, 22, 6, 12)
+                    ),
+                    floatArrayOf(0f, 0.34f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 60f, LCD_W.toFloat(), 400f, fillPaint)
+                fillPaint.shader = null
+
+                // Spinning 18-pocket luxury roulette wheel (alternating ruby-crimson & emerald-obsidian)
+                val wheelR = 128f
+                val innerWheelR = 86f
+                val spinDeg = timeSec * 64.0
+                val pocketSweep = 360.0 / 18.0
+                val wheelRect = RectF(cx - wheelR, cy - wheelR, cx + wheelR, cy + wheelR)
+                for (k in 0 until 18) {
+                    val startA = (spinDeg + k * pocketSweep).toFloat()
+                    fillPaint.color = when {
+                        k == 0 -> Color.argb((alpha * 0.88f).toInt(), 24, 178, 108)
+                        k % 2 == 1 -> Color.argb((alpha * 0.85f).toInt(), 196, 18, 48)
+                        else -> Color.argb((alpha * 0.88f).toInt(), 18, 14, 24)
+                    }
+                    canvas.drawArc(wheelRect, startA, pocketSweep.toFloat(), true, fillPaint)
+                }
+
+                // Gleaming 24K champagne-gold radial pocket frets & concentric roulette rings
+                strokePaint.color = Color.argb(alpha, 255, 224, 118)
+                strokePaint.strokeWidth = 2.2f
+                for (k in 0 until 18) {
+                    val a = (spinDeg + k * pocketSweep) * PI / 180.0
+                    canvas.drawLine(
+                        cx + (cos(a) * innerWheelR).toFloat(),
+                        cy + (sin(a) * innerWheelR).toFloat(),
+                        cx + (cos(a) * wheelR).toFloat(),
+                        cy + (sin(a) * wheelR).toFloat(),
+                        strokePaint
+                    )
+                }
+                strokePaint.strokeWidth = 5.2f
+                canvas.drawCircle(cx, cy, wheelR, strokePaint)
+                strokePaint.strokeWidth = 3.2f
+                canvas.drawCircle(cx, cy, innerWheelR, strokePaint)
+
+                // Dark velvet hub backing behind sculpted 24K VIP Crown
+                fillPaint.shader = RadialGradient(
+                    cx, cy, innerWheelR,
+                    intArrayOf(
+                        Color.argb(alpha, 56, 8, 20),
+                        Color.argb(alpha, 22, 4, 10)
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, innerWheelR - 2f, fillPaint)
+                fillPaint.shader = null
+
+                // Spinning ivory roulette ball orbiting the outer champagne track
+                val ballAng = (-timeSec * 140.0) * PI / 180.0
+                val bx = cx + (cos(ballAng) * (wheelR - 14f)).toFloat()
+                val by = cy + (sin(ballAng) * (wheelR - 14f)).toFloat()
+                fillPaint.color = Color.argb(alpha, 255, 254, 240)
+                canvas.drawCircle(bx, by, 7.5f, fillPaint)
+
+                // Sculpted 24K champagne-gold VIP Crown silhouette centered inside hub
+                scratchPath.reset()
+                scratchPath.moveTo(cx - 46f, cy + 24f)
+                scratchPath.lineTo(cx - 52f, cy - 16f)
+                scratchPath.lineTo(cx - 24f, cy + 4f)
+                scratchPath.lineTo(cx, cy - 34f)
+                scratchPath.lineTo(cx + 24f, cy + 4f)
+                scratchPath.lineTo(cx + 52f, cy - 16f)
+                scratchPath.lineTo(cx + 46f, cy + 24f)
+                scratchPath.close()
+                fillPaint.shader = LinearGradient(
+                    cx, cy - 34f, cx, cy + 26f,
+                    intArrayOf(
+                        Color.argb(alpha, 255, 252, 212),
+                        Color.argb(alpha, 255, 212, 86),
+                        Color.argb(alpha, 186, 122, 24)
+                    ),
+                    floatArrayOf(0f, 0.52f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawPath(scratchPath, fillPaint)
+                fillPaint.shader = null
+                strokePaint.color = Color.argb(alpha, 255, 248, 204)
+                strokePaint.strokeWidth = 2.6f
+                canvas.drawPath(scratchPath, strokePaint)
+
+                // Ruby & emerald crown jewels
+                fillPaint.color = Color.argb(alpha, 255, 36, 74)
+                canvas.drawCircle(cx, cy + 12f, 6.2f, fillPaint)
+                fillPaint.color = Color.argb(alpha, 34, 232, 142)
+                canvas.drawCircle(cx - 24f, cy + 14f, 4.6f, fillPaint)
+                canvas.drawCircle(cx + 24f, cy + 14f, 4.6f, fillPaint)
+            }
         }
         canvas.restore()
 
@@ -987,12 +1174,17 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             MachineId.ABYSSAL_TIDE -> Color.argb(alpha, 42, 248, 208)
             MachineId.SOLAR_EMPEROR -> Color.argb(alpha, 255, 224, 92)
             MachineId.CYBER_KRUUN -> Color.argb(alpha, 156, 255, 48)
+            MachineId.COSMIC_LEVIATHAN -> Color.argb(alpha, 64, 242, 255)
+            MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(alpha, 255, 220, 112)
             else -> Color.argb(alpha, 255, 234, 118)
         }
         canvas.drawPath(cutPath, strokePaint)
     }
 
     private fun drawLcdParticles(state: GameLoopState, timeSec: Float) {
+        if (state.phase == SpinPhase.ZENKAITEN_FREEZE) {
+            return
+        }
         val intense = state.isFeverActive || state.isHotSpin || state.sakiBareFlash > 0.08f
         val count = if (intense) PARTICLE_COUNT else 16
         fillPaint.shader = null
@@ -1023,6 +1215,12 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 state.machineId == MachineId.ABYSSAL_TIDE -> if (i % 3 == 0) Color.argb(215, 255, 140, 36) else Color.argb(215, 0, 229, 184)
                 state.machineId == MachineId.SOLAR_EMPEROR -> if (i % 3 == 0) Color.argb(220, 255, 86, 48) else Color.argb(220, 255, 222, 86)
                 state.machineId == MachineId.CYBER_KRUUN -> if (i % 3 == 0) Color.argb(215, 255, 42, 174) else Color.argb(218, 156, 255, 42)
+                state.machineId == MachineId.COSMIC_LEVIATHAN -> if (i % 3 == 0) Color.argb(220, 218, 236, 255) else Color.argb(220, 36, 236, 255)
+                state.machineId == MachineId.MIDNIGHT_JAZZ_CASINO -> when (i % 3) {
+                    0 -> Color.argb(222, 255, 220, 112)
+                    1 -> Color.argb(215, 248, 48, 82)
+                    else -> Color.argb(215, 36, 228, 142)
+                }
                 else -> Color.argb(150, 255, 175, 225)
             }
             canvas.drawCircle(px, py, radius, fillPaint)
@@ -1037,7 +1235,9 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             state.phase == SpinPhase.BONUS_UPGRADE ||
             state.phase == SpinPhase.BONUS_PAYOUT
 
-        if (isJackpotCinema) {
+        if (state.phase == SpinPhase.ZENKAITEN_FREEZE) {
+            drawZenkaitenCinemaBackdrop(state, timeSec)
+        } else if (isJackpotCinema) {
             drawJackpotRainbowStarburst(state, timeSec)
         } else if (state.phase == SpinPhase.RUSH_ST) {
             drawRushHyperVortex(state, timeSec)
@@ -1053,6 +1253,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                     state.machineId == MachineId.NEON_CYBER -> Color.argb(175, 0, 238, 255)
                     state.machineId == MachineId.SOLAR_EMPEROR -> Color.argb(185, 255, 212, 56)
                     state.machineId == MachineId.CYBER_KRUUN -> Color.argb(185, 152, 255, 42)
+                    state.machineId == MachineId.COSMIC_LEVIATHAN -> Color.argb(185, 48, 238, 255)
+                    state.machineId == MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(185, 255, 216, 102)
                     else -> Color.argb(155, 255, 128, 42)
                 }
                 strokePaint.color = lineColor
@@ -1087,6 +1289,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.NEON_CYBER -> Color.argb(235, 42, 245, 255)
                 MachineId.SOLAR_EMPEROR -> Color.argb(235, 255, 232, 108)
                 MachineId.CYBER_KRUUN -> Color.argb(235, 158, 255, 52)
+                MachineId.COSMIC_LEVIATHAN -> Color.argb(235, 118, 246, 255)
+                MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(235, 255, 224, 118)
                 else -> Color.argb(230, 255, 236, 118)
             }
             strokePaint.strokeWidth = 5.5f
@@ -1127,6 +1331,207 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             strokePaint.color = Color.argb((f * 225).toInt(), 255, 212, 64)
             strokePaint.strokeWidth = 6.5f * f + 1.5f
             canvas.drawCircle(cx, cy, r2, strokePaint)
+        }
+    }
+
+    /**
+     * Ultra-premium "全回転フリーズ (SpinPhase.ZENKAITEN_FREEZE)" theatrical backdrop drawn behind the
+     * 3 synchronized giant reels:
+     * - Deep royal-crimson/midnight theatrical depth scrim (prevents white blowout!)
+     * - Majestic rotating golden-rainbow celestial sunburst rays
+     * - Ascending 3D helical gold-diamond particle vortex
+     * - Luminous concentric pulsing golden corona rings centered behind all 3 reels
+     */
+    private fun drawZenkaitenCinemaBackdrop(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val cy = 252f
+        val progress = state.zenkaitenProgress.coerceIn(0f, 1f)
+        val isLocked = progress >= 0.78f
+
+        // 1. Theatrical deep crimson-obsidian radial depth vignette so golden/rainbow FX shine without white blowout
+        fillPaint.shader = RadialGradient(
+            cx, cy, 340f,
+            intArrayOf(
+                Color.argb(122, 42, 12, 26),
+                Color.argb(168, 18, 6, 24),
+                Color.argb(212, 6, 3, 14)
+            ),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, LCD_W.toFloat(), LCD_H.toFloat(), fillPaint)
+        fillPaint.shader = null
+
+        // 2. Majestic golden-rainbow celestial sunburst rotating smoothly behind the synchronized reels
+        val rayCount = 24
+        val outerR = 390f
+        val rotSpeed = if (isLocked) 28.0 else 15.0
+        val baseAngleDeg = timeSec * rotSpeed
+        for (i in 0 until rayCount) {
+            val aCenter = (baseAngleDeg + i * (360.0 / rayCount)) * PI / 180.0
+            val halfSpread = if (i % 2 == 0) 0.076 else 0.046
+            val isGoldRay = i % 2 == 0
+            val innerCol = if (isGoldRay) {
+                Color.argb(if (isLocked) 128 else 104, 255, 224, 96)
+            } else {
+                val hue = ((timeSec * 120f + i * 18f) % 360f + 360f) % 360f
+                Color.HSVToColor(if (isLocked) 96 else 76, floatArrayOf(hue, 0.78f, 1.0f))
+            }
+            val midCol = if (isGoldRay) {
+                Color.argb(if (isLocked) 78 else 58, 242, 162, 24)
+            } else {
+                val hue = ((timeSec * 120f + i * 18f + 32f) % 360f + 360f) % 360f
+                Color.HSVToColor(46, floatArrayOf(hue, 0.85f, 0.95f))
+            }
+
+            scratchPath.reset()
+            scratchPath.moveTo(cx, cy)
+            scratchPath.lineTo(
+                cx + (cos(aCenter - halfSpread) * outerR).toFloat(),
+                cy + (sin(aCenter - halfSpread) * outerR).toFloat()
+            )
+            scratchPath.lineTo(
+                cx + (cos(aCenter + halfSpread) * outerR).toFloat(),
+                cy + (sin(aCenter + halfSpread) * outerR).toFloat()
+            )
+            scratchPath.close()
+
+            fillPaint.shader = RadialGradient(
+                cx, cy, outerR,
+                intArrayOf(innerCol, midCol, Color.TRANSPARENT),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawPath(scratchPath, fillPaint)
+        }
+        fillPaint.shader = null
+
+        // Controlled warm amber-gold celestial core bloom (rich glow, zero white blowout)
+        val corePulse = 186f + 12f * sin(timeSec * 7.5f)
+        fillPaint.shader = RadialGradient(
+            cx, cy, corePulse,
+            intArrayOf(
+                Color.argb(if (isLocked) 132 else 98, 255, 224, 108),
+                Color.argb(if (isLocked) 68 else 46, 232, 134, 22),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.54f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, corePulse, fillPaint)
+        fillPaint.shader = null
+
+        // 3. Ascending 3D helical gold-diamond particle vortex rising across the entire celestial stage
+        val diamondCount = 36
+        for (i in 0 until diamondCount) {
+            val seed = i * 1.6180339f
+            val riseSpeed = 76f + (i % 5) * 20f
+            val ySpan = 380f
+            val py = 426f - ((timeSec * riseSpeed + i * 31f) % ySpan)
+            val normH = ((426f - py) / ySpan).coerceIn(0f, 1f)
+            val helixAngle = timeSec * (1.7f + (i % 3) * 0.35f) + seed * 5.2f + normH * 3.8f
+            val orbitRadius = (72f + (i % 5) * 38f) * (0.76f + 0.34f * sin(normH * PI).toFloat())
+            val px = cx + cos(helixAngle) * orbitRadius
+            val depth = 0.5f + 0.5f * sin(helixAngle)
+            val halfW = (3.4f + (i % 3) * 1.6f) * (0.72f + 0.55f * depth)
+            val halfH = halfW * 1.48f
+            val alpha = (115 + 125 * depth).toInt().coerceIn(90, 240)
+
+            scratchPath.reset()
+            scratchPath.moveTo(px, py - halfH)
+            scratchPath.lineTo(px + halfW, py)
+            scratchPath.lineTo(px, py + halfH)
+            scratchPath.lineTo(px - halfW, py)
+            scratchPath.close()
+
+            fillPaint.shader = null
+            fillPaint.color = when {
+                i % 6 == 0 -> Color.HSVToColor(alpha, floatArrayOf((timeSec * 180f + i * 36f) % 360f, 0.52f, 1.0f))
+                i % 2 == 0 -> Color.argb(alpha, 255, 224, 96)
+                else -> Color.argb(alpha, 255, 246, 198)
+            }
+            canvas.drawPath(scratchPath, fillPaint)
+
+            strokePaint.strokeWidth = 1.0f
+            strokePaint.color = Color.argb((alpha * 0.85f).toInt(), 255, 252, 228)
+            canvas.drawPath(scratchPath, strokePaint)
+        }
+
+        // 4. Grand unifying golden-rainbow corona ring embracing all 3 synchronized giant reels
+        val grandPulse = 4.5f * sin(timeSec * 6.5f)
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        strokePaint.strokeWidth = 3.2f
+        val grandHue = (timeSec * 150f) % 360f
+        strokePaint.shader = LinearGradient(
+            cx - 228f, cy - 102f, cx + 228f, cy + 102f,
+            intArrayOf(
+                Color.argb(190, 255, 224, 96),
+                Color.HSVToColor(185, floatArrayOf(grandHue, 0.65f, 1.0f)),
+                Color.argb(215, 255, 244, 178),
+                Color.HSVToColor(185, floatArrayOf((grandHue + 140f) % 360f, 0.65f, 1.0f)),
+                Color.argb(190, 255, 206, 72)
+            ),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(
+            RectF(cx - 228f - grandPulse, cy - 100f - grandPulse * 0.5f, cx + 228f + grandPulse, cy + 100f + grandPulse * 0.5f),
+            strokePaint
+        )
+        strokePaint.shader = null
+
+        // 5. Luminous concentric golden corona rings pulsing directly behind each of the 3 reels
+        val reelXs = listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
+        for (idx in 0..2) {
+            val rx = reelXs[idx]
+            val pulse = 0.5f + 0.5f * sin(timeSec * (if (isLocked) 14f else 8f) - idx * 0.85f)
+            val auraR = (if (isLocked) 84f else 74f) + pulse * 8f
+
+            // Soft golden corona aura behind reel digit
+            fillPaint.shader = RadialGradient(
+                rx, cy, auraR,
+                intArrayOf(
+                    Color.argb((if (isLocked) 136 else 96 + (32 * pulse).toInt()), 255, 224, 102),
+                    Color.argb(56, 238, 152, 24),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(rx, cy, auraR, fillPaint)
+            fillPaint.shader = null
+
+            // Inner solid pulsing 24K gold corona ring
+            val innerR = 52f + pulse * 4.5f
+            strokePaint.strokeWidth = if (isLocked) 3.6f else 2.8f
+            strokePaint.color = Color.argb((175 + 65 * pulse).toInt().coerceIn(0, 255), 255, 232, 124)
+            canvas.drawCircle(rx, cy, innerR, strokePaint)
+
+            // Outer rotating 3-arc celestial golden halo
+            val outerCoronaR = 68f + pulse * 5.5f
+            val spinBase = timeSec * (if (idx == 1) -68f else 54f) + idx * 40f
+            scratchRect.set(rx - outerCoronaR, cy - outerCoronaR, rx + outerCoronaR, cy + outerCoronaR)
+            strokePaint.strokeWidth = 2.4f
+            strokePaint.color = Color.argb((150 + 70 * pulse).toInt().coerceIn(0, 255), 255, 206, 68)
+            for (seg in 0 until 3) {
+                canvas.drawArc(scratchRect, spinBase + seg * 120f, 82f, false, strokePaint)
+            }
+
+            // 8 subtle radial corona flare ticks
+            strokePaint.strokeWidth = 1.6f
+            strokePaint.color = Color.argb((130 + 60 * pulse).toInt().coerceIn(0, 255), 255, 248, 198)
+            for (k in 0 until 8) {
+                val a = (k * 45.0 + timeSec * 24.0) * PI / 180.0
+                val r0 = innerR + 3f
+                val r1 = outerCoronaR + 6f
+                canvas.drawLine(
+                    rx + (cos(a) * r0).toFloat(),
+                    cy + (sin(a) * r0).toFloat(),
+                    rx + (cos(a) * r1).toFloat(),
+                    cy + (sin(a) * r1).toFloat(),
+                    strokePaint
+                )
+            }
         }
     }
 
@@ -1340,32 +1745,114 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         }
 
         val digits = listOf(state.reelDigits.first, state.reelDigits.second, state.reelDigits.third)
+        val isZenkaiten = state.phase == SpinPhase.ZENKAITEN_FREEZE
         val isRush = state.phase == SpinPhase.RUSH_ST
         val isPushLayout = state.phase == SpinPhase.PUSH_CLIMAX || state.pushPromptActive
         // During RUSH_ST, center reels cleanly inside [18..430] left of the vertical right-shoot rail
         // and strictly between ST Countdown (y<=210) and bottom RUSH guide strip (y>=374)!
         // During PUSH_CLIMAX / pushPromptActive, elevate reels cleanly above the lower-center 3D PUSH console!
+        // During ZENKAITEN_FREEZE, seat synchronized giant reels cleanly between top header (y<=126)
+        // and lower climax callout (y>=368)!
         val xs = if (isRush) {
             listOf(96f, 224f, 352f)
         } else {
             listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
         }
         val baseY = when {
+            isZenkaiten -> 252f
             isRush -> 296f
             isPushLayout -> 170f
             else -> LCD_H * 0.50f
         }
         val clipTop = when {
+            isZenkaiten -> 144f
             isRush -> 224f
             isPushLayout -> 92f
             else -> baseY - 106f
         }
         val clipBot = when {
+            isZenkaiten -> 358f
             isRush -> 368f
             isPushLayout -> 248f
             else -> baseY + 106f
         }
         val clipHalfW = if (isRush) 62f else 78f
+
+        if (isZenkaiten) {
+            val progress = state.zenkaitenProgress.coerceIn(0f, 1f)
+            val isLocked = progress >= 0.78f
+            val rawStep = if (isLocked) 6f else (progress / 0.78f) * 6f
+            val frac = if (isLocked) 0f else (rawStep - kotlin.math.floor(rawStep.toDouble()).toFloat()).coerceIn(0f, 1f)
+            val glideY = frac * 126f
+            val lockScale = if (isLocked) {
+                val lockT = ((progress - 0.78f) / 0.22f).coerceIn(0f, 1f)
+                if (lockT < 0.28f) {
+                    1.04f + 0.14f * sin((lockT / 0.28f) * PI).toFloat()
+                } else {
+                    1.04f + 0.03f * sin(timeSec * 14f)
+                }
+            } else {
+                1.00f
+            }
+
+            for (i in 0..2) {
+                val digit = digits[i]
+                canvas.save()
+                canvas.clipRect(xs[i] - clipHalfW, clipTop, xs[i] + clipHalfW, clipBot)
+                if (!isLocked) {
+                    val nextDigit = (digit % 9) + 1
+                    val prevDigit = ((digit + 7) % 9) + 1
+                    val incomingAlpha = (180 + (75f * frac).toInt()).coerceIn(180, 255)
+                    val leavingAlpha = (255 - (80f * frac).toInt()).coerceIn(175, 255)
+                    drawSingleReelDigit(
+                        digit = nextDigit,
+                        x = xs[i],
+                        y = baseY - 126f + glideY,
+                        scale = 0.96f + 0.04f * frac,
+                        alpha = incomingAlpha,
+                        machineId = state.machineId,
+                        timeSec = timeSec,
+                        jewelSparkle = (nextDigit == 7),
+                        hotRainbow = true
+                    )
+                    drawSingleReelDigit(
+                        digit = digit,
+                        x = xs[i],
+                        y = baseY + glideY,
+                        scale = 1.0f - 0.04f * frac,
+                        alpha = leavingAlpha,
+                        machineId = state.machineId,
+                        timeSec = timeSec,
+                        jewelSparkle = (digit == 7),
+                        hotRainbow = true
+                    )
+                    drawSingleReelDigit(
+                        digit = prevDigit,
+                        x = xs[i],
+                        y = baseY + 126f + glideY,
+                        scale = 0.90f,
+                        alpha = 110,
+                        machineId = state.machineId,
+                        timeSec = timeSec,
+                        hotRainbow = true
+                    )
+                } else {
+                    drawSingleReelDigit(
+                        digit = digit,
+                        x = xs[i],
+                        y = baseY,
+                        scale = lockScale,
+                        alpha = 255,
+                        machineId = state.machineId,
+                        timeSec = timeSec,
+                        jewelSparkle = true,
+                        hotRainbow = true
+                    )
+                }
+                canvas.restore()
+            }
+            return
+        }
 
         val isSpinningAll = state.phase == SpinPhase.SPINNING || state.phase == SpinPhase.RUSH_ST
         val isCenterSpin = isSpinningAll || state.phase == SpinPhase.PSEUDO_2 ||
@@ -1434,7 +1921,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         textPaint.strokeJoin = Paint.Join.ROUND
         textPaint.strokeCap = Paint.Cap.ROUND
         textPaint.typeface = when (machineId) {
-            MachineId.EVA_IMPACT, MachineId.NEON_CYBER, MachineId.PRISM_AURORA, MachineId.CYBER_KRUUN -> displayItalicTypeface
+            MachineId.EVA_IMPACT, MachineId.NEON_CYBER, MachineId.PRISM_AURORA, MachineId.CYBER_KRUUN,
+            MachineId.COSMIC_LEVIATHAN -> displayItalicTypeface
             else -> displayTypeface
         }
         textPaint.textSize = fitTextSize(digitStr, 142f, 134f, strokeFactor = 0.16f)
@@ -1459,6 +1947,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             machineId == MachineId.ABYSSAL_TIDE -> Color.argb(alpha, 4, 20, 44)
             machineId == MachineId.SOLAR_EMPEROR -> Color.argb(alpha, 58, 8, 6)
             machineId == MachineId.CYBER_KRUUN -> Color.argb(alpha, 12, 20, 26)
+            machineId == MachineId.COSMIC_LEVIATHAN -> Color.argb(alpha, 6, 16, 48)
+            machineId == MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(alpha, 46, 6, 16)
             isOdd -> Color.argb(alpha, 72, 4, 14)
             else -> Color.argb(alpha, 8, 14, 38)
         }
@@ -1497,6 +1987,14 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 intArrayOf(Color.argb(alpha, 238, 255, 220), Color.argb(alpha, 152, 255, 36), Color.argb(alpha, 58, 126, 24), Color.argb(alpha, 220, 238, 250))
             machineId == MachineId.CYBER_KRUUN ->
                 intArrayOf(Color.argb(alpha, 240, 248, 255), Color.argb(alpha, 178, 196, 214), Color.argb(alpha, 158, 24, 108), Color.argb(alpha, 228, 240, 252))
+            machineId == MachineId.COSMIC_LEVIATHAN && isOdd ->
+                intArrayOf(Color.argb(alpha, 242, 252, 255), Color.argb(alpha, 146, 244, 255), Color.argb(alpha, 34, 146, 232), Color.argb(alpha, 224, 238, 255))
+            machineId == MachineId.COSMIC_LEVIATHAN ->
+                intArrayOf(Color.argb(alpha, 238, 246, 255), Color.argb(alpha, 186, 212, 246), Color.argb(alpha, 46, 78, 168), Color.argb(alpha, 220, 236, 255))
+            machineId == MachineId.MIDNIGHT_JAZZ_CASINO && isOdd ->
+                intArrayOf(Color.argb(alpha, 255, 252, 226), Color.argb(alpha, 255, 222, 112), Color.argb(alpha, 182, 124, 28), Color.argb(alpha, 255, 244, 186))
+            machineId == MachineId.MIDNIGHT_JAZZ_CASINO ->
+                intArrayOf(Color.argb(alpha, 255, 250, 222), Color.argb(alpha, 238, 208, 122), Color.argb(alpha, 24, 134, 86), Color.argb(alpha, 255, 238, 174))
             isOdd ->
                 intArrayOf(Color.argb(alpha, 255, 254, 224), Color.argb(alpha, 255, 222, 92), Color.argb(alpha, 168, 96, 12), Color.argb(alpha, 255, 244, 168))
             else ->
@@ -1526,6 +2024,14 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 intArrayOf(Color.argb(alpha, 240, 255, 224), Color.argb(alpha, 152, 255, 36), Color.argb(alpha, 78, 198, 96), Color.argb(alpha, 255, 36, 168))
             machineId == MachineId.CYBER_KRUUN ->
                 intArrayOf(Color.argb(alpha, 238, 246, 255), Color.argb(alpha, 168, 188, 208), Color.argb(alpha, 72, 118, 138), Color.argb(alpha, 212, 26, 142))
+            machineId == MachineId.COSMIC_LEVIATHAN && isOdd ->
+                intArrayOf(Color.argb(alpha, 238, 254, 255), Color.argb(alpha, 48, 240, 255), Color.argb(alpha, 32, 108, 236), Color.argb(alpha, 14, 28, 112))
+            machineId == MachineId.COSMIC_LEVIATHAN ->
+                intArrayOf(Color.argb(alpha, 240, 248, 255), Color.argb(alpha, 164, 206, 248), Color.argb(alpha, 52, 90, 186), Color.argb(alpha, 16, 24, 86))
+            machineId == MachineId.MIDNIGHT_JAZZ_CASINO && isOdd ->
+                intArrayOf(Color.argb(alpha, 255, 250, 214), Color.argb(alpha, 255, 208, 92), Color.argb(alpha, 224, 34, 68), Color.argb(alpha, 118, 8, 30))
+            machineId == MachineId.MIDNIGHT_JAZZ_CASINO ->
+                intArrayOf(Color.argb(alpha, 242, 255, 236), Color.argb(alpha, 62, 228, 146), Color.argb(alpha, 14, 128, 78), Color.argb(alpha, 8, 56, 38))
             isOdd ->
                 intArrayOf(Color.argb(alpha, 255, 254, 214), Color.argb(alpha, 255, 202, 42), Color.argb(alpha, 244, 58, 24), Color.argb(alpha, 168, 8, 28))
             else ->
@@ -1572,6 +2078,10 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val machine = PachinkoMachineCatalog.byId(state.machineId)
 
         when (state.phase) {
+            SpinPhase.ZENKAITEN_FREEZE -> {
+                drawZenkaitenCinemaOverlay(state, timeSec)
+            }
+
             SpinPhase.GIMMICK_CRASH, SpinPhase.BONUS_UPGRADE, SpinPhase.BONUS_PAYOUT -> {
                 drawBonusCinema(state, timeSec)
             }
@@ -1656,6 +2166,175 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 }
             }
         }
+    }
+
+    /**
+     * Foreground choreography for "全回転フリーズ (SpinPhase.ZENKAITEN_FREEZE)":
+     * - Radiant golden burst flash & shockwave ring upon 7-7-7 lock (zenkaitenProgress >= 0.78f)
+     * - Top calligraphy header strictly clearing top 3D halo gear (y ≈ 92..118):
+     *   "★ プレミア全回転フリーズ ★" in 24K gold-ivory bevel over dark crimson-obsidian backing ribbon
+     * - Lower climax callout strictly above reserve tray (y <= 415):
+     *   "全図柄同期 · 超大当り濃厚!!" shifting to "7 7 7 降臨!! 祝・全回転!!" once locked!
+     */
+    private fun drawZenkaitenCinemaOverlay(state: GameLoopState, timeSec: Float) {
+        val cx = LCD_W * 0.5f
+        val cy = 252f
+        val progress = state.zenkaitenProgress.coerceIn(0f, 1f)
+        val isLocked = progress >= 0.78f
+        val prismHue = (timeSec * 220f) % 360f
+
+        // 1. Radiant golden burst flash & celebratory glints when all 3 reels lock onto 7-7-7
+        if (isLocked) {
+            val lockAge = ((progress - 0.78f) / 0.18f).coerceIn(0f, 1f)
+            val lockFlash = (1f - lockAge).coerceIn(0f, 1f)
+            if (lockFlash > 0.01f) {
+                // Controlled warm 24K-gold radial burst (rich luxury radiance without blowing out white)
+                val burstR = 290f
+                fillPaint.shader = RadialGradient(
+                    cx, cy, burstR,
+                    intArrayOf(
+                        Color.argb((148 * lockFlash).toInt().coerceIn(0, 255), 255, 250, 212),
+                        Color.argb((118 * lockFlash).toInt().coerceIn(0, 255), 255, 206, 56),
+                        Color.HSVToColor((68 * lockFlash).toInt().coerceIn(0, 255), floatArrayOf(prismHue, 0.78f, 1.0f)),
+                        Color.TRANSPARENT
+                    ),
+                    floatArrayOf(0f, 0.36f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, burstR, fillPaint)
+                fillPaint.shader = null
+
+                // Expanding golden-champagne lock shockwave ring
+                val shockR = 64f + lockAge * 225f
+                strokePaint.strokeCap = Paint.Cap.ROUND
+                strokePaint.strokeWidth = 7.5f * lockFlash + 1.8f
+                strokePaint.color = Color.argb((230 * lockFlash).toInt().coerceIn(0, 255), 255, 218, 86)
+                canvas.drawCircle(cx, cy, shockR, strokePaint)
+                strokePaint.strokeWidth = 3.0f * lockFlash + 1.0f
+                strokePaint.color = Color.argb((240 * lockFlash).toInt().coerceIn(0, 255), 255, 254, 228)
+                canvas.drawCircle(cx, cy, shockR * 0.76f, strokePaint)
+
+                // 16 radiant golden burst needles radiating from the locked 7-7-7 triplet
+                for (k in 0 until 16) {
+                    val a = (k * 22.5 + timeSec * 45.0) * PI / 180.0
+                    val r0 = 76f + lockAge * 42f
+                    val r1 = r0 + 72f + (k % 2) * 44f
+                    strokePaint.strokeWidth = if (k % 2 == 0) 3.0f * lockFlash + 0.8f else 1.8f * lockFlash + 0.5f
+                    strokePaint.color = Color.argb((225 * lockFlash).toInt().coerceIn(0, 255), 255, 244, 178)
+                    canvas.drawLine(
+                        cx + (cos(a) * r0).toFloat(),
+                        cy + (sin(a) * r0).toFloat(),
+                        cx + (cos(a) * r1).toFloat(),
+                        cy + (sin(a) * r1).toFloat(),
+                        strokePaint
+                    )
+                }
+            }
+
+            // Celebratory diamond glints sparkling around the locked 7-7-7 reels
+            val reelXs = listOf(LCD_W * 0.22f, LCD_W * 0.50f, LCD_W * 0.78f)
+            for (idx in 0..2) {
+                val sparkA = 10f + 5f * (0.5f + 0.5f * sin(timeSec * 16f + idx * 1.9f))
+                drawFourPointSparkle(reelXs[idx] - 34f, cy - 48f, sparkA, Color.argb(240, 255, 252, 218))
+                drawFourPointSparkle(reelXs[idx] + 36f, cy + 44f, sparkA * 0.78f, Color.argb(230, 255, 218, 92))
+            }
+        }
+
+        // 2. Top Calligraphy Header (strictly clearing top 3D halo gear, text spans y ≈ 90..118 inside y = 84..126)
+        scratchRect.set(18f, 84f, LCD_W - 18f, 126f)
+        fillPaint.shader = LinearGradient(
+            18f, 84f, 18f, 126f,
+            intArrayOf(
+                Color.argb(244, 54, 6, 18),
+                Color.argb(250, 22, 4, 12),
+                Color.argb(246, 42, 6, 16)
+            ),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        fillPaint.shader = null
+
+        // Double-beveled 24K gold & subtle rainbow rim around top ribbon
+        strokePaint.strokeWidth = 3.2f
+        strokePaint.shader = LinearGradient(
+            18f, 84f, LCD_W - 18f, 126f,
+            intArrayOf(
+                Color.rgb(255, 236, 148),
+                Color.rgb(255, 206, 62),
+                Color.HSVToColor(245, floatArrayOf(prismHue, 0.52f, 1.0f)),
+                Color.rgb(255, 206, 62),
+                Color.rgb(255, 242, 168)
+            ),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+        strokePaint.shader = null
+
+        drawCalligraphyText(
+            text = "★ プレミア全回転フリーズ ★",
+            x = cx,
+            y = 114f,
+            size = 28.5f,
+            topColor = Color.rgb(255, 254, 232),
+            botColor = Color.rgb(255, 198, 52),
+            outlineColor = Color.rgb(44, 6, 12),
+            maxWidth = 436f
+        )
+        val topGlint = 7.5f + 3.0f * (0.5f + 0.5f * sin(timeSec * 14f))
+        drawFourPointSparkle(36f, 105f, topGlint, Color.argb(235, 255, 250, 212))
+        drawFourPointSparkle(LCD_W - 36f, 105f, topGlint, Color.argb(235, 255, 250, 212))
+
+        // 3. Lower Climax Callout (strictly above reserve tray: y = 368..414 <= 415, zero overlap with y = 435..489!)
+        scratchRect.set(20f, 368f, LCD_W - 20f, 414f)
+        fillPaint.shader = LinearGradient(
+            20f, 368f, 20f, 414f,
+            if (isLocked) {
+                intArrayOf(Color.argb(246, 82, 8, 26), Color.argb(252, 28, 4, 14))
+            } else {
+                intArrayOf(Color.argb(242, 46, 8, 20), Color.argb(248, 16, 4, 12))
+            },
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(scratchRect, 12f, 12f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = if (isLocked) 3.4f else 2.8f
+        if (isLocked) {
+            strokePaint.shader = LinearGradient(
+                20f, 368f, LCD_W - 20f, 414f,
+                intArrayOf(
+                    Color.HSVToColor(255, floatArrayOf(prismHue, 0.76f, 1.0f)),
+                    Color.rgb(255, 248, 194),
+                    Color.HSVToColor(255, floatArrayOf((prismHue + 150f) % 360f, 0.76f, 1.0f))
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            strokePaint.shader = null
+            strokePaint.color = Color.rgb(255, 218, 88)
+        }
+        canvas.drawRoundRect(scratchRect, 12f, 12f, strokePaint)
+        strokePaint.shader = null
+
+        val climaxText = if (isLocked) "7 7 7 降臨!! 祝・全回転!!" else "全図柄同期 · 超大当り濃厚!!"
+        val climaxScale = if (isLocked) 1.0f + 0.036f * sin(timeSec * 16f) else 1.0f
+        canvas.save()
+        canvas.scale(climaxScale, climaxScale, cx, 391f)
+        drawCalligraphyText(
+            text = climaxText,
+            x = cx,
+            y = 401f,
+            size = if (isLocked) 29.5f else 26.5f,
+            topColor = Color.rgb(255, 255, 234),
+            botColor = if (isLocked) Color.rgb(255, 92, 118) else Color.rgb(255, 204, 62),
+            outlineColor = Color.rgb(42, 4, 12),
+            maxWidth = 436f
+        )
+        canvas.restore()
     }
 
     /**
@@ -1747,6 +2426,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.ONIGAKARI_2 -> "超鬼神覚醒!!"
                 MachineId.PRISM_AURORA -> "プリズム∞ 12,000!!"
                 MachineId.SOLAR_EMPEROR -> "天照 12,000!!"
+                MachineId.COSMIC_LEVIATHAN -> "星海神 Ω 12,000!!"
                 else -> "超極限 12,000!!"
             }
             displayBalls >= 10500 -> if (state.machineId == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500!!" else "極限 10,500!!"
@@ -1759,6 +2439,7 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             displayBalls >= 6000 -> when (state.machineId) {
                 MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000!!"
                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 6000!!"
+                MachineId.MIDNIGHT_JAZZ_CASINO -> "紅玉VIP 6,000!!"
                 else -> "超 6,000!!"
             }
             displayBalls >= 4800 -> when (state.machineId) {
@@ -2267,6 +2948,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
             val rushHeaderTitle = when (state.machineId) {
                 MachineId.SOLAR_EMPEROR -> "SOLAR EMPEROR RUSH 89%"
                 MachineId.CYBER_KRUUN -> "CYBER KRUUN 16R RUSH"
+                MachineId.COSMIC_LEVIATHAN -> "星海神 Ω RUSH 91%"
+                MachineId.MIDNIGHT_JAZZ_CASINO -> "MIDNIGHT VIP RUSH 82%"
                 else -> machine.rushTitle
             }
             drawCalligraphyText(
@@ -3183,6 +3866,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         MachineId.ABYSSAL_TIDE -> Color.rgb(0, 229, 184)
         MachineId.SOLAR_EMPEROR -> Color.rgb(255, 201, 54)
         MachineId.CYBER_KRUUN -> Color.rgb(152, 255, 36)
+        MachineId.COSMIC_LEVIATHAN -> Color.rgb(36, 236, 255)
+        MachineId.MIDNIGHT_JAZZ_CASINO -> Color.rgb(255, 214, 96)
         MachineId.ONIGAKARI_2 -> Color.rgb(224, 52, 255)
     }
 
@@ -3310,6 +3995,18 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 Color.rgb(152, 255, 36),
                 Color.rgb(12, 20, 26),
                 Color.rgb(255, 42, 174)
+            )
+            MachineId.COSMIC_LEVIATHAN -> CalloutStyle(
+                Color.rgb(236, 252, 255),
+                Color.rgb(36, 236, 255),
+                Color.rgb(10, 20, 62),
+                Color.rgb(212, 228, 255)
+            )
+            MachineId.MIDNIGHT_JAZZ_CASINO -> CalloutStyle(
+                Color.rgb(255, 252, 218),
+                Color.rgb(255, 198, 72),
+                Color.rgb(48, 6, 16),
+                Color.rgb(242, 46, 78)
             )
             else -> CalloutStyle(
                 Color.rgb(255, 254, 198),
@@ -3451,10 +4148,13 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
         val startX = LCD_W * 0.5f - step * 1.5f
         val trayRect = RectF(startX - 44f, 435f, startX + step * 3f + 44f, 489f)
 
-        val isFeverChase = state.phase == SpinPhase.BONUS_UPGRADE ||
+        val isFeverChase = state.phase == SpinPhase.ZENKAITEN_FREEZE ||
+            state.phase == SpinPhase.BONUS_UPGRADE ||
             state.phase == SpinPhase.BONUS_PAYOUT ||
             state.phase == SpinPhase.RUSH_ST
-        val isRainbowChase = isFeverChase && (state.rainbowStrobe || state.phase == SpinPhase.RUSH_ST)
+        val isRainbowChase = isFeverChase && (
+            state.rainbowStrobe || state.phase == SpinPhase.RUSH_ST || state.phase == SpinPhase.ZENKAITEN_FREEZE
+        )
 
         // Deep obsidian outer shadow + dark translucent capsule so the leftmost 激 orb pops cleanly over busy LCD art!
         fillPaint.shader = null
@@ -3496,6 +4196,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 MachineId.ABYSSAL_TIDE -> Color.argb(200, 0, 229, 184)
                 MachineId.SOLAR_EMPEROR -> Color.argb(205, 255, 206, 62)
                 MachineId.CYBER_KRUUN -> Color.argb(205, 152, 255, 38)
+                MachineId.COSMIC_LEVIATHAN -> Color.argb(205, 56, 238, 255)
+                MachineId.MIDNIGHT_JAZZ_CASINO -> Color.argb(205, 255, 214, 96)
                 MachineId.ONIGAKARI_2 -> Color.argb(180, 232, 198, 132)
             }
         }
@@ -3762,6 +4464,8 @@ class OnigakariLcdRenderer(context: Context, private val engine: Engine) {
                 machineId == MachineId.PRISM_AURORA -> "∞"
                 machineId == MachineId.ABYSSAL_TIDE -> "Ω"
                 machineId == MachineId.SOLAR_EMPEROR -> "天"
+                machineId == MachineId.COSMIC_LEVIATHAN -> "星"
+                machineId == MachineId.MIDNIGHT_JAZZ_CASINO -> "紅"
                 machineId.isHanemono -> "V"
                 else -> "激"
             }

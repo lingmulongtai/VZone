@@ -787,7 +787,7 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
 }
 
 /**
- * 18-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
+ * 20-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
  * Wider cards so full titles never truncate, theme top color stripe,
  * and dynamic page indicator dots below to telegraph swipeability!
  */
@@ -917,6 +917,8 @@ fun MachineSelectorSheet(
                             MachineId.ABYSSAL_TIDE -> "Ψ"
                             MachineId.SOLAR_EMPEROR -> "☼"
                             MachineId.CYBER_KRUUN -> "⬡"
+                            MachineId.COSMIC_LEVIATHAN -> "☆"
+                            MachineId.MIDNIGHT_JAZZ_CASINO -> "♠"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1028,19 +1030,19 @@ fun MachineSelectorSheet(
             }
         }
 
-        // 18-dot page indicator synchronized strictly with horizontal scroll position
+        // 20-dot page indicator synchronized strictly with horizontal scroll position
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.5.dp), verticalAlignment = Alignment.CenterVertically) {
                 machines.forEachIndexed { idx, m ->
                     val isNear = idx == activeDot
                     val isSeated = m.id == currentId
                     Box(
                         modifier = Modifier
-                            .size(width = if (isNear) 12.dp else 5.dp, height = 5.dp)
+                            .size(width = if (isNear) 10.dp else 4.5.dp, height = 4.5.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -1071,6 +1073,9 @@ fun ParlorCustomSheet(
     onUpdate: (GameCustomSettings) -> Unit,
     onTriggerPracticeShowcase: () -> Unit,
     onClose: () -> Unit,
+    trajectoryGuideEnabled: Boolean = false,
+    onToggleTrajectoryGuide: () -> Unit = {},
+    onTriggerPracticeZenkaiten: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val m = settings.machine
@@ -1217,7 +1222,7 @@ fun ParlorCustomSheet(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.5.dp)) {
                 TogglePill("先バレ", settings.sakiBareEnabled, Color(0xFFFF365E), Modifier.weight(1f)) {
                     onUpdate(settings.copy(sakiBareEnabled = !settings.sakiBareEnabled))
                 }
@@ -1227,6 +1232,7 @@ fun ParlorCustomSheet(
                 TogglePill("BGM", settings.bgmEnabled, Color(0xFF45D8FF), Modifier.weight(1f)) {
                     onUpdate(settings.copy(bgmEnabled = !settings.bgmEnabled))
                 }
+                TogglePill("弾道", trajectoryGuideEnabled, Color(0xFF3BE8B0), Modifier.weight(1f), onToggleTrajectoryGuide)
             }
 
             // Real-Machine 先バレ信頼度モード Selector (visible whenever 先バレ is ON)
@@ -1305,7 +1311,7 @@ fun ParlorCustomSheet(
                 }
             }
 
-            // Interactive 18-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 6x3 grid of ALL 18 genres!)
+            // Interactive 20-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 5x4 grid of ALL 20 genres!)
             Column(verticalArrangement = Arrangement.spacedBy(3.5.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1345,7 +1351,7 @@ fun ParlorCustomSheet(
                 val jukeboxTracks = listOf(
                     0 to "鬼トランス",
                     1 to "交響機神",
-                    2 to "聖騎士メタル",
+                    2 to "聖騎士ﾒﾀﾙ",
                     3 to "南国サンバ",
                     4 to "共鳴シンセ",
                     5 to "羽根ジャズ",
@@ -1356,17 +1362,19 @@ fun ParlorCustomSheet(
                     10 to "雷神EDM",
                     11 to "龍凰交響",
                     12 to "紅蓮ユーロ",
-                    13 to "ファラオ楽団",
+                    13 to "ファラオ",
                     14 to "虹彩ユーロ",
                     15 to "深海DnB",
                     16 to "☀ 太陽賛歌",
-                    17 to "⬡ 電脳ファンク"
+                    17 to "⬡ 電脳曲",
+                    18 to "☆ 星海交響",
+                    19 to "♠ 紅玉爵士"
                 )
-                // Crisp 6x3 grid for ALL 18 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
-                jukeboxTracks.chunked(3).forEach { rowTracks ->
+                // Crisp 5x4 grid for ALL 20 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
+                jukeboxTracks.chunked(4).forEach { rowTracks ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         rowTracks.forEach { (trackIdx, label) ->
@@ -1393,7 +1401,7 @@ fun ParlorCustomSheet(
                                         RoundedCornerShape(7.dp)
                                     )
                                     .clickable { onSelectBgmOverride(trackIdx) }
-                                    .padding(horizontal = 3.dp, vertical = 4.dp),
+                                    .padding(horizontal = 2.5.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -1403,7 +1411,7 @@ fun ParlorCustomSheet(
                                         isMachineNative -> Color(0xFFFFE680)
                                         else -> Color(0xFFC0D0EA)
                                     },
-                                    fontSize = if (isMachineNative) 8.0.sp else 8.4.sp,
+                                    fontSize = if (isMachineNative) 7.5.sp else 7.9.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = PachinkoUiFont,
                                     maxLines = 1,
@@ -1458,25 +1466,76 @@ fun ParlorCustomSheet(
             }
 
             if (settings.specMode == MachineSpecMode.PRACTICE) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
-                        .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
-                        .clickable {
-                            onTriggerPracticeShowcase()
-                            onClose()
-                        }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
+                                .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
+                                .clickable {
+                                    onTriggerPracticeShowcase()
+                                    onClose()
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "激アツ実戦演習",
+                                color = Color.White,
+                                fontSize = 9.8.sp,
+                                fontWeight = FontWeight.Black,
+                                fontFamily = PachinkoImpactFont,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xE86C24FF), Color(0xE8C832B4), Color(0xE8FFB828))
+                                    )
+                                )
+                                .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
+                                .clickable {
+                                    onTriggerPracticeZenkaiten()
+                                    onClose()
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "★ 全回転演習",
+                                color = Color(0xFFFFFBE0),
+                                fontSize = 9.8.sp,
+                                fontWeight = FontWeight.Black,
+                                fontFamily = PachinkoImpactFont,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Text(
-                        text = "激アツ実戦演習（練習専用 · 戦績・実績には非加算）",
-                        color = Color.White,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = PachinkoImpactFont
+                        text = "※練習専用 · 戦績・実績には非加算",
+                        color = Color(0xFF8EA5CE),
+                        fontSize = 8.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             } else {
@@ -1525,6 +1584,11 @@ fun ParlorSettingsSheet(
     onClose: () -> Unit,
     turboHaptics: Boolean = true,
     onToggleTurboHaptics: () -> Unit = {},
+    parlorAmbienceEnabled: Boolean = true,
+    onToggleParlorAmbience: () -> Unit = {},
+    trajectoryGuideEnabled: Boolean = false,
+    onToggleTrajectoryGuide: () -> Unit = {},
+    onTestZenkaiten: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -1577,6 +1641,11 @@ fun ParlorSettingsSheet(
             SettingsToggleTile("爆振ハプティクス", turboHaptics, Color(0xFFFF365E), Modifier.weight(1f), onToggleTurboHaptics)
         }
 
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsToggleTile("ホール環境音", parlorAmbienceEnabled, Color(0xFF3BE8B0), Modifier.weight(1f), onToggleParlorAmbience)
+            SettingsToggleTile("3D弾道ガイド", trajectoryGuideEnabled, Color(0xFFFFB020), Modifier.weight(1f), onToggleTrajectoryGuide)
+        }
+
         // Interactive Real-Hardware Parlor Soundboard (fires current machine's native Oboe DSP SFX + haptics)
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(
@@ -1605,7 +1674,10 @@ fun ParlorSettingsSheet(
                 SoundTestButton("▶ 先バレ", Color(0xFFFF365E), Modifier.weight(1f), onTestSakiBare)
                 SoundTestButton("▶ プチュン", Color(0xFF9E7BFF), Modifier.weight(1f), onTestBlackout)
                 SoundTestButton("▶ 大当り曲", Color(0xFFFFD046), Modifier.weight(1f), onTestFever)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 SoundTestButton("▶ 超昇格", Color(0xFF3BE8B0), Modifier.weight(1f), onTestRainbow)
+                SoundTestButton("▶ 全回転", Color(0xFFFF72D2), Modifier.weight(1f), onTestZenkaiten)
             }
         }
 
@@ -1752,12 +1824,29 @@ private fun TogglePill(
             .background(if (enabled) accent.copy(alpha = 0.22f) else Color(0xFF0E1528))
             .border(1.dp, if (enabled) accent else Color(0x33657CA6), RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = if (enabled) Color.White else Color(0xFF93A6C8), fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = PachinkoUiFont)
-        Text(if (enabled) "ON" else "OFF", color = if (enabled) accent else Color(0xFF647594), fontSize = 9.sp, fontWeight = FontWeight.Black, fontFamily = PachinkoDisplayFont)
+        Text(
+            text = label,
+            color = if (enabled) Color.White else Color(0xFF93A6C8),
+            fontSize = 9.2.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = PachinkoUiFont,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = if (enabled) "ON" else "OFF",
+            color = if (enabled) accent else Color(0xFF647594),
+            fontSize = 8.2.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = PachinkoDisplayFont,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 

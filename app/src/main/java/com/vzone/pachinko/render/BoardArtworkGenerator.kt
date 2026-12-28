@@ -20,14 +20,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 18
+ * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 20
  * flagship VZone machines:
  *   0 — e 鬼神・紅蓮ノ覚醒 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
  *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green barrier hex + violet circuits + CAUTION highway)
  *   2 — P 黄金聖騎士・極限ブレイド GOLD (Deep Crimson-Black Velvet + 24K sacred knight gold runes & dragon-scale border)
  *   3 — P 蒼海伝説・トロピカル PARADISE (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
  *   4 — P 機動戦姫 NEON CYBERPUNK (Midnight Cyber-Titanium + cyan/pink synthwave horizon & angular equalizer bars)
- *   ...and machines 5..17 including PRISM_AURORA (14), ABYSSAL_TIDE (15), SOLAR_EMPEROR (16), and CYBER_KRUUN (17).
+ *   ...and machines 5..19 including PRISM_AURORA (14), ABYSSAL_TIDE (15), SOLAR_EMPEROR (16),
+ *   CYBER_KRUUN (17), COSMIC_LEVIATHAN (18), and MIDNIGHT_JAZZ_CASINO (19).
  *
  * All background ornamental filigree stays strictly low-contrast (alpha <= 35) over rich deep
  * playfield lacquer so 1.6 mm brass nails and 11 mm mirror-chrome steel balls pop with razor-sharp
@@ -131,6 +132,96 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 19: P 紅玉カジノ・ミッドナイト・ルーレット 777 — Deep Burgundy-Black Velvet Lacquer + 24K Champagne-Gold + Emerald!
+        19 -> BoardPalette(
+            outerSurround = Color.rgb(10, 3, 6),
+            baseCenter = Color.rgb(44, 10, 18),
+            baseMid = Color.rgb(26, 6, 12),
+            baseRim = Color.rgb(15, 4, 8),
+            baseEdge = Color.rgb(9, 2, 5),
+            leftTintTop = Color.argb(34, 255, 218, 104),
+            leftTintMid = Color.argb(26, 36, 224, 138),
+            leftTintBot = Color.argb(24, 228, 36, 68),
+            aimArcColor = Color.argb(232, 255, 222, 108),
+            aimTickColor = Color.argb(238, 38, 232, 144),
+            warpAccent = Color.rgb(38, 232, 144),
+            windmillOuter = Color.rgb(255, 220, 104),
+            windmillInner = Color.rgb(38, 228, 142),
+            highwayFillTop = Color.argb(132, 76, 12, 26),
+            highwayFillMid = Color.argb(140, 14, 68, 44),
+            highwayFillBot = Color.argb(138, 66, 10, 22),
+            highwayRailOuter = Color.argb(246, 255, 226, 118),
+            highwayRailInner = Color.argb(232, 38, 232, 144),
+            highwayChevronPrimary = Color.rgb(255, 226, 114),
+            highwayChevronSecondary = Color.rgb(40, 232, 146),
+            throughInner = Color.rgb(40, 234, 148),
+            throughOuter = Color.rgb(14, 118, 74),
+            denchuInner = Color.rgb(255, 218, 102),
+            denchuOuter = Color.rgb(156, 102, 22),
+            attackerInner = Color.rgb(255, 224, 108),
+            attackerOuter = Color.rgb(194, 24, 52),
+            vLampInner = Color.rgb(255, 44, 78),
+            vLampOuter = Color.rgb(156, 14, 36),
+            hesoInner = Color.rgb(246, 38, 72),
+            hesoOuter = Color.rgb(152, 12, 34),
+            leftPocketInner = Color.rgb(255, 220, 108),
+            leftPocketOuter = Color.rgb(148, 96, 24),
+            stageGlowInner = Color.argb(118, 255, 220, 116),
+            stageGlowOuter = Color.argb(56, 36, 224, 138),
+            medalRimLight = Color.rgb(255, 238, 162),
+            medalRimDark = Color.rgb(146, 102, 32),
+            medalPlateTop = Color.rgb(42, 9, 17),
+            medalPlateBot = Color.rgb(16, 4, 8),
+            medalText = Color.rgb(255, 246, 214),
+            medalJewel = Color.rgb(248, 36, 72),
+            portalTrimOuter = Color.argb(246, 255, 224, 116),
+            portalTrimInner = Color.argb(198, 38, 228, 142)
+        )
+        // 18: e 星海神・コスモレヴィアタン Ω — Deep Cosmic Obsidian-Sapphire Lacquer + Platinum-Silver + Cyan-Aurora!
+        18 -> BoardPalette(
+            outerSurround = Color.rgb(4, 7, 18),
+            baseCenter = Color.rgb(14, 28, 66),
+            baseMid = Color.rgb(9, 18, 46),
+            baseRim = Color.rgb(5, 11, 30),
+            baseEdge = Color.rgb(3, 7, 18),
+            leftTintTop = Color.argb(34, 36, 236, 255),
+            leftTintMid = Color.argb(26, 212, 228, 255),
+            leftTintBot = Color.argb(24, 102, 86, 255),
+            aimArcColor = Color.argb(232, 56, 240, 255),
+            aimTickColor = Color.argb(238, 224, 238, 255),
+            warpAccent = Color.rgb(36, 238, 255),
+            windmillOuter = Color.rgb(220, 236, 255),
+            windmillInner = Color.rgb(36, 238, 255),
+            highwayFillTop = Color.argb(128, 10, 34, 78),
+            highwayFillMid = Color.argb(138, 16, 58, 96),
+            highwayFillBot = Color.argb(136, 22, 24, 74),
+            highwayRailOuter = Color.argb(246, 224, 238, 255),
+            highwayRailInner = Color.argb(232, 36, 238, 255),
+            highwayChevronPrimary = Color.rgb(48, 242, 255),
+            highwayChevronSecondary = Color.rgb(218, 234, 255),
+            throughInner = Color.rgb(48, 242, 255),
+            throughOuter = Color.rgb(16, 98, 186),
+            denchuInner = Color.rgb(138, 112, 255),
+            denchuOuter = Color.rgb(54, 42, 164),
+            attackerInner = Color.rgb(56, 244, 255),
+            attackerOuter = Color.rgb(38, 96, 204),
+            vLampInner = Color.rgb(48, 240, 255),
+            vLampOuter = Color.rgb(92, 74, 212),
+            hesoInner = Color.rgb(42, 228, 255),
+            hesoOuter = Color.rgb(20, 82, 192),
+            leftPocketInner = Color.rgb(216, 234, 255),
+            leftPocketOuter = Color.rgb(52, 86, 168),
+            stageGlowInner = Color.argb(118, 48, 240, 255),
+            stageGlowOuter = Color.argb(56, 126, 108, 255),
+            medalRimLight = Color.rgb(232, 244, 255),
+            medalRimDark = Color.rgb(72, 104, 164),
+            medalPlateTop = Color.rgb(12, 24, 58),
+            medalPlateBot = Color.rgb(6, 12, 30),
+            medalText = Color.rgb(240, 250, 255),
+            medalJewel = Color.rgb(36, 238, 255),
+            portalTrimOuter = Color.argb(246, 224, 238, 255),
+            portalTrimInner = Color.argb(200, 36, 238, 255)
+        )
         // 17: P 羽根モノ・サイバークルーン NEO — Brushed Dark Titanium Slate + Electric Neon-Lime + Hot-Magenta Cyber Circuits!
         17 -> BoardPalette(
             outerSurround = Color.rgb(6, 9, 12),
@@ -1007,6 +1098,8 @@ object BoardArtworkGenerator {
             15 -> drawAbyssalTideBackdrop(c, portalCx, portalCy, portalR)
             16 -> drawSolarEmperorBackdrop(c, portalCx, portalCy, portalR)
             17 -> drawCyberKruunBackdrop(c, portalCx, portalCy, portalR)
+            18 -> drawCosmicLeviathanBackdrop(c, portalCx, portalCy, portalR)
+            19 -> drawMidnightJazzCasinoBackdrop(c, portalCx, portalCy, portalR)
         }
 
         val isHanemono = MachineId.entries.getOrNull(themeIndex)?.isHanemono == true
@@ -2185,6 +2278,61 @@ object BoardArtworkGenerator {
                     sunPaint.strokeWidth = 1.6f
                     c.drawLine(sx - 22f, sy - 4f, sx + 22f, sy - 4f, sunPaint)
                     sunPaint.strokeWidth = 2.5f
+                }
+            }
+
+            // Cosmic Leviathan: Electric cyan-aurora & platinum orbital right-highway chevron accents
+            18 -> {
+                val auroraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.4f
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                for (i in 0 until 7) {
+                    val sy = wy(0.436f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    auroraPaint.color = if (i % 2 == 0) {
+                        Color.argb(122, 42, 240, 255)
+                    } else {
+                        Color.argb(106, 216, 234, 255)
+                    }
+                    c.drawLine(sx - 25f, sy - 10f, sx, sy + 11f, auroraPaint)
+                    c.drawLine(sx + 25f, sy - 10f, sx, sy + 11f, auroraPaint)
+                    auroraPaint.strokeWidth = 1.4f
+                    c.drawArc(RectF(sx - 22f, sy - 16f, sx + 22f, sy + 6f), 205f, 130f, false, auroraPaint)
+                    auroraPaint.strokeWidth = 2.4f
+                }
+            }
+
+            // Midnight Jazz Casino: Art-deco champagne-gold & emerald VIP highway accents
+            19 -> {
+                val vipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.3f
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                vipPaint.color = Color.argb(82, 255, 220, 112)
+                c.drawLine(wx(0.104f), wy(0.448f), wx(0.104f), wy(0.175f), vipPaint)
+                vipPaint.color = Color.argb(84, 38, 228, 142)
+                c.drawLine(wx(0.184f), wy(0.448f), wx(0.184f), wy(0.145f), vipPaint)
+                for (i in 0 until 7) {
+                    val sy = wy(0.434f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    vipPaint.color = if (i % 2 == 0) {
+                        Color.argb(118, 255, 220, 108)
+                    } else {
+                        Color.argb(110, 38, 232, 146)
+                    }
+                    val diamond = Path().apply {
+                        moveTo(sx, sy - 11f)
+                        lineTo(sx + 20f, sy)
+                        lineTo(sx, sy + 11f)
+                        lineTo(sx - 20f, sy)
+                        close()
+                    }
+                    c.drawPath(diamond, vipPaint)
                 }
             }
         }
@@ -3467,6 +3615,156 @@ object BoardArtworkGenerator {
                 kcy + (sin(a) * r * 0.86f).toFloat(),
                 markerPaint
             )
+        }
+    }
+
+    /**
+     * Theme 18: e 星海神・コスモレヴィアタン Ω — Deep cosmic obsidian-sapphire lacquer with faint
+     * platinum star-chart orbital filigree, tilted planetary ellipses, and 12-star constellation chords
+     * (strictly alpha <= 34 so brass pins & chrome steel balls pop cleanly!).
+     */
+    private fun drawCosmicLeviathanBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // Concentric celestial star-chart orbital latitude rings
+        p.color = Color.argb(32, 218, 234, 255)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.89f, p)
+        p.color = Color.argb(28, 36, 236, 255)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.75f, p)
+        p.color = Color.argb(24, 206, 226, 255)
+        p.strokeWidth = 1.5f
+        c.drawCircle(cx, cy, r * 0.60f, p)
+        p.color = Color.argb(22, 118, 102, 255)
+        p.strokeWidth = 1.4f
+        c.drawCircle(cx, cy, r * 0.45f, p)
+
+        // Twin tilted platinum & cyan-aurora planetary orbit ellipses
+        for (tilt in floatArrayOf(-28f, 28f)) {
+            c.save()
+            c.translate(cx, cy)
+            c.rotate(tilt)
+            p.color = if (tilt < 0f) Color.argb(26, 220, 236, 255) else Color.argb(26, 42, 238, 255)
+            p.strokeWidth = 1.8f
+            c.drawOval(RectF(-r * 0.88f, -r * 0.40f, r * 0.88f, r * 0.40f), p)
+            c.restore()
+        }
+
+        // 24 celestial degree ticks between r*0.82 and r*0.89
+        p.color = Color.argb(28, 214, 232, 255)
+        p.strokeWidth = 1.5f
+        for (i in 0 until 24) {
+            val a = i * (PI / 12.0)
+            val rIn = if (i % 2 == 0) r * 0.81f else r * 0.84f
+            c.drawLine(
+                cx + (cos(a) * rIn).toFloat(),
+                cy + (sin(a) * rIn).toFloat(),
+                cx + (cos(a) * r * 0.89f).toFloat(),
+                cy + (sin(a) * r * 0.89f).toFloat(),
+                p
+            )
+        }
+
+        // 12-star constellation ring linked by faint platinum chords + micro star pips
+        val starRingR = r * 0.75f
+        val chordPath = Path()
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            val sx = cx + (cos(a) * starRingR).toFloat()
+            val sy = cy + (sin(a) * starRingR).toFloat()
+            if (i == 0) chordPath.moveTo(sx, sy) else chordPath.lineTo(sx, sy)
+        }
+        chordPath.close()
+        p.color = Color.argb(22, 212, 230, 255)
+        p.strokeWidth = 1.4f
+        c.drawPath(chordPath, p)
+
+        val starFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            val sx = cx + (cos(a) * starRingR).toFloat()
+            val sy = cy + (sin(a) * starRingR).toFloat()
+            starFill.color = if (i % 2 == 0) Color.argb(34, 232, 246, 255) else Color.argb(32, 48, 240, 255)
+            c.drawCircle(sx, sy, if (i % 2 == 0) 5.2f else 3.8f, starFill)
+            p.color = Color.argb(26, 224, 242, 255)
+            p.strokeWidth = 1.2f
+            val cross = if (i % 2 == 0) 11f else 7.5f
+            c.drawLine(sx - cross, sy, sx + cross, sy, p)
+            c.drawLine(sx, sy - cross, sx, sy + cross, p)
+        }
+    }
+
+    /**
+     * Theme 19: P 紅玉カジノ・ミッドナイト・ルーレット 777 — Deep burgundy-black velvet lacquer with
+     * faint art-deco roulette sector geometry, radial champagne-gold frets, and subtle emerald pocket pips
+     * (strictly alpha <= 34 so brass pins & chrome steel balls pop cleanly!).
+     */
+    private fun drawMidnightJazzCasinoBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // Concentric VIP roulette wheel brass-champagne & emerald velvet rings
+        p.color = Color.argb(32, 255, 220, 112)
+        p.strokeWidth = 2.5f
+        c.drawCircle(cx, cy, r * 0.89f, p)
+        p.color = Color.argb(26, 38, 228, 142)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.77f, p)
+        p.color = Color.argb(28, 255, 214, 102)
+        p.strokeWidth = 1.7f
+        c.drawCircle(cx, cy, r * 0.63f, p)
+        p.color = Color.argb(22, 240, 56, 86)
+        p.strokeWidth = 1.4f
+        c.drawCircle(cx, cy, r * 0.48f, p)
+
+        // 18 radial roulette sector divider frets between r*0.63 and r*0.89
+        val fretCount = 18
+        for (i in 0 until fretCount) {
+            val a = i * (2.0 * PI / fretCount)
+            p.color = if (i % 3 == 0) Color.argb(30, 255, 222, 114) else Color.argb(22, 255, 206, 98)
+            p.strokeWidth = if (i % 3 == 0) 2.1f else 1.4f
+            c.drawLine(
+                cx + (cos(a) * r * 0.63f).toFloat(),
+                cy + (sin(a) * r * 0.63f).toFloat(),
+                cx + (cos(a) * r * 0.89f).toFloat(),
+                cy + (sin(a) * r * 0.89f).toFloat(),
+                p
+            )
+        }
+
+        // Subtle alternating art-deco diamond roulette pocket inlays around mid-track (r*0.70)
+        val pipOrbit = r * 0.70f
+        for (i in 0 until fretCount) {
+            val a = (i + 0.5) * (2.0 * PI / fretCount)
+            val px = cx + (cos(a) * pipOrbit).toFloat()
+            val py = cy + (sin(a) * pipOrbit).toFloat()
+            p.color = when {
+                i % 3 == 0 -> Color.argb(30, 38, 232, 144)
+                i % 2 == 1 -> Color.argb(28, 255, 220, 112)
+                else -> Color.argb(26, 244, 58, 88)
+            }
+            p.strokeWidth = 1.5f
+            val dPath = Path().apply {
+                moveTo(px, py - 7.5f)
+                lineTo(px + 6.0f, py)
+                lineTo(px, py + 7.5f)
+                lineTo(px - 6.0f, py)
+                close()
+            }
+            c.drawPath(dPath, p)
+        }
+
+        // 8 art-deco scalloped fan arches around the outer velvet track
+        p.color = Color.argb(24, 255, 218, 108)
+        p.strokeWidth = 1.8f
+        val fanOrbit = r * 0.83f
+        val fanR = wr(0.036f)
+        for (k in 0 until 8) {
+            val a = k * (PI / 4.0)
+            val fx = cx + (cos(a) * fanOrbit).toFloat()
+            val fy = cy + (sin(a) * fanOrbit).toFloat()
+            val deg = Math.toDegrees(a).toFloat()
+            c.drawArc(RectF(fx - fanR, fy - fanR, fx + fanR, fy + fanR), deg + 115f, 130f, false, p)
         }
     }
 }

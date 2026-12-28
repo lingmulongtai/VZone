@@ -67,8 +67,29 @@ data class RenderFrameUiSnapshot(
     val handleScreenY: Float = 0.75f,
     val handleOnScreen: Boolean = true,
     val attackerScreenX: Float = 0.72f,
-    val attackerScreenY: Float = 0.50f
+    val attackerScreenY: Float = 0.50f,
+    val sandBillX: Float = 0.18f,
+    val sandBillY: Float = 0.42f,
+    val sandBillVisible: Boolean = false,
+    val sandCardX: Float = 0.18f,
+    val sandCardY: Float = 0.54f,
+    val sandCardVisible: Boolean = false,
+    val sandLendX: Float = 0.18f,
+    val sandLendY: Float = 0.64f,
+    val sandLendVisible: Boolean = false,
+    val sandCallX: Float = 0.18f,
+    val sandCallY: Float = 0.24f,
+    val sandCallVisible: Boolean = false
 )
+
+private class DispenseBall {
+    var active = false
+    var delay = 0f
+    var x = 0f; var y = 0f; var z = 0f
+    var vx = 0f; var vy = 0f; var vz = 0f
+    var age = 0f
+    var bounced = false
+}
 
 private class SparkParticle {
     var active = false
@@ -104,6 +125,9 @@ class PachinkoSceneRenderer(
     companion object {
         private const val MAX_SPARKS = 48
         private const val MAX_IMPACT_RINGS = 8
+        private const val MAX_DISPENSE_BALLS = 18
+        private const val MAX_DOLUBAKO_BOXES = 6
+        private const val TRAJECTORY_BEAD_COUNT = 24
         private const val BALL_RADIUS_M = 0.0055f
         private const val CONTACT_SHADOW_Z = 0.00045f
         // Key light direction (-0.24, -0.52, -0.82) projected onto the acrylic playfield plane (z = 0)
@@ -172,6 +196,26 @@ class PachinkoSceneRenderer(
     // 78 Pooled 3D Chrome Steel Balls packed organically cheek-to-cheek in 4 credit-scaled HCP tiers (25+24+17+12)!
     private val trayBallEntities = IntArray(78)
     private val trayBallInScene = BooleanArray(78)
+
+    // 18 Pooled Physical 3D Chrome Steel Balls pouring out of the Sand dispenser nozzle into the Upper Tray!
+    private val dispenseBallEntities = IntArray(MAX_DISPENSE_BALLS)
+    private val dispenseBallInScene = BooleanArray(MAX_DISPENSE_BALLS)
+    private val dispenseBalls = Array(MAX_DISPENSE_BALLS) { DispenseBall() }
+
+    // Up to 6 Stackable Physical 3D Dolubako (玉箱: translucent polycarbonate crate + gleaming 39-ball chrome mound!)
+    private val dolubakoCrateEntities = IntArray(MAX_DOLUBAKO_BOXES)
+    private val dolubakoMoundEntities = IntArray(MAX_DOLUBAKO_BOXES)
+    private val dolubakoInScene = BooleanArray(MAX_DOLUBAKO_BOXES)
+    private val dolubakoPopAnim = FloatArray(MAX_DOLUBAKO_BOXES)
+    private var lastDolubakoStyleCount = -1
+    @Volatile private var totalHeldBallsForDolubako: Long = 250L
+
+    // 24 Pooled Glowing 3D Launch Trajectory Guide Beads (synced 1:1 with C++ launch ballistics!)
+    private val trajectoryBeadEntities = IntArray(TRAJECTORY_BEAD_COUNT)
+    private val trajectoryBeadInScene = BooleanArray(TRAJECTORY_BEAD_COUNT)
+    private val trajSampleX = FloatArray(TRAJECTORY_BEAD_COUNT)
+    private val trajSampleY = FloatArray(TRAJECTORY_BEAD_COUNT)
+    @Volatile private var trajectoryGuideEnabled: Boolean = false
 
     // 16 Pooled Real-Time 3D Comet Speed Trails behind fast-moving steel balls!
     private val ballTrailEntities = IntArray(16)
@@ -321,6 +365,18 @@ class PachinkoSceneRenderer(
     private var projectedHandleVisible = true
     private var projectedAttackerX = 0.72f
     private var projectedAttackerY = 0.50f
+    private var projectedSandBillX = 0.18f
+    private var projectedSandBillY = 0.42f
+    private var projectedSandBillVisible = false
+    private var projectedSandCardX = 0.18f
+    private var projectedSandCardY = 0.54f
+    private var projectedSandCardVisible = false
+    private var projectedSandLendX = 0.18f
+    private var projectedSandLendY = 0.64f
+    private var projectedSandLendVisible = false
+    private var projectedSandCallX = 0.18f
+    private var projectedSandCallY = 0.24f
+    private var projectedSandCallVisible = false
 
     private val ballBuffer = FloatArray(VZoneNative.MAX_ACTIVE_BALLS * VZoneNative.FLOATS_PER_BALL)
     private val tempMat = FloatArray(16)
@@ -591,7 +647,9 @@ class PachinkoSceneRenderer(
                 14 -> GraphicaCabinetMeshes.buildPrismAuroraGimmickMesh(engine)
                 15 -> GraphicaCabinetMeshes.buildAbyssalTideGimmickMesh(engine)
                 16 -> GraphicaCabinetMeshes.buildSolarEmperorGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildCyberKruunGimmickMesh(engine)
+                17 -> GraphicaCabinetMeshes.buildCyberKruunGimmickMesh(engine)
+                18 -> GraphicaCabinetMeshes.buildCosmicLeviathanGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildMidnightCasinoGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -621,7 +679,9 @@ class PachinkoSceneRenderer(
                 14 -> GraphicaCabinetMeshes.buildPrismAuroraPushCapMesh(engine)
                 15 -> GraphicaCabinetMeshes.buildAbyssalTidePushCapMesh(engine)
                 16 -> GraphicaCabinetMeshes.buildSolarEmperorPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildCyberKruunPushCapMesh(engine)
+                17 -> GraphicaCabinetMeshes.buildCyberKruunPushCapMesh(engine)
+                18 -> GraphicaCabinetMeshes.buildCosmicLeviathanPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildMidnightCasinoPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -926,6 +986,27 @@ class PachinkoSceneRenderer(
         pendingBallDispenseBurst = true
     }
 
+    fun setTrajectoryGuideEnabled(enabled: Boolean) {
+        trajectoryGuideEnabled = enabled
+    }
+
+    fun setTotalHeldBallsForDolubako(balls: Long) {
+        totalHeldBallsForDolubako = balls.coerceAtLeast(0L)
+    }
+
+    fun triggerPracticeZenkaitenShowcase() {
+        val trig = gameEngine.triggerPracticeZenkaitenShowcase()
+        if (trig.zenkaitenTriggered) {
+            if (!isAudioMuted) {
+                nativeSim.triggerZenkaitenFanfareAudio()
+            }
+            haptics.onZenkaitenFreeze()
+            camPunchVelZ += 0.72f
+            camShudderEnergy = maxOf(camShudderEnergy, 0.55f)
+            spawnSparkBurst(0f, 0.328f, 0.032f, count = 28, speed = 1.05f)
+        }
+    }
+
     fun setBgmThemeOverride(overrideIndex: Int) {
         bgmThemeOverride = overrideIndex.coerceIn(-1, MachineId.entries.lastIndex)
         // Codex P1: Decoupled BGM track override — preserves each cabinet's native signature SFX!
@@ -1048,6 +1129,13 @@ class PachinkoSceneRenderer(
         } else if (trig.blackoutTriggered) {
             nativeSim.triggerBlackoutPuchunAudio()
             haptics.onSakiBareAlert()
+        } else if (trig.zenkaitenTriggered) {
+            if (!isAudioMuted) {
+                nativeSim.triggerZenkaitenFanfareAudio()
+            }
+            haptics.onZenkaitenFreeze()
+            camPunchVelZ += 0.76f
+            spawnSparkBurst(0f, 0.328f, 0.032f, count = 28, speed = 1.10f)
         } else if (trig.gimmickCrashed) {
             slowMoTimer = 0.45f
             nativeSim.triggerGimmickCrashAudio()
@@ -1124,20 +1212,35 @@ class PachinkoSceneRenderer(
     }
 
     private fun spawnSandDispenseBurst() {
-        repeat(14) { idx ->
+        // Subtle metallic spark glint at the stainless dispenser spout lip
+        repeat(10) { idx ->
             val s = sparks[sparkCursor]
             sparkCursor = (sparkCursor + 1) % MAX_SPARKS
-            val spread = (idx / 13f) - 0.5f
+            val spread = (idx / 9f) - 0.5f
             s.active = true
             s.x = -0.232f + (sparkRng.nextFloat() - 0.5f) * 0.008f
             s.y = -0.195f + (sparkRng.nextFloat() - 0.5f) * 0.006f
             s.z = 0.126f + (sparkRng.nextFloat() - 0.5f) * 0.006f
-            s.vx = 0.24f + 0.34f * sparkRng.nextFloat()
-            s.vy = 0.06f + 0.22f * sparkRng.nextFloat() + spread * 0.10f
-            s.vz = -0.08f + 0.14f * sparkRng.nextFloat()
-            s.maxLife = 0.24f + 0.22f * sparkRng.nextFloat()
+            s.vx = 0.24f + 0.30f * sparkRng.nextFloat()
+            s.vy = 0.05f + 0.18f * sparkRng.nextFloat() + spread * 0.08f
+            s.vz = -0.07f + 0.12f * sparkRng.nextFloat()
+            s.maxLife = 0.22f + 0.18f * sparkRng.nextFloat()
             s.life = s.maxLife
-            s.scale = 0.90f + 0.85f * sparkRng.nextFloat()
+            s.scale = 0.85f + 0.75f * sparkRng.nextFloat()
+        }
+        // Stagger 18 real 3D chrome steel balls pouring smoothly down the spout into the upper ball tray!
+        for (i in 0 until MAX_DISPENSE_BALLS) {
+            val db = dispenseBalls[i]
+            db.active = true
+            db.delay = i * 0.028f
+            db.x = -0.236f + (sparkRng.nextFloat() - 0.5f) * 0.004f
+            db.y = -0.193f + (sparkRng.nextFloat() - 0.5f) * 0.003f
+            db.z = 0.124f + (sparkRng.nextFloat() - 0.5f) * 0.004f
+            db.vx = 0.28f + 0.16f * sparkRng.nextFloat()
+            db.vy = 0.01f + 0.05f * sparkRng.nextFloat()
+            db.vz = -0.068f - 0.028f * sparkRng.nextFloat()
+            db.age = 0f
+            db.bounced = false
         }
     }
 
@@ -1241,6 +1344,48 @@ class PachinkoSceneRenderer(
                 em.destroy(e)
                 trayBallEntities[i] = 0
                 trayBallInScene[i] = false
+            }
+        }
+
+        for (i in dispenseBallEntities.indices) {
+            val e = dispenseBallEntities[i]
+            if (e != 0) {
+                if (dispenseBallInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                dispenseBallEntities[i] = 0
+                dispenseBallInScene[i] = false
+            }
+        }
+
+        for (i in 0 until MAX_DOLUBAKO_BOXES) {
+            val ce = dolubakoCrateEntities[i]
+            val me = dolubakoMoundEntities[i]
+            if (dolubakoInScene[i]) {
+                if (ce != 0) scene.remove(ce)
+                if (me != 0) scene.remove(me)
+                dolubakoInScene[i] = false
+            }
+            if (ce != 0) {
+                engine.destroyEntity(ce)
+                em.destroy(ce)
+                dolubakoCrateEntities[i] = 0
+            }
+            if (me != 0) {
+                engine.destroyEntity(me)
+                em.destroy(me)
+                dolubakoMoundEntities[i] = 0
+            }
+        }
+
+        for (i in trajectoryBeadEntities.indices) {
+            val e = trajectoryBeadEntities[i]
+            if (e != 0) {
+                if (trajectoryBeadInScene[i]) scene.remove(e)
+                engine.destroyEntity(e)
+                em.destroy(e)
+                trajectoryBeadEntities[i] = 0
+                trajectoryBeadInScene[i] = false
             }
         }
 
@@ -1671,6 +1816,35 @@ class PachinkoSceneRenderer(
             projectedAttackerX = nx
             projectedAttackerY = ny
         }
+        // Direct-tap screen projections for the physical Left 3D Smart Sand Unit (Bill/IC/Lend/Call)!
+        projectWorldToNorm(-0.312f, 0.170f, 0.088f).also { p ->
+            if (p != null) {
+                projectedSandBillX = p.first; projectedSandBillY = p.second; projectedSandBillVisible = p.third
+            } else {
+                projectedSandBillVisible = false
+            }
+        }
+        projectWorldToNorm(-0.312f, 0.044f, 0.088f).also { p ->
+            if (p != null) {
+                projectedSandCardX = p.first; projectedSandCardY = p.second; projectedSandCardVisible = p.third
+            } else {
+                projectedSandCardVisible = false
+            }
+        }
+        projectWorldToNorm(-0.312f, -0.044f, 0.088f).also { p ->
+            if (p != null) {
+                projectedSandLendX = p.first; projectedSandLendY = p.second; projectedSandLendVisible = p.third
+            } else {
+                projectedSandLendVisible = false
+            }
+        }
+        projectWorldToNorm(-0.312f, 0.412f, 0.084f).also { p ->
+            if (p != null) {
+                projectedSandCallX = p.first; projectedSandCallY = p.second; projectedSandCallVisible = p.third
+            } else {
+                projectedSandCallVisible = false
+            }
+        }
     }
 
     private fun projectWorldToNorm(wx: Float, wy: Float, wz: Float): Triple<Float, Float, Boolean>? {
@@ -1817,6 +1991,16 @@ class PachinkoSceneRenderer(
 
         val neighborLedsMesh = registerMesh(GraphicaCabinetMeshes.buildParlorNeighborLedsMesh(engine))
         addStaticRenderable(neighborLedsMesh, materials.parlorNeighborLed, castShadows = false, receiveShadows = false)
+
+        // 0c. Deep Tokyo Parlor Hall Ceiling Louvers, Physical 3D Overhead Seat Data Lamp & Flashing Call Dome!
+        val hallDepthMesh = registerMesh(GraphicaCabinetMeshes.buildParlorHallDepthMesh(engine))
+        addStaticRenderable(hallDepthMesh, materials.parlorNeighborCabinet, castShadows = true, receiveShadows = true)
+
+        val hallDepthLedMesh = registerMesh(GraphicaCabinetMeshes.buildParlorHallDepthLedMesh(engine))
+        addStaticRenderable(hallDepthLedMesh, materials.parlorNeighborLed, castShadows = false, receiveShadows = false)
+
+        val overheadCallDomeMesh = registerMesh(GraphicaCabinetMeshes.buildParlorOverheadCallDomeMesh(engine))
+        addStaticRenderable(overheadCallDomeMesh, materials.parlorCallBeacon, castShadows = false, receiveShadows = false)
 
         val acrylicPartitionsMesh = registerMesh(GraphicaCabinetMeshes.buildParlorAcrylicPartitionsMesh(engine))
         addTransparentRenderable(acrylicPartitionsMesh, materials.parlorAcrylicPartition, priority = 6)
@@ -2049,7 +2233,7 @@ class PachinkoSceneRenderer(
             ballShadowInScene[i] = false
         }
 
-        // 1b. Pooled 60 Chrome Steel Balls sitting visibly across full width of 3D Upper Ball Tray (上皿)!
+        // 1b. Pooled 78 Chrome Steel Balls sitting visibly across full width of 3D Upper Ball Tray (上皿)!
         for (i in trayBallEntities.indices) {
             val e = em.create()
             RenderableManager.Builder(1)
@@ -2062,6 +2246,66 @@ class PachinkoSceneRenderer(
                 .build(engine, e)
             trayBallEntities[i] = e
             trayBallInScene[i] = false
+        }
+
+        // 1b2. Pooled 18 Physical 3D Chrome Steel Dispense Balls pouring from Sand Nozzle -> Upper Tray!
+        for (i in dispenseBallEntities.indices) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(ballMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, ballMesh.vertexBuffer, ballMesh.indexBuffer, 0, ballMesh.indexCount)
+                .material(0, materials.chromeBall)
+                .culling(false)
+                .castShadows(true)
+                .receiveShadows(true)
+                .build(engine, e)
+            dispenseBallEntities[i] = e
+            dispenseBallInScene[i] = false
+        }
+
+        // 1b3. Up to 6 Stackable Physical 3D Dolubako (玉箱: translucent polycarbonate crate + 39-ball chrome mound!)
+        val dolubakoCrateMesh = registerMesh(GraphicaCabinetMeshes.buildParlorDolubakoCrateMesh(engine))
+        val dolubakoMoundMesh = registerMesh(GraphicaCabinetMeshes.buildParlorDolubakoBallMoundMesh(engine))
+        for (i in 0 until MAX_DOLUBAKO_BOXES) {
+            val ce = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(dolubakoCrateMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, dolubakoCrateMesh.vertexBuffer, dolubakoCrateMesh.indexBuffer, 0, dolubakoCrateMesh.indexCount)
+                .material(0, materials.parlorDolubakoCrate)
+                .priority(6)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(true)
+                .build(engine, ce)
+            dolubakoCrateEntities[i] = ce
+
+            val me = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(dolubakoMoundMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, dolubakoMoundMesh.vertexBuffer, dolubakoMoundMesh.indexBuffer, 0, dolubakoMoundMesh.indexCount)
+                .material(0, materials.parlorDolubakoBalls)
+                .culling(false)
+                .castShadows(true)
+                .receiveShadows(true)
+                .build(engine, me)
+            dolubakoMoundEntities[i] = me
+            dolubakoInScene[i] = false
+        }
+
+        // 1b4. 24 Pooled Glowing 3D Launch Trajectory Guide Beads (toggleable beginner stroke visualizer!)
+        for (i in trajectoryBeadEntities.indices) {
+            val e = em.create()
+            RenderableManager.Builder(1)
+                .boundingBox(ballMesh.boundingBox)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, ballMesh.vertexBuffer, ballMesh.indexBuffer, 0, ballMesh.indexCount)
+                .material(0, materials.trajectoryBead)
+                .priority(6)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+                .build(engine, e)
+            trajectoryBeadEntities[i] = e
+            trajectoryBeadInScene[i] = false
         }
 
         // 1c. Pooled 16 Feathered Translucent Optical Motion-Blur Trails behind fast-moving steel balls!
@@ -2390,6 +2634,15 @@ class PachinkoSceneRenderer(
             nativeSim.triggerBlackoutPuchunAudio()
             haptics.onSakiBareAlert()
         }
+        if (loopTriggers.zenkaitenTriggered) {
+            if (!isAudioMuted) {
+                nativeSim.triggerZenkaitenFanfareAudio()
+            }
+            haptics.onZenkaitenFreeze()
+            camPunchVelZ += 0.72f
+            camShudderEnergy = maxOf(camShudderEnergy, 0.55f)
+            spawnSparkBurst(0f, 0.328f, 0.032f, count = 28, speed = 1.10f)
+        }
         if (loopTriggers.rainbowUpgradeStep) {
             nativeSim.triggerRainbowUpgradeAudio()
             haptics.onBonusUpgradeTier()
@@ -2449,6 +2702,8 @@ class PachinkoSceneRenderer(
         updateKineticRecoilImpulses(dt, loopState)
         val climaxPunch = when {
             loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> 1.0f
+            loopState.phase == com.vzone.pachinko.game.SpinPhase.ZENKAITEN_FREEZE ->
+                0.35f + 0.45f * loopState.zenkaitenProgress.coerceIn(0f, 1f)
             loopState.sakiBareFlash > 0.25f -> loopState.sakiBareFlash
             loopState.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE -> 0.65f
             else -> 0f
@@ -2682,11 +2937,14 @@ class PachinkoSceneRenderer(
             }
         }
 
-        // Integrate & render 48 pooled real-time 3D GPU spark shards!
+        // Integrate & render 48 pooled real-time 3D GPU spark shards + 18 physical Chrome Dispense Balls!
         if (pendingBallDispenseBurst) {
             pendingBallDispenseBurst = false
             spawnSandDispenseBurst()
         }
+        updateDispenseBallStream(dt, tm)
+        updatePhysicalDolubakoTowers(dt, tm, maxOf(telemetry.creditsLong, totalHeldBallsForDolubako), loopState.totalJackpots)
+        updateTrajectoryGuideArc(tm, loopState)
         for (i in 0 until MAX_SPARKS) {
             val s = sparks[i]
             if (s.active) {
@@ -2967,8 +3225,13 @@ class PachinkoSceneRenderer(
         // 3a. Articulated Side Interlock Blade-Claws (合体ギミック!!):
         //     Parked tucked cleanly along outer portal ring at idle; swings inward to (±0.165, 0.355) &
         //     SLAMS TOGETHER dead-center over the LCD during SP_REACH / PUSH_CLIMAX / GIMMICK_CRASH / BONUS_UPGRADE!
+        val isZenkaiten = loopState.phase == com.vzone.pachinko.game.SpinPhase.ZENKAITEN_FREEZE
         val targetClawEngage = when {
             isBlackout -> 0.0f
+            isZenkaiten -> {
+                // Ceremonial golden framing during 全回転フリーズ -> locks tight right as 7-7-7 lands!
+                (0.36f + 0.32f * loopState.zenkaitenProgress.coerceIn(0f, 1f)).coerceIn(0f, 0.72f)
+            }
             loopState.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH -> {
                 // Full-width dramatic slam -> hold interlocked with rainbow/gold strobes -> crisp retraction!
                 (p / 0.72f).coerceIn(0f, 1f)
@@ -3165,6 +3428,12 @@ class PachinkoSceneRenderer(
             staffCallActive = sandStaffCallActive,
             pulse = sandPulse
         )
+        materials.setOverheadCallBeacon(
+            staffCallActive = sandStaffCallActive,
+            feverActive = loopState.isFeverActive,
+            zenkaitenActive = isZenkaiten,
+            timeSec = elapsedSec
+        )
         materials.updateParlorAmbience(elapsedSec, loopState.isFeverActive)
 
         val lm = engine.lightManager
@@ -3359,9 +3628,243 @@ class PachinkoSceneRenderer(
                     handleScreenY = projectedHandleY,
                     handleOnScreen = projectedHandleVisible,
                     attackerScreenX = projectedAttackerX,
-                    attackerScreenY = projectedAttackerY
+                    attackerScreenY = projectedAttackerY,
+                    sandBillX = projectedSandBillX,
+                    sandBillY = projectedSandBillY,
+                    sandBillVisible = projectedSandBillVisible,
+                    sandCardX = projectedSandCardX,
+                    sandCardY = projectedSandCardY,
+                    sandCardVisible = projectedSandCardVisible,
+                    sandLendX = projectedSandLendX,
+                    sandLendY = projectedSandLendY,
+                    sandLendVisible = projectedSandLendVisible,
+                    sandCallX = projectedSandCallX,
+                    sandCallY = projectedSandCallY,
+                    sandCallVisible = projectedSandCallVisible
                 )
             )
+        }
+    }
+
+    private fun updateDispenseBallStream(dt: Float, tm: com.google.android.filament.TransformManager) {
+        for (i in 0 until MAX_DISPENSE_BALLS) {
+            val db = dispenseBalls[i]
+            if (!db.active) continue
+            if (db.delay > 0f) {
+                db.delay -= dt
+                continue
+            }
+            db.age += dt
+            db.vy -= 4.35f * dt
+            db.x += db.vx * dt
+            db.y += db.vy * dt
+            db.z += db.vz * dt
+            if (!db.bounced && db.y <= -0.217f) {
+                db.y = -0.217f
+                db.vy = kotlin.math.abs(db.vy) * 0.34f + 0.04f
+                db.vx *= 0.82f
+                db.vz *= 0.45f
+                db.bounced = true
+            }
+            if (db.age >= 0.48f || db.x >= -0.02f || db.y < -0.245f) {
+                db.active = false
+                if (dispenseBallInScene[i]) {
+                    scene.remove(dispenseBallEntities[i])
+                    dispenseBallInScene[i] = false
+                }
+            } else {
+                if (!dispenseBallInScene[i]) {
+                    scene.addEntity(dispenseBallEntities[i])
+                    dispenseBallInScene[i] = true
+                }
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, db.x, db.y, db.z)
+                Matrix.rotateM(tempMat, 0, (db.age * 720f + i * 37f) % 360f, 0.3f, 0.2f, 1f)
+                tm.setTransform(tm.getInstance(dispenseBallEntities[i]), tempMat)
+            }
+        }
+    }
+
+    private fun updatePhysicalDolubakoTowers(
+        dt: Float,
+        tm: com.google.android.filament.TransformManager,
+        heldBalls: Long,
+        totalJackpots: Int
+    ) {
+        // Real Japanese parlor progression: active counter box fills up -> stacks 2-high on dark-walnut
+        // counter AND builds under-counter floor aisle dolubako towers as held balls / jackpots grow!
+        val boxCountByBalls = when {
+            heldBalls >= 15_000L -> 6
+            heldBalls >= 10_000L -> 5
+            heldBalls >= 6_000L -> 4
+            heldBalls >= 3_000L -> 3
+            heldBalls >= 1_500L -> 2
+            heldBalls >= 250L -> 1
+            else -> 0
+        }
+        val boxCountByHits = (totalJackpots + 1).coerceIn(0, MAX_DOLUBAKO_BOXES)
+        val activeBoxes = maxOf(boxCountByBalls, if (totalJackpots > 0) boxCountByHits else 0)
+            .coerceIn(0, MAX_DOLUBAKO_BOXES)
+
+        if (activeBoxes != lastDolubakoStyleCount) {
+            lastDolubakoStyleCount = activeBoxes
+            materials.setDolubakoCrateStyle(activeBoxes)
+        }
+
+        // Exact non-clipping parlor coordinates:
+        //  0: Counter Left Active Crate (below lower chute, clear of cup holder & lower tray!)
+        //  1: Counter Right Crate (beside Box 0, clear of coaster, handle & right divider!)
+        //  2: Counter Left 2nd-Tier Stacked Crate (interlocked atop Box 0 at dy = 0.084 * 0.76 = 0.0638m!)
+        //  3: Parlor Floor Foot-Bay Crate A (tucked cleanly on carpet under walnut counter!)
+        //  4: Parlor Floor Foot-Bay Stacked Crate B (interlocked atop Crate A at dy = 0.084 * 0.94 = 0.0790m!)
+        //  5: Counter Right 2nd-Tier Stacked Crate (interlocked atop Box 1!)
+        val xs = floatArrayOf(-0.062f, 0.126f, -0.060f, -0.082f, -0.079f, 0.124f)
+        val ys = floatArrayOf(-0.412f, -0.412f, -0.3482f, -0.780f, -0.7010f, -0.3482f)
+        val zs = floatArrayOf(0.172f, 0.175f, 0.172f, 0.194f, 0.194f, 0.175f)
+        val scales = floatArrayOf(0.76f, 0.76f, 0.76f, 0.94f, 0.94f, 0.76f)
+        val yaws = floatArrayOf(3.5f, -5.0f, 1.2f, 4.2f, -2.0f, -2.4f)
+
+        for (i in 0 until MAX_DOLUBAKO_BOXES) {
+            val shouldShow = i < activeBoxes
+            if (shouldShow) {
+                if (!dolubakoInScene[i]) {
+                    scene.addEntity(dolubakoCrateEntities[i])
+                    scene.addEntity(dolubakoMoundEntities[i])
+                    dolubakoInScene[i] = true
+                    dolubakoPopAnim[i] = 0.08f
+                }
+                if (dolubakoPopAnim[i] < 1f) {
+                    dolubakoPopAnim[i] = (dolubakoPopAnim[i] + dt * 5.2f).coerceAtMost(1f)
+                }
+                val u = dolubakoPopAnim[i]
+                val popEase = if (u >= 1f) 1f else (1f - (1f - u) * (1f - u) * (1f - u)) * (1f + 0.05f * sin(u * PI.toFloat()))
+                val s = scales[i] * popEase
+                val dropY = (1f - u) * 0.024f
+
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, xs[i], ys[i] + dropY, zs[i])
+                Matrix.rotateM(tempMat, 0, yaws[i], 0f, 1f, 0f)
+                Matrix.scaleM(tempMat, 0, s, s, s)
+                tm.setTransform(tm.getInstance(dolubakoCrateEntities[i]), tempMat)
+
+                // Scale ball mound fill smoothly on the newest active crate; full mound on lower crates!
+                val fillFrac = when {
+                    i < activeBoxes - 1 -> 1.0f
+                    i == 0 -> ((heldBalls.coerceAtLeast(250L) - 100L) / 1400f).coerceIn(0.42f, 1.0f)
+                    else -> 0.96f
+                }
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, xs[i], ys[i] + dropY, zs[i])
+                Matrix.rotateM(tempMat, 0, yaws[i], 0f, 1f, 0f)
+                Matrix.scaleM(tempMat, 0, s, s * fillFrac, s)
+                tm.setTransform(tm.getInstance(dolubakoMoundEntities[i]), tempMat)
+            } else if (dolubakoInScene[i]) {
+                scene.remove(dolubakoCrateEntities[i])
+                scene.remove(dolubakoMoundEntities[i])
+                dolubakoInScene[i] = false
+                dolubakoPopAnim[i] = 0f
+            }
+        }
+    }
+
+    private fun updateTrajectoryGuideArc(
+        tm: com.google.android.filament.TransformManager,
+        loopState: GameLoopState
+    ) {
+        val showGuide = trajectoryGuideEnabled &&
+            !nailLabMacroOpen &&
+            cameraMode != CameraViewMode.SAND_3D &&
+            loopState.phase != com.vzone.pachinko.game.SpinPhase.BLACKOUT_FREEZE
+
+        if (!showGuide) {
+            for (i in 0 until TRAJECTORY_BEAD_COUNT) {
+                if (trajectoryBeadInScene[i]) {
+                    scene.remove(trajectoryBeadEntities[i])
+                    trajectoryBeadInScene[i] = false
+                }
+            }
+            return
+        }
+
+        val p = visualHandlePower.coerceIn(0.08f, 1.0f)
+        val isHanemono = currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO
+
+        // Color-code guide beads cleanly by real Japanese pachinko aim zone!
+        val pulse = 0.88f + 0.12f * sin(elapsedSec * 7.5f)
+        when {
+            !isHanemono && p >= 0.84f && !loopState.isRightShootPhase ->
+                materials.setTrajectoryBeadColor(1.0f, 0.68f, 0.12f, 5.2f * pulse) // Normal-play right-shoot caution amber!
+            !isHanemono && p >= 0.84f ->
+                materials.setTrajectoryBeadColor(1.0f, 0.18f, 0.62f, 5.6f * pulse) // Right-highway electric magenta!
+            isHanemono && p in 0.50f..0.66f ->
+                materials.setTrajectoryBeadColor(1.0f, 0.84f, 0.22f, 5.4f * pulse) // Hanemono wing-scoop 24K gold!
+            !isHanemono && p in 0.46f..0.62f ->
+                materials.setTrajectoryBeadColor(0.14f, 0.96f, 1.0f, 5.4f * pulse) // Bukkomi sweet-spot cyan!
+            else ->
+                materials.setTrajectoryBeadColor(0.68f, 0.84f, 1.0f, 3.8f * pulse) // Off-band silver-blue!
+        }
+
+        // Calibrated 1:1 to verified C++20 ballistics (Choro / Bukkomi / Hanemono / Ten / Right-Highway)
+        // staying strictly inside the visible glass portal (clear of outer bezel & central 3D LCD!)
+        val wayX: FloatArray
+        val wayY: FloatArray
+        when {
+            !isHanemono && p >= 0.84f -> {
+                // Full Right-Shoot Highway arc: left launch exit -> upper dome crown -> upper-right hood -> Through -> Denchu -> Attacker!
+                val rSpread = ((p - 0.84f) / 0.16f).coerceIn(0f, 1f) * 0.008f
+                wayX = floatArrayOf(-0.166f, -0.144f, -0.088f, 0.000f, 0.095f, 0.144f + rSpread, 0.150f, 0.146f, 0.138f, 0.126f)
+                wayY = floatArrayOf(0.320f, 0.398f, 0.442f, 0.456f, 0.438f, 0.398f, 0.352f, 0.278f, 0.222f, 0.146f)
+            }
+            isHanemono && p in 0.46f..0.72f -> {
+                // Hanemono mechanical brass wing scoop -> 3-Hole Kruun V-Zone!
+                val shift = (p - 0.58f) * 0.08f
+                wayX = floatArrayOf(-0.166f, -0.148f, -0.118f + shift, -0.082f + shift, -0.048f + shift * 0.5f, -0.012f, 0.000f)
+                wayY = floatArrayOf(0.318f, 0.390f, 0.428f, 0.408f, 0.365f, 0.305f, 0.262f)
+            }
+            p < 0.42f -> {
+                // Choro / weak left stroke: drops cleanly down far-left lane into left windmill
+                val t = ((p - 0.08f) / 0.34f).coerceIn(0f, 1f)
+                wayX = floatArrayOf(-0.168f, -0.162f, -0.154f + t * 0.016f, -0.146f + t * 0.014f, -0.136f + t * 0.010f, -0.126f)
+                wayY = floatArrayOf(0.305f, 0.355f + t * 0.032f, 0.350f + t * 0.035f, 0.290f, 0.232f, 0.175f)
+            }
+            p <= 0.66f -> {
+                // Bukkomi sweet-spot (50-62%): left exit -> Bukkomi cluster -> Michi slope -> Heso start pocket!
+                val t = ((p - 0.42f) / 0.24f).coerceIn(0f, 1f)
+                wayX = floatArrayOf(-0.166f, -0.148f, -0.122f + t * 0.016f, -0.116f + t * 0.010f, -0.118f, -0.088f, -0.042f, 0.000f)
+                wayY = floatArrayOf(0.318f, 0.392f, 0.426f + t * 0.014f, 0.362f, 0.278f, 0.194f, 0.158f, 0.136f)
+            }
+            else -> {
+                // Ten / upper-crown stroke (66-84%): sweeps over upper crown toward right shoulder split
+                val t = ((p - 0.66f) / 0.18f).coerceIn(0f, 1f)
+                wayX = floatArrayOf(-0.166f, -0.145f, -0.095f, -0.015f + t * 0.065f, 0.065f + t * 0.070f, 0.115f + t * 0.036f, 0.132f + t * 0.018f)
+                wayY = floatArrayOf(0.320f, 0.398f, 0.440f, 0.454f, 0.440f, 0.392f, 0.328f)
+            }
+        }
+
+        // Uniform arc-length-ish Catmull/piecewise sampling with flowing directional march phase!
+        val segCount = wayX.size - 1
+        val marchShift = ((elapsedSec * 1.40f) % 1.0f)
+        for (i in 0 until TRAJECTORY_BEAD_COUNT) {
+            val u = ((i.toFloat() + marchShift) / TRAJECTORY_BEAD_COUNT.toFloat()).coerceIn(0f, 0.9999f)
+            val fIdx = u * segCount
+            val s0 = fIdx.toInt().coerceIn(0, segCount - 1)
+            val frac = (fIdx - s0).coerceIn(0f, 1f)
+            // Smooth quadratic blend across consecutive waypoints
+            val bx = wayX[s0] + (wayX[s0 + 1] - wayX[s0]) * frac
+            val by = wayY[s0] + (wayY[s0 + 1] - wayY[s0]) * frac
+            trajSampleX[i] = bx
+            trajSampleY[i] = by
+
+            if (!trajectoryBeadInScene[i]) {
+                scene.addEntity(trajectoryBeadEntities[i])
+                trajectoryBeadInScene[i] = true
+            }
+            val headBoost = 1.0f - 0.22f * u
+            val beadScale = 0.56f * headBoost * (0.90f + 0.12f * sin(elapsedSec * 9.5f - i * 0.45f))
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, bx, by, 0.0132f)
+            Matrix.scaleM(tempMat, 0, beadScale, beadScale, beadScale)
+            tm.setTransform(tm.getInstance(trajectoryBeadEntities[i]), tempMat)
         }
     }
 
