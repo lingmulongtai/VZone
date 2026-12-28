@@ -102,8 +102,8 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(18, MachineId.entries.size)
-        assertEquals(18, PachinkoMachineCatalog.machines.size)
+        assertEquals(20, MachineId.entries.size)
+        assertEquals(20, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -127,9 +127,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 18 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 20 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(18, cutIns.size)
+        assertEquals(20, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -213,6 +213,20 @@ class GameStateEngineTest {
             assertFalse("Cyber Kruun 1-Chucker must never fire digital jackpot", trig.jackpotWon)
         }
         assertEquals(0, engine.state.totalJackpots)
+
+        engine.selectMachine(MachineId.COSMIC_LEVIATHAN)
+        assertEquals(MachineId.COSMIC_LEVIATHAN, engine.state.machineId)
+        assertFalse(MachineId.COSMIC_LEVIATHAN.isHanemono)
+        assertFalse(engine.settings.machine.prefersMashPush)
+        assertEquals(180, engine.settings.machine.stSpins)
+        assertEquals(12000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.MIDNIGHT_JAZZ_CASINO)
+        assertEquals(MachineId.MIDNIGHT_JAZZ_CASINO, engine.state.machineId)
+        assertFalse(MachineId.MIDNIGHT_JAZZ_CASINO.isHanemono)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(100, engine.settings.machine.stSpins)
+        assertEquals(6000, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -389,8 +403,8 @@ class GameStateEngineTest {
 
     @Test
     fun phantomTrigger81PercentSpecAndAll16MachinesAreConsistent() {
-        assertEquals(18, MachineId.entries.size)
-        assertEquals(18, PachinkoMachineCatalog.machines.size)
+        assertEquals(20, MachineId.entries.size)
+        assertEquals(20, PachinkoMachineCatalog.machines.size)
         val phantom = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, phantom.id.themeIndex)
         val pMiss = 1.0 - phantom.authenticRushProb.toDouble()
@@ -461,6 +475,30 @@ class GameStateEngineTest {
         assertEquals(32, cyber.stSpins)
         assertEquals(0.84f, cyber.rushEntryRate, 1e-6f)
 
+        val cosmic = PachinkoMachineCatalog.byId(MachineId.COSMIC_LEVIATHAN)
+        assertEquals(18, cosmic.id.themeIndex)
+        assertFalse(cosmic.id.isHanemono)
+        assertEquals(1f / 349.9f, cosmic.authenticNormalProb, 1e-6f)
+        assertEquals(180, cosmic.stSpins)
+        assertEquals(0.65f, cosmic.rushEntryRate, 1e-6f)
+        assertEquals(listOf(1500, 3000, 6000, 12000), cosmic.bonusTiers)
+        assertTrue(
+            "COSMIC_LEVIATHAN ST180 continuation rate must be ~91.1% ± 0.4% (got ${cosmic.authenticContinuationRate})",
+            cosmic.authenticContinuationRate in 0.908f..0.915f
+        )
+
+        val casino = PachinkoMachineCatalog.byId(MachineId.MIDNIGHT_JAZZ_CASINO)
+        assertEquals(19, casino.id.themeIndex)
+        assertFalse(casino.id.isHanemono)
+        assertEquals(1f / 99.9f, casino.authenticNormalProb, 1e-6f)
+        assertEquals(100, casino.stSpins)
+        assertEquals(0.72f, casino.rushEntryRate, 1e-6f)
+        assertEquals(listOf(1000, 1500, 3000, 6000), casino.bonusTiers)
+        assertTrue(
+            "MIDNIGHT_JAZZ_CASINO ST100 continuation rate must be ~82.0% ± 0.5% (got ${casino.authenticContinuationRate})",
+            casino.authenticContinuationRate in 0.815f..0.825f
+        )
+
         // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
         val authEngine = GameStateEngine(Random(909))
         authEngine.selectMachine(MachineId.SENGOKU_ZAN)
@@ -475,9 +513,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 18 machines have unique theme indices 0..17 and positive specs
+        // Verify all 20 machines have unique theme indices 0..19 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..17).toSet(), indices)
+        assertEquals((0..19).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
@@ -648,12 +686,12 @@ class GameStateEngineTest {
         assertEquals(MachineSpecMode.ONIGAKARI_349, engine.settings.specMode)
         assertEquals(1f / 349.9f, engine.settings.normalWinProb, 1e-6f)
 
-        // All 14 Digipachi machines must have mathematically authentic ST continuation rates (74%..91%, never 98%+)
+        // All 17 Digipachi machines must have mathematically authentic ST continuation rates (74%..92%, never 98%+)
         PachinkoMachineCatalog.machines.filterNot { it.id.isHanemono }.forEach { m ->
             val rate = m.authenticContinuationRate
             assertTrue(
-                "${m.id} authentic continuation rate must be 0.74..0.91 (got $rate)",
-                rate in 0.74f..0.91f
+                "${m.id} authentic continuation rate must be 0.74..0.92 (got $rate)",
+                rate in 0.74f..0.92f
             )
         }
     }
@@ -711,8 +749,8 @@ class GameStateEngineTest {
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 3000!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 4500!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 超昇格!! 9000!!"))
-        assertEquals("全18機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
-        assertEquals("全18機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
+        assertEquals("全20機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
+        assertEquals("全20機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
     }
 
     @Test
@@ -945,13 +983,14 @@ class GameStateEngineTest {
                     val trig = engine.update(0.15f)
                     if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
                         val pushTrig = engine.onPushButtonPressed()
-                        if (pushTrig.jackpotWon || pushTrig.blackoutTriggered) {
+                        if (pushTrig.jackpotWon || pushTrig.blackoutTriggered || pushTrig.zenkaitenTriggered) {
                             won = true
                             break
                         }
                     }
                     if (trig.jackpotWon ||
                         engine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                        engine.state.phase == SpinPhase.ZENKAITEN_FREEZE ||
                         engine.state.phase == SpinPhase.GIMMICK_CRASH ||
                         engine.state.phase == SpinPhase.BONUS_PAYOUT
                     ) {
@@ -1115,7 +1154,8 @@ class GameStateEngineTest {
                     }
                 }
                 if (normalEngine.state.phase == SpinPhase.GIMMICK_CRASH ||
-                    normalEngine.state.phase == SpinPhase.BLACKOUT_FREEZE
+                    normalEngine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                    normalEngine.state.phase == SpinPhase.ZENKAITEN_FREEZE
                 ) {
                     assertEquals(0, normalEngine.state.spExpectationStars)
                     normalEngine.reset()
@@ -1126,5 +1166,185 @@ class GameStateEngineTest {
         }
         assertTrue("Mid-spin reserve upgrade must fire naturally during hot/winning spin escalations", sawNaturalUpgrade)
         assertTrue("Natural SP reach must set spExpectationStars in 2..5", sawNaturalReachStars)
+    }
+
+    @Test
+    fun zenkaitenFreezeShowcaseBlocksAuthenticSynchronizesReelsAndTransitionsToRush() {
+        val engine = GameStateEngine(Random(202620))
+        engine.selectMachine(MachineId.COSMIC_LEVIATHAN)
+        assertEquals(MachineSpecMode.ONIGAKARI_349, engine.settings.specMode)
+
+        // 1. Authentic mode MUST block Practice Zenkaiten showcase cleanly!
+        val blocked = engine.triggerPracticeZenkaitenShowcase()
+        assertFalse("Authentic mode must block Zenkaiten showcase", blocked.zenkaitenTriggered)
+        assertEquals(SpinPhase.IDLE, engine.state.phase)
+        assertEquals(0f, engine.state.zenkaitenProgress, 1e-6f)
+
+        // 2. Practice mode launches ZENKAITEN_FREEZE with isPracticeShowcase = true
+        engine.updateSettings(engine.settings.copy(specMode = MachineSpecMode.PRACTICE))
+        val started = engine.triggerPracticeZenkaitenShowcase()
+        assertTrue("Practice mode must trigger zenkaitenTriggered", started.zenkaitenTriggered)
+        assertEquals(SpinPhase.ZENKAITEN_FREEZE, engine.state.phase)
+        assertTrue(engine.state.isPracticeShowcase)
+        assertTrue(engine.state.isFeverActive)
+        assertTrue(engine.state.isRightShootPhase)
+        assertTrue(engine.state.rainbowStrobe)
+        assertTrue(engine.state.vLampLit)
+        assertTrue(engine.state.rightShootGuided)
+        assertFalse(engine.state.pushPromptActive)
+        assertFalse(engine.state.leftShootWarningActive)
+        assertEquals(GameStateEngine.BGM_SILENCE_FREEZE, engine.state.bgmMode)
+        assertEquals(Triple(1, 1, 1), engine.state.reelDigits)
+        assertEquals(0f, engine.state.zenkaitenProgress, 1e-6f)
+        assertEquals("★ プレミア全回転フリーズ ★", engine.state.headlineText)
+
+        // Right-shoot detection / Through-Gate during ZENKAITEN_FREEZE must never warn or open Denchu
+        assertFalse(engine.onRightShootDetectedInNormalPlay().leftShootWarningTriggered)
+        val gateDuringFreeze = engine.onThroughGatePass(1)
+        assertTrue(gateDuringFreeze.throughGatePassed)
+        assertFalse(gateDuringFreeze.leftShootWarningTriggered)
+        assertFalse(engine.state.denchuOpen)
+
+        // 3. Step through 2.80s freeze: verify d1 == d2 == d3 progression, 7-7-7 lock >= 0.78f, and clean crash transition!
+        val seenSyncDigits = mutableSetOf<Int>()
+        var sawSevenLockBeforeCrash = false
+        var prevDigit = 1
+        var crashTrigger = GameLoopTriggers()
+        var steps = 0
+        while (engine.state.phase == SpinPhase.ZENKAITEN_FREEZE && steps++ < 220) {
+            val (d1, d2, d3) = engine.state.reelDigits
+            assertEquals("Zenkaiten reels d1 and d2 must stay synchronized", d1, d2)
+            assertEquals("Zenkaiten reels d2 and d3 must stay synchronized", d2, d3)
+            assertTrue("Zenkaiten reel digits must advance monotonically ($prevDigit -> $d1)", d1 >= prevDigit)
+            prevDigit = d1
+            seenSyncDigits.add(d1)
+            assertTrue(engine.state.rainbowStrobe)
+            assertEquals(GameStateEngine.BGM_SILENCE_FREEZE, engine.state.bgmMode)
+            if (engine.state.zenkaitenProgress >= 0.78f) {
+                assertEquals("Zenkaiten must lock onto 7-7-7 for progress >= 0.78", Triple(7, 7, 7), engine.state.reelDigits)
+                sawSevenLockBeforeCrash = true
+            }
+            crashTrigger = engine.update(0.02f)
+        }
+
+        assertTrue("Must step through multiple synchronized digits (saw $seenSyncDigits)", seenSyncDigits.containsAll(listOf(1, 2, 3, 4, 5, 6, 7)))
+        assertTrue("Must lock squarely on 7-7-7 before transitioning out of ZENKAITEN_FREEZE", sawSevenLockBeforeCrash)
+        assertTrue("ZENKAITEN_FREEZE completion must trigger gimmickCrashed", crashTrigger.gimmickCrashed)
+        assertTrue("ZENKAITEN_FREEZE completion must trigger jackpotWon", crashTrigger.jackpotWon)
+        assertEquals(SpinPhase.GIMMICK_CRASH, engine.state.phase)
+        assertEquals(Triple(7, 7, 7), engine.state.reelDigits)
+        assertEquals(0f, engine.state.zenkaitenProgress, 1e-6f)
+        assertTrue("Practice showcase flag must remain set through crash & payout", engine.state.isPracticeShowcase)
+        assertEquals(12000, engine.state.bonusTargetBalls)
+        assertEquals("星海神Ω 12000 COSMIC BONUS!!", engine.state.bonusTypeLabel)
+
+        // 4. Advance cleanly through GIMMICK_CRASH -> BONUS_UPGRADE -> BONUS_PAYOUT -> RUSH_ST!
+        var sawUpgrade = false
+        var sawPayout = false
+        var guard = 0
+        while (engine.state.phase != SpinPhase.RUSH_ST && guard++ < 600) {
+            engine.update(0.05f)
+            if (engine.state.phase == SpinPhase.BONUS_UPGRADE) sawUpgrade = true
+            if (engine.state.phase == SpinPhase.BONUS_PAYOUT) sawPayout = true
+        }
+        assertTrue("Zenkaiten 12000 must run BONUS_UPGRADE", sawUpgrade)
+        assertTrue("Zenkaiten 12000 must enter BONUS_PAYOUT", sawPayout)
+        assertEquals(SpinPhase.RUSH_ST, engine.state.phase)
+        assertEquals(180, engine.state.rushSpinsLeft)
+    }
+
+    @Test
+    fun zenkaitenFreezeTriggersNaturallyOnTopTierWinsAndPreservesBaseWinProbability() {
+        val trials = 3500
+        val engine = GameStateEngine(Random(202691))
+        engine.updateSettings(
+            engine.settings.copy(
+                machineId = MachineId.MIDNIGHT_JAZZ_CASINO,
+                specMode = MachineSpecMode.PRACTICE, // practiceNormalProb = 1/9 ≈ 0.1111
+                sakiBareEnabled = false
+            )
+        )
+        var totalWins = 0
+        var zenkaitenWins = 0
+        repeat(trials) {
+            engine.onHesoEntry()
+            var guard = 0
+            while (engine.state.phase != SpinPhase.IDLE && guard++ < 200) {
+                val trig = engine.update(0.15f)
+                if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    repeat(6) {
+                        if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                            val pt = engine.onPushButtonPressed()
+                            if (pt.zenkaitenTriggered) {
+                                zenkaitenWins++
+                                assertFalse("Natural Zenkaiten must not be flagged as showcase", engine.state.isPracticeShowcase)
+                                assertEquals(SpinPhase.ZENKAITEN_FREEZE, engine.state.phase)
+                                assertEquals(6000, engine.settings.machine.bonusTiers.last())
+                            }
+                        }
+                    }
+                }
+                if (trig.jackpotWon ||
+                    engine.state.phase == SpinPhase.ZENKAITEN_FREEZE ||
+                    engine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                    engine.state.phase == SpinPhase.GIMMICK_CRASH ||
+                    engine.state.phase == SpinPhase.BONUS_PAYOUT
+                ) {
+                    totalWins++
+                    engine.reset()
+                    break
+                }
+            }
+        }
+        val expectedProb = engine.settings.normalWinProb.toDouble() // 1/9 ≈ 0.1111
+        val empiricalRate = totalWins.toDouble() / trials.toDouble()
+        assertTrue(
+            "Base win probability must remain strictly invariant at ~${"%.4f".format(expectedProb)} (got $empiricalRate)",
+            empiricalRate in (expectedProb - 0.020)..(expectedProb + 0.020)
+        )
+        assertTrue(
+            "Authentic Zenkaiten freeze must trigger naturally on top-tier wins (got $zenkaitenWins of $totalWins wins)",
+            zenkaitenWins >= 1
+        )
+    }
+
+    @Test
+    fun cosmicLeviathanAndMidnightJazzCasinoSpecsAndLabelsAreComplete() {
+        assertEquals(20, MachineId.entries.size)
+        assertEquals(20, PachinkoMachineCatalog.machines.size)
+        assertEquals((0..19).toSet(), PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet())
+        assertEquals(20, PachinkoMachineCatalog.machines.map { it.title }.toSet().size)
+        assertEquals(20, PachinkoMachineCatalog.machines.map { it.shortTitle }.toSet().size)
+        assertEquals(20, PachinkoMachineCatalog.machines.map { it.sakiBareCallout }.toSet().size)
+        assertEquals(20, PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet().size)
+
+        // Verify MIDNIGHT_JAZZ_CASINO bespoke 6000 VIP JACKPOT & upgrade labels
+        val casinoEngine = GameStateEngine(Random(202619))
+        casinoEngine.updateSettings(
+            casinoEngine.settings.copy(
+                machineId = MachineId.MIDNIGHT_JAZZ_CASINO,
+                specMode = MachineSpecMode.PRACTICE
+            )
+        )
+        casinoEngine.triggerPracticeHotShowcase()
+        val seenCasinoHeadlines = mutableListOf<String>()
+        for (step in 0 until 450) {
+            casinoEngine.update(0.02f)
+            if (casinoEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                repeat(6) { casinoEngine.onPushButtonPressed() }
+            }
+            if (casinoEngine.state.phase == SpinPhase.BONUS_UPGRADE &&
+                casinoEngine.state.headlineText !in seenCasinoHeadlines
+            ) {
+                seenCasinoHeadlines.add(casinoEngine.state.headlineText)
+            }
+            if (casinoEngine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, casinoEngine.state.phase)
+        assertEquals(6000, casinoEngine.state.bonusTargetBalls)
+        assertEquals("紅玉カジノ 6000 VIP JACKPOT!!", casinoEngine.state.bonusTypeLabel)
+        assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 昇格!! 1500!!"))
+        assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 昇格!! 3000!!"))
+        assertTrue(seenCasinoHeadlines.contains("紅玉カジノ 超昇格!! 6000!!"))
     }
 }

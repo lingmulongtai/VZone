@@ -18,7 +18,9 @@ enum class MachineId(val themeIndex: Int, val isHanemono: Boolean = false) {
     PRISM_AURORA(14),
     ABYSSAL_TIDE(15),
     SOLAR_EMPEROR(16),
-    CYBER_KRUUN(17, isHanemono = true)
+    CYBER_KRUUN(17, isHanemono = true),
+    COSMIC_LEVIATHAN(18),
+    MIDNIGHT_JAZZ_CASINO(19)
 }
 
 enum class SakiBareReliability(val label: String, val desc: String, val targetReliability: Float) {
@@ -80,7 +82,7 @@ data class MachineDefinition(
 }
 
 /**
- * 18-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
+ * 20-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
  * Each machine ships its own 3D drop-down gimmick geometry, bespoke playfield backplate artwork,
  * distinct 3D cabinet PBR colorway, unique LCD cinema & cut-ins, and authentic Japanese pachinko spec!
  */
@@ -730,6 +732,78 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.62f, 1.0f, 0.20f),
                 accentHex = 0xFF98FF24,
                 secondaryHex = 0xFFFF24A8
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.COSMIC_LEVIATHAN,
+            title = "e 星海神・コスモレヴィアタン Ω",
+            shortTitle = "星海神Ω",
+            subtitle = "深宇宙サファイア×プラチナ星環枠 · LT継続91%神速",
+            typeTag = "LT 91%",
+            specBadge = "1/349 · ST180 · 継続91% 12000発",
+            authenticNormalProb = 1f / 349.9f,
+            practiceNormalProb = 1f / 11f,
+            // 1 - (1 - 1/74.8)^180 = 91.13% exact ST180 hyper-continuation Lucky Trigger!
+            authenticRushProb = 1f / 74.8f,
+            practiceRushProb = 1f / 3.0f,
+            stSpins = 180,
+            rushEntryRate = 0.65f,
+            sakiBareCallout = "星海フラッシュ!! 蒼穹星龍降臨!!",
+            cutInCallout = "星環覚醒!! 銀河突破!!",
+            spReachTitle = "星海神・銀河星環決戦 SP",
+            rushTitle = "星海神 Ω RUSH 91%",
+            bonusTiers = listOf(1500, 3000, 6000, 12000),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.06f, 0.11f, 0.28f),
+                armorAccent = floatArrayOf(0.84f, 0.90f, 0.98f),
+                upperFrame = floatArrayOf(0.82f, 0.88f, 0.97f),
+                gimmickMetal = floatArrayOf(0.28f, 0.94f, 1.0f),
+                handleKnob = floatArrayOf(0.14f, 0.42f, 0.96f),
+                ledIdleA = floatArrayOf(0.14f, 0.92f, 1.0f),
+                ledIdleB = floatArrayOf(0.46f, 0.34f, 1.0f),
+                pushCoreIdle = floatArrayOf(0.28f, 0.94f, 1.0f),
+                throughColor = floatArrayOf(0.20f, 0.94f, 1.0f),
+                denchuColor = floatArrayOf(0.56f, 0.42f, 1.0f),
+                hesoColor = floatArrayOf(0.18f, 0.84f, 1.0f),
+                accentHex = 0xFF24ECFF,
+                secondaryHex = 0xFFD4E4FF
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.MIDNIGHT_JAZZ_CASINO,
+            title = "P 紅玉カジノ・ミッドナイト・ルーレット 777",
+            shortTitle = "紅玉カジノ",
+            subtitle = "真紅ベルベット×シャンパン金枠 · 甘LT82% 6000発",
+            typeTag = "甘LT 82%",
+            specBadge = "1/99 · ST100 · 継続82% 6000発",
+            authenticNormalProb = 1f / 99.9f,
+            practiceNormalProb = 1f / 9f,
+            // 1 - (1 - 1/58.8)^100 = 82.01% exact ST100 Ama-LT continuation rate!
+            authenticRushProb = 1f / 58.8f,
+            practiceRushProb = 1f / 3.2f,
+            stSpins = 100,
+            rushEntryRate = 0.72f,
+            sakiBareCallout = "VIPベル!! 紅玉ルーレット告知!!",
+            cutInCallout = "ALL IN!! 黄金ジャックポット!!",
+            spReachTitle = "紅玉カジノ・運命のルーレット SP",
+            rushTitle = "MIDNIGHT VIP RUSH 82%",
+            bonusTiers = listOf(1000, 1500, 3000, 6000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.32f, 0.04f, 0.09f),
+                armorAccent = floatArrayOf(0.96f, 0.82f, 0.44f),
+                upperFrame = floatArrayOf(0.98f, 0.84f, 0.46f),
+                gimmickMetal = floatArrayOf(1.0f, 0.86f, 0.48f),
+                handleKnob = floatArrayOf(0.76f, 0.08f, 0.16f),
+                ledIdleA = floatArrayOf(1.0f, 0.20f, 0.34f),
+                ledIdleB = floatArrayOf(1.0f, 0.84f, 0.42f),
+                pushCoreIdle = floatArrayOf(0.12f, 0.86f, 0.54f),
+                throughColor = floatArrayOf(0.10f, 0.84f, 0.52f),
+                denchuColor = floatArrayOf(1.0f, 0.82f, 0.40f),
+                hesoColor = floatArrayOf(0.96f, 0.16f, 0.30f),
+                accentHex = 0xFFFF2E54,
+                secondaryHex = 0xFFFFD86B
             )
         )
     )

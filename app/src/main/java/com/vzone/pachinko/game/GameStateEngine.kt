@@ -23,6 +23,8 @@ enum class SpinPhase {
     SP_REACH_BATTLE,   // 巨獣討伐 / 蒼穹迎撃 / 黄金聖騎士 SPリーチ
     PUSH_CLIMAX,       // 激押し / 連打 PUSH ボタン待ち (落ちブル!)
     BLACKOUT_FREEZE,   // プチュン!! 0.65s 暗転フリーズ → 虹色爆発!
+    /** プレミア全回転フリーズ — all 3 reels spin slowly in lockstep and lock 7-7-7 for top-tier jackpot + RUSH. */
+    ZENKAITEN_FREEZE,
     GIMMICK_CRASH,     // 巨大 3D 役物落下!! (1.1s detonation)
     BONUS_UPGRADE,     // 1500 → 昇格!! → 3000 → 6000 → 超12000 BONUS ルーレット!
     BONUS_PAYOUT,      // 右打ち 58mm アタッカー開放!
@@ -105,15 +107,17 @@ data class GameLoopState(
     val isPracticeShowcase: Boolean = false,  // Codex P1: Prevents demo showcase from polluting real stats/trophies!
     val reserveUpgradeFlash: Float = 0f,      // Decays 1.0 -> 0.0 over ~0.65s on mid-spin 保留変化!
     val reserveUpgradedTo: ReserveGrade? = null,
-    val spExpectationStars: Int = 0           // 0 outside reach, 2..5 stars during PSEUDO_3 / SP_REACH_BATTLE / PUSH_CLIMAX
+    val spExpectationStars: Int = 0,          // 0 outside reach, 2..5 stars during PSEUDO_3 / SP_REACH_BATTLE / PUSH_CLIMAX
+    val zenkaitenProgress: Float = 0f         // 0..1 progress through ultra-premium 全回転フリーズ
 ) {
     val isFeverActive: Boolean
-        get() = phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
-            phase == SpinPhase.BONUS_PAYOUT || phase == SpinPhase.RUSH_ST
+        get() = phase == SpinPhase.ZENKAITEN_FREEZE || phase == SpinPhase.GIMMICK_CRASH ||
+            phase == SpinPhase.BONUS_UPGRADE || phase == SpinPhase.BONUS_PAYOUT ||
+            phase == SpinPhase.RUSH_ST
     val isRightShootPhase: Boolean
         get() = phase == SpinPhase.BONUS_PAYOUT || phase == SpinPhase.RUSH_ST ||
             phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
-            phase == SpinPhase.BLACKOUT_FREEZE
+            phase == SpinPhase.BLACKOUT_FREEZE || phase == SpinPhase.ZENKAITEN_FREEZE
     val isHotSpin: Boolean
         get() = phase == SpinPhase.PSEUDO_3 || phase == SpinPhase.SP_REACH_BATTLE || phase == SpinPhase.PUSH_CLIMAX
 }
@@ -127,6 +131,7 @@ data class GameLoopTriggers(
     val pushPromptStarted: Boolean = false,
     val pushMashProgress: Float = -1f,
     val blackoutTriggered: Boolean = false,
+    val zenkaitenTriggered: Boolean = false,
     val gimmickCrashed: Boolean = false,
     val rainbowUpgradeStep: Boolean = false,
     val jackpotWon: Boolean = false,
@@ -141,10 +146,11 @@ data class GameLoopTriggers(
 
 /**
  * Multi-Machine High-Dopamine Japanese Pachinko State Engine:
- * Supports 18 original VZone homage machines,
+ * Supports 20 original VZone homage machines,
  * 先バレ (ポキューン!! with Bayesian reliability), 変動中 保留変化, SP期待度★,
  * 3D デュアルシャッター, 擬似連 x2/x3, 激アツ Cut-In, SPリーチ,
- * 一撃 & 連打 PUSH (落ちブル!), プチュン!! Blackout Freeze, 1500→3000→6000→12000 BONUS Upgrade Roulette,
+ * 一撃 & 連打 PUSH (落ちブル!), プチュン!! Blackout Freeze, プレミア全回転フリーズ,
+ * 1500→3000→6000→12000 BONUS Upgrade Roulette,
  * and Right-Shooting Highway (Through -> Denchu -> 58 mm Attacker -> RUSH ST)!
  */
 class GameStateEngine(private val rng: Random = Random(0x565A)) {
@@ -156,6 +162,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         const val LEFT_SHOOT_WARNING_DURATION_SEC = 2.6f
         const val BONUS_SAFETY_IDLE_GRACE_SEC = 1.2f
         const val RESERVE_UPGRADE_FLASH_DURATION_SEC = 0.65f
+        const val ZENKAITEN_FREEZE_DURATION_SEC = 2.80f
         const val BGM_IDLE = 0
         const val BGM_SP_BATTLE = 1
         const val BGM_BONUS = 2
@@ -167,7 +174,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             SpinPhase.RUSH_ST,
             SpinPhase.GIMMICK_CRASH,
             SpinPhase.BONUS_UPGRADE,
-            SpinPhase.BLACKOUT_FREEZE
+            SpinPhase.BLACKOUT_FREEZE,
+            SpinPhase.ZENKAITEN_FREEZE
         )
     }
 
@@ -276,6 +284,29 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             spExpectationStars = 4
         )
         return GameLoopTriggers(sakiBareTriggered = true, shutterSlammed = true, glassShattered = true)
+    }
+
+    /** Practice Mode helper: triggers the ultra-premium 全回転フリーズ showcase without polluting lifetime stats/trophies. */
+    fun triggerPracticeZenkaitenShowcase(): GameLoopTriggers {
+        if (settings.specMode != MachineSpecMode.PRACTICE) return GameLoopTriggers()
+        val m = settings.machine
+        currentWillWin = true
+        currentIsHot = true
+        currentSpinGrade = ReserveGrade.GOLD_ONI
+        upgradedThisSpin = false
+        currentStartedShortened = false
+        currentWillBlackout = false
+        currentHasSpReach = false
+        currentMaxPseudo = 1
+        currentBonusBalls = m.bonusTiers.last()
+        currentEntersRush = true
+        targetDigit = 7
+        reelTickAccum = 0f
+        state = state.copy(
+            machineId = m.id,
+            isPracticeShowcase = true
+        )
+        return beginZenkaitenFreeze(balls = currentBonusBalls, digit = 7)
     }
 
     fun onHesoEntry(): GameLoopTriggers {
@@ -402,7 +433,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     fun onVZoneDirectEntry(): GameLoopTriggers {
         if (state.phase == SpinPhase.GIMMICK_CRASH || state.phase == SpinPhase.BLACKOUT_FREEZE ||
-            state.phase == SpinPhase.BONUS_UPGRADE
+            state.phase == SpinPhase.ZENKAITEN_FREEZE || state.phase == SpinPhase.BONUS_UPGRADE
         ) {
             return GameLoopTriggers()
         }
@@ -465,7 +496,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             SpinPhase.BONUS_PAYOUT,
             SpinPhase.GIMMICK_CRASH,
             SpinPhase.BONUS_UPGRADE,
-            SpinPhase.BLACKOUT_FREEZE -> {
+            SpinPhase.BLACKOUT_FREEZE,
+            SpinPhase.ZENKAITEN_FREEZE -> {
                 // Real-machine BONUS discipline: keep Denchu CLOSED so balls pour cleanly into the Giant Attacker!
                 state = state.copy(
                     denchuOpen = false,
@@ -654,7 +686,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val isRightBonusPhase = state.phase == SpinPhase.BONUS_PAYOUT ||
             state.phase == SpinPhase.GIMMICK_CRASH ||
             state.phase == SpinPhase.BONUS_UPGRADE ||
-            state.phase == SpinPhase.BLACKOUT_FREEZE
+            state.phase == SpinPhase.BLACKOUT_FREEZE ||
+            state.phase == SpinPhase.ZENKAITEN_FREEZE
         val nextDenchuTimer = if (isRightBonusPhase) 0f else (state.denchuOpenTimer - dt).coerceAtLeast(0f)
         val nextDenchuOpen = (state.phase == SpinPhase.RUSH_ST) || (!isRightBonusPhase && nextDenchuTimer > 0f)
         val nextLeftWarnTimer = if (state.phase in RIGHT_SHOOT_ALLOWED_PHASES) {
@@ -673,6 +706,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         var nextShutter = (state.shutterCloseProgress - dt * 4.2f).coerceAtLeast(0f)
         var nextOchiburu = (state.ochiburuDrop - dt * 3.0f).coerceAtLeast(0f)
         var nextBlackout = (state.blackoutAlpha - dt * 4.0f).coerceAtLeast(0f)
+        var nextZenkaitenProgress = 0f
+        var nextRainbowStrobe = state.rainbowStrobe
         var nextPushActive = state.pushPromptActive
         var nextPushCountdown = state.pushCountdown
         var nextHeadline = state.headlineText
@@ -916,6 +951,30 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 }
             }
 
+            SpinPhase.ZENKAITEN_FREEZE -> {
+                nextPushActive = false
+                nextBlackout = 0f
+                nextGimmick = 0f
+                nextShutter = 0f
+                val progress = (nextElapsed / ZENKAITEN_FREEZE_DURATION_SEC).coerceIn(0f, 1f)
+                nextZenkaitenProgress = progress
+                nextRainbowStrobe = true
+                nextBgm = BGM_SILENCE_FREEZE
+                nextDigits = if (progress < 0.78f) {
+                    val step = (1 + (progress / 0.78f * 6f).toInt()).coerceIn(1, 7)
+                    Triple(step, step, step)
+                } else {
+                    Triple(7, 7, 7)
+                }
+                if (nextElapsed >= ZENKAITEN_FREEZE_DURATION_SEC) {
+                    return triggerGimmickCrashAndBonus(
+                        balls = currentBonusBalls,
+                        entersRush = true,
+                        digit = 7
+                    )
+                }
+            }
+
             SpinPhase.GIMMICK_CRASH -> {
                 nextPushActive = false
                 // P0-1 Authentic Real-Machine 3D Gimmick Cycle:
@@ -979,6 +1038,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.PRISM_AURORA -> "プリズム∞ 超昇格!! $valNow!!"
                                 MachineId.ABYSSAL_TIDE -> "深淵海皇 超昇格!! $valNow!!"
                                 MachineId.SOLAR_EMPEROR -> "天照777 超昇格!! $valNow!!"
+                                MachineId.COSMIC_LEVIATHAN -> "星海神Ω 超昇格!! $valNow!!"
+                                MachineId.MIDNIGHT_JAZZ_CASINO -> "紅玉カジノ 超昇格!! $valNow!!"
                                 else -> "超昇格!! $valNow!!"
                             }
                         } else {
@@ -1001,17 +1062,20 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.ABYSSAL_TIDE -> "深淵海皇 昇格!! $valNow!!"
                                 MachineId.SOLAR_EMPEROR -> "天照777 昇格!! $valNow!!"
                                 MachineId.CYBER_KRUUN -> "電脳V昇格!! $valNow!!"
+                                MachineId.COSMIC_LEVIATHAN -> "星海神Ω 昇格!! $valNow!!"
+                                MachineId.MIDNIGHT_JAZZ_CASINO -> "紅玉カジノ 昇格!! $valNow!!"
                             }
                         }
                         nextHeadline = upgradeHeadline
                         nextSubline = "極限出玉爆増!!"
                         nextShake = maxOf(nextShake, 0.85f)
                         nextShatter = maxOf(nextShatter, 0.7f)
+                        nextRainbowStrobe = valNow >= 6000
                         state = state.copy(
                             bonusDisplayBalls = valNow,
                             cameraShake = nextShake,
                             glassShatterFlash = nextShatter,
-                            rainbowStrobe = valNow >= 6000,
+                            rainbowStrobe = nextRainbowStrobe,
                             headlineText = nextHeadline,
                             sublineText = nextSubline
                         )
@@ -1099,6 +1163,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             shutterCloseProgress = nextShutter,
             ochiburuDrop = nextOchiburu,
             blackoutAlpha = nextBlackout,
+            zenkaitenProgress = nextZenkaitenProgress,
+            rainbowStrobe = nextRainbowStrobe,
             denchuOpen = nextDenchuOpen,
             denchuOpenTimer = nextDenchuTimer,
             leftShootWarningActive = finalLeftWarnActive,
@@ -1290,7 +1356,14 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     private fun resolvePushClimax(): GameLoopTriggers {
         return if (currentWillWin) {
-            if (currentWillBlackout) {
+            val isTopTier = currentBonusBalls >= settings.machine.bonusTiers.last()
+            if (!state.isPracticeShowcase &&
+                !settings.machineId.isHanemono &&
+                isTopTier &&
+                rng.nextFloat() < 0.22f
+            ) {
+                beginZenkaitenFreeze(balls = currentBonusBalls, digit = 7)
+            } else if (currentWillBlackout) {
                 beginBlackoutFreeze(
                     balls = currentBonusBalls,
                     entersRush = currentEntersRush,
@@ -1349,6 +1422,40 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         return GameLoopTriggers(blackoutTriggered = true)
     }
 
+    private fun beginZenkaitenFreeze(balls: Int, digit: Int = 7): GameLoopTriggers {
+        currentBonusBalls = balls
+        currentEntersRush = true
+        targetDigit = digit
+        state = state.copy(
+            machineId = settings.machineId,
+            phase = SpinPhase.ZENKAITEN_FREEZE,
+            phaseElapsed = 0f,
+            zenkaitenProgress = 0f,
+            reelDigits = Triple(1, 1, 1),
+            rainbowStrobe = true,
+            vLampLit = true,
+            rightShootGuided = true,
+            bgmMode = BGM_SILENCE_FREEZE,
+            headlineText = "★ プレミア全回転フリーズ ★",
+            sublineText = "全図柄同期回転 · 超大当り＋RUSH濃厚!!",
+            bannerText = "★ 全回転フリーズ降臨!! ★",
+            bannerTimer = 2.8f,
+            cameraShake = 0.45f,
+            pushPromptActive = false,
+            pushMashGauge = 0f,
+            ochiburuDrop = 0f,
+            blackoutAlpha = 0f,
+            denchuOpen = false,
+            denchuOpenTimer = 0f,
+            leftShootWarningActive = false,
+            leftShootWarningTimer = 0f,
+            reserveUpgradeFlash = 0f,
+            reserveUpgradedTo = null,
+            spExpectationStars = 0
+        )
+        return GameLoopTriggers(zenkaitenTriggered = true)
+    }
+
     private fun triggerGimmickCrashAndBonus(balls: Int, entersRush: Boolean, digit: Int): GameLoopTriggers {
         val m = settings.machine
         currentEntersRush = entersRush
@@ -1357,6 +1464,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             balls >= 12000 -> when (m.id) {
                 MachineId.PRISM_AURORA -> "プリズム∞ 12000 AURORA BONUS!!"
                 MachineId.SOLAR_EMPEROR -> "天照 12000 SOLAR BONUS!!"
+                MachineId.COSMIC_LEVIATHAN -> "星海神Ω 12000 COSMIC BONUS!!"
                 else -> "超12000 BONUS!!"
             }
             balls >= 10500 -> if (m.id == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500 MILLENNIUM BONUS!!" else "極限 10500 BONUS!!"
@@ -1371,6 +1479,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 MachineId.STELLAR_ANGEL -> "蒼星 6000 BONUS!!"
                 MachineId.CRIMSON_VALKYRIE -> "紅蓮 6000 VALKYRIE BONUS!!"
                 MachineId.SOLAR_EMPEROR -> "天照 6000 SOLAR BONUS!!"
+                MachineId.COSMIC_LEVIATHAN -> "星海神Ω 6000 COSMIC BONUS!!"
+                MachineId.MIDNIGHT_JAZZ_CASINO -> "紅玉カジノ 6000 VIP JACKPOT!!"
                 else -> "超 6000 BONUS!!"
             }
             balls >= 4800 -> when (m.id) {
@@ -1417,6 +1527,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             attackerBallCountInRound = 0,
             pushPromptActive = false,
             blackoutAlpha = 0f,
+            zenkaitenProgress = 0f,
             gimmickDropProgress = 0.08f,
             shutterCloseProgress = 0.0f,
             ochiburuDrop = 0f,

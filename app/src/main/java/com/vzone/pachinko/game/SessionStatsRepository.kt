@@ -14,7 +14,7 @@ enum class ParlorTrophy(
     MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
     HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
     FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
-    ALL_7_MACHINES("全18機種制覇", "全18機種すべてに着席", "王", 0xFFFF7A26)
+    ALL_7_MACHINES("全20機種制覇", "全20機種すべてに着席", "王", 0xFFFF7A26)
 }
 
 data class MachineLifetimeRecord(
@@ -94,6 +94,18 @@ class SessionStatsRepository(context: Context) {
 
     fun saveSfxVolume(vol: Float) {
         prefs.edit().putFloat(KEY_SFX_VOL, vol.coerceIn(0f, 1.5f)).apply()
+    }
+
+    fun loadParlorAmbienceEnabled(): Boolean = prefs.getBoolean(KEY_PARLOR_AMBIENCE, true)
+
+    fun saveParlorAmbienceEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PARLOR_AMBIENCE, enabled).apply()
+    }
+
+    fun loadTrajectoryGuideEnabled(): Boolean = prefs.getBoolean(KEY_TRAJECTORY_GUIDE, false)
+
+    fun saveTrajectoryGuideEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TRAJECTORY_GUIDE, enabled).apply()
     }
 
     fun loadUnlockedTrophies(): Set<ParlorTrophy> {
@@ -189,5 +201,7 @@ class SessionStatsRepository(context: Context) {
         private const val KEY_SFX_VOL = "sfx_volume"
         private const val KEY_TROPHIES = "unlocked_trophies"
         private const val KEY_SEATED_MACHINES = "seated_machines"
+        private const val KEY_PARLOR_AMBIENCE = "parlor_ambience"
+        private const val KEY_TRAJECTORY_GUIDE = "trajectory_guide"
     }
 }
