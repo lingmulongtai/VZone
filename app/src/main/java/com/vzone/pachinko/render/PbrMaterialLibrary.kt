@@ -73,6 +73,15 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val starVLamp: MaterialInstance
     val dualShutter: MaterialInstance
     val parlorIslandFrame: MaterialInstance
+    val parlorWalnutCounter: MaterialInstance
+    val parlorSandChassis: MaterialInstance
+    val parlorSandLed: MaterialInstance
+    val parlorBanknote: MaterialInstance
+    val parlorIcCard: MaterialInstance
+    val parlorBeverageCan: MaterialInstance
+    val parlorAcrylicPartition: MaterialInstance
+    val parlorNeighborCabinet: MaterialInstance
+    val parlorNeighborLed: MaterialInstance
     val sparkShard: MaterialInstance
     val sideInterlockClaw: MaterialInstance
     val rotatingHaloGear: MaterialInstance
@@ -601,6 +610,100 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 1.0f, 0.88f, 0.42f, 0.0f)
         }
 
+        // 11x. Luxury Satin Dark-Walnut Parlor Island Counter Desk
+        parlorWalnutCounter = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.145f, 0.082f, 0.048f)
+            setParameter("metallic", 0.04f)
+            setParameter("roughness", 0.34f)
+            setParameter("reflectance", 0.68f)
+            setParameter("clearCoat", 0.55f)
+            setParameter("clearCoatRoughness", 0.14f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11y. Brushed Dark Gunmetal Anodized Aluminum Inter-Machine Smart Sand Unit (台間サンド)
+        parlorSandChassis = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.075f, 0.084f, 0.105f)
+            setParameter("metallic", 0.86f)
+            setParameter("roughness", 0.28f)
+            setParameter("reflectance", 0.90f)
+            setParameter("clearCoat", 0.45f)
+            setParameter("clearCoatRoughness", 0.12f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11z. Dynamic Emissive Smart Sand Status LED (emerald active / amber standby / call beacon)
+        parlorSandLed = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.10f, 0.92f, 0.62f)
+            setParameter("metallic", 0.14f)
+            setParameter("roughness", 0.12f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.90f)
+            setParameter("clearCoatRoughness", 0.04f)
+            setParameter("emissiveColor", 0.10f, 0.94f, 0.64f, 2.25f)
+        }
+
+        // 11aa. Crisp Warm Gold/Emerald Japanese-Style Paper Banknote Satin Sheen + Subtle Hologram Glint
+        parlorBanknote = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.86f, 0.80f, 0.64f)
+            setParameter("metallic", 0.12f)
+            setParameter("roughness", 0.52f)
+            setParameter("reflectance", 0.58f)
+            setParameter("clearCoat", 0.18f)
+            setParameter("clearCoatRoughness", 0.28f)
+            setParameter("emissiveColor", 0.82f, 0.72f, 0.40f, 0.14f)
+        }
+
+        // 11ab. Sleek Pearl-Obsidian IC Smart Card with Subtle Gold Metallic Sheen
+        parlorIcCard = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.13f, 0.14f, 0.19f)
+            setParameter("metallic", 0.72f)
+            setParameter("roughness", 0.18f)
+            setParameter("reflectance", 0.95f)
+            setParameter("clearCoat", 0.85f)
+            setParameter("clearCoatRoughness", 0.05f)
+            setParameter("emissiveColor", 0.90f, 0.74f, 0.28f, 0.06f)
+        }
+
+        // 11ac. Chilled Brushed Metallic Sapphire/Silver Parlor Canned Coffee Aluminum
+        parlorBeverageCan = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.18f, 0.36f, 0.68f)
+            setParameter("metallic", 0.94f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.70f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11ad. Smoked Translucent Glass/Acrylic Inter-Seat Privacy Divider Panels (分煙ボード)
+        parlorAcrylicPartition = glassMaterial.createInstance().apply {
+            setParameter("glassTint", 0.24f, 0.30f, 0.40f)
+            setParameter("baseOpacity", 0.16f)
+        }
+
+        // 11ae. Dark Obsidian Matte-Metallic Neighboring Parlor Island Cabinet Frames & Hall Plinths
+        parlorNeighborCabinet = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.055f, 0.062f, 0.084f)
+            setParameter("metallic", 0.78f)
+            setParameter("roughness", 0.32f)
+            setParameter("reflectance", 0.80f)
+            setParameter("clearCoat", 0.35f)
+            setParameter("clearCoatRoughness", 0.14f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11af. Softly Breathing Neighbor Parlor Ambient Neon Strips & Warm Canopy Downlight Strips
+        parlorNeighborLed = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.88f, 0.74f, 0.54f)
+            setParameter("metallic", 0.20f)
+            setParameter("roughness", 0.16f)
+            setParameter("reflectance", 0.90f)
+            setParameter("clearCoat", 0.75f)
+            setParameter("clearCoatRoughness", 0.06f)
+            setParameter("emissiveColor", 0.94f, 0.72f, 0.42f, 1.30f)
+        }
+
         // 12. Laminated clearcoat acrylic & brushed-foil playfield backplate (セル盤面)
         boardPlate = boardTexturedMaterial.createInstance().apply {
             setParameter("roughness", 0.34f)
@@ -1105,6 +1208,90 @@ class PbrMaterialLibrary(private val engine: Engine) {
         }
     }
 
+    /**
+     * Drives the physical left inter-machine Smart Sand Unit (台間サンド) status light strips:
+     * staff-call urgent amber/crimson beacon, banknote feeding emerald-gold surge,
+     * active IC-card inserted emerald glow, or calm amber standby breathing.
+     */
+    fun setSandLedState(
+        inserted: Boolean,
+        feedingBill: Boolean,
+        staffCallActive: Boolean,
+        pulse: Float
+    ) {
+        val p = pulse.coerceIn(0f, 1f)
+        when {
+            staffCallActive -> {
+                val r = 1.0f
+                val g = 0.20f + 0.54f * p
+                val b = 0.06f
+                parlorSandLed.setParameter("baseColor", r, g, b)
+                parlorSandLed.setParameter("emissiveColor", r, g, b, 3.4f + 4.2f * p)
+            }
+            feedingBill -> {
+                val r = 0.18f + 0.74f * p
+                val g = 1.0f
+                val b = 0.36f + 0.24f * (1f - p)
+                parlorSandLed.setParameter("baseColor", r, g, b)
+                parlorSandLed.setParameter("emissiveColor", r, g, b, 3.2f + 3.4f * p)
+            }
+            inserted -> {
+                val r = 0.08f
+                val g = 0.95f
+                val b = 0.58f
+                parlorSandLed.setParameter("baseColor", r, g, b)
+                parlorSandLed.setParameter("emissiveColor", r, g, b, 2.2f + 0.90f * p)
+            }
+            else -> {
+                val r = 0.98f
+                val g = 0.68f
+                val b = 0.16f
+                parlorSandLed.setParameter("baseColor", r, g, b)
+                parlorSandLed.setParameter("emissiveColor", r, g, b, 1.25f + 0.85f * p)
+            }
+        }
+    }
+
+    /**
+     * Applies denomination tinting (e.g. ¥1,000 cobalt-slate, ¥5,000 violet-lilac, ¥10,000 warm gold)
+     * to the 3D animated banknote sliding into the physical Sand unit bill acceptor.
+     */
+    fun setBanknoteTint(r: Float, g: Float, b: Float) {
+        val cr = r.coerceIn(0f, 1f)
+        val cg = g.coerceIn(0f, 1f)
+        val cb = b.coerceIn(0f, 1f)
+        parlorBanknote.setParameter("baseColor", cr, cg, cb)
+        parlorBanknote.setParameter(
+            "emissiveColor",
+            (cr * 0.86f + 0.12f).coerceAtMost(1f),
+            (cg * 0.86f + 0.10f).coerceAtMost(1f),
+            (cb * 0.86f + 0.06f).coerceAtMost(1f),
+            0.15f
+        )
+    }
+
+    /**
+     * Softly animates surrounding Tokyo parlor island ambient neon trims & overhead canopy
+     * downlight strips, gently lifting energy during FEVER without distracting from the hero cabinet.
+     */
+    fun updateParlorAmbience(timeSec: Float, feverActive: Boolean) {
+        if (feverActive) {
+            val pulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 6.4f)
+            val r = 0.98f
+            val g = 0.56f + 0.30f * pulse
+            val b = 0.24f + 0.44f * (1f - pulse)
+            parlorNeighborLed.setParameter("baseColor", r, g, b)
+            parlorNeighborLed.setParameter("emissiveColor", r, g, b, 1.95f + 1.05f * pulse)
+        } else {
+            val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 1.15f)
+            val r = 0.62f + 0.34f * breathe
+            val g = 0.72f + 0.04f * breathe
+            val b = 0.94f - 0.50f * breathe
+            parlorNeighborLed.setParameter("baseColor", r, g, b)
+            parlorNeighborLed.setParameter("emissiveColor", r, g, b, 1.05f + 0.45f * breathe)
+        }
+    }
+
     fun destroy() {
         val instances = listOf(
             chromeBall, brassPin, brassInochiPin, steelRail, innerRail,
@@ -1116,7 +1303,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
             graphicaPearlWhite, graphicaMatteBlack, graphicaChromeHardware, graphicaUpperGold,
             crystalPushHousing, crystalPushCoreLed, crystalPushCap, graphicaHandleKnob,
             throughGateNeon, denchuWing, starVLamp, dualShutter,
-            parlorIslandFrame, sparkShard,
+            parlorIslandFrame, parlorWalnutCounter, parlorSandChassis, parlorSandLed,
+            parlorBanknote, parlorIcCard, parlorBeverageCan, parlorAcrylicPartition,
+            parlorNeighborCabinet, parlorNeighborLed,
+            sparkShard,
             sideInterlockClaw, rotatingHaloGear, patoBeaconDome, patoReflectorVane,
             boardPlate, lcdScreen, frontGlass, ledStrips
         )

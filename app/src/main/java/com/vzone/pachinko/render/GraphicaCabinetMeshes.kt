@@ -3799,6 +3799,243 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9p. Solar Emperor PUSH Cap (e 天照・ソーラーエンペラー 777):
+    //     Shared 36-flute CNC knurled outer watch bezel, forged double concentric
+    //     Sun-Corona bezel rings, 12 radiating faceted sunburst rays, and a central
+    //     multifaceted Solar Jewel Medallion peaking at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildSolarEmperorPushCapMesh(engine: Engine): MeshData =
+        buildSolarEmperorPushCapRaw().upload(engine)
+
+    internal fun buildSolarEmperorPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed solar medallion chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Concentric forged Solar Corona Bezel Rings
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0332f,
+            width = 0.0019f,
+            low = 0.0146f,
+            high = 0.0218f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0282f,
+            width = 0.0015f,
+            low = 0.0154f,
+            high = 0.0226f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 Perimeter Sun-Claw Clamp Lugs & Solar Diamond Pip Studs
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isMajor = i % 2 == 0
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0324f, s * 0.0324f), if (isMajor) 0.0020f else 0.0015f, 1.00f),
+                    CabCut(V2(c * 0.0416f, s * 0.0416f), if (isMajor) 0.0023f else 0.0017f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = if (isMajor) 0.0184f else 0.0170f,
+                bevel = 0.42f
+            )
+            if (isMajor) {
+                diamondGem(
+                    cx = c * 0.0332f,
+                    cy = s * 0.0332f,
+                    cz = 0.0216f,
+                    rx = 0.0021f,
+                    ry = 0.0021f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0013f,
+                    uBase = i / 12f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0332f, s * 0.0332f, 0f),
+                    r = 0.0016f,
+                    low = 0.0180f,
+                    high = 0.0224f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // 12 Faceted Sunburst Rays radiating from central solar hub to outer corona ring
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isMajor = i % 2 == 0
+            facetedCrystalPlume(
+                root = V2(c * 0.0128f, s * 0.0128f),
+                tip = V2(c * (if (isMajor) 0.0308f else 0.0268f), s * (if (isMajor) 0.0308f else 0.0268f)),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = if (isMajor) 0.0027f else 0.0020f,
+                zBack = 0.0146f,
+                zEdge = 0.0188f,
+                zCrown = if (isMajor) 0.0218f else 0.0208f,
+                zRidge = if (isMajor) 0.0232f else 0.0220f,
+                steps = 5
+            )
+        }
+
+        // Inner Solar Setting Collar & Stepped Hub Plinth
+        boss(V3.ZERO, r = 0.0160f, low = 0.0142f, high = 0.0192f, sides = 12, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0164f,
+            width = 0.0015f,
+            low = 0.0154f,
+            high = 0.0218f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // Hero Multifaceted Central Solar Sunburst Jewel Core peaking at EXACT z = +0.02480m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0142f,
+            rDiagonal = 0.0126f,
+            rValley = 0.0082f,
+            zBase = 0.0168f,
+            zGirdle = 0.0196f,
+            zCrown1 = 0.0220f,
+            zCrown2 = 0.0235f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9q. Cyber-Kruun PUSH Cap (P 羽根モノ・サイバークルーン NEO):
+    //     Shared 36-flute CNC knurled outer watch bezel, 2-tier Hexagonal Cyber-Reactor
+    //     bezel ring, 6 angular turbine stator blades, 3-node Kruun gyro triad, and
+    //     a central hex plasma core peaking crisply at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildCyberKruunPushCapMesh(engine: Engine): MeshData =
+        buildCyberKruunPushCapRaw().upload(engine)
+
+    internal fun buildCyberKruunPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed cyber-reactor chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 2-Tier Counter-Phased Hexagonal Cyber-Reactor Shroud Rings
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0282f,
+            rOuter = 0.0348f,
+            zLow = 0.0142f,
+            zHigh = 0.0214f,
+            phaseDeg = 0f
+        )
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0246f,
+            rOuter = 0.0276f,
+            zLow = 0.0168f,
+            zHigh = 0.0226f,
+            phaseDeg = 30f
+        )
+
+        // 6 Perimeter Cyber-Clamp Brackets & Recessed Hex Bolt Studs
+        for (i in 0 until 6) {
+            val a = (i * 60.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0320f, s * 0.0320f), 0.0024f, 1.00f),
+                    CabCut(V2(c * 0.0418f, s * 0.0418f), 0.0026f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = 0.0182f,
+                bevel = 0.40f
+            )
+            boss(
+                V3(c * 0.0384f, s * 0.0384f, 0f),
+                r = 0.0025f,
+                low = 0.0118f,
+                high = 0.0188f,
+                sides = 6,
+                bevel = 0.28f
+            )
+        }
+
+        // 6 Sleek Angular Cyber-Turbine Stator Blades spiraling across the reactor well
+        for (i in 0 until 6) {
+            val a = (i * 60.0 + 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            artDecoFeatherBlade(
+                root = V2(c * 0.0144f, s * 0.0144f),
+                tip = V2(c * 0.0278f, s * 0.0278f),
+                archSign = -1f,
+                archAmt = 0.0026f,
+                rootHalfW = 0.0025f,
+                tipHalfW = 0.0029f,
+                zBack = 0.0146f,
+                zEdge = 0.0186f,
+                zCrown = 0.0214f,
+                zRidge = 0.0228f,
+                steps = 5
+            )
+        }
+
+        // Inner Hexagonal Gyro-Core Collar + 3-Hole Kruun Triad Nodes (90 / 210 / 330 deg)
+        boss(V3.ZERO, r = 0.0156f, low = 0.0142f, high = 0.0196f, sides = 6, bevel = 0.24f)
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0132f,
+            rOuter = 0.0166f,
+            zLow = 0.0154f,
+            zHigh = 0.0222f,
+            phaseDeg = 0f
+        )
+        for (k in 0 until 3) {
+            val a = (90.0 + k * 120.0) * PI / 180.0
+            val nx = cos(a).toFloat() * 0.0094f
+            val ny = sin(a).toFloat() * 0.0094f
+            boss(V3(nx, ny, 0f), r = 0.0031f, low = 0.0186f, high = 0.0230f, sides = 12, bevel = 0.28f)
+        }
+
+        // Central Stepped Hexagonal Plasma-Core Crown peaking cleanly at EXACT z = +0.02480m!
+        lathe(
+            segments = 6,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0000f, 0.0184f, 0f, -1f),
+                CabRing(0.0074f, 0.0184f, 0f, -1f),
+                CabRing(0.0078f, 0.0196f, 1f, 0f),
+                CabRing(0.0076f, 0.0216f, 0.85f, 0.52f),
+                CabRing(0.0052f, 0.0238f, 0.52f, 0.85f),
+                CabRing(0.0028f, 0.0246f, 0.20f, 0.98f),
+                CabRing(0.0000f, 0.0248f, 0f, 1f)
+            )
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. VZone Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -9942,6 +10179,456 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21f7. Machine Gimmick #16: Solar Emperor (e 天照・ソーラーエンペラー 777)
+    //       Radiant 12-Ray Solar Sun-Disk Crest: forged concentric sun halo rings,
+    //       12 faceted sunburst rays radiating cleanly, and a central multifaceted
+    //       solar jewel core!
+    //       Exact envelope parity:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildSolarEmperorGimmickMesh(engine: Engine): MeshData =
+        buildSolarEmperorGimmickRaw().upload(engine)
+
+    internal fun buildSolarEmperorGimmickRaw(): RawMesh = rawMesh {
+        // 21f7-a. Forged Concentric Solar Halo Rings & Grounded Plinth
+        boss(V3.ZERO, r = 0.0220f, low = 0.0142f, high = 0.0196f, sides = 24, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0318f,
+            width = 0.0020f,
+            low = 0.0146f,
+            high = 0.0224f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0224f,
+            width = 0.0017f,
+            low = 0.0154f,
+            high = 0.0232f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // 12 Radial Solar Halo Bridges + Alternating Perimeter Sun-Diamond Studs
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0205f, s * 0.0205f), 0.0013f, 0.94f),
+                    CabCut(V2(c * 0.0320f, s * 0.0320f), 0.0015f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0220f,
+                bevel = 0.42f
+            )
+            if (i % 2 == 0) {
+                diamondGem(
+                    cx = c * 0.0318f,
+                    cy = s * 0.0318f,
+                    cz = 0.0220f,
+                    rx = 0.0021f,
+                    ry = 0.0021f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0013f,
+                    uBase = i / 12f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0318f, s * 0.0318f, 0f),
+                    r = 0.0018f,
+                    low = 0.0182f,
+                    high = 0.0230f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // 21f7-b. 12 Radiating Faceted Sunburst Rays (Elliptical Imperial Solar Silhouette)
+        // Zenith (+90 deg) & Nadir (-90 deg) Vertical Crown Rays reaching EXACT y = ±0.0432m!
+        for (ySign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(0f, ySign * 0.0235f),
+                tip = V2(0f, ySign * 0.0432f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0046f,
+                zBack = 0.0146f,
+                zEdge = 0.0196f,
+                zCrown = 0.0234f,
+                zRidge = 0.0252f,
+                steps = 6
+            )
+        }
+
+        // Flanking Left & Right Armored Solar Mantle + 5 Symmetric Faceted Sunburst Rays per Side
+        // (2 vertical + 2*5 lateral = 12 primary sunburst rays!)
+        for (sign in listOf(-1f, 1f)) {
+            val solarMantle = listOf(
+                V2(sign * 0.0250f, 0.0205f),
+                V2(sign * 0.0468f, 0.0235f),
+                V2(sign * 0.0585f, 0.0110f),
+                V2(sign * 0.0585f, -0.0110f),
+                V2(sign * 0.0468f, -0.0235f),
+                V2(sign * 0.0250f, -0.0205f)
+            )
+            extrudeBeveledPoly(solarMantle, zBack = 0.0142f, zFront = 0.0214f, bevelXY = 0.0012f, bevelZ = 0.0016f)
+
+            // Ray 1 (60 deg / 120 deg): Upper steep solar ray
+            facetedCrystalPlume(
+                root = V2(sign * 0.0135f, 0.0235f),
+                tip = V2(sign * 0.0375f, 0.0402f),
+                archSign = sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0034f,
+                zBack = 0.0146f,
+                zEdge = 0.0192f,
+                zCrown = 0.0226f,
+                zRidge = 0.0242f,
+                steps = 6
+            )
+            // Ray 2 (30 deg / 150 deg): Upper-wide solar flare wing ray
+            facetedCrystalPlume(
+                root = V2(sign * 0.0235f, 0.0145f),
+                tip = V2(sign * 0.0755f, 0.0322f),
+                archSign = sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0040f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            // Ray 3 (0 deg / 180 deg): HERO Equatorial Solar Spear Ray reaching EXACT x = ±0.0868m!
+            facetedCrystalPlume(
+                root = V2(sign * 0.0265f, 0.0000f),
+                tip = V2(sign * 0.0868f, 0.0000f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0048f,
+                zBack = 0.0144f,
+                zEdge = 0.0198f,
+                zCrown = 0.0236f,
+                zRidge = 0.0254f,
+                steps = 7
+            )
+            // Ray 4 (-30 deg / -150 deg): Lower-wide solar flare wing ray
+            facetedCrystalPlume(
+                root = V2(sign * 0.0235f, -0.0145f),
+                tip = V2(sign * 0.0755f, -0.0322f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0040f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            // Ray 5 (-60 deg / -120 deg): Lower steep solar ray
+            facetedCrystalPlume(
+                root = V2(sign * 0.0135f, -0.0235f),
+                tip = V2(sign * 0.0375f, -0.0402f),
+                archSign = -sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0034f,
+                zBack = 0.0146f,
+                zEdge = 0.0192f,
+                zCrown = 0.0226f,
+                zRidge = 0.0242f,
+                steps = 6
+            )
+
+            // Secondary Tier-2 Proud Solar Crown Rib Overlays + Wing-Shoulder Solar Jewels
+            for (ySign in listOf(-1f, 1f)) {
+                facetedCrystalPlume(
+                    root = V2(sign * 0.0310f, ySign * 0.0115f),
+                    tip = V2(sign * 0.0665f, ySign * 0.0185f),
+                    archSign = sign * ySign,
+                    archAmt = 0.0012f,
+                    maxHalfW = 0.0029f,
+                    zBack = 0.0182f,
+                    zEdge = 0.0212f,
+                    zCrown = 0.0238f,
+                    zRidge = 0.0250f,
+                    steps = 5
+                )
+            }
+            diamondGem(
+                cx = sign * 0.0470f,
+                cy = 0.0000f,
+                cz = 0.0234f,
+                rx = 0.0032f,
+                ry = 0.0028f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.50f
+            )
+        }
+
+        // 21f7-c. Central Multifaceted Solar Jewel Core peaking at EXACT z = +0.0260m!
+        boss(V3.ZERO, r = 0.0184f, low = 0.0164f, high = 0.0216f, sides = 12, bevel = 0.26f)
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0176f,
+            rDiagonal = 0.0156f,
+            rValley = 0.0094f,
+            zBase = 0.0182f,
+            zGirdle = 0.0208f,
+            zCrown1 = 0.0232f,
+            zCrown2 = 0.0248f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f8. Machine Gimmick #17: Cyber-Kruun (P 羽根モノ・サイバークルーン NEO)
+    //       Futuristic Cyber-Kruun Reactor Wing Crest: sleek angular cyber-wings
+    //       framing a counter-phased hexagonal neon gyro-reactor core with a
+    //       3-node Kruun triad!
+    //       Exact envelope parity:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildCyberKruunGimmickMesh(engine: Engine): MeshData =
+        buildCyberKruunGimmickRaw().upload(engine)
+
+    internal fun buildCyberKruunGimmickRaw(): RawMesh = rawMesh {
+        // 21f8-a. Counter-Phased Hexagonal Cyber-Reactor Shroud Rings & Cooling Spokes
+        boss(V3.ZERO, r = 0.0214f, low = 0.0142f, high = 0.0196f, sides = 6, bevel = 0.24f)
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0274f,
+            rOuter = 0.0324f,
+            zLow = 0.0146f,
+            zHigh = 0.0222f,
+            phaseDeg = 30f
+        )
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0194f,
+            rOuter = 0.0234f,
+            zLow = 0.0156f,
+            zHigh = 0.0232f,
+            phaseDeg = 0f
+        )
+
+        for (i in 0 until 6) {
+            val a = (i * 60.0 + 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0196f, s * 0.0196f), 0.0016f, 0.94f),
+                    CabCut(V2(c * 0.0312f, s * 0.0312f), 0.0018f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0222f,
+                bevel = 0.40f
+            )
+            boss(
+                V3(c * 0.0308f, s * 0.0308f, 0f),
+                r = 0.0022f,
+                low = 0.0184f,
+                high = 0.0236f,
+                sides = 6,
+                bevel = 0.30f
+            )
+        }
+
+        // 3-Hole Cyber-Kruun Gyro Triad Orbiting Inside the Hex Reactor + Hex Core Crystal peaking at EXACT z = +0.0260m!
+        for (k in 0 until 3) {
+            val a = (90.0 + k * 120.0) * PI / 180.0
+            val gx = cos(a).toFloat() * 0.0124f
+            val gy = sin(a).toFloat() * 0.0124f
+            boss(V3(gx, gy, 0f), r = 0.0040f, low = 0.0182f, high = 0.0236f, sides = 12, bevel = 0.28f)
+            diamondGem(
+                cx = gx,
+                cy = gy,
+                cz = 0.0232f,
+                rx = 0.0020f,
+                ry = 0.0020f,
+                depthFront = 0.0016f,
+                depthBack = 0.0012f,
+                uBase = k / 3f
+            )
+        }
+        lathe(
+            segments = 6,
+            center = V3.ZERO,
+            rings = listOf(
+                CabRing(0.0000f, 0.0180f, 0f, -1f),
+                CabRing(0.0102f, 0.0180f, 0f, -1f),
+                CabRing(0.0108f, 0.0196f, 1f, 0f),
+                CabRing(0.0104f, 0.0222f, 0.85f, 0.52f),
+                CabRing(0.0070f, 0.0246f, 0.52f, 0.85f),
+                CabRing(0.0034f, 0.0256f, 0.20f, 0.98f),
+                CabRing(0.0000f, 0.0260f, 0f, 1f)
+            )
+        )
+
+        // 21f8-b. Symmetric Upper & Lower Angular Cyber-Stabilizer Spires (EXACT y = ±0.0432m!)
+        for (ySign in listOf(-1f, 1f)) {
+            val finPoly = listOf(
+                V2(-0.0096f, ySign * 0.0268f),
+                V2(0.0096f, ySign * 0.0268f),
+                V2(0.0056f, ySign * 0.0365f),
+                V2(0.0000f, ySign * 0.0432f),
+                V2(-0.0056f, ySign * 0.0365f)
+            )
+            extrudeBeveledPoly(finPoly, zBack = 0.0146f, zFront = 0.0226f, bevelXY = 0.0007f, bevelZ = 0.0012f)
+            sweep(
+                listOf(
+                    CabCut(V2(0f, ySign * 0.0250f), 0.0020f, 0.96f),
+                    CabCut(V2(0f, ySign * 0.0398f), 0.0012f, 1.00f)
+                ),
+                low = 0.0192f,
+                high = 0.0246f,
+                bevel = 0.42f
+            )
+        }
+
+        // 21f8-c. Sleek Angular Cyber-Wings Framing the Hex Gyro-Reactor (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            // Angular stealth-fighter cyber wing chassis plate
+            val cyberMantle = listOf(
+                V2(sign * 0.0248f, 0.0205f),
+                V2(sign * 0.0495f, 0.0248f),
+                V2(sign * 0.0630f, 0.0145f),
+                V2(sign * 0.0565f, -0.0110f),
+                V2(sign * 0.0430f, -0.0205f),
+                V2(sign * 0.0248f, -0.0180f)
+            )
+            extrudeBeveledPoly(cyberMantle, zBack = 0.0142f, zFront = 0.0216f, bevelXY = 0.0011f, bevelZ = 0.0015f)
+
+            // Crisp angled cyber leading-edge armor spine
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0278f, 0.0202f), 0.0025f, 0.94f),
+                    CabCut(V2(sign * 0.0485f, 0.0252f), 0.0028f, 1.00f),
+                    CabCut(V2(sign * 0.0655f, 0.0218f), 0.0022f, 0.96f)
+                ),
+                low = 0.0188f,
+                high = 0.0246f,
+                bevel = 0.42f
+            )
+
+            // 5 Stepped Angular Cyber-Wing Thruster Blades per side
+            // Blade 1: Upper forward-swept cyber intake fin
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0285f, 0.0222f),
+                tip = V2(sign * 0.0792f, 0.0362f),
+                archSign = sign,
+                archAmt = 0.0010f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0038f,
+                zBack = 0.0146f,
+                zEdge = 0.0196f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+            // Blade 2: HERO Primary Cyber Wingtip Blade reaching EXACT x = ±0.0868m!
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0308f, 0.0135f),
+                tip = V2(sign * 0.0868f, 0.0195f),
+                archSign = sign,
+                archAmt = 0.0008f,
+                rootHalfW = 0.0040f,
+                tipHalfW = 0.0046f,
+                zBack = 0.0144f,
+                zEdge = 0.0198f,
+                zCrown = 0.0236f,
+                zRidge = 0.0252f,
+                steps = 6
+            )
+            // Blade 3: Mid-deck cyber stator vane
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, 0.0035f),
+                tip = V2(sign * 0.0802f, 0.0045f),
+                archSign = sign,
+                archAmt = 0.0006f,
+                rootHalfW = 0.0036f,
+                tipHalfW = 0.0040f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+            // Blade 4: Lower-mid cyber thrust vane
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0305f, -0.0068f),
+                tip = V2(sign * 0.0715f, -0.0128f),
+                archSign = -sign,
+                archAmt = 0.0008f,
+                rootHalfW = 0.0033f,
+                tipHalfW = 0.0036f,
+                zBack = 0.0142f,
+                zEdge = 0.0190f,
+                zCrown = 0.0224f,
+                zRidge = 0.0240f,
+                steps = 5
+            )
+            // Blade 5: Ventral stabilizer winglet
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0275f, -0.0160f),
+                tip = V2(sign * 0.0580f, -0.0290f),
+                archSign = -sign,
+                archAmt = 0.0009f,
+                rootHalfW = 0.0030f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0142f,
+                zEdge = 0.0186f,
+                zCrown = 0.0218f,
+                zRidge = 0.0232f,
+                steps = 5
+            )
+
+            // Embedded Micro-Hex Cyber Power Cell + Twin Wing-Root Sensor Jewels
+            hexagonalBezelRing(
+                cx = sign * 0.0448f,
+                cy = 0.0065f,
+                rInner = 0.0044f,
+                rOuter = 0.0072f,
+                zLow = 0.0200f,
+                zHigh = 0.0244f,
+                phaseDeg = 0f
+            )
+            diamondGem(
+                cx = sign * 0.0448f,
+                cy = 0.0065f,
+                cz = 0.0234f,
+                rx = 0.0028f,
+                ry = 0.0028f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.45f
+            )
+            boss(
+                V3(sign * 0.0420f, -0.0095f, 0f),
+                r = 0.0034f,
+                low = 0.0200f,
+                high = 0.0238f,
+                sides = 6,
+                bevel = 0.28f
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 21g. Multi-Material Articulated Kinetic Crystal Wing / Lightning-Feather Half
     //      Anchored cleanly at pivot (0, 0, 0), extending outward to +X when isRight = true:
     //      x in [0.008, 0.084], y in [-0.022, +0.028], z in [0.0175, 0.0268]
@@ -11013,6 +11700,843 @@ object GraphicaCabinetMeshes {
             bevel = 0.0006f
         )
         cylinderY(cx = 0f, cz = 0f, yMin = 0.0235f, yMax = 0.0265f, r = 0.0058f, segments = 20)
+    }
+
+    // -------------------------------------------------------------------------
+    // 27. Physical 3D Left Inter-Machine Smart Sand Unit (台間サンド)
+    //     x in [-0.358, -0.265], y in [-0.408, +0.545], z in [-0.066, +0.088]
+    //     Flush beside the left edge of the main cabinet with recessed bill throat,
+    //     recessed IC card reader bay, tactile 玉貸し/返却 buttons, USB port,
+    //     staff-call housing, chrome ball dispenser chute nozzle, and animated bill/card!
+    // -------------------------------------------------------------------------
+
+    fun buildParlorSandBodyMesh(engine: Engine): MeshData =
+        buildParlorSandBodyRaw().upload(engine)
+
+    internal fun buildParlorSandBodyRaw(): RawMesh = rawMesh {
+        // 27a. Main full-height brushed gunmetal vertical structural column
+        beveledBox(-0.358f, -0.265f, -0.408f, 0.545f, -0.066f, 0.048f, bevel = 0.0026f)
+
+        // 27b. Upper display & staff-call housing bay (y in [0.280, +0.542])
+        beveledBox(-0.355f, -0.268f, 0.280f, 0.540f, 0.044f, 0.064f, bevel = 0.0022f)
+        // Seamless mitered recessed staff call-button housing surround (y in [0.380, 0.445])
+        chamferedFrameBezel(
+            outer = listOf(
+                V2(-0.352f, 0.380f),
+                V2(-0.272f, 0.380f),
+                V2(-0.272f, 0.445f),
+                V2(-0.352f, 0.445f)
+            ),
+            inner = listOf(
+                V2(-0.338f, 0.393f),
+                V2(-0.286f, 0.393f),
+                V2(-0.286f, 0.432f),
+                V2(-0.338f, 0.432f)
+            ),
+            zBack = 0.060f,
+            zWallTop = 0.072f,
+            zCrown = 0.074f,
+            zInnerLip = 0.071f
+        )
+        // Tactile staff-call plunger boss inside recessed bay
+        beveledBox(-0.335f, -0.289f, 0.396f, 0.429f, 0.062f, 0.076f, bevel = 0.0016f)
+        // Upper acoustic/heat-vent louver ribs (y in [0.464, 0.526])
+        for (k in 0 until 5) {
+            val ly = 0.468f + k * 0.013f
+            beveledBox(-0.346f, -0.278f, ly - 0.0025f, ly + 0.0025f, 0.062f, 0.069f, bevel = 0.0007f)
+        }
+        // Mid-upper status window bezel recess framing LED display panel (y in [0.294, 0.362])
+        beveledBox(-0.348f, -0.276f, 0.294f, 0.362f, 0.061f, 0.070f, bevel = 0.0016f)
+
+        // 27c. Angled ergonomic upper bill-acceptor & IC-card control faceplate
+        //      (y in [-0.185, +0.280], projecting forward cleanly to z = +0.088m!)
+        // Solid rear backing behind recessed bill & IC card pockets so throat cavities are deeply shadowed
+        loftY(
+            listOf(
+                YSection(-0.185f, -0.356f, -0.267f, 0.044f, 0.064f, 0.0022f),
+                YSection(-0.130f, -0.356f, -0.267f, 0.044f, 0.070f, 0.0022f),
+                YSection(-0.080f, -0.356f, -0.267f, 0.044f, 0.074f, 0.0022f),
+                YSection(0.000f, -0.356f, -0.267f, 0.044f, 0.062f, 0.0022f),
+                YSection(0.220f, -0.356f, -0.267f, 0.044f, 0.062f, 0.0022f),
+                YSection(0.279f, -0.356f, -0.267f, 0.044f, 0.064f, 0.0022f)
+            )
+        )
+
+        // Sloped upper visor brow above the bill-acceptor bay (y in [0.215, 0.279], projecting to z = +0.088)
+        loftY(
+            listOf(
+                YSection(0.215f, -0.355f, -0.268f, 0.0585f, 0.088f, 0.0022f),
+                YSection(0.242f, -0.355f, -0.268f, 0.0585f, 0.086f, 0.0022f),
+                YSection(0.279f, -0.355f, -0.268f, 0.0585f, 0.066f, 0.0020f)
+            )
+        )
+
+        // Recessed bill-acceptor throat bay (y in [0.125, 0.215]):
+        // Left & right sculpted cheek walls flanking a deep physical throat (x in [-0.345, -0.279])
+        // so the 0.062m wide animated banknote slides cleanly into the pocket!
+        beveledBox(-0.3545f, -0.345f, 0.126f, 0.217f, 0.0575f, 0.0878f, bevel = 0.0016f)
+        beveledBox(-0.279f, -0.2685f, 0.126f, 0.217f, 0.0575f, 0.0878f, bevel = 0.0016f)
+        // Lower sloped bill-guide intake ramp beneath the bill throat (y in [0.083, 0.128])
+        loftY(
+            listOf(
+                YSection(0.083f, -0.355f, -0.268f, 0.0582f, 0.086f, 0.0020f),
+                YSection(0.112f, -0.355f, -0.268f, 0.0582f, 0.088f, 0.0020f),
+                YSection(0.128f, -0.355f, -0.268f, 0.0582f, 0.085f, 0.0018f)
+            )
+        )
+
+        // Recessed IC card reader bay (y in [0.005, 0.082]):
+        // Upper & lower chamfered card jaws + side cheeks framing a real physical horizontal card slot
+        // at x in [-0.342, -0.282], y in [0.036, 0.052] (clears 0.054m wide x 0.0018m thick IC card!)
+        beveledBox(-0.3545f, -0.342f, 0.0055f, 0.0845f, 0.0575f, 0.0858f, bevel = 0.0016f)
+        beveledBox(-0.282f, -0.2685f, 0.0055f, 0.0845f, 0.0575f, 0.0858f, bevel = 0.0016f)
+        // Upper IC throat jaw (y in [0.052, 0.084])
+        loftY(
+            listOf(
+                YSection(0.052f, -0.3435f, -0.2805f, 0.0585f, 0.084f, 0.0015f),
+                YSection(0.068f, -0.3435f, -0.2805f, 0.0585f, 0.087f, 0.0018f),
+                YSection(0.084f, -0.3435f, -0.2805f, 0.0585f, 0.086f, 0.0018f)
+            )
+        )
+        // Lower IC throat jaw / finger shelf (y in [0.005, 0.036])
+        loftY(
+            listOf(
+                YSection(0.005f, -0.3435f, -0.2805f, 0.0585f, 0.085f, 0.0018f),
+                YSection(0.022f, -0.3435f, -0.2805f, 0.0585f, 0.087f, 0.0018f),
+                YSection(0.036f, -0.3435f, -0.2805f, 0.0585f, 0.084f, 0.0015f)
+            )
+        )
+
+        // Ergonomic control button deck (y in [-0.132, +0.006])
+        loftY(
+            listOf(
+                YSection(-0.132f, -0.3548f, -0.2682f, 0.060f, 0.076f, 0.0020f),
+                YSection(-0.078f, -0.3548f, -0.2682f, 0.060f, 0.082f, 0.0020f),
+                YSection(-0.015f, -0.3548f, -0.2682f, 0.060f, 0.084f, 0.0020f),
+                YSection(0.006f, -0.3548f, -0.2682f, 0.060f, 0.085f, 0.0020f)
+            )
+        )
+        // Tactile button boss for 玉貸し (Ball Dispense: y in [-0.068, -0.020])
+        beveledBox(-0.341f, -0.283f, -0.068f, -0.020f, 0.078f, 0.088f, bevel = 0.0022f)
+        // Tactile button boss for 返却 (IC Card Return: y in [-0.118, -0.078])
+        beveledBox(-0.337f, -0.287f, -0.118f, -0.078f, 0.075f, 0.085f, bevel = 0.0020f)
+
+        // Seamless mitered recessed USB charging port housing (y in [-0.165, -0.135])
+        chamferedFrameBezel(
+            outer = listOf(
+                V2(-0.348f, -0.165f),
+                V2(-0.276f, -0.165f),
+                V2(-0.276f, -0.135f),
+                V2(-0.348f, -0.135f)
+            ),
+            inner = listOf(
+                V2(-0.324f, -0.156f),
+                V2(-0.300f, -0.156f),
+                V2(-0.300f, -0.144f),
+                V2(-0.324f, -0.144f)
+            ),
+            zBack = 0.064f,
+            zWallTop = 0.0745f,
+            zCrown = 0.0762f,
+            zInnerLip = 0.0735f
+        )
+        // Inner USB-A tongue contact tab recessed inside the socket
+        beveledBox(-0.319f, -0.305f, -0.1515f, -0.1485f, 0.066f, 0.0745f, bevel = 0.0004f)
+
+        // Ball chute exit housing bolster at lower right edge of console (x=-0.270, y=-0.165)
+        beveledBox(-0.292f, -0.266f, -0.184f, -0.146f, 0.062f, 0.080f, bevel = 0.0018f)
+
+        // 27d. Lower card-box & cash-stacker cabinet module (y in [-0.408, -0.185])
+        beveledBox(-0.354f, -0.268f, -0.405f, -0.187f, 0.0445f, 0.066f, bevel = 0.0022f)
+        // Upper cash-stacker security door panel & lower maintenance access panel
+        beveledBox(-0.348f, -0.274f, -0.284f, -0.194f, 0.063f, 0.070f, bevel = 0.0016f)
+        beveledBox(-0.348f, -0.274f, -0.396f, -0.294f, 0.063f, 0.070f, bevel = 0.0016f)
+        // Lower cooling louver slats on cash-stacker door
+        for (k in 0 until 4) {
+            val ly = -0.384f + k * 0.011f
+            beveledBox(-0.340f, -0.282f, ly - 0.0022f, ly + 0.0022f, 0.068f, 0.073f, bevel = 0.0006f)
+        }
+    }
+
+    fun buildParlorSandChromeMesh(engine: Engine): MeshData =
+        buildParlorSandChromeRaw().upload(engine)
+
+    internal fun buildParlorSandChromeRaw(): RawMesh = rawMesh {
+        // 27e. Machined stainless-chrome trim bezel framing the bill-acceptor mouth (y in [0.125, 0.215])
+        val billOuter = listOf(
+            V2(-0.350f, 0.125f),
+            V2(-0.274f, 0.125f),
+            V2(-0.274f, 0.215f),
+            V2(-0.350f, 0.215f)
+        )
+        val billInner = listOf(
+            V2(-0.344f, 0.131f),
+            V2(-0.280f, 0.131f),
+            V2(-0.280f, 0.209f),
+            V2(-0.344f, 0.209f)
+        )
+        chamferedFrameBezel(billOuter, billInner, zBack = 0.0830f, zWallTop = 0.0885f, zCrown = 0.0908f, zInnerLip = 0.0865f)
+        // Machined horizontal chrome bill-feed throat lips & internal stainless feed roller
+        beveledBox(-0.344f, -0.280f, 0.181f, 0.186f, 0.074f, 0.0885f, bevel = 0.0009f)
+        beveledBox(-0.344f, -0.280f, 0.154f, 0.159f, 0.074f, 0.0885f, bevel = 0.0009f)
+        cylinderX(cy = 0.170f, cz = 0.068f, xMin = -0.341f, xMax = -0.283f, r = 0.0032f, segments = 16)
+
+        // 27f. Machined stainless-chrome IC card throat lips & surround bezel (y in [0.008, 0.080])
+        val icOuter = listOf(
+            V2(-0.347f, 0.008f),
+            V2(-0.277f, 0.008f),
+            V2(-0.277f, 0.080f),
+            V2(-0.347f, 0.080f)
+        )
+        val icInner = listOf(
+            V2(-0.341f, 0.014f),
+            V2(-0.283f, 0.014f),
+            V2(-0.283f, 0.074f),
+            V2(-0.341f, 0.074f)
+        )
+        chamferedFrameBezel(icOuter, icInner, zBack = 0.0815f, zWallTop = 0.0868f, zCrown = 0.0890f, zInnerLip = 0.0850f)
+        // Upper & lower polished card-guide throat lips framing y in [0.037, 0.051]
+        beveledBox(-0.341f, -0.283f, 0.0515f, 0.0560f, 0.074f, 0.0888f, bevel = 0.0009f)
+        beveledBox(-0.341f, -0.283f, 0.0320f, 0.0365f, 0.074f, 0.0888f, bevel = 0.0009f)
+
+        // 27g. Button collars for 玉貸し & 返却 + USB port chrome trim + staff-call collar + cash-box key lock
+        val lendOuter = listOf(
+            V2(-0.345f, -0.071f),
+            V2(-0.279f, -0.071f),
+            V2(-0.279f, -0.017f),
+            V2(-0.345f, -0.017f)
+        )
+        val lendInner = listOf(
+            V2(-0.340f, -0.066f),
+            V2(-0.284f, -0.066f),
+            V2(-0.284f, -0.022f),
+            V2(-0.340f, -0.022f)
+        )
+        chamferedFrameBezel(lendOuter, lendInner, zBack = 0.0800f, zWallTop = 0.0850f, zCrown = 0.0870f, zInnerLip = 0.0840f)
+
+        val retOuter = listOf(
+            V2(-0.341f, -0.121f),
+            V2(-0.283f, -0.121f),
+            V2(-0.283f, -0.075f),
+            V2(-0.341f, -0.075f)
+        )
+        val retInner = listOf(
+            V2(-0.336f, -0.116f),
+            V2(-0.288f, -0.116f),
+            V2(-0.288f, -0.080f),
+            V2(-0.336f, -0.080f)
+        )
+        chamferedFrameBezel(retOuter, retInner, zBack = 0.0760f, zWallTop = 0.0820f, zCrown = 0.0842f, zInnerLip = 0.0810f)
+
+        // USB-A receptacle stainless trim collar
+        val usbOuter = listOf(
+            V2(-0.326f, -0.159f),
+            V2(-0.298f, -0.159f),
+            V2(-0.298f, -0.141f),
+            V2(-0.326f, -0.141f)
+        )
+        val usbInner = listOf(
+            V2(-0.322f, -0.155f),
+            V2(-0.302f, -0.155f),
+            V2(-0.302f, -0.145f),
+            V2(-0.322f, -0.145f)
+        )
+        chamferedFrameBezel(usbOuter, usbInner, zBack = 0.0725f, zWallTop = 0.0772f, zCrown = 0.0792f, zInnerLip = 0.0762f)
+
+        // Top staff-call bezel collar & lower cash-stacker tubular key lock
+        val callOuter = listOf(
+            V2(-0.342f, 0.388f),
+            V2(-0.282f, 0.388f),
+            V2(-0.282f, 0.437f),
+            V2(-0.342f, 0.437f)
+        )
+        val callInner = listOf(
+            V2(-0.336f, 0.394f),
+            V2(-0.288f, 0.394f),
+            V2(-0.288f, 0.431f),
+            V2(-0.336f, 0.431f)
+        )
+        chamferedFrameBezel(callOuter, callInner, zBack = 0.0700f, zWallTop = 0.0748f, zCrown = 0.0770f, zInnerLip = 0.0740f)
+        boss(V3(-0.312f, -0.238f, 0f), r = 0.0086f, low = 0.067f, high = 0.0745f, sides = 24, bevel = 0.25f)
+        boss(V3(-0.312f, -0.238f, 0f), r = 0.0046f, low = 0.072f, high = 0.0768f, sides = 16, bevel = 0.25f)
+
+        // 27h. Curved stainless-steel ball dispenser chute nozzle (玉払出ノズル)
+        //      Anchors cleanly into the Sand body at (-0.270, -0.165, 0.082) and arches forward
+        //      and slightly downward to (-0.232, -0.195, 0.126), clearing cabinet white armor
+        //      (z <= 0.040 at x <= -0.232) by > 35 mm and terminating cleanly beside upper tray left entrance!
+        // Turned stainless anchor collar mounted onto the Sand exit bolster
+        boss(V3(-0.270f, -0.165f, 0f), r = 0.0135f, low = 0.0740f, high = 0.0845f, sides = 24, bevel = 0.22f)
+
+        // 14-station curved watertight open-top stainless steel U-channel ball delivery spout
+        val chuteSteps = 14
+        val spine = Array(chuteSteps + 1) { i ->
+            val t = i.toFloat() / chuteSteps
+            val x = -0.270f + 0.038f * t
+            val y = -0.165f - 0.030f * t.pow(1.30f) + 0.0038f * sin(t * PI.toFloat())
+            val z = 0.082f + 0.044f * t.pow(0.86f)
+            V3(x, y, z)
+        }
+
+        // Concave U-channel cross-section in local (right, up) plane, strictly CCW so outward normals point away from metal!
+        val outerHalfW = 0.0096f
+        val innerHalfW = 0.0074f
+        val outerBotY = -0.0086f
+        val innerBotY = -0.0064f
+        val rimTopY = 0.0052f
+        val uProfile2D = listOf(
+            V2(-outerHalfW * 0.62f, outerBotY),
+            V2(outerHalfW * 0.62f, outerBotY),
+            V2(outerHalfW, outerBotY + 0.0034f),
+            V2(outerHalfW, rimTopY),
+            V2(innerHalfW, rimTopY),
+            V2(innerHalfW, innerBotY + 0.0026f),
+            V2(innerHalfW * 0.56f, innerBotY),
+            V2(-innerHalfW * 0.56f, innerBotY),
+            V2(-innerHalfW, innerBotY + 0.0026f),
+            V2(-innerHalfW, rimTopY),
+            V2(-outerHalfW, rimTopY),
+            V2(-outerHalfW, outerBotY + 0.0034f)
+        )
+        val nProf = uProfile2D.size
+        val rings = Array(chuteSteps + 1) { i ->
+            val c = spine[i]
+            val prev = spine[max(0, i - 1)]
+            val next = spine[min(chuteSteps, i + 1)]
+            val fwd = (next - prev).unit()
+            val right = fwd.cross(V3(0f, 1f, 0f)).unit()
+            val up = right.cross(fwd).unit()
+            val t = i.toFloat() / chuteSteps
+            // Subtle spout flare at exit lip for authentic stamped stainless spout silhouette
+            val flare = 1.0f + 0.10f * smoothstep(0.75f, 1.0f, t)
+            Array(nProf) { p ->
+                val pt2 = uProfile2D[p]
+                c + right * (pt2.x * flare) + up * (pt2.y * flare)
+            }
+        }
+        for (i in 0 until chuteSteps) {
+            val rA = rings[i]
+            val rB = rings[i + 1]
+            val u0 = i.toFloat() / chuteSteps
+            val u1 = (i + 1).toFloat() / chuteSteps
+            for (p in 0 until nProf) {
+                val q = (p + 1) % nProf
+                facetQuad(rA[p], rA[q], rB[q], rB[p], u0, p.toFloat() / nProf, u1, (p + 1).toFloat() / nProf)
+            }
+        }
+        // Watertight ear-clipped end caps at chute root (-fwd) and delivery lip (+fwd)
+        val capTris = earClipTriangulate(uProfile2D)
+        val rootRing = rings[0]
+        val tipRing = rings[chuteSteps]
+        for (k in capTris.indices step 3) {
+            val a = capTris[k]
+            val b = capTris[k + 1]
+            val c = capTris[k + 2]
+            facetTri(rootRing[a], rootRing[c], rootRing[b], 0f, 0.5f)
+            facetTri(tipRing[a], tipRing[b], tipRing[c], 1f, 0.5f)
+        }
+    }
+
+    fun buildParlorSandLedMesh(engine: Engine): MeshData =
+        buildParlorSandLedRaw().upload(engine)
+
+    internal fun buildParlorSandLedRaw(): RawMesh = rawMesh {
+        // 27i. Bill-acceptor throat arrow indicators (3 glowing upward-pointing chevrons on the intake ramp)
+        for (k in 0 until 3) {
+            val cy = 0.100f + k * 0.0085f
+            val arrowPoly = listOf(
+                V2(-0.324f, cy - 0.0024f),
+                V2(-0.312f, cy + 0.0026f),
+                V2(-0.300f, cy - 0.0024f),
+                V2(-0.304f, cy - 0.0038f),
+                V2(-0.312f, cy - 0.0002f),
+                V2(-0.320f, cy - 0.0038f)
+            )
+            extrudeBeveledPoly(arrowPoly, zBack = 0.0865f, zFront = 0.0908f, bevelXY = 0.0004f, bevelZ = 0.0007f)
+        }
+        // Glowing bill-throat upper slit bar
+        beveledBox(-0.340f, -0.284f, 0.194f, 0.200f, 0.0845f, 0.0905f, bevel = 0.0010f)
+
+        // 27j. IC card reader surround illuminated halo ring (4 crisp LED bars)
+        beveledBox(-0.343f, -0.281f, 0.068f, 0.073f, 0.0845f, 0.0900f, bevel = 0.0010f)
+        beveledBox(-0.343f, -0.281f, 0.015f, 0.020f, 0.0845f, 0.0900f, bevel = 0.0010f)
+        beveledBox(-0.344f, -0.339f, 0.020f, 0.068f, 0.0845f, 0.0900f, bevel = 0.0009f)
+        beveledBox(-0.285f, -0.280f, 0.020f, 0.068f, 0.0845f, 0.0900f, bevel = 0.0009f)
+
+        // 27k. 玉貸し (Ball Dispense) button perimeter halo
+        beveledBox(-0.343f, -0.281f, -0.021f, -0.017f, 0.0835f, 0.0890f, bevel = 0.0009f)
+        beveledBox(-0.343f, -0.281f, -0.071f, -0.067f, 0.0835f, 0.0890f, bevel = 0.0009f)
+        beveledBox(-0.344f, -0.340f, -0.067f, -0.021f, 0.0835f, 0.0890f, bevel = 0.0009f)
+        beveledBox(-0.284f, -0.280f, -0.067f, -0.021f, 0.0835f, 0.0890f, bevel = 0.0009f)
+
+        // 27l. Vertical edge light bar running down the outer left spine of the Sand column (x ≈ -0.356)
+        beveledBox(-0.3595f, -0.3545f, -0.370f, 0.525f, 0.044f, 0.052f, bevel = 0.0012f)
+
+        // 27m. Top staff-call lamp beacon dome & crown indicator strip (y ≈ 0.415)
+        ovalDome(
+            cx = -0.312f,
+            cy = 0.4125f,
+            rx = 0.0175f,
+            ry = 0.0125f,
+            zBack = 0.0735f,
+            zShoulder = 0.0768f,
+            zPeak = 0.0835f,
+            segments = 24,
+            domeSteps = 5
+        )
+        beveledBox(-0.344f, -0.280f, 0.528f, 0.540f, 0.056f, 0.067f, bevel = 0.0014f)
+    }
+
+    // -------------------------------------------------------------------------
+    // 28. Animated 3D Paper Banknote & 3D IC Smart-Card (Centered at Local Origin 0,0,0)
+    //     Banknote: width=0.062m (X), height=0.072m (Y), thickness=0.0014m (Z)
+    //     IC Card:  width=0.054m (X), thickness=0.0018m (Y), depth=0.082m (Z)
+    // -------------------------------------------------------------------------
+
+    fun buildParlorAnimatedBillMesh(engine: Engine): MeshData =
+        buildParlorAnimatedBillRaw().upload(engine)
+
+    internal fun buildParlorAnimatedBillRaw(): RawMesh = rawMesh {
+        // Crisp thin rectangular 3D paper banknote centered at (0, 0, 0):
+        // x in [-0.0310, +0.0310] (0.062m), y in [-0.0360, +0.0360] (0.072m), z in [-0.0007, +0.0007] (0.0014m)
+        beveledBox(-0.0310f, 0.0310f, -0.0360f, 0.0360f, -0.00050f, 0.00050f, bevel = 0.00018f)
+
+        // Raised micro-embossed front/back banknote guilloche security border & holographic central oval seal
+        // staying strictly within z in [-0.00070, +0.00070]
+        val outerBorder = listOf(
+            V2(-0.0275f, -0.0325f),
+            V2(0.0275f, -0.0325f),
+            V2(0.0275f, 0.0325f),
+            V2(-0.0275f, 0.0325f)
+        )
+        val innerBorder = listOf(
+            V2(-0.0252f, -0.0302f),
+            V2(0.0252f, -0.0302f),
+            V2(0.0252f, 0.0302f),
+            V2(-0.0252f, 0.0302f)
+        )
+        chamferedFrameBezel(outerBorder, innerBorder, zBack = 0.00042f, zWallTop = 0.00056f, zCrown = 0.00068f, zInnerLip = 0.00054f)
+        ovalDome(
+            cx = 0f,
+            cy = 0.002f,
+            rx = 0.0115f,
+            ry = 0.0155f,
+            zBack = 0.00040f,
+            zShoulder = 0.00054f,
+            zPeak = 0.00070f,
+            segments = 20,
+            domeSteps = 3
+        )
+        // Rear micro-embossed security stripe grounding back face at -0.00070m
+        beveledBox(-0.0240f, 0.0240f, -0.0060f, 0.0060f, -0.00070f, -0.00042f, bevel = 0.00010f)
+    }
+
+    fun buildParlorAnimatedIcCardMesh(engine: Engine): MeshData =
+        buildParlorAnimatedIcCardRaw().upload(engine)
+
+    internal fun buildParlorAnimatedIcCardRaw(): RawMesh = rawMesh {
+        // Rounded/beveled ISO-ID1 thin 3D IC smart-card centered at (0, 0, 0):
+        // width=0.054m (X in [-0.027, +0.027]), thickness=0.0018m (Y in [-0.0009, +0.0009]), depth=0.082m (Z in [-0.041, +0.041])
+        val hx = 0.0270f
+        val hz = 0.0410f
+        val cr = 0.0034f
+        val arcSegs = 5
+        val roundedXZ = buildList {
+            // 4 rounded corners in XZ plane
+            val corners = arrayOf(
+                Triple(hx - cr, hz - cr, 0.0),
+                Triple(-(hx - cr), hz - cr, PI * 0.5),
+                Triple(-(hx - cr), -(hz - cr), PI),
+                Triple(hx - cr, -(hz - cr), PI * 1.5)
+            )
+            for ((cx, cz, startAng) in corners) {
+                for (s in 0..arcSegs) {
+                    val a = startAng + (PI * 0.5) * s / arcSegs
+                    add(V2(cx + cos(a).toFloat() * cr, cz + sin(a).toFloat() * cr))
+                }
+            }
+        }
+        extrudeBeveledPolyY(
+            rawPtsXZ = roundedXZ,
+            yMin = -0.00072f,
+            yMax = 0.00072f,
+            bevelXZ = 0.00028f,
+            bevelY = 0.00024f
+        )
+
+        // Raised micro-embossed EMV smart-chip pad on top (+Y) face peaking at exact y = +0.00090m
+        beveledBox(-0.0175f, -0.0055f, 0.00060f, 0.00090f, -0.0185f, -0.0075f, bevel = 0.00012f)
+        // Embossed insertion direction chevron near leading (-Z) card edge
+        val arrowXZ = listOf(
+            V2(-0.0075f, -0.0265f),
+            V2(0.0000f, -0.0345f),
+            V2(0.0075f, -0.0265f),
+            V2(0.0040f, -0.0265f),
+            V2(0.0000f, -0.0308f),
+            V2(-0.0040f, -0.0265f)
+        )
+        extrudeBeveledPolyY(arrowXZ, yMin = 0.00060f, yMax = 0.00086f, bevelXZ = 0.00012f, bevelY = 0.00008f)
+        // Rear magnetic stripe micro-relief on bottom (-Y) face reaching exact y = -0.00090m
+        beveledBox(0.0105f, 0.0215f, -0.00090f, -0.00060f, -0.0385f, 0.0385f, bevel = 0.00010f)
+    }
+
+    // -------------------------------------------------------------------------
+    // 29. Full Surrounding Tokyo Parlor Island Architecture (x in [-1.12, +1.12])
+    //     - Walnut Island Counter Desk w/ real recessed cup-holder pocket & coaster tray
+    //     - Japanese Canned Coffee sitting neatly in left counter cup holder
+    //     - Smoked Acrylic Inter-Seat Privacy Divider Panels (分煙ボード)
+    //     - Flanking Left/Right Neighbor Cabinets, Overhead Canopy & Hall Plinths
+    //     - Ambient Neighbor & Overhead Canopy / Under-Counter LED Strips
+    // -------------------------------------------------------------------------
+
+    fun buildParlorWalnutCounterMesh(engine: Engine): MeshData =
+        buildParlorWalnutCounterRaw().upload(engine)
+
+    internal fun buildParlorWalnutCounterRaw(): RawMesh = rawMesh {
+        // 29a. Continuous luxury dark-walnut counter slab (x in [-1.12, +1.12], y in [-0.468, -0.412], z in [-0.070, +0.255])
+        // Split cleanly around the REAL recessed circular cup-holder pocket at (x = -0.312, z = +0.182, r = 0.0315m)!
+        val cupCx = -0.312f
+        val cupCz = 0.182f
+        val tileHalf = 0.042f // x in [-0.354, -0.270], z in [+0.140, +0.224]
+
+        // Left slab wing (x in [-1.12, -0.353]) & Right slab wing (x in [-0.271, +1.12])
+        beveledBox(-1.120f, cupCx - tileHalf + 0.001f, -0.468f, -0.412f, -0.070f, 0.236f, bevel = 0.0022f)
+        beveledBox(cupCx + tileHalf - 0.001f, 1.120f, -0.468f, -0.412f, -0.070f, 0.236f, bevel = 0.0022f)
+        // Rear & front bridge segments inside cup-holder column x in [-0.354, -0.270] (non-coincident vertical seams!)
+        beveledBox(cupCx - tileHalf, cupCx + tileHalf, -0.4675f, -0.4122f, -0.0695f, cupCz - tileHalf + 0.001f, bevel = 0.0016f)
+        beveledBox(cupCx - tileHalf, cupCx + tileHalf, -0.4675f, -0.4122f, cupCz + tileHalf - 0.001f, 0.2355f, bevel = 0.0016f)
+
+        // Solid counter floor directly underneath the recessed cup-holder pocket (y in [-0.4678, -0.433], 1 mm clear of can bottom -0.432!)
+        beveledBox(cupCx - tileHalf - 0.0005f, cupCx + tileHalf + 0.0005f, -0.4678f, -0.4332f, cupCz - tileHalf - 0.0005f, cupCz + tileHalf + 0.0005f, bevel = 0.0012f)
+        // Watertight annular polar-to-rect walnut top tile framing the real circular cup-holder bore (r = 0.0315m)!
+        polarRectShellY(
+            cx = cupCx,
+            cz = cupCz,
+            rInner = 0.0315f,
+            xMin = cupCx - tileHalf,
+            xMax = cupCx + tileHalf,
+            zMin = cupCz - tileHalf,
+            zMax = cupCz + tileHalf,
+            yBot = -0.4330f,
+            yTop = -0.4120f,
+            segments = 48,
+            radialSteps = 3
+        )
+        // Stepped recessed cup-holder collar bezel rim lining the hole (rInner = 0.0300m, rOuter = 0.0365m)
+        latheY(
+            segments = 48,
+            center = V3(cupCx, 0f, cupCz),
+            rings = listOf(
+                CabRing(0.0300f, -0.4334f, 0f, -1f),
+                CabRing(0.0322f, -0.4334f, 0f, -1f),
+                CabRing(0.0322f, -0.4140f, 1f, 0f),
+                CabRing(0.0365f, -0.4140f, 0f, -1f),
+                CabRing(0.0365f, -0.4112f, 1f, 0f),
+                CabRing(0.0352f, -0.4102f, 0.55f, 0.83f),
+                CabRing(0.0312f, -0.4102f, 0f, 1f),
+                CabRing(0.0300f, -0.4114f, -0.71f, 0.71f),
+                CabRing(0.0300f, -0.4334f, -1f, 0f)
+            )
+        )
+
+        // 29b. Bullnose beveled ergonomic front armrest edge spanning full width x in [-1.12, +1.12], z in [+0.232, +0.255]
+        val bullnosePtsYZ = listOf(
+            V2(-0.4680f, 0.2320f),
+            V2(-0.4680f, 0.2440f),
+            V2(-0.4635f, 0.2512f),
+            V2(-0.4545f, 0.2546f),
+            V2(-0.4400f, 0.2550f),
+            V2(-0.4255f, 0.2546f),
+            V2(-0.4165f, 0.2512f),
+            V2(-0.4120f, 0.2440f),
+            V2(-0.4120f, 0.2320f)
+        )
+        extrudeBeveledPolyX(bullnosePtsYZ, xMin = -1.120f, xMax = 1.120f, bevelYZ = 0.0012f, bevelX = 0.0030f)
+
+        // 29c. Recessed right-side personal coaster tray on the player desk (x in [+0.218, +0.312], z in [+0.146, +0.222])
+        // Non-overlapping corner trim rails so zero edges coincide
+        beveledBox(0.218f, 0.312f, -0.413f, -0.4092f, 0.146f, 0.153f, bevel = 0.0010f)
+        beveledBox(0.218f, 0.312f, -0.413f, -0.4092f, 0.215f, 0.222f, bevel = 0.0010f)
+        beveledBox(0.2185f, 0.2255f, -0.4128f, -0.4094f, 0.1525f, 0.2155f, bevel = 0.0009f)
+        beveledBox(0.3045f, 0.3115f, -0.4128f, -0.4094f, 0.1525f, 0.2155f, bevel = 0.0009f)
+
+        // 29d. Under-counter structural leg apron, cantilevered pilasters & floor kick-plate down to y = -0.780m
+        // Full-width recessed vertical knee-panel bulkhead
+        beveledBox(-1.119f, 1.119f, -0.780f, -0.4675f, -0.0695f, 0.068f, bevel = 0.0025f)
+        // Stepped under-counter horizontal fascia support beam
+        beveledBox(-1.118f, 1.118f, -0.514f, -0.4672f, 0.062f, 0.172f, bevel = 0.0024f)
+        // 4 Swept architectural walnut leg pilasters dividing the parlor seats down to floor y = -0.780m
+        val pilasterPtsYZ = listOf(
+            V2(-0.7795f, 0.060f),
+            V2(-0.7795f, 0.118f),
+            V2(-0.5600f, 0.165f),
+            V2(-0.4675f, 0.208f),
+            V2(-0.4675f, 0.060f)
+        )
+        for (px in floatArrayOf(-1.085f, -0.367f, 0.323f, 1.085f)) {
+            extrudeBeveledPolyX(pilasterPtsYZ, xMin = px - 0.022f, xMax = px + 0.022f, bevelYZ = 0.0025f, bevelX = 0.0025f)
+        }
+        // Continuous floor toe-kick baseboard plinth (y in [-0.780, -0.728])
+        beveledBox(-1.118f, 1.118f, -0.7798f, -0.728f, -0.0685f, 0.105f, bevel = 0.0022f)
+    }
+
+    fun buildParlorBeverageCanMesh(engine: Engine): MeshData =
+        buildParlorBeverageCanRaw().upload(engine)
+
+    internal fun buildParlorBeverageCanRaw(): RawMesh = rawMesh {
+        // 29e. Sculpted 3D Japanese canned coffee / parlor drink can seated in left counter cup holder:
+        //      center (x = -0.312, z = +0.182), bottom y = -0.4320, top y = -0.3160, radius = 0.0265m!
+        val cx = -0.312f
+        val cz = 0.182f
+        val profile = listOf(
+            // Concave aluminum domed base & rolled bottom chime
+            CabRing(0.0000f, -0.4288f, 0f, -1f),
+            CabRing(0.0155f, -0.4294f, -0.18f, -0.98f),
+            CabRing(0.0195f, -0.4316f, -0.60f, -0.80f),
+            CabRing(0.0222f, -0.4320f, 0f, -1f),
+            CabRing(0.0234f, -0.4314f, 0.65f, -0.76f),
+            // Tapered lower heel rising to full 53mm diameter cylindrical aluminum body
+            CabRing(0.0265f, -0.4242f, 0.96f, -0.28f),
+            CabRing(0.0265f, -0.3980f, 1f, 0f),
+            // Subtle tactile Japanese canned coffee bead rings
+            CabRing(0.0261f, -0.3965f, 1f, 0f),
+            CabRing(0.0265f, -0.3950f, 1f, 0f),
+            CabRing(0.0265f, -0.3335f, 1f, 0f),
+            // Tapered brushed-aluminum upper neck cone
+            CabRing(0.0258f, -0.3292f, 0.92f, 0.39f),
+            CabRing(0.0238f, -0.3210f, 0.94f, 0.34f),
+            // Rolled double-seam top rim peaking at exact y = -0.3160m
+            CabRing(0.0246f, -0.3186f, 0.96f, 0.28f),
+            CabRing(0.0244f, -0.3166f, 0.65f, 0.76f),
+            CabRing(0.0233f, -0.3160f, 0f, 1f),
+            CabRing(0.0222f, -0.3168f, -0.71f, 0.71f),
+            // Recessed top lid deck
+            CabRing(0.0216f, -0.3198f, -1f, 0f),
+            CabRing(0.0205f, -0.3202f, 0f, 1f),
+            CabRing(0.0000f, -0.3202f, 0f, 1f)
+        )
+        latheY(segments = 48, center = V3(cx, 0f, cz), rings = profile)
+
+        // 29f. Sculpted Stay-On Aluminum Pull-Tab Relief & Rivet on Recessed Lid Deck (y <= -0.3172m)
+        // Central stamped aluminum rivet stud
+        cylinderY(cx = cx, cz = cz, yMin = -0.3204f, yMax = -0.3180f, r = 0.0022f, segments = 16)
+        // Scored teardrop drink opening rim boss ahead of rivet (+Z side)
+        val mouthXZ = List(16) { i ->
+            val a = 2.0 * PI * i / 16
+            V2(cx + cos(a).toFloat() * 0.0058f, cz + 0.0092f + sin(a).toFloat() * 0.0072f)
+        }
+        extrudeBeveledPolyY(mouthXZ, yMin = -0.3204f, yMax = -0.3193f, bevelXZ = 0.0004f, bevelY = 0.0002f)
+        // Sculpted stay-on pull-tab body with finger-lift tail (-Z side)
+        val tabXZ = listOf(
+            V2(cx - 0.0046f, cz + 0.0052f),
+            V2(cx + 0.0046f, cz + 0.0052f),
+            V2(cx + 0.0058f, cz - 0.0055f),
+            V2(cx + 0.0048f, cz - 0.0148f),
+            V2(cx - 0.0048f, cz - 0.0148f),
+            V2(cx - 0.0058f, cz - 0.0055f)
+        )
+        extrudeBeveledPolyY(tabXZ, yMin = -0.3194f, yMax = -0.3176f, bevelXZ = 0.0005f, bevelY = 0.0003f)
+        // Slight raised finger-pull lip at rear edge of pull-tab
+        beveledBox(cx - 0.0042f, cx + 0.0042f, -0.3182f, -0.3170f, cz - 0.0145f, cz - 0.0110f, bevel = 0.0004f)
+    }
+
+    fun buildParlorAcrylicPartitionsMesh(engine: Engine): MeshData =
+        buildParlorAcrylicPartitionsRaw().upload(engine)
+
+    internal fun buildParlorAcrylicPartitionsRaw(): RawMesh = rawMesh {
+        // 29g. Real smoked-glass/acrylic inter-seat privacy divider panels (分煙ボード)
+        //      Left:  x in [-0.372, -0.362] (clears Sand unit x = -0.358 & counter cup holder)
+        //      Right: x in [+0.318, +0.328] (clears main cabinet x = +0.264 & rotary handle)
+        //      Height: y in [-0.412, +0.585], projecting cleanly to z = +0.188m with ergonomic swept front curve!
+        val yMin = -0.412f
+        val yMax = 0.585f
+        val zBack = -0.056f
+        val curveSteps = 20
+
+        val contourYZ = buildList {
+            // Straight rear mounting edge anchored flush along island stanchion
+            add(V2(yMin, zBack))
+            // Smooth swept ergonomic front curve from counter seat (z=0.145) peaking at chest/playfield (z=0.188)
+            // and sweeping back cleanly under overhead canopy (z=0.088)
+            for (i in 0..curveSteps) {
+                val t = i.toFloat() / curveSteps
+                val y = yMin + (yMax - yMin) * t
+                val zFront = when {
+                    t < 0.25f -> {
+                        val u = t / 0.25f
+                        0.144f + (0.188f - 0.144f) * sin(u * PI * 0.5).toFloat()
+                    }
+                    t <= 0.72f -> 0.188f
+                    else -> {
+                        val u = (t - 0.72f) / 0.28f
+                        0.188f - (0.188f - 0.088f) * (1f - cos(u * PI * 0.5).toFloat())
+                    }
+                }
+                add(V2(y, zFront))
+            }
+            add(V2(yMax, zBack))
+        }
+
+        // Left smoked acrylic privacy panel (x in [-0.372, -0.362])
+        extrudeBeveledPolyX(contourYZ, xMin = -0.372f, xMax = -0.362f, bevelYZ = 0.0014f, bevelX = 0.0012f)
+        // Right smoked acrylic privacy panel (x in [+0.318, +0.328])
+        extrudeBeveledPolyX(contourYZ, xMin = 0.318f, xMax = 0.328f, bevelYZ = 0.0014f, bevelX = 0.0012f)
+    }
+
+    fun buildParlorNeighborCabinetsMesh(engine: Engine): MeshData =
+        buildParlorNeighborCabinetsRaw().upload(engine)
+
+    internal fun buildParlorNeighborCabinetsRaw(): RawMesh = rawMesh {
+        // 29h. Flanking Neighbor Pachinko Cabinets along the same island row:
+        //      Left neighbor centered at x = -0.685m; Right neighbor centered at x = +0.635m
+        for (cx in floatArrayOf(-0.685f, 0.635f)) {
+            // Full-height dark anodized neighbor cabinet rear enclosure
+            beveledBox(cx - 0.256f, cx + 0.256f, -0.410f, 0.575f, -0.070f, 0.018f, bevel = 0.0035f)
+
+            // Upper circular playfield portal bezel housing (real recessed circular cutout around r = 0.205m!)
+            polarRectShell(
+                cx = cx,
+                cy = PORTAL_CY,
+                rInner = 0.205f,
+                xMin = cx - 0.256f,
+                xMax = cx + 0.256f,
+                yMin = 0.028f,
+                yMax = 0.562f,
+                segments = 48,
+                radialSteps = 3,
+                zBackFn = { _, _ -> 0.014f },
+                zFrontFn = { frac, _ -> 0.054f - 0.008f * frac * frac },
+                smoothFront = true,
+                smoothInnerWall = true
+            )
+            // Turned circular portal outer trim ring + recessed playfield interior LCD relief
+            lathe(
+                segments = 48,
+                center = V3(cx, PORTAL_CY, 0f),
+                rings = listOf(
+                    CabRing(0.204f, 0.020f, -1f, 0f),
+                    CabRing(0.214f, 0.020f, 0f, -1f),
+                    CabRing(0.216f, 0.052f, 1f, 0f),
+                    CabRing(0.212f, 0.058f, 0.55f, 0.83f),
+                    CabRing(0.206f, 0.058f, 0f, 1f),
+                    CabRing(0.204f, 0.052f, -1f, 0f),
+                    CabRing(0.204f, 0.020f, -1f, 0f)
+                )
+            )
+            // Recessed center LCD & top speaker crown relief inside neighbor cabinet
+            beveledBox(cx - 0.095f, cx + 0.095f, 0.220f, 0.415f, 0.014f, 0.026f, bevel = 0.0020f)
+            beveledBox(cx - 0.165f, cx + 0.165f, 0.525f, 0.578f, 0.022f, 0.068f, bevel = 0.0032f)
+
+            // Neighbor lower curved armor console, PUSH pedestal boss & rotary handle silhouette
+            beveledBox(cx - 0.254f, cx + 0.254f, -0.194f, 0.028f, 0.018f, 0.062f, bevel = 0.0035f)
+            boss(V3(cx, PUSH_CY, 0f), r = 0.052f, low = 0.056f, high = 0.096f, sides = 24, bevel = 0.20f)
+            boss(V3(cx + HANDLE_CX, HANDLE_CY, 0f), r = 0.044f, low = 0.056f, high = 0.094f, sides = 24, bevel = 0.22f)
+
+            // Neighbor upper ball tray (上皿) & lower ball tray fascia (下皿)
+            beveledBox(cx - 0.202f, cx + 0.202f, -0.242f, -0.198f, 0.025f, 0.116f, bevel = 0.0035f)
+            beveledBox(cx - 0.254f, cx + 0.254f, -0.406f, -0.248f, 0.018f, 0.058f, bevel = 0.0032f)
+            beveledBox(cx - 0.142f, cx + 0.142f, -0.362f, -0.275f, 0.054f, 0.092f, bevel = 0.0032f)
+        }
+
+        // Flanking inter-machine stanchion columns & end-of-island architectural piers (seamless row x in [-1.12, +1.12])
+        beveledBox(-1.120f, -0.941f, -0.410f, 0.587f, -0.072f, 0.072f, bevel = 0.0035f)
+        beveledBox(-0.429f, -0.374f, -0.410f, 0.587f, -0.070f, 0.056f, bevel = 0.0028f)
+        beveledBox(0.330f, 0.379f, -0.410f, 0.587f, -0.070f, 0.056f, bevel = 0.0028f)
+        beveledBox(0.891f, 1.120f, -0.410f, 0.587f, -0.072f, 0.072f, bevel = 0.0035f)
+
+        // 29i. Continuous Overhead Parlor Island Header Canopy (x in [-1.12, +1.12], y in [0.588, 0.720], z in [-0.075, +0.085])
+        beveledBox(-1.120f, 1.120f, 0.588f, 0.720f, -0.075f, 0.056f, bevel = 0.0035f)
+        // Stepped forward-projecting architectural header cornice visor
+        beveledBox(-1.119f, 1.119f, 0.648f, 0.719f, 0.050f, 0.085f, bevel = 0.0030f)
+        // Recessed soffit divider ribs framing each seat bay cleanly
+        for (rx in floatArrayOf(-1.040f, -0.367f, 0.323f, 1.040f)) {
+            beveledBox(rx - 0.014f, rx + 0.014f, 0.5885f, 0.652f, 0.044f, 0.082f, bevel = 0.0018f)
+        }
+        // Overhead recessed seat number plinths (center No. 777 mount + flanking neighbor data-lamp mounts)
+        for (px in floatArrayOf(-0.685f, 0.000f, 0.635f)) {
+            beveledBox(px - 0.145f, px + 0.145f, 0.594f, 0.692f, 0.052f, 0.082f, bevel = 0.0026f)
+            // Recessed seat-plate inner trim frame
+            beveledBox(px - 0.118f, px + 0.118f, 0.606f, 0.678f, 0.078f, 0.086f, bevel = 0.0016f)
+        }
+
+        // 29j. Distant Tokyo Parlor Hall Floor, Back-Island Wall & Ceiling Soffit Plinths
+        //      (strictly clear of all camera presets while eliminating any floating black void!)
+        // Rear continuous parlor island back-wall bulkhead (strictly z <= -0.076)
+        beveledBox(-1.460f, 1.460f, -0.785f, 0.980f, -0.155f, -0.076f, bevel = 0.0040f)
+        // Continuous parlor aisle carpeted floor slab extending cleanly under the player seat (y <= -0.780)
+        beveledBox(-1.458f, 1.458f, -0.825f, -0.780f, -0.153f, 0.920f, bevel = 0.0040f)
+        // Overhead parlor ceiling soffit & acoustic coffer beams (y >= +0.920)
+        beveledBox(-1.458f, 1.458f, 0.920f, 0.978f, -0.153f, 0.640f, bevel = 0.0040f)
+        beveledBox(-1.118f, 1.118f, 0.721f, 0.922f, -0.110f, 0.020f, bevel = 0.0040f)
+        // Far-left & far-right hall aisle end-wall architectural pilasters (|x| >= 1.38)
+        beveledBox(-1.456f, -1.380f, -0.779f, 0.919f, -0.151f, 0.440f, bevel = 0.0040f)
+        beveledBox(1.380f, 1.456f, -0.779f, 0.919f, -0.151f, 0.440f, bevel = 0.0040f)
+    }
+
+    fun buildParlorNeighborLedsMesh(engine: Engine): MeshData =
+        buildParlorNeighborLedsRaw().upload(engine)
+
+    internal fun buildParlorNeighborLedsRaw(): RawMesh = rawMesh {
+        // 29k. Ambient LED accent trims on Left (-0.685) & Right (+0.635) neighbor cabinets
+        for (cx in floatArrayOf(-0.685f, 0.635f)) {
+            // Subtle circular playfield portal rim glow ring
+            arc(
+                center = V2(cx, PORTAL_CY),
+                radius = 0.209f,
+                width = 0.0024f,
+                low = 0.0545f,
+                high = 0.0605f,
+                fromDeg = 0f,
+                toDeg = 360f,
+                segments = 48
+            )
+            // Twin flanking vertical side-pillar neon accent bars
+            for (side in listOf(-1f, 1f)) {
+                beveledBox(
+                    cx + side * 0.244f - 0.0042f,
+                    cx + side * 0.244f + 0.0042f,
+                    0.055f,
+                    0.515f,
+                    0.050f,
+                    0.058f,
+                    bevel = 0.0012f
+                )
+                // Diagonal lower-wing ambient LED accent bar
+                sweep(
+                    listOf(
+                        CabCut(V2(cx + side * 0.072f, -0.064f), 0.0046f, 0.95f),
+                        CabCut(V2(cx + side * 0.228f, -0.006f), 0.0040f, 0.90f)
+                    ),
+                    low = 0.060f,
+                    high = 0.068f,
+                    bevel = 0.36f
+                )
+            }
+            // Neighbor PUSH console subtle halo ring
+            arc(
+                center = V2(cx, PUSH_CY),
+                radius = 0.052f,
+                width = 0.0026f,
+                low = 0.088f,
+                high = 0.095f,
+                fromDeg = 0f,
+                toDeg = 360f,
+                segments = 28
+            )
+        }
+
+        // Overhead seat-number plinth beacon strips (left neighbor, center No. 777, right neighbor)
+        for (px in floatArrayOf(-0.685f, 0.000f, 0.635f)) {
+            beveledBox(px - 0.128f, px + 0.128f, 0.683f, 0.693f, 0.078f, 0.088f, bevel = 0.0014f)
+        }
+
+        // 29l. Warm overhead island canopy downlight lens strips (segmented across all 3 seat bays)
+        beveledBox(-0.960f, -0.410f, 0.640f, 0.648f, 0.056f, 0.078f, bevel = 0.0014f)
+        beveledBox(-0.300f, 0.290f, 0.640f, 0.648f, 0.056f, 0.078f, bevel = 0.0014f)
+        beveledBox(0.390f, 0.960f, 0.640f, 0.648f, 0.056f, 0.078f, bevel = 0.0014f)
+
+        // 29m. Under-counter warm cove-light bar & floor toe-kick floor-glow bar
+        beveledBox(-1.050f, 1.050f, -0.476f, -0.468f, 0.168f, 0.184f, bevel = 0.0014f)
+        beveledBox(-1.050f, 1.050f, -0.776f, -0.766f, 0.104f, 0.114f, bevel = 0.0014f)
     }
 }
 
@@ -14073,6 +15597,189 @@ private class CabinetMeshBuilder {
                 }
             }
             previous = start
+        }
+    }
+
+    /**
+     * Watertight surface of revolution about the +Y axis (`ring.z` holds Y offset relative to `center.y`,
+     * `ring.nr` is radial normal, `ring.nz` is Y normal). Strictly right-handed (+1 det) with outward normals.
+     */
+    fun latheY(segments: Int, rings: List<CabRing>, center: V3 = V3.ZERO) {
+        val radial = Array(segments + 1) { i ->
+            val angle = 2.0 * PI * (i % segments) / segments
+            V3(sin(angle).toFloat(), 0f, cos(angle).toFloat())
+        }
+        var previous = 0
+        for ((row, ring) in rings.withIndex()) {
+            val start = vertexCount
+            val v = row.toFloat() / max(1, rings.lastIndex)
+            val axis = V3(center.x, center.y + ring.z, center.z)
+            if (ring.r == 0f) {
+                vertex(axis, V3(0f, ring.nz, 0f), 0.5f, v)
+            } else {
+                for ((i, dir) in radial.withIndex()) {
+                    val n = (dir * ring.nr + V3(0f, ring.nz, 0f)).unit()
+                    vertex(axis + dir * ring.r, n, i.toFloat() / segments, v)
+                }
+            }
+            if (row > 0) {
+                repeat(segments) { i ->
+                    val a = previous + i
+                    val b = start + i
+                    when {
+                        rings[row - 1].r == 0f && ring.r == 0f -> Unit
+                        rings[row - 1].r == 0f -> triangle(previous, b + 1, b)
+                        ring.r == 0f -> triangle(a, a + 1, start)
+                        else -> quad(a, a + 1, b + 1, b)
+                    }
+                }
+            }
+            previous = start
+        }
+    }
+
+    /**
+     * Watertight beveled extrusion along +X of any simple 2D polygon in the (Y, Z) plane
+     * (`p.x` = world Y, `p.y` = world Z). Uses even cyclic permutation (Y, Z, X) with det = +1.
+     */
+    fun extrudeBeveledPolyX(
+        rawPtsYZ: List<V2>,
+        xMin: Float,
+        xMax: Float,
+        bevelYZ: Float = 0f,
+        bevelX: Float = 0f
+    ) {
+        if (rawPtsYZ.size < 3) return
+        val ptsYZ = ensureCcw(rawPtsYZ)
+        val n = ptsYZ.size
+        val dx = xMax - xMin
+        val safeBx = min(bevelX, dx * 0.36f)
+        val insetPts = if (bevelYZ > 1e-6f && safeBx > 1e-6f) {
+            safeInsetPolygon(ptsYZ, bevelYZ) ?: safeInsetPolygon(ptsYZ, bevelYZ * 0.45f)
+        } else {
+            null
+        }
+
+        val capPoly = insetPts ?: ptsYZ
+        val tris = earClipTriangulate(capPoly)
+
+        var minU = Float.POSITIVE_INFINITY
+        var maxU = Float.NEGATIVE_INFINITY
+        var minV = Float.POSITIVE_INFINITY
+        var maxV = Float.NEGATIVE_INFINITY
+        for (p in ptsYZ) {
+            minU = min(minU, p.x); maxU = max(maxU, p.x)
+            minV = min(minV, p.y); maxV = max(maxV, p.y)
+        }
+        val spanU = (maxU - minU).coerceAtLeast(1e-6f)
+        val spanV = (maxV - minV).coerceAtLeast(1e-6f)
+        fun toV3(p: V2, x: Float) = V3(x, p.x, p.y)
+
+        // Right cap (+X)
+        val rightN = V3(1f, 0f, 0f)
+        val rightIdx = IntArray(capPoly.size) { i ->
+            val p = capPoly[i]
+            vertex(toV3(p, xMax), rightN, (p.x - minU) / spanU, (p.y - minV) / spanV)
+        }
+        for (t in tris.indices step 3) {
+            triangle(rightIdx[tris[t]], rightIdx[tris[t + 1]], rightIdx[tris[t + 2]])
+        }
+
+        // Left cap (-X)
+        val leftN = V3(-1f, 0f, 0f)
+        val leftIdx = IntArray(capPoly.size) { i ->
+            val p = capPoly[i]
+            vertex(toV3(p, xMin), leftN, (p.x - minU) / spanU, (p.y - minV) / spanV)
+        }
+        for (t in tris.indices step 3) {
+            triangle(leftIdx[tris[t]], leftIdx[tris[t + 2]], leftIdx[tris[t + 1]])
+        }
+
+        if (insetPts != null) {
+            val x1 = xMin + safeBx
+            val x2 = xMax - safeBx
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                val li = toV3(insetPts[i], xMin)
+                val lj = toV3(insetPts[j], xMin)
+                val m1i = toV3(ptsYZ[i], x1)
+                val m1j = toV3(ptsYZ[j], x1)
+                val m2i = toV3(ptsYZ[i], x2)
+                val m2j = toV3(ptsYZ[j], x2)
+                val ri = toV3(insetPts[i], xMax)
+                val rj = toV3(insetPts[j], xMax)
+                facetQuad(li, lj, m1j, m1i)
+                facetQuad(m1i, m1j, m2j, m2i)
+                facetQuad(m2i, m2j, rj, ri)
+            }
+        } else {
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                facetQuad(
+                    toV3(ptsYZ[i], xMin),
+                    toV3(ptsYZ[j], xMin),
+                    toV3(ptsYZ[j], xMax),
+                    toV3(ptsYZ[i], xMax)
+                )
+            }
+        }
+    }
+
+    /**
+     * Watertight horizontal polar-to-rectangle annular slab in the XZ plane, extruded from [yBot] to [yTop],
+     * connecting circular hole `(cx, cz, rInner)` seamlessly to outer rectangle `[xMin..xMax] x [zMin..zMax]`.
+     */
+    fun polarRectShellY(
+        cx: Float,
+        cz: Float,
+        rInner: Float,
+        xMin: Float,
+        xMax: Float,
+        zMin: Float,
+        zMax: Float,
+        yBot: Float,
+        yTop: Float,
+        segments: Int,
+        radialSteps: Int
+    ) {
+        val tRing = Array(radialSteps + 1) { Array(segments) { V3.ZERO } }
+        val bRing = Array(radialSteps + 1) { Array(segments) { V3.ZERO } }
+
+        // Even cyclic permutation (Z, X, Y) -> dz = cos(a), dx = sin(a) so (+r) x (+theta) = +Y outward!
+        for (i in 0 until segments) {
+            val angle = (2.0 * PI * i / segments).toFloat()
+            val dz = cos(angle)
+            val dx = sin(angle)
+            val rOuter = rayRectDistance(cz, cx, dz, dx, zMin, zMax, xMin, xMax).coerceAtLeast(rInner + 0.002f)
+            for (s in 0..radialSteps) {
+                val frac = s.toFloat() / radialSteps
+                val r = rInner + (rOuter - rInner) * frac
+                val px = cx + dx * r
+                val pz = cz + dz * r
+                tRing[s][i] = V3(px, yTop, pz)
+                bRing[s][i] = V3(px, yBot, pz)
+            }
+        }
+
+        // Top annular face (+Y) & bottom annular face (-Y)
+        for (s in 0 until radialSteps) {
+            val v0 = s.toFloat() / radialSteps
+            val v1 = (s + 1).toFloat() / radialSteps
+            for (i in 0 until segments) {
+                val j = (i + 1) % segments
+                val u0 = i.toFloat() / segments
+                val u1 = (i + 1).toFloat() / segments
+                facetQuad(tRing[s][i], tRing[s + 1][i], tRing[s + 1][j], tRing[s][j], u0, v0, u1, v1)
+                facetQuad(bRing[s + 1][i], bRing[s][i], bRing[s][j], bRing[s + 1][j], u0, v1, u1, v0)
+            }
+        }
+
+        // Inner circular bore wall (-r outward into pocket) & outer rectangular wall (+r outward)
+        val last = radialSteps
+        for (i in 0 until segments) {
+            val j = (i + 1) % segments
+            facetQuad(tRing[0][i], tRing[0][j], bRing[0][j], bRing[0][i])
+            facetQuad(tRing[last][i], bRing[last][i], bRing[last][j], tRing[last][j])
         }
     }
 

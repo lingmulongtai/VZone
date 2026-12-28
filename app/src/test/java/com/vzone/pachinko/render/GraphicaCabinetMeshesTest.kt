@@ -241,7 +241,9 @@ class GraphicaCabinetMeshesTest {
             "CrimsonValkyrieGimmick" to GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw(),
             "RoyalPharaohGimmick" to GraphicaCabinetMeshes.buildRoyalPharaohGimmickRaw(),
             "PrismAuroraGimmick" to GraphicaCabinetMeshes.buildPrismAuroraGimmickRaw(),
-            "AbyssalTideGimmick" to GraphicaCabinetMeshes.buildAbyssalTideGimmickRaw()
+            "AbyssalTideGimmick" to GraphicaCabinetMeshes.buildAbyssalTideGimmickRaw(),
+            "SolarEmperorGimmick" to GraphicaCabinetMeshes.buildSolarEmperorGimmickRaw(),
+            "CyberKruunGimmick" to GraphicaCabinetMeshes.buildCyberKruunGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -366,6 +368,8 @@ class GraphicaCabinetMeshesTest {
         val royalPharaoh = auditRawMesh("RoyalPharaohPushCap", GraphicaCabinetMeshes.buildRoyalPharaohPushCapRaw())
         val prismAurora = auditRawMesh("PrismAuroraPushCap", GraphicaCabinetMeshes.buildPrismAuroraPushCapRaw())
         val abyssalTide = auditRawMesh("AbyssalTidePushCap", GraphicaCabinetMeshes.buildAbyssalTidePushCapRaw())
+        val solarEmperor = auditRawMesh("SolarEmperorPushCap", GraphicaCabinetMeshes.buildSolarEmperorPushCapRaw())
+        val cyberKruun = auditRawMesh("CyberKruunPushCap", GraphicaCabinetMeshes.buildCyberKruunPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -379,8 +383,10 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("RoyalPharaohPushCap", royalPharaoh)
         assertWatertightSolid("PrismAuroraPushCap", prismAurora)
         assertWatertightSolid("AbyssalTidePushCap", abyssalTide)
+        assertWatertightSolid("SolarEmperorPushCap", solarEmperor)
+        assertWatertightSolid("CyberKruunPushCap", cyberKruun)
 
-        // Exact outer diameter & height match across all 16 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 18 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
@@ -391,7 +397,9 @@ class GraphicaCabinetMeshesTest {
             "CrimsonValkyriePushCap" to crimsonValkyrie,
             "RoyalPharaohPushCap" to royalPharaoh,
             "PrismAuroraPushCap" to prismAurora,
-            "AbyssalTidePushCap" to abyssalTide
+            "AbyssalTidePushCap" to abyssalTide,
+            "SolarEmperorPushCap" to solarEmperor,
+            "CyberKruunPushCap" to cyberKruun
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -1823,5 +1831,153 @@ class GraphicaCabinetMeshesTest {
                 assertTrue("$name vertex ($px, $py) intrudes into Hanemono 3-Hole Kruun (r=$rKruun)", rKruun >= 0.044f - 1e-4f)
             }
         }
+    }
+
+    @Test
+    fun solarEmperorGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildSolarEmperorGimmickRaw()
+        val stats = auditRawMesh("SolarEmperorGimmick", raw)
+        assertWatertightSolid("SolarEmperorGimmick", stats)
+
+        // Exact envelope parity: x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("SolarEmperorGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("SolarEmperorGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("SolarEmperorGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("SolarEmperorGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("SolarEmperorGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("SolarEmperorGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("12-ray sunburst must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Zenith/Nadir solar rays must be symmetric in Y", abs(stats.minY + stats.maxY) < 1e-5f)
+    }
+
+    @Test
+    fun cyberKruunGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildCyberKruunGimmickRaw()
+        val stats = auditRawMesh("CyberKruunGimmick", raw)
+        assertWatertightSolid("CyberKruunGimmick", stats)
+
+        // Exact envelope parity: x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("CyberKruunGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("CyberKruunGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("CyberKruunGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("CyberKruunGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("CyberKruunGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("CyberKruunGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Angular cyber-wings must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Upper/lower stabilizer fins must be symmetric in Y", abs(stats.minY + stats.maxY) < 1e-5f)
+    }
+
+    @Test
+    fun allParlorWorldAndSandUnitMeshesAreWatertightWithCleanSpatialBounds() {
+        val parlorIsland = auditRawMesh("ParlorIslandFrame", GraphicaCabinetMeshes.buildParlorIslandFrameRaw())
+        val sandBodyRaw = GraphicaCabinetMeshes.buildParlorSandBodyRaw()
+        val sandBody = auditRawMesh("ParlorSandBody", sandBodyRaw)
+        val sandChromeRaw = GraphicaCabinetMeshes.buildParlorSandChromeRaw()
+        val sandChrome = auditRawMesh("ParlorSandChrome", sandChromeRaw)
+        val sandLed = auditRawMesh("ParlorSandLed", GraphicaCabinetMeshes.buildParlorSandLedRaw())
+        val bill = auditRawMesh("ParlorAnimatedBill", GraphicaCabinetMeshes.buildParlorAnimatedBillRaw())
+        val icCard = auditRawMesh("ParlorAnimatedIcCard", GraphicaCabinetMeshes.buildParlorAnimatedIcCardRaw())
+        val walnutCounterRaw = GraphicaCabinetMeshes.buildParlorWalnutCounterRaw()
+        val walnutCounter = auditRawMesh("ParlorWalnutCounter", walnutCounterRaw)
+        val beverageCanRaw = GraphicaCabinetMeshes.buildParlorBeverageCanRaw()
+        val beverageCan = auditRawMesh("ParlorBeverageCan", beverageCanRaw)
+        val acrylicRaw = GraphicaCabinetMeshes.buildParlorAcrylicPartitionsRaw()
+        val acrylic = auditRawMesh("ParlorAcrylicPartitions", acrylicRaw)
+        val neighbors = auditRawMesh("ParlorNeighborCabinets", GraphicaCabinetMeshes.buildParlorNeighborCabinetsRaw())
+        val neighborLeds = auditRawMesh("ParlorNeighborLeds", GraphicaCabinetMeshes.buildParlorNeighborLedsRaw())
+
+        for ((name, stats) in listOf(
+            "ParlorIslandFrame" to parlorIsland,
+            "ParlorSandBody" to sandBody,
+            "ParlorSandChrome" to sandChrome,
+            "ParlorSandLed" to sandLed,
+            "ParlorAnimatedBill" to bill,
+            "ParlorAnimatedIcCard" to icCard,
+            "ParlorWalnutCounter" to walnutCounter,
+            "ParlorBeverageCan" to beverageCan,
+            "ParlorAcrylicPartitions" to acrylic,
+            "ParlorNeighborCabinets" to neighbors,
+            "ParlorNeighborLeds" to neighborLeds
+        )) {
+            assertWatertightSolid(name, stats)
+        }
+
+        // 1. Physical Left Smart Sand Unit (台間サンド) exact flush envelope beside main cabinet left edge
+        assertEquals("ParlorSandBody minX", -0.358f, sandBody.minX, 1e-4f)
+        assertEquals("ParlorSandBody maxX", -0.265f, sandBody.maxX, 1e-4f)
+        assertEquals("ParlorSandBody minY", -0.408f, sandBody.minY, 1e-4f)
+        assertEquals("ParlorSandBody maxY", 0.545f, sandBody.maxY, 1e-4f)
+        assertEquals("ParlorSandBody minZ", -0.066f, sandBody.minZ, 1e-4f)
+        assertEquals("ParlorSandBody maxZ", 0.088f, sandBody.maxZ, 1e-4f)
+
+        // Sand chrome dispenser nozzle arches toward upper tray left edge while clearing upper tray cheek (-0.204) & armor
+        assertTrue("Sand chrome nozzle clears upper tray cheek x < -0.214 (was ${sandChrome.maxX})", sandChrome.maxX <= -0.214f)
+        assertTrue("Sand chrome nozzle projects forward cleanly to z >= 0.124 (was ${sandChrome.maxZ})", sandChrome.maxZ >= 0.124f)
+        assertTrue("Sand LED vertical bar sits near left spine x <= -0.354 (was ${sandLed.minX})", sandLed.minX <= -0.354f)
+
+        // 2. Animated Banknote centered at local origin (0,0,0): width 0.062m (X), height 0.072m (Y), thickness 0.0014m (Z)
+        assertEquals("ParlorAnimatedBill minX", -0.0310f, bill.minX, 1e-5f)
+        assertEquals("ParlorAnimatedBill maxX", 0.0310f, bill.maxX, 1e-5f)
+        assertEquals("ParlorAnimatedBill minY", -0.0360f, bill.minY, 1e-5f)
+        assertEquals("ParlorAnimatedBill maxY", 0.0360f, bill.maxY, 1e-5f)
+        assertEquals("ParlorAnimatedBill minZ", -0.0007f, bill.minZ, 1e-5f)
+        assertEquals("ParlorAnimatedBill maxZ", 0.0007f, bill.maxZ, 1e-5f)
+
+        // 3. Animated IC Smart Card centered at local origin (0,0,0): width 0.054m (X), thickness 0.0018m (Y), depth 0.082m (Z)
+        assertEquals("ParlorAnimatedIcCard minX", -0.0270f, icCard.minX, 1e-5f)
+        assertEquals("ParlorAnimatedIcCard maxX", 0.0270f, icCard.maxX, 1e-5f)
+        assertEquals("ParlorAnimatedIcCard minY", -0.0009f, icCard.minY, 1e-5f)
+        assertEquals("ParlorAnimatedIcCard maxY", 0.0009f, icCard.maxY, 1e-5f)
+        assertEquals("ParlorAnimatedIcCard minZ", -0.0410f, icCard.minZ, 1e-5f)
+        assertEquals("ParlorAnimatedIcCard maxZ", 0.0410f, icCard.maxZ, 1e-5f)
+
+        // 4. Luxury Dark Walnut Counter Desk + Real Recessed Cup-Holder Pocket Clearance
+        assertEquals("ParlorWalnutCounter minX", -1.120f, walnutCounter.minX, 1e-4f)
+        assertEquals("ParlorWalnutCounter maxX", 1.120f, walnutCounter.maxX, 1e-4f)
+        assertEquals("ParlorWalnutCounter minY", -0.780f, walnutCounter.minY, 1e-4f)
+        assertTrue("ParlorWalnutCounter maxY near -0.410 (was ${walnutCounter.maxY})", walnutCounter.maxY in -0.412f..-0.408f)
+        assertEquals("ParlorWalnutCounter minZ", -0.070f, walnutCounter.minZ, 1e-4f)
+        assertEquals("ParlorWalnutCounter maxZ", 0.255f, walnutCounter.maxZ, 1e-4f)
+
+        // Verify no walnut counter vertex intrudes into the cup-holder bore interior (r < 0.0290 around (-0.312, +0.182), y > -0.432)
+        val wv = walnutCounterRaw.vertices
+        for (i in 0 until walnutCounterRaw.vertexCount) {
+            val b = i * 9
+            val dx = wv[b] - (-0.312f)
+            val dy = wv[b + 1]
+            val dz = wv[b + 2] - 0.182f
+            val r = sqrt(dx * dx + dz * dz)
+            assertTrue("Walnut counter vertex intrudes into cup-holder bore at r=$r, y=$dy", !(r < 0.0290f && dy > -0.4325f))
+        }
+
+        // 5. Japanese Canned Coffee seated cleanly inside left counter cup holder
+        assertEquals("ParlorBeverageCan minY", -0.4320f, beverageCan.minY, 1e-4f)
+        assertEquals("ParlorBeverageCan maxY", -0.3160f, beverageCan.maxY, 1e-4f)
+        var canMaxR = 0f
+        val bv = beverageCanRaw.vertices
+        for (i in 0 until beverageCanRaw.vertexCount) {
+            val b = i * 9
+            val dx = bv[b] - (-0.312f)
+            val dz = bv[b + 2] - 0.182f
+            canMaxR = max(canMaxR, sqrt(dx * dx + dz * dz))
+        }
+        assertEquals("ParlorBeverageCan radius", 0.0265f, canMaxR, 1e-4f)
+
+        // 6. Smoked Acrylic Inter-Seat Privacy Dividers (left [-0.372,-0.362], right [+0.318,+0.328], y [-0.412,+0.585], zMax +0.188)
+        assertEquals("ParlorAcrylicPartitions minX", -0.372f, acrylic.minX, 1e-4f)
+        assertEquals("ParlorAcrylicPartitions maxX", 0.328f, acrylic.maxX, 1e-4f)
+        assertEquals("ParlorAcrylicPartitions minY", -0.412f, acrylic.minY, 1e-4f)
+        assertEquals("ParlorAcrylicPartitions maxY", 0.585f, acrylic.maxY, 1e-4f)
+        assertEquals("ParlorAcrylicPartitions maxZ", 0.188f, acrylic.maxZ, 1e-4f)
+        val av = acrylicRaw.vertices
+        for (i in 0 until acrylicRaw.vertexCount) {
+            val px = av[i * 9]
+            assertTrue("Acrylic partition must stay strictly outside cabinet+sand bay [-0.362, +0.318] (got x=$px)", px <= -0.3619f || px >= 0.3179f)
+        }
+
+        // 7. Flanking Neighbor Cabinets, Overhead Canopy & Ambient Neighbor LEDs
+        assertTrue("Neighbor cabinets + hall surround spans full island width <= -1.12..+1.12", neighbors.minX <= -1.12f && neighbors.maxX >= 1.12f)
+        assertTrue("Neighbor cabinets + hall grounds floor <= -0.78 and canopy >= 0.72", neighbors.minY <= -0.78f && neighbors.maxY >= 0.72f)
+        assertTrue("Neighbor LEDs span flanking machines & counter cove", neighborLeds.minX <= -0.90f && neighborLeds.maxX >= 0.90f)
     }
 }
