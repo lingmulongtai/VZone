@@ -6,7 +6,9 @@ enum class PlayfieldArchitecture(val boardMode: Int, val badgeLabel: String) {
     OCEAN_WIDE(2, "広域海ツイン風車"),
     CYBER_SLALOM(3, "電脳スラローム"),
     GOLD_MINIKRUUN(4, "常設ミニクルーン"),
-    HANEMONO_ROULETTE(5, "羽根6穴回転体V")
+    HANEMONO_ROULETTE(5, "羽根6穴回転体V"),
+    PINBALL_CHUTE(6, "W字＆電磁バンパー"),
+    TRIPLE_KRUUN_TOWER(7, "2段クルーン一発V")
 }
 
 enum class MachineId(
@@ -17,13 +19,13 @@ enum class MachineId(
     EVA_IMPACT(1, PlayfieldArchitecture.CYBER_SLALOM),
     GARO_GOLD(2, PlayfieldArchitecture.GOLD_MINIKRUUN),
     OCEAN_PARADISE(3, PlayfieldArchitecture.OCEAN_WIDE),
-    NEON_CYBER(4, PlayfieldArchitecture.CYBER_SLALOM),
+    NEON_CYBER(4, PlayfieldArchitecture.PINBALL_CHUTE),
     HANEMONO_CLASSIC(5, PlayfieldArchitecture.HANEMONO_KRUUN),
     HAOU_FIST(6, PlayfieldArchitecture.CLASSIC_STAGE),
     LUPIN_TRIGGER(7, PlayfieldArchitecture.GOLD_MINIKRUUN),
     SENGOKU_ZAN(8, PlayfieldArchitecture.CLASSIC_STAGE),
     STELLAR_ANGEL(9, PlayfieldArchitecture.OCEAN_WIDE),
-    RAIJIN_GOD(10, PlayfieldArchitecture.CLASSIC_STAGE),
+    RAIJIN_GOD(10, PlayfieldArchitecture.PINBALL_CHUTE),
     DRAGON_PHOENIX(11, PlayfieldArchitecture.GOLD_MINIKRUUN),
     CRIMSON_VALKYRIE(12, PlayfieldArchitecture.CYBER_SLALOM),
     ROYAL_PHARAOH(13, PlayfieldArchitecture.HANEMONO_KRUUN),
@@ -32,10 +34,12 @@ enum class MachineId(
     SOLAR_EMPEROR(16, PlayfieldArchitecture.GOLD_MINIKRUUN),
     CYBER_KRUUN(17, PlayfieldArchitecture.HANEMONO_ROULETTE),
     COSMIC_LEVIATHAN(18, PlayfieldArchitecture.CYBER_SLALOM),
-    MIDNIGHT_JAZZ_CASINO(19, PlayfieldArchitecture.GOLD_MINIKRUUN);
+    MIDNIGHT_JAZZ_CASINO(19, PlayfieldArchitecture.GOLD_MINIKRUUN),
+    CHRONOS_OVERDRIVE(20, PlayfieldArchitecture.PINBALL_CHUTE),
+    GOLD_TOWER_DESTINY(21, PlayfieldArchitecture.TRIPLE_KRUUN_TOWER);
 
     val isHanemono: Boolean
-        get() = playfieldArch.boardMode == 1 || playfieldArch.boardMode == 5
+        get() = playfieldArch.boardMode == 1 || playfieldArch.boardMode == 5 || playfieldArch.boardMode == 7
 }
 
 enum class SakiBareReliability(val label: String, val desc: String, val targetReliability: Float) {
@@ -97,7 +101,7 @@ data class MachineDefinition(
 }
 
 /**
- * 20-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
+ * 22-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
  * Each machine ships its own 3D drop-down gimmick geometry, bespoke playfield backplate artwork,
  * distinct 3D cabinet PBR colorway, unique LCD cinema & cut-ins, and authentic Japanese pachinko spec!
  */
@@ -819,6 +823,77 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.96f, 0.16f, 0.30f),
                 accentHex = 0xFFFF2E54,
                 secondaryHex = 0xFFFFD86B
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.CHRONOS_OVERDRIVE,
+            title = "e 機甲神・クロノス・オーバードライブ X",
+            shortTitle = "クロノスX",
+            subtitle = "黒チタン×電撃エメラルド×24K金枠 · 時空LT 88.5%",
+            typeTag = "LT 88.5%",
+            specBadge = "1/319.7 · ST150 · 継続88.5% 12000発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 10f,
+            // 1 - (1 - 1/69.9)^150 = 88.48% exact ST150 Lucky Trigger continuation rate!
+            authenticRushProb = 1f / 69.9f,
+            practiceRushProb = 1f / 3.8f,
+            stSpins = 150,
+            rushEntryRate = 0.68f,
+            sakiBareCallout = "クロノス・タイムブレイク!!",
+            cutInCallout = "時空超越・最終審判!!",
+            spReachTitle = "機甲神クロノス・刻律決戦 SP",
+            rushTitle = "CHRONOS OVERDRIVE RUSH 88.5%",
+            bonusTiers = listOf(1500, 3000, 6000, 12000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.10f, 0.13f, 0.15f),
+                armorAccent = floatArrayOf(0.16f, 0.96f, 0.72f),
+                upperFrame = floatArrayOf(0.98f, 0.80f, 0.26f),
+                gimmickMetal = floatArrayOf(1.0f, 0.82f, 0.29f),
+                handleKnob = floatArrayOf(0.14f, 0.90f, 0.68f),
+                ledIdleA = floatArrayOf(0.16f, 0.96f, 0.72f),
+                ledIdleB = floatArrayOf(1.0f, 0.82f, 0.29f),
+                pushCoreIdle = floatArrayOf(0.20f, 0.98f, 0.76f),
+                throughColor = floatArrayOf(0.16f, 0.96f, 0.74f),
+                denchuColor = floatArrayOf(1.0f, 0.82f, 0.28f),
+                hesoColor = floatArrayOf(0.18f, 0.95f, 0.72f),
+                accentHex = 0xFF28F5B8,
+                secondaryHex = 0xFFFFD24A
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.GOLD_TOWER_DESTINY,
+            title = "P 役物一発・ゴールドタワー・デスティニー 777",
+            shortTitle = "2段塔V",
+            subtitle = "漆黒オニキス×24K黄金神殿枠 · 2段クルーン一発6000発",
+            typeTag = "一発2段V",
+            specBadge = "2段物理クルーン 1/9 · 一撃6000発",
+            authenticNormalProb = 1f / 9.0f,
+            practiceNormalProb = 1f / 5f,
+            authenticRushProb = 1f / 8.0f,
+            practiceRushProb = 1f / 3.5f,
+            stSpins = 16,
+            rushEntryRate = 0.72f,
+            sakiBareCallout = "黄金神殿・運命の門開放!!",
+            cutInCallout = "一撃6000発・運命のV降臨!!",
+            spReachTitle = "ゴールドタワー最終試練",
+            rushTitle = "DESTINY TOWER 6000 FEVER",
+            bonusTiers = listOf(6000, 6000, 6000, 6000),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.07f, 0.06f, 0.08f),
+                armorAccent = floatArrayOf(1.0f, 0.82f, 0.27f),
+                upperFrame = floatArrayOf(1.0f, 0.80f, 0.24f),
+                gimmickMetal = floatArrayOf(1.0f, 0.84f, 0.28f),
+                handleKnob = floatArrayOf(0.88f, 0.14f, 0.28f),
+                ledIdleA = floatArrayOf(1.0f, 0.82f, 0.27f),
+                ledIdleB = floatArrayOf(1.0f, 0.22f, 0.38f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.84f, 0.30f),
+                throughColor = floatArrayOf(1.0f, 0.82f, 0.26f),
+                denchuColor = floatArrayOf(1.0f, 0.22f, 0.38f),
+                hesoColor = floatArrayOf(0.98f, 0.20f, 0.34f),
+                accentHex = 0xFFFFD046,
+                secondaryHex = 0xFFFF3860
             )
         )
     )

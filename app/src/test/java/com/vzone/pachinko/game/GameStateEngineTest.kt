@@ -105,8 +105,8 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(20, MachineId.entries.size)
-        assertEquals(20, PachinkoMachineCatalog.machines.size)
+        assertEquals(22, MachineId.entries.size)
+        assertEquals(22, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -130,9 +130,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 20 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 22 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(20, cutIns.size)
+        assertEquals(22, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -406,8 +406,8 @@ class GameStateEngineTest {
 
     @Test
     fun phantomTrigger81PercentSpecAndAll16MachinesAreConsistent() {
-        assertEquals(20, MachineId.entries.size)
-        assertEquals(20, PachinkoMachineCatalog.machines.size)
+        assertEquals(22, MachineId.entries.size)
+        assertEquals(22, PachinkoMachineCatalog.machines.size)
         val phantom = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, phantom.id.themeIndex)
         val pMiss = 1.0 - phantom.authenticRushProb.toDouble()
@@ -516,9 +516,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 20 machines have unique theme indices 0..19 and positive specs
+        // Verify all 22 machines have unique theme indices 0..21 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..19).toSet(), indices)
+        assertEquals((0..21).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
@@ -752,8 +752,8 @@ class GameStateEngineTest {
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 3000!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 4500!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 超昇格!! 9000!!"))
-        assertEquals("全20機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
-        assertEquals("全20機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
+        assertEquals("全22機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
+        assertEquals("全22機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
     }
 
     @Test
@@ -1313,13 +1313,13 @@ class GameStateEngineTest {
 
     @Test
     fun cosmicLeviathanAndMidnightJazzCasinoSpecsAndLabelsAreComplete() {
-        assertEquals(20, MachineId.entries.size)
-        assertEquals(20, PachinkoMachineCatalog.machines.size)
-        assertEquals((0..19).toSet(), PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet())
-        assertEquals(20, PachinkoMachineCatalog.machines.map { it.title }.toSet().size)
-        assertEquals(20, PachinkoMachineCatalog.machines.map { it.shortTitle }.toSet().size)
-        assertEquals(20, PachinkoMachineCatalog.machines.map { it.sakiBareCallout }.toSet().size)
-        assertEquals(20, PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet().size)
+        assertEquals(22, MachineId.entries.size)
+        assertEquals(22, PachinkoMachineCatalog.machines.size)
+        assertEquals((0..21).toSet(), PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet())
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.title }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.shortTitle }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.sakiBareCallout }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet().size)
 
         // Verify MIDNIGHT_JAZZ_CASINO bespoke 6000 VIP JACKPOT & upgrade labels
         val casinoEngine = GameStateEngine(Random(202619))
@@ -1353,20 +1353,22 @@ class GameStateEngineTest {
 
     @Test
     fun allSixPlayfieldArchitecturesCoveredAcross20MachinesAndConsistentWithHanemono() {
-        assertEquals(6, PlayfieldArchitecture.entries.size)
-        assertEquals((0..5).toSet(), PlayfieldArchitecture.entries.map { it.boardMode }.toSet())
+        assertEquals(8, PlayfieldArchitecture.entries.size)
+        assertEquals((0..7).toSet(), PlayfieldArchitecture.entries.map { it.boardMode }.toSet())
         assertEquals("王道ステージ", PlayfieldArchitecture.CLASSIC_STAGE.badgeLabel)
         assertEquals("羽根3穴クルーン", PlayfieldArchitecture.HANEMONO_KRUUN.badgeLabel)
         assertEquals("広域海ツイン風車", PlayfieldArchitecture.OCEAN_WIDE.badgeLabel)
         assertEquals("電脳スラローム", PlayfieldArchitecture.CYBER_SLALOM.badgeLabel)
         assertEquals("常設ミニクルーン", PlayfieldArchitecture.GOLD_MINIKRUUN.badgeLabel)
         assertEquals("羽根6穴回転体V", PlayfieldArchitecture.HANEMONO_ROULETTE.badgeLabel)
+        assertEquals("W字＆電磁バンパー", PlayfieldArchitecture.PINBALL_CHUTE.badgeLabel)
+        assertEquals("2段クルーン一発V", PlayfieldArchitecture.TRIPLE_KRUUN_TOWER.badgeLabel)
 
         val byArch = MachineId.entries.groupBy { it.playfieldArch }
         assertEquals(PlayfieldArchitecture.entries.toSet(), byArch.keys)
 
         assertEquals(
-            setOf(MachineId.ONIGAKARI_2, MachineId.HAOU_FIST, MachineId.SENGOKU_ZAN, MachineId.RAIJIN_GOD),
+            setOf(MachineId.ONIGAKARI_2, MachineId.HAOU_FIST, MachineId.SENGOKU_ZAN),
             byArch[PlayfieldArchitecture.CLASSIC_STAGE]?.toSet()
         )
         assertEquals(
@@ -1378,7 +1380,7 @@ class GameStateEngineTest {
             byArch[PlayfieldArchitecture.OCEAN_WIDE]?.toSet()
         )
         assertEquals(
-            setOf(MachineId.EVA_IMPACT, MachineId.NEON_CYBER, MachineId.CRIMSON_VALKYRIE, MachineId.COSMIC_LEVIATHAN),
+            setOf(MachineId.EVA_IMPACT, MachineId.CRIMSON_VALKYRIE, MachineId.COSMIC_LEVIATHAN),
             byArch[PlayfieldArchitecture.CYBER_SLALOM]?.toSet()
         )
         assertEquals(
@@ -1395,10 +1397,18 @@ class GameStateEngineTest {
             setOf(MachineId.CYBER_KRUUN),
             byArch[PlayfieldArchitecture.HANEMONO_ROULETTE]?.toSet()
         )
+        assertEquals(
+            setOf(MachineId.NEON_CYBER, MachineId.RAIJIN_GOD, MachineId.CHRONOS_OVERDRIVE),
+            byArch[PlayfieldArchitecture.PINBALL_CHUTE]?.toSet()
+        )
+        assertEquals(
+            setOf(MachineId.GOLD_TOWER_DESTINY),
+            byArch[PlayfieldArchitecture.TRIPLE_KRUUN_TOWER]?.toSet()
+        )
 
         MachineId.entries.forEach { id ->
-            val expectedHanemono = id.playfieldArch.boardMode in setOf(1, 5)
-            assertEquals("$id isHanemono must match boardMode in {1, 5}", expectedHanemono, id.isHanemono)
+            val expectedHanemono = id.playfieldArch.boardMode in setOf(1, 5, 7)
+            assertEquals("$id isHanemono must match boardMode in {1, 5, 7}", expectedHanemono, id.isHanemono)
         }
     }
 
@@ -1614,5 +1624,404 @@ class GameStateEngineTest {
             revivalWins >= 5
         )
         assertTrue("Full Revival -> GIMMICK_CRASH -> BONUS_PAYOUT flow must succeed", verifiedFullRevivalFlow)
+    }
+
+    @Test
+    fun all22MachinesAnd8PlayfieldArchitecturesAreValid() {
+        assertEquals(22, MachineId.entries.size)
+        assertEquals(22, PachinkoMachineCatalog.machines.size)
+        assertEquals((0..21).toSet(), PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet())
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.title }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.shortTitle }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.sakiBareCallout }.toSet().size)
+        assertEquals(22, PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet().size)
+
+        assertEquals(8, PlayfieldArchitecture.entries.size)
+        assertEquals((0..7).toSet(), PlayfieldArchitecture.entries.map { it.boardMode }.toSet())
+        assertEquals("W字＆電磁バンパー", PlayfieldArchitecture.PINBALL_CHUTE.badgeLabel)
+        assertEquals("2段クルーン一発V", PlayfieldArchitecture.TRIPLE_KRUUN_TOWER.badgeLabel)
+
+        val archCoverage = MachineId.entries.map { it.playfieldArch }.toSet()
+        assertEquals(PlayfieldArchitecture.entries.toSet(), archCoverage)
+
+        MachineId.entries.forEach { id ->
+            val expectedHanemono = id.playfieldArch.boardMode in setOf(1, 5, 7)
+            assertEquals("$id isHanemono must be true ONLY for modes 1, 5, 7", expectedHanemono, id.isHanemono)
+        }
+
+        // Verify CHRONOS_OVERDRIVE (Mode 6 PINBALL_CHUTE) exact spec, 88.5% ST150 continuation math & labels
+        val chronos = PachinkoMachineCatalog.byId(MachineId.CHRONOS_OVERDRIVE)
+        assertEquals(20, chronos.id.themeIndex)
+        assertEquals(PlayfieldArchitecture.PINBALL_CHUTE, chronos.id.playfieldArch)
+        assertFalse(chronos.id.isHanemono)
+        assertEquals("クロノスX", chronos.shortTitle)
+        assertEquals(1f / 319.7f, chronos.authenticNormalProb, 1e-6f)
+        assertEquals(1f / 10f, chronos.practiceNormalProb, 1e-6f)
+        assertEquals(150, chronos.stSpins)
+        assertEquals(0.68f, chronos.rushEntryRate, 1e-6f)
+        assertEquals(listOf(1500, 3000, 6000, 12000), chronos.bonusTiers)
+        assertTrue(chronos.prefersMashPush)
+        assertEquals(0xFF28F5B8, chronos.theme.accentHex)
+        assertEquals(0xFFFFD24A, chronos.theme.secondaryHex)
+        assertTrue(
+            "CHRONOS_OVERDRIVE ST150 continuation rate must be ~88.5% (got ${chronos.authenticContinuationRate})",
+            chronos.authenticContinuationRate in 0.880f..0.890f
+        )
+
+        val chronosEngine = GameStateEngine(Random(202620))
+        chronosEngine.updateSettings(
+            chronosEngine.settings.copy(machineId = MachineId.CHRONOS_OVERDRIVE, specMode = MachineSpecMode.PRACTICE)
+        )
+        chronosEngine.triggerPracticeHotShowcase()
+        val seenChronosHeadlines = mutableListOf<String>()
+        for (step in 0 until 950) {
+            chronosEngine.update(0.02f)
+            if (chronosEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                repeat(6) { chronosEngine.onPushButtonPressed() }
+            }
+            if (chronosEngine.state.phase == SpinPhase.BONUS_UPGRADE &&
+                chronosEngine.state.headlineText !in seenChronosHeadlines
+            ) {
+                seenChronosHeadlines.add(chronosEngine.state.headlineText)
+            }
+            if (chronosEngine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, chronosEngine.state.phase)
+        assertEquals(12000, chronosEngine.state.bonusTargetBalls)
+        assertEquals("クロノスX 12000 OVERDRIVE BONUS!!", chronosEngine.state.bonusTypeLabel)
+        assertTrue(seenChronosHeadlines.contains("クロノスX 昇格!! 3000!!"))
+        assertTrue(seenChronosHeadlines.contains("クロノスX 超昇格!! 6000!!"))
+        assertTrue(seenChronosHeadlines.contains("クロノスX 超昇格!! 12000!!"))
+
+        // Verify GOLD_TOWER_DESTINY (Mode 7 TRIPLE_KRUUN_TOWER) exact spec & direct 6,000-ball V-zone payout
+        val tower = PachinkoMachineCatalog.byId(MachineId.GOLD_TOWER_DESTINY)
+        assertEquals(21, tower.id.themeIndex)
+        assertEquals(PlayfieldArchitecture.TRIPLE_KRUUN_TOWER, tower.id.playfieldArch)
+        assertTrue(tower.id.isHanemono)
+        assertEquals("2段塔V", tower.shortTitle)
+        assertEquals(1f / 9.0f, tower.authenticNormalProb, 1e-6f)
+        assertEquals(1f / 5f, tower.practiceNormalProb, 1e-6f)
+        assertEquals(16, tower.stSpins)
+        assertEquals(0.72f, tower.rushEntryRate, 1e-6f)
+        assertEquals(listOf(6000, 6000, 6000, 6000), tower.bonusTiers)
+        assertFalse(tower.prefersMashPush)
+        assertEquals(0xFFFFD046, tower.theme.accentHex)
+        assertEquals(0xFFFF3860, tower.theme.secondaryHex)
+
+        val towerEngine = GameStateEngine(Random(202621))
+        towerEngine.selectMachine(MachineId.GOLD_TOWER_DESTINY)
+        repeat(40) {
+            val h = towerEngine.onHesoEntry()
+            assertFalse("GOLD_TOWER_DESTINY chucker must never digitally win", h.jackpotWon)
+            assertEquals(SpinPhase.IDLE, towerEngine.state.phase)
+        }
+        val vTrig = towerEngine.onVZoneDirectEntry()
+        assertTrue(vTrig.jackpotWon)
+        assertEquals(6000, towerEngine.state.bonusTargetBalls)
+        assertEquals("ゴールドタワー 一撃 6000 DESTINY BONUS!!", towerEngine.state.bonusTypeLabel)
+        assertTrue(towerEngine.state.rainbowStrobe)
+        var towerPaid = 0
+        var guard = 0
+        while (towerEngine.state.phase != SpinPhase.RUSH_ST && guard++ < 600) {
+            towerPaid += towerEngine.update(0.05f).creditPayoutBalls
+        }
+        assertEquals("GOLD_TOWER_DESTINY must conserve exact 6000 balls", 6000, towerPaid)
+        assertEquals(SpinPhase.RUSH_ST, towerEngine.state.phase)
+        assertEquals(16, towerEngine.state.rushSpinsLeft)
+
+        // All non-Hanemono Digipachi machines must maintain valid ST continuation math (74%..92%)
+        PachinkoMachineCatalog.machines.filterNot { it.id.isHanemono }.forEach { m ->
+            assertTrue(
+                "${m.id} authenticContinuationRate must be 0.74..0.92 (got ${m.authenticContinuationRate})",
+                m.authenticContinuationRate in 0.74f..0.92f
+            )
+        }
+    }
+
+    @Test
+    fun stepUpEscalatesCleanlyAndEmitsTriggers() {
+        // 1. Practice showcase escalates 0 -> 1 -> 2 -> 3 -> 4 cleanly with exact trigger per frame
+        val showcaseEngine = GameStateEngine(Random(202631))
+        showcaseEngine.updateSettings(
+            showcaseEngine.settings.copy(machineId = MachineId.CHRONOS_OVERDRIVE, specMode = MachineSpecMode.PRACTICE)
+        )
+        showcaseEngine.triggerPracticeHotShowcase()
+        assertEquals(0, showcaseEngine.state.stepUpLevel)
+
+        val emittedShowcaseLevels = mutableListOf<Int>()
+        var prevLevel = 0
+        repeat(130) {
+            val trig = showcaseEngine.update(0.02f)
+            val nowLevel = showcaseEngine.state.stepUpLevel
+            if (showcaseEngine.state.phase == SpinPhase.PSEUDO_3) {
+                assertTrue("stepUpLevel must not regress mid-spin ($prevLevel -> $nowLevel)", nowLevel >= prevLevel)
+                if (nowLevel > prevLevel) {
+                    assertEquals("stepUpTriggeredLevel must match newly reached level", nowLevel, trig.stepUpTriggeredLevel)
+                    emittedShowcaseLevels.add(trig.stepUpTriggeredLevel)
+                } else {
+                    assertEquals("stepUpTriggeredLevel must be 0 when level unchanged", 0, trig.stepUpTriggeredLevel)
+                }
+                prevLevel = nowLevel
+            }
+        }
+        assertEquals(listOf(1, 2, 3, 4), emittedShowcaseLevels)
+        assertEquals(4, showcaseEngine.state.stepUpLevel)
+        showcaseEngine.reset()
+        assertEquals("reset() must clear stepUpLevel to 0", 0, showcaseEngine.state.stepUpLevel)
+
+        // 2. Natural Practice spins preserve exact 1/10 base win rate while emitting SU1..SU4 cleanly
+        val engine = GameStateEngine(Random(202632))
+        engine.updateSettings(
+            engine.settings.copy(
+                machineId = MachineId.CHRONOS_OVERDRIVE,
+                specMode = MachineSpecMode.PRACTICE,
+                sakiBareEnabled = true,
+                sakiBareReliability = SakiBareReliability.STANDARD_40
+            )
+        )
+        val seenLevels = mutableSetOf<Int>()
+        var sawHotMissSu3OrHigher = false
+        var totalWins = 0
+        val trials = 1600
+        repeat(trials) {
+            engine.onHesoEntry()
+            assertEquals("New spin must reset stepUpLevel to 0", 0, engine.state.stepUpLevel)
+            var peakSu = 0
+            var won = false
+            var guard = 0
+            while (engine.state.phase != SpinPhase.IDLE && guard++ < 260) {
+                val beforeSu = engine.state.stepUpLevel
+                val trig = engine.update(0.12f)
+                val afterSu = engine.state.stepUpLevel
+                if (trig.stepUpTriggeredLevel > 0) {
+                    assertEquals(afterSu, trig.stepUpTriggeredLevel)
+                    assertTrue(afterSu > beforeSu)
+                    seenLevels.add(trig.stepUpTriggeredLevel)
+                }
+                if (afterSu > peakSu) peakSu = afterSu
+                if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    repeat(6) {
+                        if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                            engine.onPushButtonPressed()
+                        }
+                    }
+                }
+                if (trig.jackpotWon ||
+                    engine.state.phase == SpinPhase.GIMMICK_CRASH ||
+                    engine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                    engine.state.phase == SpinPhase.ZENKAITEN_FREEZE ||
+                    engine.state.phase == SpinPhase.BONUS_PAYOUT
+                ) {
+                    won = true
+                    totalWins++
+                    engine.reset()
+                    break
+                }
+            }
+            if (!won) {
+                assertEquals("IDLE must reset stepUpLevel to 0", 0, engine.state.stepUpLevel)
+                if (peakSu >= 3) sawHotMissSu3OrHigher = true
+            }
+        }
+        assertEquals("Natural spins must emit all step-up levels 1..4", setOf(1, 2, 3, 4), seenLevels)
+        assertTrue("SU3/SU4 must still occur on hot misses (no early miss spoiler)", sawHotMissSu3OrHigher)
+        val empiricalRate = totalWins.toDouble() / trials.toDouble()
+        assertTrue(
+            "Step-up logic must never alter 1/10 base win rate (got $empiricalRate from $totalWins/$trials)",
+            empiricalRate in 0.080..0.120
+        )
+    }
+
+    @Test
+    fun storyAndBattleSpArchetypesRunFullMultiActDuration() {
+        val engine = GameStateEngine(Random(202688))
+        engine.updateSettings(
+            engine.settings.copy(
+                machineId = MachineId.CHRONOS_OVERDRIVE,
+                specMode = MachineSpecMode.PRACTICE,
+                sakiBareEnabled = true,
+                sakiBareReliability = SakiBareReliability.STANDARD_40
+            )
+        )
+
+        var verifiedBattle = false
+        var verifiedStory = false
+        var sawNormalLong = false
+
+        for (attempt in 0 until 260) {
+            engine.onHesoEntry()
+            var guard = 0
+            while (engine.state.phase != SpinPhase.IDLE && guard++ < 850) {
+                engine.update(0.02f)
+                if (engine.state.phase == SpinPhase.SP_REACH_BATTLE) {
+                    val startArch = engine.state.spArchetype
+                    val acts = mutableListOf(engine.state.spActStage)
+                    val captions = linkedSetOf<String>()
+                    if (engine.state.spStoryCaption.isNotEmpty()) captions.add(engine.state.spStoryCaption)
+                    val gaugeSamples = mutableListOf(engine.state.spBattleClashGauge)
+                    var evolved = false
+                    var spElapsed = 0f
+
+                    while (engine.state.phase == SpinPhase.SP_REACH_BATTLE && spElapsed < 7.0f) {
+                        engine.update(0.02f)
+                        spElapsed += 0.02f
+                        if (engine.state.phase == SpinPhase.SP_REACH_BATTLE) {
+                            if (startArch == SpReachArchetype.NORMAL_LONG && engine.state.spArchetype == SpReachArchetype.BATTLE_CLASH) {
+                                evolved = true
+                            }
+                            if (acts.last() != engine.state.spActStage) acts.add(engine.state.spActStage)
+                            if (engine.state.spStoryCaption.isNotEmpty()) captions.add(engine.state.spStoryCaption)
+                            gaugeSamples.add(engine.state.spBattleClashGauge)
+                        }
+                    }
+
+                    assertEquals(SpinPhase.PUSH_CLIMAX, engine.state.phase)
+                    assertEquals("spStoryCaption must clear on exit from SP_REACH_BATTLE", "", engine.state.spStoryCaption)
+                    assertEquals("spBattleClashGauge must reset to 0.5f on exit", 0.5f, engine.state.spBattleClashGauge, 0.001f)
+
+                    when {
+                        startArch == SpReachArchetype.BATTLE_CLASH && !verifiedBattle -> {
+                            assertEquals(listOf(1, 2, 3), acts)
+                            assertTrue("BATTLE_CLASH must run ~4.80s (got $spElapsed)", spElapsed in 4.74f..4.90f)
+                            assertTrue("BATTLE_CLASH must populate captions across acts (got $captions)", captions.size >= 3)
+                            val minG = gaugeSamples.minOrNull() ?: 0f
+                            val maxG = gaugeSamples.maxOrNull() ?: 0f
+                            assertTrue("BATTLE_CLASH gauge must never drop below 0.42f (min=$minG)", minG >= 0.419f)
+                            assertTrue("BATTLE_CLASH gauge must stay <= 0.78f (max=$maxG)", maxG <= 0.781f)
+                            assertTrue("BATTLE_CLASH gauge must oscillate dramatically (range=${maxG - minG})", maxG - minG > 0.14f)
+                            verifiedBattle = true
+                        }
+                        startArch == SpReachArchetype.STORY_CLIMAX && !verifiedStory -> {
+                            assertEquals(listOf(1, 2, 3), acts)
+                            assertTrue("STORY_CLIMAX must run ~5.60s (got $spElapsed)", spElapsed in 5.54f..5.70f)
+                            assertTrue("STORY_CLIMAX Act 1 caption required (got $captions)", captions.any { it.contains("第一章") })
+                            assertTrue("STORY_CLIMAX Act 2 caption required (got $captions)", captions.any { it.contains("第二章") })
+                            assertTrue("STORY_CLIMAX Act 3 caption required (got $captions)", captions.any { it.contains("最終章") })
+                            verifiedStory = true
+                        }
+                        startArch == SpReachArchetype.NORMAL_LONG -> {
+                            sawNormalLong = true
+                            if (!evolved) {
+                                assertTrue("NORMAL_LONG must run ~3.20s (got $spElapsed)", spElapsed in 3.14f..3.30f)
+                            } else {
+                                assertTrue("Evolved NORMAL_LONG->BATTLE_CLASH must run ~4.80s (got $spElapsed)", spElapsed in 4.74f..4.90f)
+                            }
+                        }
+                    }
+
+                    engine.reset()
+                    break
+                }
+                if (engine.state.isFeverActive || engine.state.phase == SpinPhase.BLACKOUT_FREEZE) {
+                    engine.reset()
+                    break
+                }
+            }
+            if (verifiedBattle && verifiedStory && sawNormalLong) break
+        }
+
+        assertTrue("Must observe and verify BATTLE_CLASH (~4.80s) multi-act reach", verifiedBattle)
+        assertTrue("Must observe and verify STORY_CLIMAX (~5.60s) multi-act reach", verifiedStory)
+        assertTrue("Must observe NORMAL_LONG reach archetype", sawNormalLong)
+    }
+
+    @Test
+    fun bonusVStockCountsQueuedWinningReservesWithoutFabrication() {
+        // 1. Zero queued reserves -> bonusVStockCount == 0 & dynamic ROUND title cards progress across 10R
+        val cleanEngine = GameStateEngine(Random(202671))
+        cleanEngine.onVZoneDirectEntry()
+        var guard = 0
+        while (cleanEngine.state.phase != SpinPhase.BONUS_PAYOUT && guard++ < 320) {
+            cleanEngine.update(0.02f)
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, cleanEngine.state.phase)
+        assertEquals(0, cleanEngine.state.bonusVStockCount)
+        assertEquals("ROUND 1 · 覚醒開眼!!", cleanEngine.state.bonusRoundTitle)
+
+        // Advance to Round 5 (40 balls into 10C Attacker -> Round 5, 0/10C)
+        repeat(40) { cleanEngine.onAttackerEntry(1) }
+        assertEquals(5, cleanEngine.state.bonusRoundNow)
+        assertEquals(0, cleanEngine.state.bonusVStockCount)
+        assertEquals("ROUND 5 · HALFWAY!!", cleanEngine.state.bonusRoundTitle)
+
+        // Advance to Final Round 10 (50 more balls -> Round 10, 0/10C)
+        repeat(50) { cleanEngine.onAttackerEntry(1) }
+        assertEquals(10, cleanEngine.state.bonusRoundNow)
+        assertEquals("FINAL ROUND · RUSH突入ジャッジ!!", cleanEngine.state.bonusRoundTitle)
+
+        // Complete Final Round -> RUSH_ST clears bonusRoundTitle and bonusVStockCount
+        repeat(10) { cleanEngine.onAttackerEntry(1) }
+        assertEquals(SpinPhase.RUSH_ST, cleanEngine.state.phase)
+        assertEquals("", cleanEngine.state.bonusRoundTitle)
+        assertEquals(0, cleanEngine.state.bonusVStockCount)
+
+        // 2. Authentic mode with non-winning queued reserves MUST report bonusVStockCount == 0 (never fabricated!)
+        val noFabEngine = GameStateEngine(Random(202672))
+        noFabEngine.updateSettings(
+            noFabEngine.settings.copy(
+                machineId = MachineId.ONIGAKARI_2,
+                specMode = MachineSpecMode.ONIGAKARI_349,
+                sakiBareEnabled = true,
+                sakiBareReliability = SakiBareReliability.CERTAIN_100
+            )
+        )
+        noFabEngine.onHesoEntry() // active spin
+        var sakiOnReserve = false
+        repeat(4) {
+            if (noFabEngine.onHesoEntry().sakiBareTriggered) sakiOnReserve = true
+        }
+        if (!sakiOnReserve) {
+            noFabEngine.onVZoneDirectEntry()
+            var g = 0
+            while (noFabEngine.state.phase != SpinPhase.BONUS_PAYOUT && g++ < 320) {
+                noFabEngine.update(0.02f)
+            }
+            assertEquals(SpinPhase.BONUS_PAYOUT, noFabEngine.state.phase)
+            assertEquals("Queued losing reserves must yield bonusVStockCount == 0", 0, noFabEngine.state.bonusVStockCount)
+            assertEquals("ROUND 1 · 覚醒開眼!!", noFabEngine.state.bonusRoundTitle)
+        }
+
+        // 3. Genuine queued pre-rolled winning reserve (proven via CERTAIN_100 0% FP) surfaces exact V-STOCK!
+        val vStockEngine = GameStateEngine(Random(202673))
+        vStockEngine.updateSettings(
+            vStockEngine.settings.copy(
+                machineId = MachineId.CHRONOS_OVERDRIVE,
+                specMode = MachineSpecMode.PRACTICE,
+                sakiBareEnabled = true,
+                sakiBareReliability = SakiBareReliability.CERTAIN_100
+            )
+        )
+        var verifiedRealVStock = false
+        for (attempt in 0 until 80) {
+            vStockEngine.reset()
+            vStockEngine.onHesoEntry() // spin #0 active
+            var confirmedReserveWins = 0
+            repeat(4) {
+                // With CERTAIN_100, sakiBareTriggered == true guarantees reserveOutcomes holds a genuine pre-rolled win!
+                if (vStockEngine.onHesoEntry().sakiBareTriggered) {
+                    confirmedReserveWins++
+                }
+            }
+            if (confirmedReserveWins > 0) {
+                vStockEngine.onVZoneDirectEntry()
+                var g = 0
+                while (vStockEngine.state.phase != SpinPhase.BONUS_PAYOUT && g++ < 360) {
+                    vStockEngine.update(0.02f)
+                }
+                assertEquals(SpinPhase.BONUS_PAYOUT, vStockEngine.state.phase)
+                assertTrue(
+                    "bonusVStockCount (${vStockEngine.state.bonusVStockCount}) must count >= $confirmedReserveWins genuine winning reserve(s)",
+                    vStockEngine.state.bonusVStockCount >= confirmedReserveWins
+                )
+                assertTrue(
+                    "bonusRoundTitle must reveal V-STOCK when bonusVStockCount > 0 (got '${vStockEngine.state.bonusRoundTitle}')",
+                    vStockEngine.state.bonusRoundTitle.contains("V-STOCK") &&
+                        vStockEngine.state.bonusRoundTitle.contains("保留連濃厚")
+                )
+                verifiedRealVStock = true
+                break
+            }
+        }
+        assertTrue("Must observe and verify genuine queued V-STOCK without fabrication", verifiedRealVStock)
     }
 }

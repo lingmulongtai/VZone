@@ -14,7 +14,7 @@ enum class ParlorTrophy(
     MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
     HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
     FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
-    ALL_7_MACHINES("全20機種制覇", "全20機種すべてに着席", "王", 0xFFFF7A26)
+    ALL_7_MACHINES("全22機種制覇", "全22機種すべてに着席", "王", 0xFFFF7A26)
 }
 
 data class MachineLifetimeRecord(
@@ -78,10 +78,11 @@ class SessionStatsRepository(context: Context) {
         prefs.edit().putBoolean(KEY_TURBO_HAPTICS, enabled).apply()
     }
 
-    fun loadBgmOverrideIndex(): Int = prefs.getInt(KEY_BGM_OVERRIDE, -1)
+    fun loadBgmOverrideIndex(): Int =
+        prefs.getInt(KEY_BGM_OVERRIDE, -1).coerceIn(-1, MachineId.entries.lastIndex)
 
     fun saveBgmOverrideIndex(index: Int) {
-        prefs.edit().putInt(KEY_BGM_OVERRIDE, index).apply()
+        prefs.edit().putInt(KEY_BGM_OVERRIDE, index.coerceIn(-1, MachineId.entries.lastIndex)).apply()
     }
 
     fun loadBgmVolume(): Float = prefs.getFloat(KEY_BGM_VOL, 1.0f).coerceIn(0f, 1.5f)
