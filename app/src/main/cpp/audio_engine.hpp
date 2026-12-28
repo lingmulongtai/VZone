@@ -40,25 +40,32 @@ enum class MachineTheme : int32_t {
     SolarHymn = 16,
     CyberKruun = 17,
     CosmicLeviathan = 18,
-    MidnightCasino = 19
+    MidnightCasino = 19,
+    ChronosOverdrive = 20,
+    GoldTowerDestiny = 21
 };
+
+constexpr int32_t kMachineThemeChronosOverdrive = 20;
+constexpr int32_t kMachineThemeGoldTowerDestiny = 21;
+constexpr int32_t kMachineThemeCount = 22;
 
 enum class SignatureFx : uint8_t {
     LeftShootWarning = 26
 };
 
-// Low-latency procedural pachinko sound & real-time 20-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 22-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
 //     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps, CR sand bill intake,
-//     IC card slot latch/RFID chimes, upper tray steel-ball dispense shower, parlor staff call chime)
+//     IC card slot latch/RFID chimes, upper tray steel-ball dispense shower, parlor staff call chime,
+//     4-tier StepUpChime arpeggios, electromagnetic pinball BumperKick thwack + bell ring)
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Reserve Upgrade "キラーン!!",
 //     ZenkaitenFanfare 2.6s symphonic freeze fanfare, Shutter Slam "ガシャッ!!", Fanfare across all
-//     20 original VZone themes including CosmicLeviathan Space-Trance Orchestral Symphony &
-//     MidnightCasino Tokyo VIP Electro-Swing Jazz, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 20-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     22 original VZone themes including ChronosOverdrive Clockwork Trance-Orchestra &
+//     GoldTowerDestiny Parlor Symphony, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 22-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE), toggleable procedural Tokyo Parlor Hall Ambience layer, decoupled
 //   machineTheme (SFX) vs bgmTheme (Jukebox override), independent BGM/SFX volume mixers,
 //   click-free theme crossfade, automatic FX ducking, clean zombie-free master mute, DC blocking,
@@ -154,7 +161,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..19 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..21 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -168,6 +175,8 @@ public:
 
     void enqueueEvent(const CollisionEvent& ev);
     void triggerLeftShootWarning();
+    void triggerStepUpChime(float levelNorm);
+    void triggerBumperKick(float boardX = 0.0f, float impactSpeed = 2.5f);
     void setKruunOrbitalSpeed(float speedMetersPerSec);
 
 #ifndef VZONE_HOST_AUDIO_TEST
@@ -693,6 +702,79 @@ private:
         float casinoBellLpR = 0.0f;
         int32_t casinoBellPanStep = 0;
 
+        // Theme 20 (CHRONOS_OVERDRIVE) 148-180 BPM Clockwork Trance-Orchestra state:
+        // Crisp metallic pendulum/clock-tick 16th percussive accent, driving sub-octave emerald bassline,
+        // dramatic A harmonic minor string-brass chords & soaring clockwork trance-orchestra lead
+        float chronosTickPhase1 = 0.0f;
+        float chronosTickPhase2 = 0.0f;
+        float chronosTickEnv = 0.0f;
+        bool chronosTickHigh = true;
+        bool chronosTickFlip = false;
+        float chronosSnareBodyPhase = 0.0f;
+        float chronosSnareBodyEnv = 0.0f;
+        float chronosSnareBodyPitch = 0.0f;
+        float chronosClapLpL = 0.0f;
+        float chronosClapLpR = 0.0f;
+        float chronosBassOctPhase = 0.0f;
+        float chronosBassDetunePhase = 0.0f;
+        float chronosLeadPhaseC = 0.0f;
+        float chronosLeadVibPhase = 0.0f;
+        float chronosLeadBrightEnv = 0.0f;
+        float chronosLeadSvfLpL = 0.0f;
+        float chronosLeadSvfBpL = 0.0f;
+        float chronosLeadSvfLpR = 0.0f;
+        float chronosLeadSvfBpR = 0.0f;
+        float chronosChordPhase1R = 0.0f;
+        float chronosChordPhase2R = 0.0f;
+        float chronosChordPhase3R = 0.0f;
+        float chronosChordBrightEnv = 0.0f;
+        float chronosChordSvfLpL = 0.0f;
+        float chronosChordSvfBpL = 0.0f;
+        float chronosChordSvfLpR = 0.0f;
+        float chronosChordSvfBpR = 0.0f;
+        float chronosArpPhaseL = 0.0f;
+        float chronosArpPhaseR = 0.0f;
+        float chronosArpBrightEnv = 0.0f;
+        float chronosArpLpL = 0.0f;
+        float chronosArpLpR = 0.0f;
+        int32_t chronosArpPanStep = 0;
+
+        // Theme 21 (GOLD_TOWER_DESTINY) 138-176 BPM Dramatic Parlor Symphony for 2-Tier Kruun Tower state:
+        // Resonant concert timpani rolls, intense 16th staccato orchestral string ostinato,
+        // lush symphonic string-horn bed & triumphant golden brass fanfare on BONUS/RUSH
+        float destinyTimpaniPhase = 0.0f;
+        float destinyTimpaniFreq = 97.999f;
+        float destinyTimpaniEnv = 0.0f;
+        float destinyTimpaniPitchEnv = 0.0f;
+        float destinyTimpHitEnv = 0.0f;
+        float destinyTimpHitLp = 0.0f;
+        bool destinyTimpFlip = false;
+        float destinySnareBodyPhase = 0.0f;
+        float destinySnareBodyEnv = 0.0f;
+        float destinySnareBodyPitch = 0.0f;
+        float destinyCymLpL = 0.0f;
+        float destinyCymLpR = 0.0f;
+        float destinyBassPhase2 = 0.0f;
+        float destinyLeadPhaseC = 0.0f;
+        float destinyLeadVibPhase = 0.0f;
+        float destinyLeadBrightEnv = 0.0f;
+        float destinyBrassHarmFreq = 587.330f;
+        float destinyBrassSvfLpL = 0.0f;
+        float destinyBrassSvfBpL = 0.0f;
+        float destinyBrassSvfLpR = 0.0f;
+        float destinyBrassSvfBpR = 0.0f;
+        float destinyPadPhase1R = 0.0f;
+        float destinyPadPhase2R = 0.0f;
+        float destinyPadPhase3R = 0.0f;
+        float destinyPadBrightEnv = 0.0f;
+        float destinyOstPhaseL = 0.0f;
+        float destinyOstPhaseR = 0.0f;
+        float destinyOstBrightEnv = 0.0f;
+        float destinyOstBowEnv = 0.0f;
+        float destinyOstLpL = 0.0f;
+        float destinyOstLpR = 0.0f;
+        int32_t destinyOstPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -959,6 +1041,44 @@ private:
         float dCasinoBell = 0.9997f;
         float dCasinoBellFast = 0.9996f;
         float dCasinoBellBright = 0.9992f;
+        float dChronosKick = 0.9997f;
+        float dChronosKickPitch = 0.9983f;
+        float dChronosTick = 0.9985f;
+        float dChronosSnare = 0.9996f;
+        float dChronosSnareBody = 0.9992f;
+        float dChronosSnareBodyPitch = 0.9982f;
+        float dChronosBass = 0.9997f;
+        float dChronosBassFast = 0.9996f;
+        float dChronosLead = 0.9999f;
+        float dChronosLeadFast = 0.9998f;
+        float dChronosLeadBright = 0.9993f;
+        float dChronosChord = 0.9999f;
+        float dChronosChordShort = 0.9997f;
+        float dChronosChordBright = 0.9993f;
+        float dChronosArp = 0.9997f;
+        float dChronosArpFast = 0.9995f;
+        float dChronosArpBright = 0.9991f;
+        float dDestinyKick = 0.9997f;
+        float dDestinyKickPitch = 0.9984f;
+        float dDestinyTimpani = 0.9998f;
+        float dDestinyTimpaniRoll = 0.9996f;
+        float dDestinyTimpaniPitch = 0.9986f;
+        float dDestinyTimpHit = 0.9980f;
+        float dDestinySnare = 0.9996f;
+        float dDestinySnareBody = 0.9992f;
+        float dDestinySnareBodyPitch = 0.9983f;
+        float dDestinyBass = 0.9999f;
+        float dDestinyBassFast = 0.9998f;
+        float dDestinyLead = 0.9999f;
+        float dDestinyLeadFast = 0.9998f;
+        float dDestinyLeadBright = 0.9994f;
+        float dDestinyPad = 0.9999f;
+        float dDestinyPadShort = 0.9998f;
+        float dDestinyPadBright = 0.9994f;
+        float dDestinyOst = 0.9996f;
+        float dDestinyOstFast = 0.9995f;
+        float dDestinyOstBright = 0.9991f;
+        float dDestinyOstBow = 0.9974f;
 
         void resetSequence();
     };

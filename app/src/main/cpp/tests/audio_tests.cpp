@@ -128,8 +128,8 @@ CollisionEvent makeFxEvent(MaterialPair pair, float pitchSeed = 0.5f, float x = 
     return ev;
 }
 
-void testAll20ThemesAnd4BgmModes() {
-    constexpr int32_t kNumThemes = 20;
+void testAll22ThemesAnd4BgmModes() {
+    constexpr int32_t kNumThemes = kMachineThemeCount;
     constexpr int32_t kNumModes = 4;
     constexpr int32_t kDurationFrames = (kSampleRate * 3) / 2;  // 1.5 s = 72,000 frames
 
@@ -176,7 +176,7 @@ void testAll20ThemesAnd4BgmModes() {
             if (mode == 1) {
                 VZONE_CHECK(rms >= 0.12f);
             } else if (mode >= 2) {
-                // Genuine Tokyo parlor loudness on BONUS & RUSH across all 20 themes (strictly >= 0.08, targeting 0.20..0.32!)
+                // Genuine Tokyo parlor loudness on BONUS & RUSH across all 22 themes (strictly >= 0.08, targeting 0.20..0.32!)
                 VZONE_CHECK(rms >= 0.18f);
             }
             VZONE_CHECK(st.maxSampleDelta < 0.35f);
@@ -200,10 +200,10 @@ void testAll20ThemesAnd4BgmModes() {
         }
     }
 
-    VZONE_CHECK(comboCount == 80);
+    VZONE_CHECK(comboCount == 88);
     VZONE_CHECK(modeMinRms[2] >= 0.08f && modeMinRms[3] >= 0.08f);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAll20ThemesAnd4BgmModes (" << comboCount << "/80 combos"
+              << "[PASS] testAll22ThemesAnd4BgmModes (" << comboCount << "/88 combos"
               << ", maxPeak=" << globalMaxPeak
               << ", IDLE=[" << modeMinRms[0] << ".." << modeMaxRms[0] << "]"
               << ", REACH=[" << modeMinRms[1] << ".." << modeMaxRms[1] << "]"
@@ -214,7 +214,7 @@ void testAll20ThemesAnd4BgmModes() {
               << ", maxDc=" << globalMaxDc << ")\n";
 }
 
-void testAllSignatureFxAcrossAll20Themes() {
+void testAllSignatureFxAcrossAll22Themes() {
     struct FxCase {
         MaterialPair pair;
         const char* name;
@@ -238,7 +238,7 @@ void testAllSignatureFxAcrossAll20Themes() {
     float globalMinRms = 1e9f;
     int32_t comboCount = 0;
 
-    for (int32_t theme = 0; theme < 20; ++theme) {
+    for (int32_t theme = 0; theme < kMachineThemeCount; ++theme) {
         for (const auto& fx : fxCases) {
             auto engine = std::make_shared<AudioEngine>();
             VZONE_CHECK(engine->start());
@@ -307,9 +307,9 @@ void testAllSignatureFxAcrossAll20Themes() {
         VZONE_CHECK(mutedWarn.peak == 0.0f);
     }
 
-    VZONE_CHECK(comboCount == 200);
+    VZONE_CHECK(comboCount == 220);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAllSignatureFxAcrossAll20Themes (" << comboCount << "/200 combos"
+              << "[PASS] testAllSignatureFxAcrossAll22Themes (" << comboCount << "/220 combos"
               << ", maxPeak=" << globalMaxPeak
               << ", minRms=" << globalMinRms << ")\n";
 }
@@ -380,24 +380,24 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     constexpr int32_t kSettleFrames = kSampleRate / 20;  // 50 ms volume glide settle
     constexpr int32_t kMeasureFrames = kSampleRate / 2;  // 500 ms
 
-    // A. Independent volume mixers on decoupled (machineTheme=19, bgmTheme=5) + strict 0..19 clamping (-1 follow preserved!)
+    // A. Independent volume mixers on decoupled (machineTheme=21, bgmTheme=5) + strict 0..21 clamping (-1 follow preserved!)
     auto engine = std::make_shared<AudioEngine>();
     VZONE_CHECK(engine->start());
     engine->setParlorAmbienceEnabled(false);
     engine->setMachineTheme(99);
-    VZONE_CHECK(engine->machineTheme() == 19);
+    VZONE_CHECK(engine->machineTheme() == kMachineThemeGoldTowerDestiny);
     engine->setMachineTheme(-3);
     VZONE_CHECK(engine->machineTheme() == 0);
     engine->setBgmTheme(99);
-    VZONE_CHECK(engine->bgmTheme() == 19);
+    VZONE_CHECK(engine->bgmTheme() == kMachineThemeGoldTowerDestiny);
     engine->setBgmTheme(-5);
     VZONE_CHECK(engine->bgmTheme() == -1);
-    engine->setMachineTheme(19);
+    engine->setMachineTheme(kMachineThemeGoldTowerDestiny);
     engine->setBgmTheme(5);
     engine->setBgmMode(2);
     engine->setBgmMuted(false);
     engine->setMuted(false);
-    VZONE_CHECK(engine->machineTheme() == 19);
+    VZONE_CHECK(engine->machineTheme() == kMachineThemeGoldTowerDestiny);
     VZONE_CHECK(engine->bgmTheme() == 5);
 
     // Bus check 1: bgmVolume=0, sfxVolume=1 -> BGM silent, SFX full!
@@ -422,7 +422,7 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     VZONE_CHECK(bgmWithMutedSfx->start());
     for (auto* eng : {bgmRef.get(), bgmWithMutedSfx.get()}) {
         eng->setParlorAmbienceEnabled(false);
-        eng->setMachineTheme(19);
+        eng->setMachineTheme(kMachineThemeGoldTowerDestiny);
         eng->setBgmTheme(5);
         eng->setBgmMode(2);
         eng->setBgmMuted(false);
@@ -468,22 +468,22 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     const float sfxDiffRms = static_cast<float>(std::sqrt(sfxDiffSq / static_cast<double>(sfxTheme15Buf.size())));
     VZONE_CHECK(sfxDiffRms > 0.05f);
 
-    // C. Prove bgmTheme=5 overrides BGM away from machineTheme=19 (differs from bgmTheme=-1 follow)
-    auto bgmFollow19 = std::make_shared<AudioEngine>();
-    VZONE_CHECK(bgmFollow19->start());
-    bgmFollow19->setParlorAmbienceEnabled(false);
-    bgmFollow19->setMachineTheme(19);
-    bgmFollow19->setBgmTheme(-1);
-    bgmFollow19->setBgmMode(2);
-    bgmFollow19->setBgmVolume(1.0f);
-    bgmFollow19->setSfxVolume(0.0f);
-    renderAndMeasure(*bgmFollow19, kSettleFrames);
-    std::vector<float> bgmFollow19Buf;
-    renderAndMeasure(*bgmFollow19, kMeasureFrames, &bgmFollow19Buf);
+    // C. Prove bgmTheme=5 overrides BGM away from machineTheme=21 (differs from bgmTheme=-1 follow)
+    auto bgmFollow21 = std::make_shared<AudioEngine>();
+    VZONE_CHECK(bgmFollow21->start());
+    bgmFollow21->setParlorAmbienceEnabled(false);
+    bgmFollow21->setMachineTheme(kMachineThemeGoldTowerDestiny);
+    bgmFollow21->setBgmTheme(-1);
+    bgmFollow21->setBgmMode(2);
+    bgmFollow21->setBgmVolume(1.0f);
+    bgmFollow21->setSfxVolume(0.0f);
+    renderAndMeasure(*bgmFollow21, kSettleFrames);
+    std::vector<float> bgmFollow21Buf;
+    renderAndMeasure(*bgmFollow21, kMeasureFrames, &bgmFollow21Buf);
 
     double bgmDiffSq = 0.0;
     for (size_t i = 0; i < bgmRefBuf.size(); ++i) {
-        const double d = static_cast<double>(bgmRefBuf[i]) - static_cast<double>(bgmFollow19Buf[i]);
+        const double d = static_cast<double>(bgmRefBuf[i]) - static_cast<double>(bgmFollow21Buf[i]);
         bgmDiffSq += d * d;
     }
     const float bgmDiffRms = static_cast<float>(std::sqrt(bgmDiffSq / static_cast<double>(bgmRefBuf.size())));
@@ -498,7 +498,7 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
 }
 
 void test24VoiceRapidStressAndPeakCeiling() {
-    const int32_t stressThemes[11] = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
+    const int32_t stressThemes[13] = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21};
     float worstPeak = 0.0f;
     float minStressRms = 1e9f;
 
@@ -597,11 +597,11 @@ void testSharedPtrWeakCallbackLifecycleSafeAfterDestroy() {
 }
 
 void testModeSwitchContinuityAndFullCycle() {
-    // Test live mode transitions 0->1->2->3->0 + full 64-step sweeps on Themes 9..19
-    // (including 146 BPM CosmicLeviathan & 132 BPM MidnightCasino!)
+    // Test live mode transitions 0->1->2->3->0 + full 64-step sweeps on Themes 9..21
+    // (including 148 BPM ChronosOverdrive & 138 BPM GoldTowerDestiny!)
     float worstDelta = 0.0f;
     float worstPeak = 0.0f;
-    for (int32_t theme : {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}) {
+    for (int32_t theme : {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}) {
         auto engine = std::make_shared<AudioEngine>();
         VZONE_CHECK(engine->start());
         engine->setMachineTheme(theme);
@@ -616,10 +616,10 @@ void testModeSwitchContinuityAndFullCycle() {
         float prevR = 0.0f;
         for (int m = 0; m < 5; ++m) {
             engine->setBgmMode(modes[m]);
-            // First mode sweeps full 64-step sequence (7.4s for 132-134 BPM themes, 6.9s for 140-168 BPM themes); subsequent transitions 0.6s
-            const int32_t frames = (m == 0 && (theme == 13 || theme == 15 || theme == 17 || theme == 19))
+            // First mode sweeps full 64-step sequence (7.4s for 132-138 BPM themes, 6.9s for 140-168 BPM themes); subsequent transitions 0.6s
+            const int32_t frames = (m == 0 && (theme == 13 || theme == 15 || theme == 17 || theme == 19 || theme == 21))
                 ? (kSampleRate * 74 / 10)
-                : ((m == 0 && (theme == 10 || theme == 11 || theme == 12 || theme == 14 || theme == 16 || theme == 18)) ? (kSampleRate * 69 / 10) : (kSampleRate * 6 / 10));
+                : ((m == 0 && (theme == 10 || theme == 11 || theme == 12 || theme == 14 || theme == 16 || theme == 18 || theme == 20)) ? (kSampleRate * 69 / 10) : (kSampleRate * 6 / 10));
             const RenderStats st = renderAndMeasure(*engine, frames, &seg, prevL, prevR);
             VZONE_CHECK(st.nonFinite == 0);
             VZONE_CHECK(st.peak < kPeakCeiling);
@@ -795,8 +795,8 @@ void testParlorSandAndReserveUpgradeSfx() {
         VZONE_CHECK(tierDiffRms > 0.03f);
     }
 
-    // 6. Simultaneous full-volume parlor stress (all 5 new SFX + Rush BGM on Themes 16..19)
-    for (int32_t theme : {16, 17, 18, 19}) {
+    // 6. Simultaneous full-volume parlor stress (all 5 new SFX + Rush BGM on Themes 16..21)
+    for (int32_t theme : {16, 17, 18, 19, 20, 21}) {
         auto eng = std::make_shared<AudioEngine>();
         VZONE_CHECK(eng->start());
         eng->setMachineTheme(theme);
@@ -877,9 +877,9 @@ void testZenkaitenFanfareSymphonicArc() {
     const float stereoDiffRms = static_cast<float>(std::sqrt(stereoDiffSq / static_cast<double>(stereoFrames)));
     VZONE_CHECK(stereoDiffRms > 0.015f);
 
-    // Double-trigger ZenkaitenFanfare under max-volume Rush BGM + ParlorAmbience on Themes 18 & 19
+    // Double-trigger ZenkaitenFanfare under max-volume Rush BGM + ParlorAmbience on Themes 18..21
     float stressPeak = peak;
-    for (int32_t theme : {18, 19}) {
+    for (int32_t theme : {18, 19, 20, 21}) {
         auto sEng = std::make_shared<AudioEngine>();
         VZONE_CHECK(sEng->start());
         sEng->setMachineTheme(theme);
@@ -1000,11 +1000,221 @@ void testParlorAmbienceToggleAndSilenceFreeze() {
               << ", fadeDelta=" << std::max(fadeOff.maxSampleDelta, freezeFade.maxSampleDelta) << ")\n";
 }
 
+void testStepUpChime4TiersAndBumperKick() {
+    // Test 12: Verify all 4 Step-Up levels (0.25, 0.50, 0.75, 1.00) produce distinct escalating RMS &
+    // high-frequency spectral energy, BumperKick produces crisp transient punch & stereo pan, zero clipping
+    // (< 0.9995f), zero DC (< 0.005f), and zero tail leak!
+    auto makeCleanEngine = []() {
+        auto eng = std::make_shared<AudioEngine>();
+        VZONE_CHECK(eng->start());
+        eng->setMachineTheme(kMachineThemeChronosOverdrive);
+        eng->setBgmMuted(true);
+        eng->setParlorAmbienceEnabled(false);
+        eng->setMuted(false);
+        eng->setSfxVolume(1.0f);
+        return eng;
+    };
+
+    auto computeHfSpectralEnergy = [](const std::vector<float>& interleaved) {
+        if (interleaved.size() < 4) return 0.0f;
+        const size_t frames = interleaved.size() / 2;
+        double sumDiffSq = 0.0;
+        for (size_t f = 1; f < frames; ++f) {
+            const double dL = static_cast<double>(interleaved[f * 2 + 0]) - static_cast<double>(interleaved[(f - 1) * 2 + 0]);
+            const double dR = static_cast<double>(interleaved[f * 2 + 1]) - static_cast<double>(interleaved[(f - 1) * 2 + 1]);
+            sumDiffSq += dL * dL + dR * dR;
+        }
+        return static_cast<float>(std::sqrt(sumDiffSq / static_cast<double>((frames - 1) * 2)));
+    };
+
+    auto computeDiffRms = [](const std::vector<float>& a, const std::vector<float>& b) {
+        const size_t n = std::min(a.size(), b.size());
+        if (n == 0) return 0.0f;
+        double sumSq = 0.0;
+        for (size_t i = 0; i < n; ++i) {
+            const double d = static_cast<double>(a[i]) - static_cast<double>(b[i]);
+            sumSq += d * d;
+        }
+        return static_cast<float>(std::sqrt(sumSq / static_cast<double>(n)));
+    };
+
+    float maxPeak = 0.0f;
+    float maxDc = 0.0f;
+    float maxDelta = 0.0f;
+    float maxTailPeak = 0.0f;
+
+    // 1. StepUpChime 4-tier escalation (0.25 -> 0.50 -> 0.75 -> 1.00)
+    const float levels[4] = {0.25f, 0.50f, 0.75f, 1.00f};
+    float tierRms[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float tierHf[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    std::vector<float> tierBufs[4];
+
+    constexpr int32_t kStepUpWindowFrames = (kSampleRate * 68) / 100;  // 680 ms spans all 4 tiers identically
+    for (int t = 0; t < 4; ++t) {
+        auto eng = makeCleanEngine();
+        eng->triggerStepUpChime(levels[t]);
+        const RenderStats st = renderAndMeasure(*eng, kStepUpWindowFrames, &tierBufs[t]);
+        // Settle DC blocker (120 ms) then verify zero tail leak (200 ms)
+        renderAndMeasure(*eng, (kSampleRate * 12) / 100);
+        const RenderStats tail = renderAndMeasure(*eng, (kSampleRate * 20) / 100);
+
+        VZONE_CHECK(st.nonFinite == 0 && tail.nonFinite == 0);
+        VZONE_CHECK(st.peak < kPeakCeiling);
+        VZONE_CHECK(st.maxAbsDcOffset() < 0.005f);
+        VZONE_CHECK(st.maxSampleDelta < 0.35f);
+        VZONE_CHECK(tail.peak < 1e-4f);
+
+        tierRms[t] = st.rms();
+        tierHf[t] = computeHfSpectralEnergy(tierBufs[t]);
+        VZONE_CHECK(tierRms[t] > 0.025f);
+        VZONE_CHECK(tierHf[t] > 0.004f);
+
+        maxPeak = std::max(maxPeak, st.peak);
+        maxDc = std::max(maxDc, st.maxAbsDcOffset());
+        maxDelta = std::max(maxDelta, st.maxSampleDelta);
+        maxTailPeak = std::max(maxTailPeak, tail.peak);
+    }
+
+    // Strictly escalating RMS energy and high-frequency spectral richness across SU1 < SU2 < SU3 < SU4!
+    for (int t = 0; t < 3; ++t) {
+        if (!(tierRms[t + 1] > tierRms[t] * 1.15f && tierHf[t + 1] > tierHf[t] * 1.10f)) {
+            std::cerr << "[FAIL] StepUpChime escalation tier " << t << "->" << (t + 1)
+                      << " rms=" << tierRms[t] << "->" << tierRms[t + 1]
+                      << " hf=" << tierHf[t] << "->" << tierHf[t + 1] << "\n";
+        }
+        VZONE_CHECK(tierRms[t + 1] > tierRms[t] * 1.15f);
+        VZONE_CHECK(tierHf[t + 1] > tierHf[t] * 1.10f);
+        VZONE_CHECK(computeDiffRms(tierBufs[t], tierBufs[t + 1]) > 0.04f);
+    }
+
+    // Also verify enqueueEvent(MaterialPair::StepUpChime) parity with triggerStepUpChime()
+    {
+        auto engEv = makeCleanEngine();
+        engEv->enqueueEvent(makeFxEvent(MaterialPair::StepUpChime, 0.75f, 0.0f));
+        std::vector<float> evBuf;
+        const RenderStats evSt = renderAndMeasure(*engEv, kStepUpWindowFrames, &evBuf);
+        VZONE_CHECK(evSt.nonFinite == 0 && evSt.peak < kPeakCeiling);
+        VZONE_CHECK(std::fabs(evSt.rms() - tierRms[2]) < 1e-4f);
+    }
+
+    // 2. BumperKick (collision-driven Left/Right pan + direct 0-arg triggerBumperKick() center punch)
+    float bumperPunchPeak = 0.0f;
+    float leftPanRatio = 0.0f;
+    float rightPanRatio = 0.0f;
+    {
+        // Left bumper collision (x = -0.15 m)
+        auto engL = makeCleanEngine();
+        engL->enqueueEvent(makeFxEvent(MaterialPair::BumperKick, 0.5f, -0.15f));
+        const RenderStats punchL = renderAndMeasure(*engL, (kSampleRate * 25) / 1000);   // First 25 ms transient punch
+        const RenderStats bodyL = renderAndMeasure(*engL, (kSampleRate * 225) / 1000);   // 25..250 ms metallic bell ring
+        renderAndMeasure(*engL, (kSampleRate * 12) / 100);
+        const RenderStats tailL = renderAndMeasure(*engL, (kSampleRate * 18) / 100);
+
+        VZONE_CHECK(punchL.nonFinite == 0 && bodyL.nonFinite == 0 && tailL.nonFinite == 0);
+        VZONE_CHECK(punchL.peak < kPeakCeiling && bodyL.peak < kPeakCeiling);
+        VZONE_CHECK(punchL.peak >= 0.35f);
+        VZONE_CHECK(punchL.rms() >= 0.10f);
+        VZONE_CHECK(bodyL.rms() >= 0.04f);
+        VZONE_CHECK(punchL.rmsL() > punchL.rmsR() * 3.0f);
+        VZONE_CHECK(bodyL.rmsL() > bodyL.rmsR() * 3.0f);
+        const double fullFramesL = static_cast<double>((punchL.totalSamples + bodyL.totalSamples) / 2);
+        const float fullDcL = static_cast<float>(std::max(
+            std::fabs((punchL.sumL + bodyL.sumL) / fullFramesL),
+            std::fabs((punchL.sumR + bodyL.sumR) / fullFramesL)
+        ));
+        VZONE_CHECK(fullDcL < 0.005f);
+        VZONE_CHECK(punchL.maxSampleDelta < 0.35f && bodyL.maxSampleDelta < 0.35f);
+        VZONE_CHECK(tailL.peak < 1e-4f);
+
+        bumperPunchPeak = punchL.peak;
+        leftPanRatio = punchL.rmsL() / std::max(1e-6f, punchL.rmsR());
+        maxPeak = std::max(maxPeak, std::max(punchL.peak, bodyL.peak));
+        maxDc = std::max(maxDc, fullDcL);
+        maxDelta = std::max(maxDelta, std::max(punchL.maxSampleDelta, bodyL.maxSampleDelta));
+        maxTailPeak = std::max(maxTailPeak, tailL.peak);
+
+        // Right bumper direct triggerBumperKick(+0.15f, 3.0f)
+        auto engR = makeCleanEngine();
+        engR->triggerBumperKick(+0.15f, 3.0f);
+        const RenderStats fullR = renderAndMeasure(*engR, (kSampleRate * 25) / 100);
+        renderAndMeasure(*engR, (kSampleRate * 12) / 100);
+        const RenderStats tailR = renderAndMeasure(*engR, (kSampleRate * 18) / 100);
+
+        VZONE_CHECK(fullR.nonFinite == 0 && tailR.nonFinite == 0);
+        VZONE_CHECK(fullR.peak < kPeakCeiling && fullR.peak >= 0.35f);
+        VZONE_CHECK(fullR.rmsR() > fullR.rmsL() * 3.0f);
+        VZONE_CHECK(fullR.maxAbsDcOffset() < 0.005f);
+        VZONE_CHECK(fullR.maxSampleDelta < 0.35f);
+        VZONE_CHECK(tailR.peak < 1e-4f);
+
+        rightPanRatio = fullR.rmsR() / std::max(1e-6f, fullR.rmsL());
+        maxPeak = std::max(maxPeak, fullR.peak);
+        maxDc = std::max(maxDc, fullR.maxAbsDcOffset());
+        maxDelta = std::max(maxDelta, fullR.maxSampleDelta);
+        maxTailPeak = std::max(maxTailPeak, tailR.peak);
+
+        // Center direct 0-arg triggerBumperKick()
+        auto engC = makeCleanEngine();
+        engC->triggerBumperKick();
+        const RenderStats fullC = renderAndMeasure(*engC, (kSampleRate * 25) / 100);
+        renderAndMeasure(*engC, (kSampleRate * 12) / 100);
+        const RenderStats tailC = renderAndMeasure(*engC, (kSampleRate * 18) / 100);
+        VZONE_CHECK(fullC.nonFinite == 0 && tailC.nonFinite == 0);
+        VZONE_CHECK(fullC.peak < kPeakCeiling && fullC.peak >= 0.30f);
+        VZONE_CHECK(std::fabs(fullC.rmsL() - fullC.rmsR()) < 0.015f);
+        VZONE_CHECK(fullC.maxAbsDcOffset() < 0.005f);
+        VZONE_CHECK(tailC.peak < 1e-4f);
+    }
+
+    // 3. Mute suppression & max-volume Rush BGM stress on Themes 20 & 21
+    {
+        auto mEng = makeCleanEngine();
+        mEng->setMuted(true);
+        renderAndMeasure(*mEng, kBlockFrames * 2);
+        mEng->triggerStepUpChime(1.0f);
+        mEng->triggerBumperKick(0.0f, 3.0f);
+        const RenderStats mutedSt = renderAndMeasure(*mEng, kSampleRate / 2);
+        VZONE_CHECK(mutedSt.nonFinite == 0 && mutedSt.peak == 0.0f);
+    }
+    for (int32_t theme : {kMachineThemeChronosOverdrive, kMachineThemeGoldTowerDestiny}) {
+        auto sEng = std::make_shared<AudioEngine>();
+        VZONE_CHECK(sEng->start());
+        sEng->setMachineTheme(theme);
+        sEng->setBgmTheme(theme);
+        sEng->setBgmMode(3);
+        sEng->setBgmMuted(false);
+        sEng->setParlorAmbienceEnabled(true);
+        sEng->setMuted(false);
+        sEng->setBgmVolume(1.5f);
+        sEng->setSfxVolume(1.5f);
+        sEng->triggerStepUpChime(1.0f);
+        sEng->triggerBumperKick(-0.14f, 3.5f);
+        sEng->triggerBumperKick(+0.14f, 3.5f);
+        const RenderStats stressSt = renderAndMeasure(*sEng, kSampleRate);
+        VZONE_CHECK(stressSt.nonFinite == 0);
+        VZONE_CHECK(stressSt.peak < kPeakCeiling);
+        VZONE_CHECK(stressSt.maxAbsDcOffset() < 0.005f);
+        maxPeak = std::max(maxPeak, stressSt.peak);
+    }
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testStepUpChime4TiersAndBumperKick (SU_RMS=["
+              << tierRms[0] << "<" << tierRms[1] << "<" << tierRms[2] << "<" << tierRms[3]
+              << "], SU_HF=["
+              << tierHf[0] << "<" << tierHf[1] << "<" << tierHf[2] << "<" << tierHf[3]
+              << "], bumperPunchPeak=" << bumperPunchPeak
+              << ", panL=" << leftPanRatio << "x, panR=" << rightPanRatio << "x"
+              << ", maxPeak=" << maxPeak
+              << ", maxDelta=" << maxDelta
+              << ", maxDc=" << maxDc
+              << ", maxTail=" << maxTailPeak << ")\n";
+}
+
 }  // namespace
 
 int main() {
-    testAll20ThemesAnd4BgmModes();
-    testAllSignatureFxAcrossAll20Themes();
+    testAll22ThemesAnd4BgmModes();
+    testAllSignatureFxAcrossAll22Themes();
     testMuteEpochExactSilenceAndNoZombieReplay();
     testDecoupledMachineSfxVsBgmThemeAndVolumeMixers();
     test24VoiceRapidStressAndPeakCeiling();
@@ -1014,6 +1224,7 @@ int main() {
     testParlorSandAndReserveUpgradeSfx();
     testZenkaitenFanfareSymphonicArc();
     testParlorAmbienceToggleAndSilenceFreeze();
-    std::cout << "ALL 11/11 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
+    testStepUpChime4TiersAndBumperKick();
+    std::cout << "ALL 12/12 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
     return 0;
 }
