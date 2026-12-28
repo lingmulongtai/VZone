@@ -1824,35 +1824,49 @@ void PhysicsWorld::resolvePins(Ball& ball) {
         const float seed = static_cast<float>((i * 37) % 100) / 100.0f;
         applyImpulse(ball, impulseNormal, contact, {0.0f, 0.0f, 0.0f}, pinRestitution, 0.145f, MaterialPair::SteelBrassPin, seed);
 
-        // Subtle Magnus / spin lateral deflection on glancing brass-pin hits (ball.angVel.z coupling)
-        if (std::abs(ball.angVel.z) > 2.0f && vApproach > 0.10f) {
-            const float postSpeed = std::max(0.25f, length(ball.vel));
-            const float glancing = 1.0f - clampf(std::abs(normal.x * ball.vel.x + normal.y * ball.vel.y) / postSpeed, 0.0f, 1.0f);
-            const float spinCurl = clampf(ball.angVel.z * R, -0.50f, 0.50f) * (0.045f + 0.055f * glancing);
-            const float tx = -uy;
-            const float ty = ux;
-            ball.vel.x += tx * spinCurl;
-            ball.vel.y += ty * spinCurl;
-        }
+        // Clamp angular velocity to realistic physical rolling ceiling (prevents multi-body pinch spin runaway)
+        ball.angVel.x = clampf(ball.angVel.x, -650.0f, 650.0f);
+        ball.angVel.y = clampf(ball.angVel.y, -650.0f, 650.0f);
+        ball.angVel.z = clampf(ball.angVel.z, -650.0f, 650.0f);
 
-        // Authentic brass pin top-crown "nail-hang hesitation": slow ball momentarily hesitates
-        // near top crown before tipping left or right, while enforcing >= 0.045 m/s escape so it NEVER balances!
-        if (ny > 0.84f && vApproach > 0.0f && vApproach < 0.42f) {
-            ball.vel.x *= 0.84f;
-            if (ball.vel.y > 0.0f) {
-                ball.vel.y *= 0.85f;
-            }
-            constexpr float kMinEscapeVx = 0.045f;
-            if (std::abs(ball.vel.x) < kMinEscapeVx) {
-                float escapeSign = 0.0f;
-                if (std::abs(dx) > 1e-5f) {
-                    escapeSign = (dx >= 0.0f) ? 1.0f : -1.0f;
-                } else if (std::abs(ball.vel.x) > 1e-5f) {
-                    escapeSign = (ball.vel.x >= 0.0f) ? 1.0f : -1.0f;
-                } else {
-                    escapeSign = (((ball.id + static_cast<uint32_t>(i)) & 1u) == 0u) ? 1.0f : -1.0f;
+        // Energy-conserving Magnus / spin deflection and top-crown nail-hang apply on playfield brass nails only
+        // (never destabilize balls guided inside the dedicated RightRoute highway chute!)
+        if (pin.group != PinGroup::RightRoute) {
+            if (std::abs(ball.angVel.z) > 2.0f && vApproach > 0.10f) {
+                const float preVx = ball.vel.x;
+                const float preVy = ball.vel.y;
+                const float preSpeedXY = std::sqrt(preVx * preVx + preVy * preVy);
+                if (preSpeedXY > 0.12f && preSpeedXY < 2.60f) {
+                    const float glancing = 1.0f - clampf(std::abs(normal.x * preVx + normal.y * preVy) / preSpeedXY, 0.0f, 1.0f);
+                    const float spinAngle = clampf(ball.angVel.z * R, -0.40f, 0.40f) * (0.045f + 0.055f * glancing);
+                    const float ca = std::cos(spinAngle);
+                    const float sa = std::sin(spinAngle);
+                    // Pure XY velocity rotation strictly conserves kinetic energy (zero runaway acceleration!)
+                    ball.vel.x = preVx * ca - preVy * sa;
+                    ball.vel.y = preVx * sa + preVy * ca;
+                    ball.angVel.z *= 0.94f;
                 }
-                ball.vel.x = escapeSign * kMinEscapeVx;
+            }
+
+            // Authentic brass pin top-crown "nail-hang hesitation": slow ball momentarily hesitates
+            // near top crown before tipping left or right, while enforcing >= 0.045 m/s escape so it NEVER balances!
+            if (ny > 0.84f && vApproach > 0.0f && vApproach < 0.42f) {
+                ball.vel.x *= 0.84f;
+                if (ball.vel.y > 0.0f) {
+                    ball.vel.y *= 0.85f;
+                }
+                constexpr float kMinEscapeVx = 0.045f;
+                if (std::abs(ball.vel.x) < kMinEscapeVx) {
+                    float escapeSign = 0.0f;
+                    if (std::abs(dx) > 1e-5f) {
+                        escapeSign = (dx >= 0.0f) ? 1.0f : -1.0f;
+                    } else if (std::abs(ball.vel.x) > 1e-5f) {
+                        escapeSign = (ball.vel.x >= 0.0f) ? 1.0f : -1.0f;
+                    } else {
+                        escapeSign = (((ball.id + static_cast<uint32_t>(i)) & 1u) == 0u) ? 1.0f : -1.0f;
+                    }
+                    ball.vel.x = escapeSign * kMinEscapeVx;
+                }
             }
         }
     }
@@ -2066,8 +2080,10 @@ void PhysicsWorld::resolveBallToBall(float dt) {
             bool hit = false;
             float toi = 1.0f;
             if (c <= 0.0f) {
+                // Already overlapping at substep start: resolve cleanly at current integrated positions
+                // (NEVER rewind to prevPos with toi=0, which would freeze co-moving balls while gravity accumulates!)
                 hit = true;
-                toi = 0.0f;
+                toi = 1.0f;
             } else if (a > 1e-12f && b < 0.0f) {
                 float disc = b * b - a * c;
                 if (disc >= 0.0f) {
@@ -2080,11 +2096,11 @@ void PhysicsWorld::resolveBallToBall(float dt) {
             }
             if (!hit) continue;
 
-            Vec3 posI = balls_[i].prevPos + (balls_[i].pos - balls_[i].prevPos) * toi;
-            Vec3 posJ = balls_[j].prevPos + (balls_[j].pos - balls_[j].prevPos) * toi;
+            Vec3 posI = (toi >= 1.0f) ? balls_[i].pos : (balls_[i].prevPos + (balls_[i].pos - balls_[i].prevPos) * toi);
+            Vec3 posJ = (toi >= 1.0f) ? balls_[j].pos : (balls_[j].prevPos + (balls_[j].pos - balls_[j].prevPos) * toi);
             Vec3 delta = posJ - posI;
             float distSq = lengthSq(delta);
-            if (distSq < 1e-12f) continue;
+            if (distSq < 1e-12f || (toi >= 1.0f && distSq >= minDistSq)) continue;
 
             float dist = std::sqrt(distSq);
             Vec3 normal = delta * (1.0f / dist);
@@ -2312,14 +2328,17 @@ void PhysicsWorld::applyImpulse(
     Vec3 contactVel = ball.vel + cross(ball.angVel, r);
     Vec3 relVel = contactVel - surfaceVel;
 
-    float vn = dot(relVel, normal);
+    // For a rigid sphere, the true normal passes through the sphere center (r x n == 0),
+    // so normal approach speed MUST use ball.vel - surfaceVel (preventing flutter-perturbed
+    // normals from converting spin into unbounded linear kinetic energy!).
+    float vn = dot(ball.vel - surfaceVel, normal);
     if (vn >= 0.0f) return;
 
     float effectiveRestitution = (-vn > 0.12f) ? restitution : 0.0f;
     float jNormal = -(1.0f + effectiveRestitution) * vn * constants::kBallMass;
     ball.vel = ball.vel + normal * (jNormal / constants::kBallMass);
 
-    Vec3 tangentVel = relVel - normal * vn;
+    Vec3 tangentVel = relVel - normal * dot(relVel, normal);
     float vt = length(tangentVel);
     if (vt > 1e-5f) {
         Vec3 tDir = tangentVel * (1.0f / vt);
