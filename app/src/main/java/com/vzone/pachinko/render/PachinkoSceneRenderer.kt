@@ -250,6 +250,8 @@ class PachinkoSceneRenderer(
     @Entity private var rouletteWheelDiscEntity: Int = 0
     @Entity private var rouletteVSlotBeaconEntity: Int = 0
     @Entity private var vGateDiverterEntity: Int = 0
+    @Entity private var turboBumperCapEntity: Int = 0
+    @Entity private var turboBumperRingEntity: Int = 0
     @Entity private var denchuFlapEntity: Int = 0
     @Entity private var attackerFlapEntity: Int = 0
     @Entity private var hanemonoLeftWingEntity: Int = 0
@@ -632,7 +634,9 @@ class PachinkoSceneRenderer(
     }
 
     private fun isHanemonoBoardMode(mode: Int): Boolean =
-        mode == VZoneNative.BOARD_MODE_HANEMONO || mode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE
+        mode == VZoneNative.BOARD_MODE_HANEMONO ||
+            mode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE ||
+            mode == VZoneNative.BOARD_MODE_TRIPLE_KRUUN_TOWER
 
     private fun boardModeFor(machineId: MachineId): Int =
         machineId.playfieldArch.boardMode
@@ -661,7 +665,9 @@ class PachinkoSceneRenderer(
                 16 -> GraphicaCabinetMeshes.buildSolarEmperorGimmickMesh(engine)
                 17 -> GraphicaCabinetMeshes.buildCyberKruunGimmickMesh(engine)
                 18 -> GraphicaCabinetMeshes.buildCosmicLeviathanGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildMidnightCasinoGimmickMesh(engine)
+                19 -> GraphicaCabinetMeshes.buildMidnightCasinoGimmickMesh(engine)
+                20 -> GraphicaCabinetMeshes.buildChronosOverdriveGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildGoldTowerDestinyGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -693,7 +699,9 @@ class PachinkoSceneRenderer(
                 16 -> GraphicaCabinetMeshes.buildSolarEmperorPushCapMesh(engine)
                 17 -> GraphicaCabinetMeshes.buildCyberKruunPushCapMesh(engine)
                 18 -> GraphicaCabinetMeshes.buildCosmicLeviathanPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildMidnightCasinoPushCapMesh(engine)
+                19 -> GraphicaCabinetMeshes.buildMidnightCasinoPushCapMesh(engine)
+                20 -> GraphicaCabinetMeshes.buildChronosOverdrivePushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildGoldTowerDestinyPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -796,6 +804,8 @@ class PachinkoSceneRenderer(
         rouletteWheelDiscEntity = 0
         rouletteVSlotBeaconEntity = 0
         vGateDiverterEntity = 0
+        turboBumperCapEntity = 0
+        turboBumperRingEntity = 0
     }
 
     private fun ensureBoardMode(mode: Int) {
@@ -908,13 +918,13 @@ class PachinkoSceneRenderer(
         val yakumonoRails = geometry.rails.filter {
             it.kind == 2 && when {
                 isHanemono -> maxOf(it.ay, it.by) < 0.16f
-                mode == VZoneNative.BOARD_MODE_OCEAN_WIDE -> {
+                mode == VZoneNative.BOARD_MODE_OCEAN_WIDE || mode == VZoneNative.BOARD_MODE_PINBALL_CHUTE -> {
                     val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
                         maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) < 0.025f
-                    val isOceanStageShelf = minOf(it.ay, it.by) >= 0.190f &&
+                    val isStageShelf = minOf(it.ay, it.by) >= 0.190f &&
                         maxOf(it.ay, it.by) <= 0.224f &&
                         maxOf(kotlin.math.abs(it.ax), kotlin.math.abs(it.bx)) <= 0.089f
-                    (maxOf(it.ay, it.by) < 0.148f && !isHesoCup) || isOceanStageShelf
+                    (maxOf(it.ay, it.by) < 0.148f && !isHesoCup) || isStageShelf
                 }
                 else -> {
                     val isHesoCup = maxOf(it.ay, it.by) < 0.148f &&
@@ -933,7 +943,10 @@ class PachinkoSceneRenderer(
         }
         if (yakumonoRails.isNotEmpty()) {
             val mesh = ProceduralMeshes.buildExtrudedRailsMesh(engine, yakumonoRails).also { boardLayoutMeshes.add(it) }
-            val railMat = if (isHanemono || mode == VZoneNative.BOARD_MODE_OCEAN_WIDE) {
+            val railMat = if (isHanemono ||
+                mode == VZoneNative.BOARD_MODE_OCEAN_WIDE ||
+                mode == VZoneNative.BOARD_MODE_PINBALL_CHUTE
+            ) {
                 materials.graphicaUpperGold
             } else {
                 materials.yakumonoAcrylic
@@ -992,6 +1005,63 @@ class PachinkoSceneRenderer(
                 receiveShadows = false
             )
 
+            val vBladeMesh = ProceduralMeshes.buildVGateDiverterBladeMesh(
+                engine,
+                armLength = geometry.vGate.armLength.coerceAtLeast(0.014f)
+            ).also { boardLayoutMeshes.add(it) }
+            vGateDiverterEntity = addLayoutRenderable(vBladeMesh, materials.vGateBlade)
+        }
+
+        // Mode 6 (PINBALL_CHUTE): Electromagnetic Turbo Pinball Bumper at (-0.138, 0.268), R = 0.0125 m!
+        if (mode == VZoneNative.BOARD_MODE_PINBALL_CHUTE) {
+            val bumperCap = ProceduralMeshes.buildTurboPinballBumperMesh(engine, centerX = 0f, centerY = 0f, radius = 0.0125f)
+                .also { boardLayoutMeshes.add(it) }
+            turboBumperCapEntity = addLayoutRenderable(bumperCap, materials.graphicaChromeHardware)
+            val bumperRing = ProceduralMeshes.buildTurboPinballBumperRingMesh(engine, centerX = 0f, centerY = 0f, radius = 0.0125f)
+                .also { boardLayoutMeshes.add(it) }
+            turboBumperRingEntity = addLayoutRenderable(
+                bumperRing,
+                materials.pocketVZone,
+                castShadows = false,
+                receiveShadows = false
+            )
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.138f, 0.268f, 0f)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(turboBumperCapEntity), tempMat)
+            engine.transformManager.setTransform(engine.transformManager.getInstance(turboBumperRingEntity), tempMat)
+        }
+
+        // Mode 7 (TRIPLE_KRUUN_TOWER): Mechanical 2-Tier Double-Kruun Tower + Active Oscillating Gate Bridge!
+        if (mode == VZoneNative.BOARD_MODE_TRIPLE_KRUUN_TOWER) {
+            // Tier 1: Upper 3-Hole Kruun at (0.0, 0.296), R = 0.032 m
+            val upDish = ProceduralMeshes.buildMiniKruunDishMesh(engine, centerX = 0f, centerY = 0.296f, radius = 0.032f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(upDish, materials.kruunDish)
+            val upTrim = ProceduralMeshes.buildMiniKruunTrimMesh(engine, centerX = 0f, centerY = 0.296f, radius = 0.032f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(upTrim, materials.kruunHolesTrim)
+            val upPits = ProceduralMeshes.buildMiniKruunDeepPitsMesh(engine, centerX = 0f, centerY = 0.296f, radius = 0.032f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(upPits, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = false)
+            val upGlow = ProceduralMeshes.buildMiniKruunFrontGateGlowMesh(engine, centerX = 0f, centerY = 0.296f, radius = 0.032f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(upGlow, materials.pocketVZone, castShadows = false, receiveShadows = false)
+
+            // Tier 2: Lower Final V-Kruun at (0.0, 0.214), R = 0.036 m
+            val loDish = ProceduralMeshes.buildMiniKruunDishMesh(engine, centerX = 0f, centerY = 0.214f, radius = 0.036f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(loDish, materials.kruunDish)
+            val loTrim = ProceduralMeshes.buildMiniKruunTrimMesh(engine, centerX = 0f, centerY = 0.214f, radius = 0.036f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(loTrim, materials.kruunHolesTrim)
+            val loPits = ProceduralMeshes.buildMiniKruunDeepPitsMesh(engine, centerX = 0f, centerY = 0.214f, radius = 0.036f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(loPits, materials.cabinetChassisObsidian, castShadows = false, receiveShadows = false)
+            val loGlow = ProceduralMeshes.buildMiniKruunFrontGateGlowMesh(engine, centerX = 0f, centerY = 0.214f, radius = 0.036f)
+                .also { boardLayoutMeshes.add(it) }
+            addLayoutRenderable(loGlow, materials.pocketVZone, castShadows = false, receiveShadows = false)
+
+            // Active Oscillating Upper Gate Bridge at (0.0, 0.344), L = 0.018 m
             val vBladeMesh = ProceduralMeshes.buildVGateDiverterBladeMesh(
                 engine,
                 armLength = geometry.vGate.armLength.coerceAtLeast(0.014f)
@@ -2652,6 +2722,17 @@ class PachinkoSceneRenderer(
             spawnSparkBurst(0f, 0.258f, 0.020f, count = 12, speed = 0.72f)
             haptics.onKruunEntry()
         }
+        if (telemetry.frameBumperHits > 0) {
+            spawnSparkBurst(-0.138f, 0.268f, 0.018f, count = 14, speed = 0.92f)
+            spawnImpactRing(-0.138f, 0.268f, 0.0138f, baseScale = 1.45f, durationSec = 0.12f)
+            haptics.onSidePocketEntry()
+        }
+        if (telemetry.frameUpperKruunDrops > 0) {
+            // Mode 7 Tier-1 Upper Kruun breakthrough -> dropping into Final V-Kruun!
+            spawnSparkBurst(0f, 0.277f, 0.022f, count = 20, speed = 0.95f)
+            camPunchVelZ += 0.42f
+            haptics.onKruunEntry()
+        }
         var leftShootWarnTriggered = false
         if (telemetry.frameThroughEntries > 0) {
             val thrTrig = gameEngine.onThroughGatePass(telemetry.frameThroughEntries)
@@ -2804,6 +2885,15 @@ class PachinkoSceneRenderer(
             camRecoilVelY -= 0.14f
             camShudderEnergy = 1.0f
             spawnSparkBurst(0f, 0.328f, 0.036f, count = 24, speed = 1.20f)
+        }
+        if (loopTriggers.stepUpTriggeredLevel > 0) {
+            if (!isAudioMuted) {
+                nativeSim.triggerStepUpChimeAudio(loopTriggers.stepUpTriggeredLevel)
+            }
+            if (loopTriggers.stepUpTriggeredLevel >= 3) {
+                haptics.onReserveUpgrade(loopTriggers.stepUpTriggeredLevel >= 4)
+                spawnSparkBurst(0f, 0.340f, 0.026f, count = 10 + loopTriggers.stepUpTriggeredLevel * 3, speed = 0.82f)
+            }
         }
         if (loopTriggers.reserveUpgraded) {
             if (!isAudioMuted) {
@@ -3157,9 +3247,30 @@ class PachinkoSceneRenderer(
                 zRotAndTranslationToMat4(telemetry.rouletteWheelAngle, 0.0f, 0.254f, 0f, tempMat)
                 tm.setTransform(tm.getInstance(rouletteVSlotBeaconEntity), tempMat)
             }
-            if (vGateDiverterEntity != 0) {
-                zRotAndTranslationToMat4(telemetry.gateAngle, vGatePivot[0], vGatePivot[1], 0f, tempMat)
-                tm.setTransform(tm.getInstance(vGateDiverterEntity), tempMat)
+        }
+
+        // Active Oscillating V-Gate Diverter Blade (Mode 5 Roulette + Mode 7 2-Tier Kruun Tower!)
+        if (vGateDiverterEntity != 0 &&
+            (currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO_ROULETTE ||
+                currentBoardMode == VZoneNative.BOARD_MODE_TRIPLE_KRUUN_TOWER)
+        ) {
+            zRotAndTranslationToMat4(telemetry.gateAngle, vGatePivot[0], vGatePivot[1], 0f, tempMat)
+            tm.setTransform(tm.getInstance(vGateDiverterEntity), tempMat)
+        }
+
+        // Mode 6 (PINBALL_CHUTE): Electromagnetic Turbo Pinball Bumper tactile recoil pulse on hit!
+        if (currentBoardMode == VZoneNative.BOARD_MODE_PINBALL_CHUTE &&
+            (turboBumperCapEntity != 0 || turboBumperRingEntity != 0)
+        ) {
+            val kickPulse = 1.0f + 0.16f * telemetry.bumperGlow.coerceIn(0f, 1f)
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.138f, 0.268f, 0f)
+            Matrix.scaleM(tempMat, 0, kickPulse, kickPulse, 1f)
+            if (turboBumperCapEntity != 0) {
+                tm.setTransform(tm.getInstance(turboBumperCapEntity), tempMat)
+            }
+            if (turboBumperRingEntity != 0) {
+                tm.setTransform(tm.getInstance(turboBumperRingEntity), tempMat)
             }
         }
 
@@ -3784,12 +3895,13 @@ class PachinkoSceneRenderer(
         // 6. Throttled UI HUD snapshot
         uiThrottleAccum += dt
         val hasEvent = telemetry.frameHesoEntries > 0 || telemetry.frameVZoneEntries > 0 ||
-            telemetry.frameKruunEntries > 0 ||
+            telemetry.frameKruunEntries > 0 || telemetry.frameBumperHits > 0 || telemetry.frameUpperKruunDrops > 0 ||
             telemetry.frameThroughEntries > 0 || telemetry.frameDenchuEntries > 0 ||
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
             loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
             loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon ||
-            loopTriggers.revivalTriggered || loopTriggers.reserveUpgraded || leftShootWarnTriggered
+            loopTriggers.revivalTriggered || loopTriggers.stepUpTriggeredLevel > 0 ||
+            loopTriggers.reserveUpgraded || leftShootWarnTriggered
         if (uiThrottleAccum >= 0.05f || hasEvent) {
             uiThrottleAccum = 0f
             onUiSnapshot(

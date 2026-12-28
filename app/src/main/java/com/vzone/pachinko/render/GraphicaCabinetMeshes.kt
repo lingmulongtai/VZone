@@ -4289,6 +4289,266 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9t. Chronos Overdrive PUSH Cap (Machine #21 — VZone Original):
+    //     Shared 36-flute CNC knurled outer watch bezel, sculpted raised
+    //     astronomical chrono-dial ring with 12 hour-index lugs, twin compass
+    //     pointer & crossed chrono-hand relief, and faceted emerald core peaking
+    //     crisply at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildChronosOverdrivePushCapMesh(engine: Engine): MeshData =
+        buildChronosOverdrivePushCapRaw().upload(engine)
+
+    internal fun buildChronosOverdrivePushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed astronomical dial chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Outer Raised Astronomical Chrono-Dial Ring & Inner Escapement Chapter Ring
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0018f,
+            low = 0.0146f,
+            high = 0.0216f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0246f,
+            width = 0.0014f,
+            low = 0.0152f,
+            high = 0.0220f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 Precision Hour-Index Chrono Bezel Lugs & Cardinal Meridian Diamond Studs (every 30 deg)
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 3 == 0
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0252f, s * 0.0252f), if (isCardinal) 0.0024f else 0.0015f, 1.00f),
+                    CabCut(V2(c * 0.0342f, s * 0.0342f), if (isCardinal) 0.0028f else 0.0018f, 0.96f),
+                    CabCut(V2(c * 0.0416f, s * 0.0416f), if (isCardinal) 0.0024f else 0.0016f, 0.84f)
+                ),
+                low = 0.0114f,
+                high = if (isCardinal) 0.0214f else 0.0188f,
+                bevel = 0.38f
+            )
+            if (isCardinal) {
+                diamondGem(
+                    cx = c * 0.0338f,
+                    cy = s * 0.0338f,
+                    cz = 0.0214f,
+                    rx = 0.0023f,
+                    ry = 0.0023f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0012f,
+                    uBase = i / 12f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0338f, s * 0.0338f, 0f),
+                    r = 0.0015f,
+                    low = 0.0184f,
+                    high = 0.0222f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Twin Sculpted Astronomical Compass Pointers (N-S meridian + E-W equatorial needles)
+        for (i in 0 until 4) {
+            val a = (i * 90.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            facetedCrystalPlume(
+                root = V2(c * 0.0108f, s * 0.0108f),
+                tip = V2(c * 0.0308f, s * 0.0308f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0027f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zCrown = 0.0218f,
+                zRidge = 0.0232f,
+                steps = 5
+            )
+        }
+
+        // Crossed Celestial Chrono Hands (10 o'clock hour pointer + 2 o'clock minute pointer + counterweights)
+        val chronoHands = listOf(
+            Pair(V2(0.0072f, -0.0056f), V2(-0.0215f, 0.0168f)),
+            Pair(V2(-0.0080f, -0.0056f), V2(0.0258f, 0.0180f))
+        )
+        for ((root, tip) in chronoHands) {
+            facetedCrystalPlume(
+                root = root,
+                tip = tip,
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0024f,
+                zBack = 0.0162f,
+                zEdge = 0.0198f,
+                zCrown = 0.0224f,
+                zRidge = 0.0238f,
+                steps = 5
+            )
+        }
+
+        // Central Machined Pinion Arbor & Faceted Emerald Chrono Core peaking at EXACT z = +0.02480m!
+        boss(V3.ZERO, r = 0.0148f, low = 0.0144f, high = 0.0192f, sides = 16, bevel = 0.24f)
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0132f,
+            rDiagonal = 0.0104f,
+            rValley = 0.0066f,
+            zBase = 0.0168f,
+            zGirdle = 0.0196f,
+            zCrown1 = 0.0220f,
+            zCrown2 = 0.0235f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9u. Gold Tower Destiny PUSH Cap (Machine #22 — VZone Original):
+    //     Shared 36-flute CNC knurled outer watch bezel, sculpted 3-tier stepped
+    //     sanctuary pyramid crown relief, golden V-chevron embrace, and faceted
+    //     central V-gem peaking crisply at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildGoldTowerDestinyPushCapMesh(engine: Engine): MeshData =
+        buildGoldTowerDestinyPushCapRaw().upload(engine)
+
+    internal fun buildGoldTowerDestinyPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed sanctuary crown chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Outer Sanctuary Bezel Ring & 8 Stepped Temple Chevron Lugs
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0018f,
+            low = 0.0146f,
+            high = 0.0212f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 2 == 0
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0256f, s * 0.0256f), if (isCardinal) 0.0026f else 0.0018f, 1.00f),
+                    CabCut(V2(c * 0.0342f, s * 0.0342f), if (isCardinal) 0.0030f else 0.0021f, 0.96f),
+                    CabCut(V2(c * 0.0416f, s * 0.0416f), if (isCardinal) 0.0026f else 0.0018f, 0.84f)
+                ),
+                low = 0.0114f,
+                high = if (isCardinal) 0.0212f else 0.0188f,
+                bevel = 0.38f
+            )
+            if (isCardinal) {
+                diamondGem(
+                    cx = c * 0.0338f,
+                    cy = s * 0.0338f,
+                    cz = 0.0212f,
+                    rx = 0.0022f,
+                    ry = 0.0022f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0012f,
+                    uBase = i / 8f
+                )
+            }
+        }
+
+        // Sculpted 3-Tier Stepped Pyramid Crown Relief centered inside the cap
+        val tier1 = listOf(
+            V2(-0.0240f, -0.0175f),
+            V2(0.0240f, -0.0175f),
+            V2(0.0225f, 0.0045f),
+            V2(0.0145f, 0.0105f),
+            V2(-0.0145f, 0.0105f),
+            V2(-0.0225f, 0.0045f)
+        )
+        extrudeBeveledPoly(tier1, zBack = 0.0144f, zFront = 0.0196f, bevelXY = 0.0010f, bevelZ = 0.0012f)
+
+        val tier2 = listOf(
+            V2(-0.0178f, -0.0115f),
+            V2(0.0178f, -0.0115f),
+            V2(0.0158f, 0.0125f),
+            V2(0.0095f, 0.0182f),
+            V2(-0.0095f, 0.0182f),
+            V2(-0.0158f, 0.0125f)
+        )
+        extrudeBeveledPoly(tier2, zBack = 0.0168f, zFront = 0.0214f, bevelXY = 0.0009f, bevelZ = 0.0011f)
+
+        val tier3 = listOf(
+            V2(-0.0110f, -0.0040f),
+            V2(0.0110f, -0.0040f),
+            V2(0.0088f, 0.0215f),
+            V2(0.0000f, 0.0265f),
+            V2(-0.0088f, 0.0215f)
+        )
+        extrudeBeveledPoly(tier3, zBack = 0.0184f, zFront = 0.0228f, bevelXY = 0.0008f, bevelZ = 0.0010f)
+
+        // Pyramid Summit Pinnacle Obelisk Spire
+        facetedCrystalPlume(
+            root = V2(0f, 0.0185f),
+            tip = V2(0f, 0.0315f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0032f,
+            zBack = 0.0172f,
+            zEdge = 0.0204f,
+            zCrown = 0.0226f,
+            zRidge = 0.0236f,
+            steps = 5
+        )
+
+        // Sculpted Bold Golden V-Chevron Embrace cradling the central V-Gem
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0158f, 0.0115f), 0.0022f, 0.92f),
+                    CabCut(V2(sign * 0.0082f, -0.0025f), 0.0026f, 1.00f),
+                    CabCut(V2(0.0000f, -0.0162f), 0.0024f, 0.96f)
+                ),
+                low = 0.0176f,
+                high = 0.0234f,
+                bevel = 0.42f
+            )
+        }
+
+        // Hero Faceted Central V-Gem Relief peaking cleanly at EXACT z = +0.02480m!
+        royalDiamondFacet(
+            cx = 0f,
+            cy = 0.0015f,
+            rx = 0.0096f,
+            ry = 0.0128f,
+            zBase = 0.0190f,
+            zGirdle = 0.0212f,
+            zStep1 = 0.0232f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. VZone Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -11354,6 +11614,447 @@ object GraphicaCabinetMeshes {
             zBase = 0.0202f,
             zGirdle = 0.0226f,
             zStep1 = 0.0246f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f11. Machine Gimmick #21: Chronos Overdrive (VZone Original)
+    //        Sculpted interlocking astronomical clockwork chrono-ring with
+    //        12 peripheral hour teeth, twin crossed celestial clock hands,
+    //        meshed flanking pinion wings, and a faceted central emerald core boss!
+    //        Exact envelope parity:
+    //        x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildChronosOverdriveGimmickMesh(engine: Engine): MeshData =
+        buildChronosOverdriveGimmickRaw().upload(engine)
+
+    internal fun buildChronosOverdriveGimmickRaw(): RawMesh = rawMesh {
+        // 21f11-a. Interlocking Astronomical Clockwork Chrono-Ring & Inner Escapement Chapter Ring
+        boss(V3.ZERO, r = 0.0226f, low = 0.0142f, high = 0.0192f, sides = 24, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0332f,
+            width = 0.0022f,
+            low = 0.0144f,
+            high = 0.0228f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0242f,
+            width = 0.0016f,
+            low = 0.0152f,
+            high = 0.0222f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // 12 Peripheral Machined Hour Gear Teeth + Radial Horological Spokes (every 30 deg)
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 3 == 0
+            // Radial spoke bridging inner escapement ring & outer chrono-ring
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0236f, s * 0.0236f), if (isCardinal) 0.0017f else 0.0013f, 0.94f),
+                    CabCut(V2(c * 0.0334f, s * 0.0334f), if (isCardinal) 0.0020f else 0.0015f, 1.00f)
+                ),
+                low = 0.0154f,
+                high = 0.0224f,
+                bevel = 0.42f
+            )
+            // Sculpted peripheral hour gear tooth projecting radially to r = 0.0398 m
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0332f, s * 0.0332f), if (isCardinal) 0.0026f else 0.0021f, 1.00f),
+                    CabCut(V2(c * 0.0372f, s * 0.0372f), if (isCardinal) 0.0022f else 0.0017f, 0.96f),
+                    CabCut(V2(c * 0.0398f, s * 0.0398f), if (isCardinal) 0.0015f else 0.0012f, 0.86f)
+                ),
+                low = 0.0148f,
+                high = if (isCardinal) 0.0232f else 0.0222f,
+                bevel = 0.38f
+            )
+            if (isCardinal) {
+                diamondGem(
+                    cx = c * 0.0332f,
+                    cy = s * 0.0332f,
+                    cz = 0.0224f,
+                    rx = 0.0023f,
+                    ry = 0.0023f,
+                    depthFront = 0.0019f,
+                    depthBack = 0.0013f,
+                    uBase = i / 12f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0332f, s * 0.0332f, 0f),
+                    r = 0.0017f,
+                    low = 0.0184f,
+                    high = 0.0232f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Zenith (12 o'clock) & Nadir (6 o'clock) Meridian Crown Needles peaking at EXACT y = ±0.0432m!
+        for (ySign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(0f, ySign * 0.0290f),
+                tip = V2(0f, ySign * 0.0432f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0040f,
+                zBack = 0.0148f,
+                zEdge = 0.0196f,
+                zCrown = 0.0232f,
+                zRidge = 0.0248f,
+                steps = 5
+            )
+        }
+
+        // 21f11-b. Flanking Interlocking Clockwork Pinion Wings (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            val bridgePlate = listOf(
+                V2(sign * 0.0285f, 0.0205f),
+                V2(sign * 0.0525f, 0.0235f),
+                V2(sign * 0.0635f, 0.0110f),
+                V2(sign * 0.0635f, -0.0110f),
+                V2(sign * 0.0525f, -0.0235f),
+                V2(sign * 0.0285f, -0.0205f)
+            )
+            extrudeBeveledPoly(bridgePlate, zBack = 0.0142f, zFront = 0.0212f, bevelXY = 0.0012f, bevelZ = 0.0015f)
+
+            // Meshed secondary horological pinion ring centered on each wing shoulder
+            val pinionCx = sign * 0.0495f
+            arc(
+                center = V2(pinionCx, 0f),
+                radius = 0.0162f,
+                width = 0.0016f,
+                low = 0.0154f,
+                high = 0.0228f,
+                fromDeg = 0f,
+                toDeg = 360f,
+                segments = 28
+            )
+            for (k in 0 until 6) {
+                val a = (k * 60.0) * PI / 180.0
+                val cx = cos(a).toFloat()
+                val sy = sin(a).toFloat()
+                sweep(
+                    listOf(
+                        CabCut(V2(pinionCx + cx * 0.0055f, sy * 0.0055f), 0.0012f, 0.94f),
+                        CabCut(V2(pinionCx + cx * 0.0162f, sy * 0.0162f), 0.0014f, 1.00f)
+                    ),
+                    low = 0.0162f,
+                    high = 0.0224f,
+                    bevel = 0.40f
+                )
+            }
+            diamondGem(
+                cx = pinionCx,
+                cy = 0f,
+                cz = 0.0234f,
+                rx = 0.0034f,
+                ry = 0.0034f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.45f
+            )
+
+            // 3 Swept Chrono-Escapement Wing Blades per side (Equatorial balance spear reaches EXACT ±0.0868m!)
+            facetedCrystalPlume(
+                root = V2(sign * 0.0305f, 0.0165f),
+                tip = V2(sign * 0.0780f, 0.0315f),
+                archSign = sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0038f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0330f, 0.0000f),
+                tip = V2(sign * 0.0868f, 0.0000f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0200f,
+                zCrown = 0.0236f,
+                zRidge = 0.0252f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0305f, -0.0165f),
+                tip = V2(sign * 0.0780f, -0.0315f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0038f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+        }
+
+        // 21f11-c. Twin Crossed Celestial Clock Hands (Hour Hand 10 o'clock + Minute Hand 2 o'clock)
+        facetedCrystalPlume(
+            root = V2(0.0095f, -0.0078f),
+            tip = V2(-0.0268f, 0.0220f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0034f,
+            zBack = 0.0176f,
+            zEdge = 0.0212f,
+            zCrown = 0.0236f,
+            zRidge = 0.0248f,
+            steps = 6
+        )
+        facetedCrystalPlume(
+            root = V2(-0.0102f, -0.0072f),
+            tip = V2(0.0318f, 0.0226f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0030f,
+            zBack = 0.0182f,
+            zEdge = 0.0216f,
+            zCrown = 0.0240f,
+            zRidge = 0.0252f,
+            steps = 6
+        )
+
+        // 21f11-d. Faceted Central Emerald Core Boss peaking at EXACT z = +0.0260m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0160f,
+            rDiagonal = 0.0126f,
+            rValley = 0.0075f,
+            zBase = 0.0182f,
+            zGirdle = 0.0210f,
+            zCrown1 = 0.0234f,
+            zCrown2 = 0.0248f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f12. Machine Gimmick #22: Gold Tower Destiny (VZone Original)
+    //        Majestic 3-tier stepped 24K golden destiny pyramid crown flanked by
+    //        twin soaring sanctuary wings and a faceted central V-medallion keystone!
+    //        Exact envelope parity:
+    //        x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildGoldTowerDestinyGimmickMesh(engine: Engine): MeshData =
+        buildGoldTowerDestinyGimmickRaw().upload(engine)
+
+    internal fun buildGoldTowerDestinyGimmickRaw(): RawMesh = rawMesh {
+        // 21f12-a. Majestic 3-Tier Stepped 24K Golden Destiny Pyramid Crown
+        val tier1Base = listOf(
+            V2(-0.0420f, -0.0285f),
+            V2(0.0420f, -0.0285f),
+            V2(0.0390f, 0.0055f),
+            V2(0.0265f, 0.0125f),
+            V2(-0.0265f, 0.0125f),
+            V2(-0.0390f, 0.0055f)
+        )
+        extrudeBeveledPoly(tier1Base, zBack = 0.0142f, zFront = 0.0204f, bevelXY = 0.0013f, bevelZ = 0.0015f)
+
+        val tier2Mid = listOf(
+            V2(-0.0310f, -0.0195f),
+            V2(0.0310f, -0.0195f),
+            V2(0.0278f, 0.0170f),
+            V2(0.0175f, 0.0235f),
+            V2(-0.0175f, 0.0235f),
+            V2(-0.0278f, 0.0170f)
+        )
+        extrudeBeveledPoly(tier2Mid, zBack = 0.0158f, zFront = 0.0222f, bevelXY = 0.0012f, bevelZ = 0.0014f)
+
+        val tier3Crown = listOf(
+            V2(-0.0195f, -0.0095f),
+            V2(0.0195f, -0.0095f),
+            V2(0.0160f, 0.0285f),
+            V2(0.0000f, 0.0345f),
+            V2(-0.0160f, 0.0285f)
+        )
+        extrudeBeveledPoly(tier3Crown, zBack = 0.0174f, zFront = 0.0238f, bevelXY = 0.0010f, bevelZ = 0.0012f)
+
+        // Radiant Sanctuary Arch Crown Halo framing the stepped pyramid summit
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0262f,
+            width = 0.0017f,
+            low = 0.0164f,
+            high = 0.0234f,
+            fromDeg = -25f,
+            toDeg = 205f,
+            segments = 32
+        )
+
+        // Apex Pyramid Obelisk Pinnacle (+Y) & Inverted Sanctuary Keystone Pendant (-Y) peaking at EXACT y = ±0.0432m!
+        facetedCrystalPlume(
+            root = V2(0f, 0.0255f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0046f,
+            zBack = 0.0148f,
+            zEdge = 0.0198f,
+            zCrown = 0.0234f,
+            zRidge = 0.0252f,
+            steps = 6
+        )
+        facetedCrystalPlume(
+            root = V2(0f, -0.0245f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0044f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0232f,
+            zRidge = 0.0248f,
+            steps = 6
+        )
+
+        // 21f12-b. Twin Soaring Sanctuary Wings (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            // Flanking stepped temple tower obelisk pinnacles on Tier 2/3 shoulders
+            facetedCrystalPlume(
+                root = V2(sign * 0.0140f, 0.0215f),
+                tip = V2(sign * 0.0235f, 0.0398f),
+                archSign = sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0028f,
+                zBack = 0.0156f,
+                zEdge = 0.0198f,
+                zCrown = 0.0228f,
+                zRidge = 0.0242f,
+                steps = 5
+            )
+
+            // Armored sanctuary wing buttress mantle
+            val wingMantle = listOf(
+                V2(sign * 0.0320f, 0.0200f),
+                V2(sign * 0.0535f, 0.0235f),
+                V2(sign * 0.0630f, 0.0100f),
+                V2(sign * 0.0620f, -0.0120f),
+                V2(sign * 0.0495f, -0.0225f),
+                V2(sign * 0.0320f, -0.0200f)
+            )
+            extrudeBeveledPoly(wingMantle, zBack = 0.0142f, zFront = 0.0214f, bevelXY = 0.0012f, bevelZ = 0.0015f)
+
+            // 4 Soaring Tiered Sanctuary Wing Pinions per side (Hero spear reaches EXACT x = ±0.0868m!)
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0295f, 0.0175f),
+                tip = V2(sign * 0.0755f, 0.0355f),
+                archSign = sign,
+                archAmt = 0.0016f,
+                rootHalfW = 0.0036f,
+                tipHalfW = 0.0042f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0325f, 0.0045f),
+                tip = V2(sign * 0.0868f, 0.0090f),
+                archSign = sign,
+                archAmt = 0.0014f,
+                rootHalfW = 0.0044f,
+                tipHalfW = 0.0050f,
+                zBack = 0.0144f,
+                zEdge = 0.0200f,
+                zCrown = 0.0236f,
+                zRidge = 0.0252f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, -0.0080f),
+                tip = V2(sign * 0.0805f, -0.0115f),
+                archSign = -sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0040f,
+                tipHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0285f, -0.0175f),
+                tip = V2(sign * 0.0645f, -0.0295f),
+                archSign = -sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0038f,
+                zBack = 0.0144f,
+                zEdge = 0.0192f,
+                zCrown = 0.0224f,
+                zRidge = 0.0240f,
+                steps = 5
+            )
+
+            // Twin Sanctuary Wing Shoulder Ruby-Diamond Seals
+            diamondGem(
+                cx = sign * 0.0495f,
+                cy = 0.0035f,
+                cz = 0.0234f,
+                rx = 0.0034f,
+                ry = 0.0042f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.40f
+            )
+            boss(
+                V3(sign * 0.0455f, -0.0120f, 0f),
+                r = 0.0026f,
+                low = 0.0198f,
+                high = 0.0236f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // 21f12-c. Bold Sculpted Golden V-Chevron Frame & Faceted Central V-Medallion Keystone (EXACT z = +0.0260m!)
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0210f, 0.0145f), 0.0030f, 0.94f),
+                    CabCut(V2(sign * 0.0108f, -0.0040f), 0.0036f, 1.00f),
+                    CabCut(V2(0.0000f, -0.0220f), 0.0034f, 0.96f)
+                ),
+                low = 0.0176f,
+                high = 0.0248f,
+                bevel = 0.42f
+            )
+        }
+
+        royalDiamondFacet(
+            cx = 0f,
+            cy = 0.0015f,
+            rx = 0.0112f,
+            ry = 0.0148f,
+            zBase = 0.0198f,
+            zGirdle = 0.0224f,
+            zStep1 = 0.0244f,
             zTable = 0.0256f,
             zPeak = 0.0260f
         )

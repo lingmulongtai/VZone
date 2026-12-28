@@ -20,15 +20,20 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 20
- * flagship VZone machines:
- *   0 — e 鬼神・紅蓮ノ覚醒 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
- *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green barrier hex + violet circuits + CAUTION highway)
- *   2 — P 黄金聖騎士・極限ブレイド GOLD (Deep Crimson-Black Velvet + 24K sacred knight gold runes & dragon-scale border)
- *   3 — P 蒼海伝説・トロピカル PARADISE (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
- *   4 — P 機動戦姫 NEON CYBERPUNK (Midnight Cyber-Titanium + cyan/pink synthwave horizon & angular equalizer bars)
- *   ...and machines 5..19 including PRISM_AURORA (14), ABYSSAL_TIDE (15), SOLAR_EMPEROR (16),
- *   CYBER_KRUUN (17), COSMIC_LEVIATHAN (18), and MIDNIGHT_JAZZ_CASINO (19).
+ * Generates high-resolution (1024x1280, 2x supersampled to 2048x2560) luxury pachinko playfield
+ * backplate textures for all 22 flagship VZone machines, with 1:1 mode-matched factory cell-sheet
+ * artwork across all 8 playfield architectures (`boardMode = 0..7`):
+ *   0 — CLASSIC_STAGE (classic left warp, single windmill, diagonal Michi, curved stage)
+ *   1 — HANEMONO_KRUUN (symmetric Hanemono 3-hole Kruun sanctuary)
+ *   2 — OCEAN_WIDE (twin 34 mm ocean windmills, high wave warp, twin left pockets, wide 11-pin stadium Michi)
+ *   3 — CYBER_SLALOM (twin angled slalom caution bumpers, central 3rd speed-diverter reticle, cyber diamond traces)
+ *   4 — GOLD_MINIKRUUN (radiant golden Mini-Kruun mandala halo, twin vertical cascading tower lanes)
+ *   5 — HANEMONO_ROULETTE (symmetric twin windmills, 6-sector precision roulette dial, upper V-gate protractor)
+ *   6 — PINBALL_CHUTE (electromagnetic turbo bumper starburst, upper-left bypass warp, W-Stage twin-ramp lanes)
+ *   7 — TRIPLE_KRUUN_TOWER (symmetric Hanemono base + 2-Tier Kruun Tower: 1st STAGE -> FINAL V-STAGE)
+ *
+ * Includes bespoke palettes and ornamental backdrops for all machines `0..21`, including
+ * `20` (`CHRONOS_OVERDRIVE`) and `21` (`GOLD_TOWER_DESTINY`).
  *
  * All background ornamental filigree stays strictly low-contrast (alpha <= 35) over rich deep
  * playfield lacquer so 1.6 mm brass nails and 11 mm mirror-chrome steel balls pop with razor-sharp
@@ -93,7 +98,7 @@ object BoardArtworkGenerator {
         createBoardTexture(engine, machineId.themeIndex)
 
     fun createBoardTexture(engine: Engine, themeIndex: Int = 0): Texture {
-        val clampedTheme = themeIndex.coerceIn(0, MachineId.entries.lastIndex)
+        val clampedTheme = themeIndex.coerceIn(0, maxOf(21, MachineId.entries.lastIndex))
         val bitmap = renderBoardBitmap(clampedTheme)
         val pixelCount = bitmap.width * bitmap.height
         val buffer = ByteBuffer.allocateDirect(pixelCount * 4)
@@ -132,6 +137,96 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 21: GOLD_TOWER_DESTINY — Pitch Onyx-Burgundy + 24K Molten Temple Gold + Imperial Ruby!
+        21 -> BoardPalette(
+            outerSurround = Color.rgb(10, 3, 5),
+            baseCenter = Color.rgb(46, 10, 16),
+            baseMid = Color.rgb(26, 6, 10),
+            baseRim = Color.rgb(14, 3, 6),
+            baseEdge = Color.rgb(8, 2, 4),
+            leftTintTop = Color.argb(34, 255, 208, 58),
+            leftTintMid = Color.argb(26, 238, 28, 56),
+            leftTintBot = Color.argb(24, 255, 184, 42),
+            aimArcColor = Color.argb(234, 255, 212, 64),
+            aimTickColor = Color.argb(238, 242, 34, 62),
+            warpAccent = Color.rgb(255, 212, 64),
+            windmillOuter = Color.rgb(255, 210, 62),
+            windmillInner = Color.rgb(240, 32, 58),
+            highwayFillTop = Color.argb(134, 82, 12, 20),
+            highwayFillMid = Color.argb(144, 152, 92, 16),
+            highwayFillBot = Color.argb(140, 74, 10, 18),
+            highwayRailOuter = Color.argb(248, 255, 222, 86),
+            highwayRailInner = Color.argb(232, 242, 34, 60),
+            highwayChevronPrimary = Color.rgb(255, 224, 82),
+            highwayChevronSecondary = Color.rgb(242, 36, 62),
+            throughInner = Color.rgb(255, 214, 68),
+            throughOuter = Color.rgb(164, 96, 14),
+            denchuInner = Color.rgb(244, 38, 66),
+            denchuOuter = Color.rgb(154, 14, 30),
+            attackerInner = Color.rgb(255, 220, 74),
+            attackerOuter = Color.rgb(202, 24, 42),
+            vLampInner = Color.rgb(255, 42, 68),
+            vLampOuter = Color.rgb(168, 16, 32),
+            hesoInner = Color.rgb(246, 36, 64),
+            hesoOuter = Color.rgb(158, 12, 28),
+            leftPocketInner = Color.rgb(255, 214, 68),
+            leftPocketOuter = Color.rgb(156, 88, 16),
+            stageGlowInner = Color.argb(122, 255, 214, 72),
+            stageGlowOuter = Color.argb(58, 238, 28, 56),
+            medalRimLight = Color.rgb(255, 238, 148),
+            medalRimDark = Color.rgb(152, 96, 18),
+            medalPlateTop = Color.rgb(44, 9, 15),
+            medalPlateBot = Color.rgb(15, 3, 6),
+            medalText = Color.rgb(255, 246, 206),
+            medalJewel = Color.rgb(242, 26, 56),
+            portalTrimOuter = Color.argb(248, 255, 218, 76),
+            portalTrimInner = Color.argb(202, 240, 32, 58)
+        )
+        // 20: CHRONOS_OVERDRIVE — Deep Titanium-Obsidian + Electric Emerald #28F5B8 + 24K Chrono Gold!
+        20 -> BoardPalette(
+            outerSurround = Color.rgb(5, 8, 10),
+            baseCenter = Color.rgb(18, 30, 32),
+            baseMid = Color.rgb(11, 19, 22),
+            baseRim = Color.rgb(7, 12, 16),
+            baseEdge = Color.rgb(4, 7, 10),
+            leftTintTop = Color.argb(34, 40, 245, 184),
+            leftTintMid = Color.argb(26, 255, 212, 74),
+            leftTintBot = Color.argb(24, 178, 202, 210),
+            aimArcColor = Color.argb(234, 40, 245, 184),
+            aimTickColor = Color.argb(238, 255, 214, 76),
+            warpAccent = Color.rgb(40, 245, 184),
+            windmillOuter = Color.rgb(40, 245, 184),
+            windmillInner = Color.rgb(255, 212, 74),
+            highwayFillTop = Color.argb(132, 12, 46, 42),
+            highwayFillMid = Color.argb(140, 62, 48, 16),
+            highwayFillBot = Color.argb(138, 10, 38, 38),
+            highwayRailOuter = Color.argb(248, 255, 220, 92),
+            highwayRailInner = Color.argb(234, 40, 245, 184),
+            highwayChevronPrimary = Color.rgb(40, 245, 184),
+            highwayChevronSecondary = Color.rgb(255, 216, 78),
+            throughInner = Color.rgb(40, 245, 184),
+            throughOuter = Color.rgb(14, 124, 96),
+            denchuInner = Color.rgb(255, 214, 76),
+            denchuOuter = Color.rgb(154, 102, 18),
+            attackerInner = Color.rgb(48, 248, 188),
+            attackerOuter = Color.rgb(168, 114, 22),
+            vLampInner = Color.rgb(40, 245, 184),
+            vLampOuter = Color.rgb(20, 132, 102),
+            hesoInner = Color.rgb(40, 245, 184),
+            hesoOuter = Color.rgb(16, 116, 88),
+            leftPocketInner = Color.rgb(255, 214, 78),
+            leftPocketOuter = Color.rgb(142, 94, 20),
+            stageGlowInner = Color.argb(122, 40, 245, 184),
+            stageGlowOuter = Color.argb(58, 255, 212, 74),
+            medalRimLight = Color.rgb(255, 236, 146),
+            medalRimDark = Color.rgb(88, 114, 112),
+            medalPlateTop = Color.rgb(18, 28, 32),
+            medalPlateBot = Color.rgb(8, 13, 16),
+            medalText = Color.rgb(236, 255, 248),
+            medalJewel = Color.rgb(40, 245, 184),
+            portalTrimOuter = Color.argb(248, 255, 218, 86),
+            portalTrimInner = Color.argb(204, 40, 245, 184)
+        )
         // 19: P 紅玉カジノ・ミッドナイト・ルーレット 777 — Deep Burgundy-Black Velvet Lacquer + 24K Champagne-Gold + Emerald!
         19 -> BoardPalette(
             outerSurround = Color.rgb(10, 3, 6),
@@ -1100,28 +1195,62 @@ object BoardArtworkGenerator {
             17 -> drawCyberKruunBackdrop(c, portalCx, portalCy, portalR)
             18 -> drawCosmicLeviathanBackdrop(c, portalCx, portalCy, portalR)
             19 -> drawMidnightJazzCasinoBackdrop(c, portalCx, portalCy, portalR)
+            20 -> drawChronosOverdriveBackdrop(c, portalCx, portalCy, portalR)
+            21 -> drawGoldTowerDestinyBackdrop(c, portalCx, portalCy, portalR)
         }
 
-        val isHanemono = MachineId.entries.getOrNull(themeIndex)?.isHanemono == true
+        val boardMode: Int = MachineId.entries.getOrNull(themeIndex)?.playfieldArch?.boardMode ?: when (themeIndex) {
+            20 -> 6
+            21 -> 7
+            else -> 0
+        }
+        val isHanemono = boardMode == 1 || boardMode == 5 || boardMode == 7
 
         // 3b. Physical launch-channel brushed steel ball track + baked contact AO beneath 3D rails & housing!
-        drawPhysicalRailChannelAndHardwareAo(c, isHanemono, pal)
+        drawPhysicalRailChannelAndHardwareAo(c, boardMode, pal)
 
         if (isHanemono) {
-            // 100% AUTHENTIC SYMMETRIC HANEMONO LAMINATED PLAYFIELD (NO Digipachi Right-Highway スルー/電チュー!)
-            drawHanemonoSymmetricPlayfield(c, pal)
+            // 100% AUTHENTIC SYMMETRIC HANEMONO LAMINATED PLAYFIELD (Modes 1, 5, 7 — NO Digipachi Right-Highway!)
+            drawHanemonoSymmetricPlayfield(c, boardMode, pal)
         } else {
-            // 4. Physical Brushed-Metal & Dark Smoked-Acrylic Nail-Field Gauge Backing Plates (セル盤面ゲージ台座)
-            drawDigipachiNailGaugePlates(c, pal)
+            // 4. Mode-Matched Brushed-Metal & Dark Smoked-Acrylic Nail-Field Gauge Backing Plates (セル盤面ゲージ台座)
+            drawDigipachiNailGaugePlates(c, boardMode, pal)
 
             // Crisp silkscreened graduated metallic Bukkomi aiming arc (graphic-only, no debug text)
             drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
 
-            // Left Windmill machined bearing escutcheon rosette at (-0.132, 0.218)
-            drawWindmillRosette(c, -0.132f, 0.218f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
-
-            // Left Warp Gate machined foil portal escutcheon at (-0.114, 0.272)
-            drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight, pal)
+            // Mode-matched left-playfield mechanical escutcheons, warps, bumpers & reticles (1:1 with board_layout.cpp!)
+            when (boardMode) {
+                2 -> {
+                    // OCEAN_WIDE: Twin 34 mm Ocean Windmills at (-0.146, 0.258) & (-0.104, 0.206) + High Wave Warp (-0.095, 0.318)
+                    drawWindmillRosette(c, -0.146f, 0.258f, 0.0265f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawWindmillRosette(c, -0.104f, 0.206f, 0.0265f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawWarpGateEmblem(c, -0.095f, 0.318f, pal.warpAccent, pal.medalRimLight, pal)
+                }
+                3 -> {
+                    // CYBER_SLALOM: Twin angled slalom caution neon stripes + Left Mill (-0.144, 0.228) + 3rd Central Speed-Diverter Reticle (-0.044, 0.186)
+                    drawCyberSlalomBumperGraphics(c, pal)
+                    drawWindmillRosette(c, -0.144f, 0.228f, 0.0230f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawCyberDiverterReticle(c, -0.044f, 0.186f, pal)
+                }
+                4 -> {
+                    // GOLD_MINIKRUUN: Left Temple Mill (-0.120, 0.244) + Golden Warp entry + Radiant Mini-Kruun Mandala Halo (0.0, 0.194)
+                    drawWindmillRosette(c, -0.120f, 0.244f, 0.0240f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawWarpGateEmblem(c, -0.106f, 0.268f, pal.warpAccent, pal.medalRimLight, pal)
+                }
+                6 -> {
+                    // PINBALL_CHUTE: Electromagnetic Turbo Bumper starburst (-0.138, 0.268) + Left Mill (-0.156, 0.204) + Dual Left+Bypass Warp arrows
+                    drawPinballBypassWarpArrows(c, pal)
+                    drawTurboBumperStarburstHalo(c, -0.138f, 0.268f, pal)
+                    drawWindmillRosette(c, -0.156f, 0.204f, 0.0220f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawWarpGateEmblem(c, -0.106f, 0.272f, pal.warpAccent, pal.medalRimLight, pal)
+                }
+                else -> {
+                    // CLASSIC_STAGE (0): Classic Left Windmill (-0.132, 0.218) + Classic Left Warp (-0.114, 0.272)
+                    drawWindmillRosette(c, -0.132f, 0.218f, 0.0240f, pal.windmillOuter, pal.windmillInner, pal)
+                    drawWarpGateEmblem(c, -0.114f, 0.272f, pal.warpAccent, pal.medalRimLight, pal)
+                }
+            }
 
             // 5. RECESSED BRUSHED-METAL RIGHT-SHOOTING HIGHWAY (x in [+0.090, +0.200])
             drawRightShootingHighway(c, themeIndex, pal)
@@ -1139,12 +1268,28 @@ object BoardArtworkGenerator {
             drawPocketHalo(c, 0.126f, 0.142f, 0.044f, pal.attackerInner, pal.attackerOuter, pal)
             drawAttackerArmoredFrame(c, 0.126f, 0.142f, pal.attackerInner, pal.medalRimLight)
 
-            // 7. CENTER LOWER STAGE CRADLE + RECESSED HESO WELL + INLAID START MEDALLION + OUT DRAIN
+            // 7. CENTER LOWER STAGE / MINI-KRUUN / W-STAGE + RECESSED HESO WELL + INLAID START MEDALLION + OUT DRAIN
             drawCenterHesoMountingPlate(c, pal)
-            drawStageCradleAccent(c, pal.medalRimLight, pal.hesoInner)
+            when (boardMode) {
+                2 -> drawOceanWideStageCradleAccent(c, pal)
+                3 -> drawCyberSlalomStageAccent(c, pal)
+                4 -> drawMiniKruunMandalaHalo(c, 0.0f, 0.194f, pal)
+                6 -> drawWStageTwinRampChevrons(c, pal)
+                else -> drawStageCradleAccent(c, pal.medalRimLight, pal.hesoInner)
+            }
 
             drawPocketHalo(c, 0.0f, 0.132f, 0.033f, pal.hesoInner, pal.hesoOuter, pal)
-            drawPocketHalo(c, -0.128f, 0.118f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+            when (boardMode) {
+                2 -> {
+                    // Twin Left-Side Bonus Pockets aligned 1:1 with createOceanWideLayout()
+                    drawPocketHalo(c, -0.152f, 0.162f, 0.023f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+                    drawPocketHalo(c, -0.118f, 0.112f, 0.023f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+                }
+                3 -> drawPocketHalo(c, -0.134f, 0.116f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+                4 -> drawPocketHalo(c, -0.120f, 0.118f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+                6 -> drawPocketHalo(c, -0.144f, 0.132f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+                else -> drawPocketHalo(c, -0.128f, 0.118f, 0.024f, pal.leftPocketInner, pal.leftPocketOuter, pal)
+            }
             drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
 
             // Authentic inlaid metallic START jewel medallion beneath Heso (aligned with 3D bezel & faceted jewels!)
@@ -1204,7 +1349,8 @@ object BoardArtworkGenerator {
      * the laminated board where the 3D steel launch rails, Center LCD frame / Yakumono house, and lower
      * collector gutter rails bolt down.
      */
-    private fun drawPhysicalRailChannelAndHardwareAo(c: Canvas, isHanemono: Boolean, pal: BoardPalette) {
+    private fun drawPhysicalRailChannelAndHardwareAo(c: Canvas, boardMode: Int, pal: BoardPalette) {
+        val isHanemono = boardMode == 1 || boardMode == 5 || boardMode == 7
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val domeCx = wx(0f)
         val domeCy = wy(0.335f)
@@ -1261,15 +1407,25 @@ object BoardArtworkGenerator {
 
         // 3. Soft architectural contact AO beneath the Center LCD Frame (Digipachi) or Central Yakumono House (Hanemono)
         val housingPath = if (isHanemono) {
+            val botSideY = when (boardMode) {
+                7 -> 0.172f
+                5 -> 0.194f
+                else -> 0.198f
+            }
+            val botMidY = when (boardMode) {
+                7 -> 0.176f
+                5 -> 0.202f
+                else -> 0.206f
+            }
             Path().apply {
-                moveTo(wx(-0.068f), wy(0.198f))
+                moveTo(wx(-0.068f), wy(botSideY))
                 lineTo(wx(-0.068f), wy(0.372f))
                 lineTo(wx(-0.060f), wy(0.412f))
                 lineTo(wx(0.0f), wy(0.430f))
                 lineTo(wx(0.060f), wy(0.412f))
                 lineTo(wx(0.068f), wy(0.372f))
-                lineTo(wx(0.068f), wy(0.198f))
-                lineTo(wx(0.0f), wy(0.206f))
+                lineTo(wx(0.068f), wy(botSideY))
+                lineTo(wx(0.0f), wy(botMidY))
                 close()
             }
         } else {
@@ -1458,12 +1614,18 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Physical Japanese pachinko nail-gauge backing plates & crisp silkscreened hairlines for Digipachi:
-     * - Top crown (天釘) curved brushed-metal arch
-     * - Left Bukkomi & Yori recessed dark-tinted acrylic nail field (maximizes ball & brass pin contrast!)
-     * - Left Michi diagonal brushed gauge channel with 15 mm index ticks leading into Center Inochi
+     * Physical Japanese pachinko nail-gauge backing plates & crisp silkscreened hairlines for Digipachi
+     * modes (`0, 2, 3, 4, 6`), aligned 1:1 with each mode's actual nail & yakumono architecture:
+     * - Top crown (天釘) curved brushed-metal arch (shared)
+     * - Left Bukkomi & Yori recessed dark-tinted acrylic nail field
+     * - Mode-specific lower-left gauge plate:
+     *   - Mode 0: Classic diagonal Michi ruler (`(-0.140, 0.184)->(-0.023, 0.157)`)
+     *   - Mode 2: Sweeping curved wide 11-pin Stadium Arch Michi track
+     *   - Mode 3: Subtle geometric cyber diamond circuit traces (no old Michi ruler)
+     *   - Mode 4: Twin Vertical Cascading Tower Lanes at `x = -0.155` & `-0.085` (no old Michi ruler)
+     *   - Mode 6: Pinball-chute lower approach gauge channel clearing Left Mill & Left Side Pocket
      */
-    private fun drawDigipachiNailGaugePlates(c: Canvas, pal: BoardPalette) {
+    private fun drawDigipachiNailGaugePlates(c: Canvas, boardMode: Int, pal: BoardPalette) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // 1. Top Crown (天釘) Arched Gauge Backing Plate (y in [0.442, 0.496], x in [-0.072, +0.072])
@@ -1503,36 +1665,179 @@ object BoardArtworkGenerator {
         p.style = Paint.Style.STROKE
         p.strokeWidth = 1.1f
         p.color = Color.argb(62, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
-        c.drawLine(wx(-0.132f), wy(0.446f), wx(-0.132f), wy(0.244f), p)
-        c.drawLine(wx(-0.106f), wy(0.452f), wx(-0.106f), wy(0.284f), p)
+        if (boardMode == 3) {
+            // Subtle geometric cyber diamond circuit traces linking Bukkomi diamond & slalom corridor
+            drawCyberDiamondCircuitTraces(c, pal)
+        } else {
+            c.drawLine(wx(-0.132f), wy(0.446f), wx(-0.132f), wy(0.244f), p)
+            c.drawLine(wx(-0.106f), wy(0.452f), wx(-0.106f), wy(0.284f), p)
+        }
         drawMountingScrew(c, -0.167f, 0.412f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = 22f)
         drawMountingScrew(c, -0.166f, 0.204f, 3.8f, pal.medalRimLight, pal.medalRimDark, slotted = true, slotAngleDeg = -35f)
 
-        // 3. Left Michi Diagonal Brushed Gauge Channel (aligned 1:1 with C++ Michi nail run (-0.140, 0.184)->(-0.023, 0.157))
-        val michiBounds = RectF(wx(-0.156f), wy(0.196f), wx(-0.016f), wy(0.128f))
-        val michiPath = Path().apply {
-            moveTo(wx(-0.152f), wy(0.192f))
-            lineTo(wx(-0.018f), wy(0.163f))
-            lineTo(wx(-0.020f), wy(0.132f))
-            lineTo(wx(-0.146f), wy(0.160f))
-            close()
-        }
-        drawBrushedGaugePlate(c, michiPath, michiBounds, pal, rimAlpha = 188)
+        // 3. Mode-Matched Lower-Left Michi / Tower / Cyber Track Plate
+        when (boardMode) {
+            2 -> {
+                // OCEAN_WIDE: Curved wide 11-pin Stadium Arch Michi track (-0.156, 0.194) -> (-0.022, 0.154)
+                val archBounds = RectF(wx(-0.164f), wy(0.206f), wx(-0.016f), wy(0.120f))
+                val archPath = Path().apply {
+                    moveTo(wx(-0.160f), wy(0.202f))
+                    quadTo(wx(-0.094f), wy(0.184f), wx(-0.018f), wy(0.163f))
+                    lineTo(wx(-0.020f), wy(0.124f))
+                    quadTo(wx(-0.088f), wy(0.138f), wx(-0.148f), wy(0.168f))
+                    close()
+                }
+                drawBrushedGaugePlate(c, archPath, archBounds, pal, rimAlpha = 192)
 
-        // Crisp silkscreened Michi flow-gauge centerline + 15 mm calibration hairlines
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 1.4f
-        p.color = Color.argb(150, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
-        c.drawLine(wx(-0.144f), wy(0.175f), wx(-0.024f), wy(0.148f), p)
-        p.strokeWidth = 1.1f
-        p.color = Color.argb(115, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
-        for (i in 0..6) {
-            val t = i / 6f
-            val mx = -0.138f + t * 0.108f
-            val my = 0.174f - t * 0.025f
-            c.drawLine(wx(mx - 0.001f), wy(my + 0.0055f), wx(mx + 0.001f), wy(my - 0.0055f), p)
+                // Sweeping curved Stadium Arch centerline + 11 graduated wave calibration ticks
+                val archCenter = Path().apply {
+                    moveTo(wx(-0.156f), wy(0.192f))
+                    quadTo(wx(-0.090f), wy(0.168f), wx(-0.022f), wy(0.152f))
+                }
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2.0f
+                p.color = Color.argb(170, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                c.drawPath(archCenter, p)
+
+                val lowerArc = Path().apply {
+                    moveTo(wx(-0.104f), wy(0.152f))
+                    quadTo(wx(-0.064f), wy(0.139f), wx(-0.030f), wy(0.130f))
+                }
+                p.strokeWidth = 1.3f
+                p.color = Color.argb(130, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+                c.drawPath(lowerArc, p)
+
+                p.strokeWidth = 1.2f
+                p.color = Color.argb(135, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+                for (i in 0..10) {
+                    val t = i / 10f
+                    val u = 1f - t
+                    val mx = u * u * (-0.156f) + 2f * u * t * (-0.090f) + t * t * (-0.022f)
+                    val my = u * u * (0.192f) + 2f * u * t * (0.168f) + t * t * (0.152f)
+                    val tickHalf = if (i % 2 == 0) 0.0062f else 0.0040f
+                    c.drawLine(wx(mx - 0.0012f), wy(my + tickHalf), wx(mx + 0.0012f), wy(my - tickHalf), p)
+                }
+                drawMountingScrew(c, -0.150f, 0.184f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                drawMountingScrew(c, -0.088f, 0.136f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+            }
+            3 -> {
+                // CYBER_SLALOM: No old Michi ruler — crisp angled geometric cyber diamond lane leading to diverter & Heso
+                val diamondBounds = RectF(wx(-0.146f), wy(0.192f), wx(-0.072f), wy(0.142f))
+                val diamondPath = Path().apply {
+                    moveTo(wx(-0.114f), wy(0.190f))
+                    lineTo(wx(-0.082f), wy(0.168f))
+                    lineTo(wx(-0.114f), wy(0.144f))
+                    lineTo(wx(-0.144f), wy(0.168f))
+                    close()
+                }
+                drawBrushedGaugePlate(c, diamondPath, diamondBounds, pal, rimAlpha = 185)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1.5f
+                p.color = Color.argb(155, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                // Diamond crosshairs & lower conduit vector from diamond lattice toward (-0.044, 0.186) & Heso
+                c.drawLine(wx(-0.114f), wy(0.186f), wx(-0.114f), wy(0.148f), p)
+                c.drawLine(wx(-0.140f), wy(0.168f), wx(-0.086f), wy(0.168f), p)
+                val conduit = Path().apply {
+                    moveTo(wx(-0.082f), wy(0.168f))
+                    lineTo(wx(-0.064f), wy(0.146f))
+                    lineTo(wx(-0.042f), wy(0.138f))
+                    lineTo(wx(-0.022f), wy(0.150f))
+                }
+                p.strokeWidth = 1.8f
+                p.color = Color.argb(145, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+                c.drawPath(conduit, p)
+            }
+            4 -> {
+                // GOLD_MINIKRUUN: No old Michi ruler — Twin Vertical Cascading Tower Lanes at x = -0.155 & -0.085!
+                for (laneX in floatArrayOf(-0.155f, -0.085f)) {
+                    val halfW = 0.0155f
+                    val laneBounds = RectF(wx(laneX - halfW), wy(0.214f), wx(laneX + halfW), wy(0.106f))
+                    val lanePath = Path().apply {
+                        moveTo(wx(laneX - halfW), wy(0.212f))
+                        lineTo(wx(laneX + halfW), wy(0.212f))
+                        lineTo(wx(laneX + halfW), wy(0.114f))
+                        lineTo(wx(laneX), wy(0.106f))
+                        lineTo(wx(laneX - halfW), wy(0.114f))
+                        close()
+                    }
+                    drawBrushedGaugePlate(c, lanePath, laneBounds, pal, rimAlpha = 195)
+
+                    // Vertical cascade guide centerline + 6 staggered zig-zag gold drop chevrons
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = 1.4f
+                    p.color = Color.argb(150, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                    c.drawLine(wx(laneX), wy(0.208f), wx(laneX), wy(0.114f), p)
+
+                    p.strokeWidth = 1.6f
+                    p.strokeCap = Paint.Cap.ROUND
+                    p.strokeJoin = Paint.Join.ROUND
+                    p.color = Color.argb(175, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+                    for (row in 0 until 6) {
+                        val cy = 0.204f - row * 0.0175f
+                        val cx = laneX + if (row % 2 == 0) -0.0032f else 0.0032f
+                        val chev = Path().apply {
+                            moveTo(wx(cx - 0.0055f), wy(cy + 0.0028f))
+                            lineTo(wx(cx), wy(cy - 0.0030f))
+                            lineTo(wx(cx + 0.0055f), wy(cy + 0.0028f))
+                        }
+                        c.drawPath(chev, p)
+                    }
+                    drawMountingScrew(c, laneX, 0.208f, 3.2f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                    drawMountingScrew(c, laneX, 0.113f, 3.2f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                }
+            }
+            6 -> {
+                // PINBALL_CHUTE: Compact precision chronometer Michi lane clearing Left Mill (-0.156, 0.204) & Left Pocket (-0.144, 0.132)
+                val pinballMichiBounds = RectF(wx(-0.130f), wy(0.194f), wx(-0.018f), wy(0.132f))
+                val pinballMichiPath = Path().apply {
+                    moveTo(wx(-0.126f), wy(0.190f))
+                    lineTo(wx(-0.020f), wy(0.162f))
+                    lineTo(wx(-0.022f), wy(0.134f))
+                    lineTo(wx(-0.118f), wy(0.162f))
+                    close()
+                }
+                drawBrushedGaugePlate(c, pinballMichiPath, pinballMichiBounds, pal, rimAlpha = 188)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1.6f
+                p.color = Color.argb(165, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                c.drawLine(wx(-0.120f), wy(0.176f), wx(-0.024f), wy(0.148f), p)
+                p.strokeWidth = 1.2f
+                p.color = Color.argb(135, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+                for (i in 0..5) {
+                    val t = i / 5f
+                    val mx = -0.114f + t * 0.084f
+                    val my = 0.174f - t * 0.024f
+                    c.drawLine(wx(mx - 0.001f), wy(my + 0.005f), wx(mx + 0.001f), wy(my - 0.005f), p)
+                }
+            }
+            else -> {
+                // CLASSIC_STAGE (0): Left Michi Diagonal Brushed Gauge Channel (-0.140, 0.184)->(-0.023, 0.157)
+                val michiBounds = RectF(wx(-0.156f), wy(0.196f), wx(-0.016f), wy(0.128f))
+                val michiPath = Path().apply {
+                    moveTo(wx(-0.152f), wy(0.192f))
+                    lineTo(wx(-0.018f), wy(0.163f))
+                    lineTo(wx(-0.020f), wy(0.132f))
+                    lineTo(wx(-0.146f), wy(0.160f))
+                    close()
+                }
+                drawBrushedGaugePlate(c, michiPath, michiBounds, pal, rimAlpha = 188)
+
+                // Crisp silkscreened Michi flow-gauge centerline + 15 mm calibration hairlines
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1.4f
+                p.color = Color.argb(150, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                c.drawLine(wx(-0.144f), wy(0.175f), wx(-0.024f), wy(0.148f), p)
+                p.strokeWidth = 1.1f
+                p.color = Color.argb(115, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+                for (i in 0..6) {
+                    val t = i / 6f
+                    val mx = -0.138f + t * 0.108f
+                    val my = 0.174f - t * 0.025f
+                    c.drawLine(wx(mx - 0.001f), wy(my + 0.0055f), wx(mx + 0.001f), wy(my - 0.0055f), p)
+                }
+                drawMountingScrew(c, -0.145f, 0.168f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+            }
         }
-        drawMountingScrew(c, -0.145f, 0.168f, 3.6f, pal.medalRimLight, pal.medalRimDark, slotted = false)
     }
 
     /**
@@ -2335,6 +2640,33 @@ object BoardArtworkGenerator {
                     c.drawPath(diamond, vipPaint)
                 }
             }
+
+            // Chronos Overdrive: Electric emerald #28F5B8 & 24K chrono-gold meridian escapement gate arcs
+            20 -> {
+                val chronoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.3f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                chronoPaint.color = Color.argb(88, 40, 245, 184)
+                c.drawLine(wx(0.104f), wy(0.448f), wx(0.104f), wy(0.175f), chronoPaint)
+                chronoPaint.color = Color.argb(86, 255, 214, 76)
+                c.drawLine(wx(0.184f), wy(0.448f), wx(0.184f), wy(0.145f), chronoPaint)
+                for (i in 0 until 7) {
+                    val sy = wy(0.434f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    chronoPaint.color = if (i % 2 == 0) {
+                        Color.argb(124, 40, 245, 184)
+                    } else {
+                        Color.argb(114, 255, 214, 76)
+                    }
+                    c.drawArc(RectF(sx - 24f, sy - 12f, sx + 24f, sy + 12f), 15f, 150f, false, chronoPaint)
+                    chronoPaint.strokeWidth = 1.4f
+                    c.drawLine(sx - 20f, sy, sx - 12f, sy, chronoPaint)
+                    c.drawLine(sx + 12f, sy, sx + 20f, sy, chronoPaint)
+                    chronoPaint.strokeWidth = 2.3f
+                }
+            }
         }
         c.restore()
 
@@ -2898,12 +3230,17 @@ object BoardArtworkGenerator {
     }
 
     /**
-     * Symmetric Vintage Tokyo Hanemono Mechanical Playfield (Theme 5):
-     * Zero Digipachi right-shooting stickers; instead authentic left/right 2-chucker brass lanes,
-     * twin symmetric Windmill compass rosettes, central 1-chucker medallion, and the glowing
-     * 3-Hole Kruun Velvet Sanctuary Circle with ruby V-Zone beacon at (0.0, 0.258)!
+     * Symmetric Mechanical Hanemono Playfield covering all 3 Hanemono architectures:
+     * - `boardMode == 1` (`HANEMONO_KRUUN`): Twin windmills `(±0.134, 0.228)`, 3-Hole Kruun `(0.0, 0.258)`,
+     *   twin 2-chuckers `(±0.126, 0.134)`, central 1-chucker `(0.0, 0.132)`.
+     * - `boardMode == 5` (`HANEMONO_ROULETTE`): Twin windmills `(±0.144, 0.242)`, 6-Sector Precision
+     *   Roulette Graduation Ring `(0.0, 0.254)`, upper oscillating V-gate protractor arc `(0.0, 0.332)`,
+     *   twin 2-chuckers `(±0.132, 0.128)`.
+     * - `boardMode == 7` (`TRIPLE_KRUUN_TOWER`): Twin windmills `(±0.144, 0.242)`, dramatic 2-Tier Kruun
+     *   Tower vertical sanctuary (`1st STAGE` `(0.0, 0.296)` -> golden conduit arrows -> `FINAL V-STAGE`
+     *   crimson-gold halo `(0.0, 0.214)` -> `一撃 6,000発` plaque), upper V-gate protractor `(0.0, 0.344)`.
      */
-    private fun drawHanemonoSymmetricPlayfield(c: Canvas, pal: BoardPalette) {
+    private fun drawHanemonoSymmetricPlayfield(c: Canvas, boardMode: Int, pal: BoardPalette) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // 1. Top Crown (天釘) Arched Brass-Foil Backing Plate
@@ -2966,65 +3303,798 @@ object BoardArtworkGenerator {
         drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 202f, 238f, pal.aimArcColor, pal.aimTickColor)
         drawRefinedAimGuide(c, wx(0f), wy(0.335f), wr(0.172f), 302f, 338f, pal.aimArcColor, pal.aimTickColor)
 
-        // Twin symmetric brass Windmill machined bearing rosettes aligned with C++ board_layout.cpp (±0.134, 0.228)
-        drawWindmillRosette(c, -0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
-        drawWindmillRosette(c, +0.134f, 0.228f, 0.024f, pal.windmillOuter, pal.windmillInner, pal)
+        // Mode-matched symmetric twin Windmill rosettes (Mode 1: ±0.134, 0.228; Modes 5 & 7: ±0.144, 0.242)
+        val millX = if (boardMode == 1) 0.134f else 0.144f
+        val millY = if (boardMode == 1) 0.228f else 0.242f
+        val millR = if (boardMode == 1) 0.0240f else 0.0255f
+        drawWindmillRosette(c, -millX, millY, millR, pal.windmillOuter, pal.windmillInner, pal)
+        drawWindmillRosette(c, +millX, millY, millR, pal.windmillOuter, pal.windmillInner, pal)
 
-        // Central 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258), R = 0.058 m (palette-driven per Hanemono machine!)
-        val kcx = wx(0f)
-        val kcy = wy(0.258f)
-        val kr = wr(0.062f)
-        p.style = Paint.Style.FILL
-        p.shader = RadialGradient(
-            kcx, kcy, kr,
-            intArrayOf(
-                Color.argb(232, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
-                Color.argb(215, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
-                Color.argb(95, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround)),
-                Color.TRANSPARENT
-            ),
-            floatArrayOf(0f, 0.64f, 0.86f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        c.drawCircle(kcx, kcy, kr, p)
-        p.shader = null
+        // Central Yakumono Sanctuary Graphic matched 1:1 to boardMode (1, 5, or 7)
+        when (boardMode) {
+            5 -> {
+                // HANEMONO_ROULETTE: 6-Sector Precision Roulette Graduation Ring (0.0, 0.254) + Upper V-Gate Protractor Arc (0.0, 0.332)
+                drawRouletteGraduationRing(c, 0.0f, 0.254f, pal)
+                drawVGateProtractorArc(c, 0.0f, 0.332f, 0.024f, pal)
+                drawHaloMicroEmblem(c, 0.0f, 0.176f, "V-ZONE", Color.rgb(255, 224, 104), pal.medalPlateTop, pal.medalRimLight)
+                drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+            }
+            7 -> {
+                // TRIPLE_KRUUN_TOWER: Dramatic 2-Tier Kruun Tower Sanctuary (1st STAGE 0.296 -> conduit -> FINAL V-STAGE 0.214 -> 一撃 6,000発)
+                drawTripleKruunTowerSanctuary(c, pal)
+                drawVGateProtractorArc(c, 0.0f, 0.344f, 0.020f, pal)
+                drawHaloMicroEmblem(c, 0.0f, 0.402f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+            }
+            else -> {
+                // HANEMONO_KRUUN (Mode 1): Classic 3-Hole Kruun Velvet Sanctuary Circle at (0.0, 0.258)
+                val kcx = wx(0f)
+                val kcy = wy(0.258f)
+                val kr = wr(0.062f)
+                p.style = Paint.Style.FILL
+                p.shader = RadialGradient(
+                    kcx, kcy, kr,
+                    intArrayOf(
+                        Color.argb(232, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                        Color.argb(215, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                        Color.argb(95, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround)),
+                        Color.TRANSPARENT
+                    ),
+                    floatArrayOf(0f, 0.64f, 0.86f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                c.drawCircle(kcx, kcy, kr, p)
+                p.shader = null
 
-        // Art-Deco concentric brass/gold & jewel accent rings around Kruun sanctuary
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 3.6f
-        p.color = Color.argb(224, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
-        c.drawCircle(kcx, kcy, wr(0.052f), p)
-        p.strokeWidth = 1.6f
-        p.color = Color.argb(190, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
-        c.drawCircle(kcx, kcy, wr(0.046f), p)
-        // 4 flush brass sanctuary corner rivets
-        drawMountingScrew(c, -0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
-        drawMountingScrew(c, +0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
-        drawMountingScrew(c, -0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
-        drawMountingScrew(c, +0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                // Art-Deco concentric brass/gold & jewel accent rings around Kruun sanctuary
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 3.6f
+                p.color = Color.argb(224, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+                c.drawCircle(kcx, kcy, wr(0.052f), p)
+                p.strokeWidth = 1.6f
+                p.color = Color.argb(190, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+                c.drawCircle(kcx, kcy, wr(0.046f), p)
+                // 4 flush brass sanctuary corner rivets
+                drawMountingScrew(c, -0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                drawMountingScrew(c, +0.052f, 0.308f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                drawMountingScrew(c, -0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+                drawMountingScrew(c, +0.052f, 0.208f, 3.5f, pal.medalRimLight, pal.medalRimDark, slotted = false)
 
-        // Blazing Ruby V-ZONE Recessed Well right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
-        drawPocketHalo(c, 0.0f, 0.234f, 0.020f, Color.rgb(255, 58, 78), Color.rgb(196, 16, 36), pal)
-        drawOutPocketDrainRing(c, -0.021f, 0.270f, 0.014f, pal)
-        drawOutPocketDrainRing(c, +0.021f, 0.270f, 0.014f, pal)
-        // Positioned cleanly below the 3D Art-Deco brass Yakumono plinth (y=0.1915) with zero clipping!
-        drawHaloMicroEmblem(c, 0.0f, 0.178f, "V-ZONE", Color.rgb(255, 224, 104), Color.rgb(72, 12, 16), pal.medalRimLight)
+                // Blazing Ruby V-ZONE Recessed Well right at the front-center V-Hole (0.0, 0.234) + subtle dark pits at (±0.021, 0.270)
+                drawPocketHalo(c, 0.0f, 0.234f, 0.020f, Color.rgb(255, 58, 78), Color.rgb(196, 16, 36), pal)
+                drawOutPocketDrainRing(c, -0.021f, 0.270f, 0.014f, pal)
+                drawOutPocketDrainRing(c, +0.021f, 0.270f, 0.014f, pal)
+                drawHaloMicroEmblem(c, 0.0f, 0.178f, "V-ZONE", Color.rgb(255, 224, 104), Color.rgb(72, 12, 16), pal.medalRimLight)
+                drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+            }
+        }
 
-        // Mechanical Wings open indicator centered cleanly inside upper arch
-        drawHaloMicroEmblem(c, 0.0f, 0.398f, "羽根開放", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
-
-        // Twin symmetric 2-Chucker side pocket recessed wells + medallions aligned with C++ (±0.126, 0.134)
-        drawPocketHalo(c, -0.126f, 0.134f, 0.026f, pal.throughInner, pal.throughOuter, pal)
-        drawHaloMicroEmblem(c, -0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
-        drawPocketHalo(c, +0.126f, 0.134f, 0.026f, pal.throughInner, pal.throughOuter, pal)
-        drawHaloMicroEmblem(c, +0.126f, 0.162f, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
+        // Twin symmetric 2-Chucker side pocket recessed wells + medallions aligned with C++
+        val chuckerX = if (boardMode == 1) 0.126f else 0.132f
+        val chuckerY = if (boardMode == 1) 0.134f else 0.128f
+        val chuckerBadgeY = chuckerY + 0.028f
+        drawPocketHalo(c, -chuckerX, chuckerY, 0.026f, pal.throughInner, pal.throughOuter, pal)
+        drawHaloMicroEmblem(c, -chuckerX, chuckerBadgeY, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
+        drawPocketHalo(c, +chuckerX, chuckerY, 0.026f, pal.throughInner, pal.throughOuter, pal)
+        drawHaloMicroEmblem(c, +chuckerX, chuckerBadgeY, "2チャッカー", pal.throughInner, pal.medalPlateTop, pal.medalRimLight)
 
         // Central 1-Chucker Heso mounting cradle + recessed well + inlaid START medallion + Out drain
         drawCenterHesoMountingPlate(c, pal)
         drawPocketHalo(c, 0.0f, 0.132f, 0.033f, pal.hesoInner, pal.hesoOuter, pal)
-        drawHaloMicroEmblem(c, 0.0f, 0.163f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+        if (boardMode == 7) {
+            // Mode 7 displays the dramatic 一撃 6,000発 plaque right beneath the Final V-Stage Kruun!
+            drawGoldTowerOneShotPlaque(c, 0.0f, 0.165f, pal)
+        } else {
+            drawHaloMicroEmblem(c, 0.0f, 0.163f, "1チャッカー", pal.denchuInner, pal.medalPlateTop, pal.medalRimLight)
+        }
         drawOutPocketDrainRing(c, 0.0f, 0.056f, 0.022f, pal)
         drawStartJewelMedallion(c, 0.0f, 0.100f, pal)
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE-MATCHED PLAYFIELD ARCHITECTURE GRAPHICS (Modes 2, 3, 4, 5, 6, 7)
+    // -------------------------------------------------------------------------
+
+    /** Mode 2 (OCEAN_WIDE): Extra-wide sweeping Ocean Stage cradle accent (`x in [-0.080, +0.080]`). */
+    private fun drawOceanWideStageCradleAccent(c: Canvas, pal: BoardPalette) {
+        val cx = wx(0f)
+        val cy = wy(0.194f)
+        val rx = wr(0.076f)
+        val ry = wr(0.034f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        p.strokeWidth = 3.2f
+        p.color = Color.argb(175, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawArc(RectF(cx - rx, cy - ry, cx + rx, cy + ry), 16f, 148f, false, p)
+        p.strokeWidth = 1.9f
+        p.color = Color.argb(165, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawArc(RectF(cx - rx * 0.80f, cy - ry * 0.78f, cx + rx * 0.80f, cy + ry * 0.78f), 26f, 128f, false, p)
+        // Subtle twin scalloped wave pips framing the wide drop throat
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(150, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        for (dir in floatArrayOf(-1f, 1f)) {
+            c.drawArc(RectF(wx(dir * 0.046f) - 18f, wy(0.204f) - 8f, wx(dir * 0.046f) + 18f, wy(0.204f) + 8f), 15f, 150f, false, p)
+        }
+    }
+
+    /** Mode 3 (CYBER_SLALOM): Subtle geometric cyber diamond circuit traces in the left field. */
+    private fun drawCyberDiamondCircuitTraces(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.6f
+            strokeCap = Paint.Cap.SQUARE
+            color = Color.argb(92, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        }
+        val nodePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(115, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        }
+        // Upper Bukkomi cyber diamond outline ((-0.128, 0.448) -> (-0.106, 0.432) -> (-0.128, 0.412) -> (-0.150, 0.432))
+        val upperDia = Path().apply {
+            moveTo(wx(-0.128f), wy(0.448f))
+            lineTo(wx(-0.106f), wy(0.432f))
+            lineTo(wx(-0.128f), wy(0.412f))
+            lineTo(wx(-0.150f), wy(0.432f))
+            close()
+        }
+        c.drawPath(upperDia, p)
+        // Slalom circuit bus routing cleanly between both angled bumpers into Left Mill (-0.144, 0.228)
+        val bus = Path().apply {
+            moveTo(wx(-0.128f), wy(0.412f))
+            lineTo(wx(-0.104f), wy(0.354f))
+            lineTo(wx(-0.134f), wy(0.318f))
+            lineTo(wx(-0.166f), wy(0.256f))
+            lineTo(wx(-0.144f), wy(0.228f))
+        }
+        p.color = Color.argb(84, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        c.drawPath(bus, p)
+        for ((nx, ny) in listOf(-0.128f to 0.448f, -0.104f to 0.354f, -0.134f to 0.318f, -0.166f to 0.256f)) {
+            c.drawCircle(wx(nx), wy(ny), 3.6f, nodePaint)
+        }
+    }
+
+    /** Mode 3 (CYBER_SLALOM): Twin angled slalom caution neon stripes aligned 1:1 with the bumper bars. */
+    private fun drawCyberSlalomBumperGraphics(c: Canvas, pal: BoardPalette) {
+        val bumpers = listOf(
+            Pair(-0.162f to 0.376f, -0.124f to 0.348f),
+            Pair(-0.112f to 0.312f, -0.152f to 0.284f)
+        )
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        for ((idx, seg) in bumpers.withIndex()) {
+            val (ax, ay) = seg.first
+            val (bx, by) = seg.second
+            val pax = wx(ax); val pay = wy(ay)
+            val pbx = wx(bx); val pby = wy(by)
+            val cx = (pax + pbx) * 0.5f
+            val cy = (pay + pby) * 0.5f
+            val len = sqrt((pbx - pax) * (pbx - pax) + (pby - pay) * (pby - pay))
+            val angDeg = Math.toDegrees(kotlin.math.atan2((pby - pay).toDouble(), (pbx - pax).toDouble())).toFloat()
+            val halfL = len * 0.5f + 10f
+            val halfW = 14f
+
+            c.save()
+            c.translate(cx, cy)
+            c.rotate(angDeg)
+
+            val padRect = RectF(-halfL, -halfW, halfL, halfW)
+            // Dark armored backing pad
+            p.style = Paint.Style.FILL
+            p.color = Color.argb(215, 10, 12, 18)
+            c.drawRoundRect(padRect, 7f, 7f, p)
+
+            // Diagonal caution neon hazard stripes clipped inside bumper pad
+            c.save()
+            val clipP = Path().apply { addRoundRect(padRect, 7f, 7f, Path.Direction.CW) }
+            c.clipPath(clipP)
+            val stripeColor = if (idx == 0) pal.aimTickColor else pal.aimArcColor
+            p.color = Color.argb(168, Color.red(stripeColor), Color.green(stripeColor), Color.blue(stripeColor))
+            var sx = -halfL - halfW
+            while (sx < halfL + halfW) {
+                val tri = Path().apply {
+                    moveTo(sx, -halfW)
+                    lineTo(sx + 10f, -halfW)
+                    lineTo(sx - 2f, halfW)
+                    lineTo(sx - 12f, halfW)
+                    close()
+                }
+                c.drawPath(tri, p)
+                sx += 22f
+            }
+            c.restore()
+
+            // Crisp neon bezel frame + outer directional rebound indicator lines
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2.4f
+            p.color = Color.argb(228, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+            c.drawRoundRect(padRect, 7f, 7f, p)
+            p.strokeWidth = 1.6f
+            p.color = Color.argb(185, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+            c.drawLine(-halfL * 0.72f, -halfW - 4.5f, halfL * 0.72f, -halfW - 4.5f, p)
+            c.restore()
+        }
+    }
+
+    /** Mode 3 (CYBER_SLALOM): 3rd Central Speed-Diverter Targeting Reticle at exact (-0.044, 0.186). */
+    private fun drawCyberDiverterReticle(c: Canvas, xMeters: Float, yMeters: Float, pal: BoardPalette) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val r = wr(0.0225f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Recessed dark HUD targeting well
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, cy, r * 1.25f,
+            intArrayOf(
+                Color.argb(228, 6, 10, 18),
+                Color.argb(150, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.70f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, r * 1.25f, p)
+        p.shader = null
+
+        // Outer segmented HUD targeting arcs (4x60 deg brackets)
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = 2.6f
+        p.color = Color.argb(220, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        val outerOval = RectF(cx - r, cy - r, cx + r, cy + r)
+        for (k in 0 until 4) {
+            c.drawArc(outerOval, k * 90f + 16f, 58f, false, p)
+        }
+
+        // Inner high-contrast spin reticle ring + 6-blade speed-diverter index ticks
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(210, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        c.drawCircle(cx, cy, r * 0.68f, p)
+        for (i in 0 until 6) {
+            val a = i * (PI / 3.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.56f).toFloat(),
+                cy + (sin(a) * r * 0.56f).toFloat(),
+                cx + (cos(a) * r * 0.88f).toFloat(),
+                cy + (sin(a) * r * 0.88f).toFloat(),
+                p
+            )
+        }
+
+        // 4 cardinal cyber crosshair sightlines
+        p.strokeWidth = 1.8f
+        p.color = Color.argb(205, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        for (k in 0 until 4) {
+            val a = k * (PI * 0.5)
+            c.drawLine(
+                cx + (cos(a) * r * 0.84f).toFloat(),
+                cy + (sin(a) * r * 0.84f).toFloat(),
+                cx + (cos(a) * r * 1.18f).toFloat(),
+                cy + (sin(a) * r * 1.18f).toFloat(),
+                p
+            )
+        }
+    }
+
+    /** Mode 3 (CYBER_SLALOM): Angular stealth chevron accent beneath center LCD (replaces curved stage glow). */
+    private fun drawCyberSlalomStageAccent(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.MITER
+        }
+        val chev = Path().apply {
+            moveTo(wx(-0.072f), wy(0.214f))
+            lineTo(wx(-0.044f), wy(0.206f))
+            lineTo(wx(0.0f), wy(0.194f))
+            lineTo(wx(0.044f), wy(0.206f))
+            lineTo(wx(0.072f), wy(0.214f))
+        }
+        p.strokeWidth = 2.8f
+        p.color = Color.argb(165, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawPath(chev, p)
+        p.strokeWidth = 1.5f
+        p.color = Color.argb(155, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        val innerChev = Path().apply {
+            moveTo(wx(-0.048f), wy(0.202f))
+            lineTo(wx(0.0f), wy(0.188f))
+            lineTo(wx(0.048f), wy(0.202f))
+        }
+        c.drawPath(innerChev, p)
+    }
+
+    /** Mode 4 (GOLD_MINIKRUUN): Radiant Golden Mini-Kruun Mandala Halo at (0.0, 0.194) + crisp downward arrow to Heso! */
+    private fun drawMiniKruunMandalaHalo(c: Canvas, xMeters: Float, yMeters: Float, pal: BoardPalette) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val rHalo = wr(0.039f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Radiant golden sacred mandala backing well centered directly behind the 56 mm Mini-Kruun saucer
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, cy, rHalo * 1.18f,
+            intArrayOf(
+                Color.argb(232, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                Color.argb(198, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                Color.argb(95, Color.red(pal.stageGlowInner), Color.green(pal.stageGlowInner), Color.blue(pal.stageGlowInner)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.56f, 0.80f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, rHalo * 1.18f, p)
+        p.shader = null
+
+        // Concentric 24K golden mandala rings + 12 radiant lotus sunburst petals
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.2f
+        p.color = Color.argb(230, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, wr(0.0345f), p)
+        p.strokeWidth = 1.8f
+        p.color = Color.argb(200, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawCircle(cx, cy, wr(0.0300f), p)
+
+        p.strokeWidth = 1.6f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            val rIn = wr(0.0295f)
+            val rOut = if (i % 2 == 0) wr(0.0395f) else wr(0.0365f)
+            p.color = if (i % 2 == 0) {
+                Color.argb(215, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+            } else {
+                Color.argb(175, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+            }
+            c.drawLine(
+                cx + (cos(a) * rIn).toFloat(),
+                cy + (sin(a) * rIn).toFloat(),
+                cx + (cos(a) * rOut).toFloat(),
+                cy + (sin(a) * rOut).toFloat(),
+                p
+            )
+        }
+
+        // Crisp downward golden-crimson delivery arrow from Mini-Kruun front gate (0.0, 0.178) straight toward Heso!
+        val arrowTopY = wy(0.166f)
+        val arrowBotY = wy(0.150f)
+        val arrowShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 5.0f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.argb(195, 0, 0, 0)
+        }
+        val arrowPath = Path().apply {
+            moveTo(cx - 12f, arrowTopY)
+            lineTo(cx, arrowBotY)
+            lineTo(cx + 12f, arrowTopY)
+        }
+        c.drawPath(arrowPath, arrowShadow)
+        p.strokeWidth = 2.8f
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        p.color = Color.argb(242, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawPath(arrowPath, p)
+        p.strokeWidth = 1.5f
+        p.color = Color.argb(235, Color.red(pal.hesoInner), Color.green(pal.hesoInner), Color.blue(pal.hesoInner))
+        val arrowInner = Path().apply {
+            moveTo(cx - 8f, arrowTopY - 6f)
+            lineTo(cx, arrowBotY - 6f)
+            lineTo(cx + 8f, arrowTopY - 6f)
+        }
+        c.drawPath(arrowInner, p)
+    }
+
+    /** Mode 6 (PINBALL_CHUTE): Electromagnetic Turbo Bumper Starburst Halo at exact (-0.138, 0.268). */
+    private fun drawTurboBumperStarburstHalo(c: Canvas, xMeters: Float, yMeters: Float, pal: BoardPalette) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val rInner = wr(0.0135f)
+        val rOuter = wr(0.0285f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Deep electromagnetic solenoid shockwave halo
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, cy, rOuter * 1.15f,
+            intArrayOf(
+                Color.argb(238, 6, 12, 14),
+                Color.argb(165, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor)),
+                Color.argb(58, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.44f, 0.74f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, rOuter * 1.15f, p)
+        p.shader = null
+
+        // 12-point electric starburst polygon + concentric solenoid coil rings
+        val burstPath = Path()
+        val points = 24
+        for (i in 0 until points) {
+            val a = i * (2.0 * PI / points)
+            val rad = if (i % 2 == 0) rOuter else rOuter * 0.68f
+            val vx = cx + (cos(a) * rad).toFloat()
+            val vy = cy + (sin(a) * rad).toFloat()
+            if (i == 0) burstPath.moveTo(vx, vy) else burstPath.lineTo(vx, vy)
+        }
+        burstPath.close()
+        p.style = Paint.Style.STROKE
+        p.strokeJoin = Paint.Join.MITER
+        p.strokeWidth = 2.4f
+        p.color = Color.argb(228, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawPath(burstPath, p)
+
+        p.strokeWidth = 2.8f
+        p.color = Color.argb(235, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, rInner * 1.24f, p)
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(215, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        c.drawCircle(cx, cy, rInner * 1.56f, p)
+    }
+
+    /** Mode 6 (PINBALL_CHUTE): Dual Left + Upper-Left Bypass Warp directional arrow track aligned 1:1 with (-0.116, 0.344)->(-0.107, 0.296). */
+    private fun drawPinballBypassWarpArrows(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val trackPath = Path().apply {
+            moveTo(wx(-0.106f), wy(0.352f))
+            quadTo(wx(-0.102f), wy(0.320f), wx(-0.098f), wy(0.284f))
+        }
+        p.strokeWidth = 14f
+        p.color = Color.argb(95, 5, 10, 12)
+        c.drawPath(trackPath, p)
+        p.strokeWidth = 2.2f
+        p.color = Color.argb(185, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawPath(trackPath, p)
+
+        // 3 embossed downward bypass warp chevrons channeling right along the bypass chute into Left Warp
+        val stations = listOf(
+            Triple(-0.105f, 0.342f, 80f),
+            Triple(-0.102f, 0.318f, 82f),
+            Triple(-0.099f, 0.294f, 84f)
+        )
+        for ((sx, sy, rotDeg) in stations) {
+            c.save()
+            c.translate(wx(sx), wy(sy))
+            c.rotate(rotDeg)
+            val chev = Path().apply {
+                moveTo(-6f, -8f)
+                lineTo(5f, 0f)
+                lineTo(-6f, 8f)
+            }
+            p.strokeWidth = 4.2f
+            p.color = Color.argb(190, 0, 0, 0)
+            c.drawPath(chev, p)
+            p.strokeWidth = 2.4f
+            p.color = Color.argb(235, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+            c.drawPath(chev, p)
+            c.restore()
+        }
+    }
+
+    /** Mode 6 (PINBALL_CHUTE): W-Stage Twin-Ramp (`W字ステージ`) chevron lane graphic synced 1:1 with C++ deck. */
+    private fun drawWStageTwinRampChevrons(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        // Sculpted W-profile glowing lane outline matching (-0.078,0.218)->(-0.044,0.2045)->(-0.024,0.2050)->(-0.011,0.200)
+        val wPath = Path().apply {
+            moveTo(wx(-0.078f), wy(0.218f))
+            lineTo(wx(-0.044f), wy(0.2045f))
+            lineTo(wx(-0.024f), wy(0.2050f))
+            lineTo(wx(-0.011f), wy(0.200f))
+            lineTo(wx(0.0f), wy(0.194f))
+            lineTo(wx(0.011f), wy(0.200f))
+            lineTo(wx(0.024f), wy(0.2050f))
+            lineTo(wx(0.044f), wy(0.2045f))
+            lineTo(wx(0.078f), wy(0.218f))
+        }
+        p.strokeWidth = 5.4f
+        p.color = Color.argb(175, 0, 0, 0)
+        c.drawPath(wPath, p)
+        p.strokeWidth = 2.8f
+        p.color = Color.argb(225, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawPath(wPath, p)
+
+        // Secondary twin inward chevron lanes converging from left & right ramps toward the central drop throat
+        p.strokeWidth = 2.0f
+        p.color = Color.argb(215, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+        for (dir in floatArrayOf(-1f, 1f)) {
+            for (k in 0..1) {
+                val ax = dir * (0.056f - k * 0.020f)
+                val ay = 0.209f - k * 0.0045f
+                val cx = wx(ax); val cy = wy(ay)
+                val chev = Path().apply {
+                    moveTo(cx + dir * 7f, cy - 6f)
+                    lineTo(cx - dir * 4f, cy + 2f)
+                    lineTo(cx + dir * 5f, cy + 8f)
+                }
+                c.drawPath(chev, p)
+            }
+        }
+    }
+
+    /** Modes 5 & 7: Precision graduated mechanical protractor arc framing the upper oscillating V-gate blade. */
+    private fun drawVGateProtractorArc(c: Canvas, pivotX: Float, pivotY: Float, radiusM: Float, pal: BoardPalette) {
+        val cx = wx(pivotX)
+        val cy = wy(pivotY)
+        val r = wr(radiusM)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        // In Android Canvas (+Y down), straight downward is +90 deg; oscillating sweep is 90 ± 42 deg!
+        val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+        p.strokeWidth = 4.4f
+        p.color = Color.argb(165, 0, 0, 0)
+        c.drawArc(oval, 48f, 84f, false, p)
+
+        p.strokeWidth = 2.2f
+        p.color = Color.argb(215, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawArc(oval, 48f, 84f, false, p)
+
+        // Graduated 7-tick vernier scale showing left/center/right diverter throw angles
+        p.strokeWidth = 1.6f
+        for (i in 0..6) {
+            val deg = 48.0 + (84.0 * i / 6.0)
+            val rad = Math.toRadians(deg)
+            val tickIn = if (i == 3) r * 0.74f else r * 0.84f
+            p.color = if (i == 3) {
+                Color.argb(235, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+            } else {
+                Color.argb(195, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+            }
+            c.drawLine(
+                cx + (cos(rad) * tickIn).toFloat(),
+                cy + (sin(rad) * tickIn).toFloat(),
+                cx + (cos(rad) * r * 1.08f).toFloat(),
+                cy + (sin(rad) * r * 1.08f).toFloat(),
+                p
+            )
+        }
+        // Pivot axle collar dot
+        p.style = Paint.Style.FILL
+        p.color = Color.argb(225, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, 4.2f, p)
+    }
+
+    /** Mode 5 (HANEMONO_ROULETTE): 6-Sector Precision Roulette Graduation Ring around exact (0.0, 0.254). */
+    private fun drawRouletteGraduationRing(c: Canvas, xMeters: Float, yMeters: Float, pal: BoardPalette) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val rWell = wr(0.058f)
+        val rDial = wr(0.0485f)
+        val rInner = wr(0.0430f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Deep recessed circular turntable well
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, cy, rWell,
+            intArrayOf(
+                Color.argb(238, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                Color.argb(224, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                Color.argb(105, Color.red(pal.outerSurround), Color.green(pal.outerSurround), Color.blue(pal.outerSurround)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.68f, 0.88f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, cy, rWell, p)
+        p.shader = null
+
+        // Concentric outer & inner precision roulette dial bezel rings
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.6f
+        p.color = Color.argb(232, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, cy, rDial, p)
+        p.strokeWidth = 1.8f
+        p.color = Color.argb(205, Color.red(pal.aimArcColor), Color.green(pal.aimArcColor), Color.blue(pal.aimArcColor))
+        c.drawCircle(cx, cy, rInner, p)
+
+        // 6 bold 60-degree roulette sector dividers + 36 fine vernier graduation ticks around perimeter
+        for (i in 0 until 36) {
+            val a = i * (2.0 * PI / 36.0)
+            val isSector = i % 6 == 0
+            p.strokeWidth = if (isSector) 2.8f else 1.2f
+            p.color = if (isSector) {
+                Color.argb(232, Color.red(pal.aimTickColor), Color.green(pal.aimTickColor), Color.blue(pal.aimTickColor))
+            } else {
+                Color.argb(145, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+            }
+            val r0 = if (isSector) rInner * 0.86f else rInner
+            val r1 = if (isSector) rDial * 1.08f else rDial
+            c.drawLine(
+                cx + (cos(a) * r0).toFloat(),
+                cy + (sin(a) * r0).toFloat(),
+                cx + (cos(a) * r1).toFloat(),
+                cy + (sin(a) * r1).toFloat(),
+                p
+            )
+        }
+
+        // 4 flush mounting screws flanking the roulette arena corners
+        drawMountingScrew(c, -0.053f, 0.302f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.053f, 0.302f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, -0.053f, 0.204f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.053f, 0.204f, 3.4f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+    }
+
+    /**
+     * Mode 7 (TRIPLE_KRUUN_TOWER): Dramatic 2-Tier Kruun Tower vertical sanctuary graphic:
+     * - `1st STAGE` golden halo around Upper Kruun `(0.0, 0.296)` (`R = 0.032 m`)
+     * - Golden conduit arrows cascading vertically into Lower Final V-Kruun
+     * - `FINAL V-STAGE` crimson-gold halo around Lower Kruun `(0.0, 0.214)` (`R = 0.036 m`)
+     */
+    private fun drawTripleKruunTowerSanctuary(c: Canvas, pal: BoardPalette) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cx = wx(0f)
+
+        // 1. Stepped Golden Vertical Sanctuary Column backing both Kruun tiers (x in [-0.056, +0.056], y in [0.174, 0.342])
+        val towerBounds = RectF(wx(-0.056f), wy(0.342f), wx(0.056f), wy(0.174f))
+        val towerPath = Path().apply {
+            moveTo(wx(-0.044f), wy(0.340f))
+            lineTo(wx(0.044f), wy(0.340f))
+            lineTo(wx(0.050f), wy(0.296f))
+            lineTo(wx(0.042f), wy(0.256f))
+            lineTo(wx(0.056f), wy(0.214f))
+            lineTo(wx(0.046f), wy(0.174f))
+            lineTo(wx(-0.046f), wy(0.174f))
+            lineTo(wx(-0.056f), wy(0.214f))
+            lineTo(wx(-0.042f), wy(0.256f))
+            lineTo(wx(-0.050f), wy(0.296f))
+            close()
+        }
+        drawBrushedGaugePlate(c, towerPath, towerBounds, pal, rimAlpha = 215)
+
+        // 2. Upper Tier: 1st STAGE Golden Halo around (0.0, 0.296), R = 0.032 m
+        val uCy = wy(0.296f)
+        val uR = wr(0.0375f)
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, uCy, uR * 1.16f,
+            intArrayOf(
+                Color.argb(235, Color.red(pal.medalPlateTop), Color.green(pal.medalPlateTop), Color.blue(pal.medalPlateTop)),
+                Color.argb(185, Color.red(pal.medalPlateBot), Color.green(pal.medalPlateBot), Color.blue(pal.medalPlateBot)),
+                Color.argb(85, 255, 208, 62),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.62f, 0.84f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, uCy, uR * 1.16f, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.2f
+        p.color = Color.argb(235, 255, 214, 72)
+        c.drawCircle(cx, uCy, wr(0.0355f), p)
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(195, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawCircle(cx, uCy, wr(0.0325f), p)
+        // 1st STAGE inlaid plaque cleanly above the upper oscillating V-gate at (0.0, 0.362)
+        drawHaloMicroEmblem(c, 0.0f, 0.362f, "1st STAGE", Color.rgb(255, 224, 92), pal.medalPlateTop, pal.medalRimLight)
+
+        // 3. Golden Conduit Arrows cascading from Upper Kruun (0.296) -> Lower Final V-Kruun (0.214)
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        for (cyM in floatArrayOf(0.264f, 0.256f)) {
+            val ay = wy(cyM)
+            val arrow = Path().apply {
+                moveTo(cx - 14f, ay - 6f)
+                lineTo(cx, ay + 6f)
+                lineTo(cx + 14f, ay - 6f)
+            }
+            p.strokeWidth = 4.6f
+            p.color = Color.argb(195, 0, 0, 0)
+            c.drawPath(arrow, p)
+            p.strokeWidth = 2.6f
+            p.color = Color.argb(242, 255, 222, 84)
+            c.drawPath(arrow, p)
+        }
+
+        // 4. Lower Tier: FINAL V-STAGE Crimson-Gold Mandala Halo around (0.0, 0.214), R = 0.036 m
+        val lCy = wy(0.214f)
+        val lR = wr(0.0435f)
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(
+            cx, lCy, lR * 1.15f,
+            intArrayOf(
+                Color.argb(240, 56, 8, 16),
+                Color.argb(215, 28, 4, 9),
+                Color.argb(122, 244, 34, 62),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.58f, 0.84f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(cx, lCy, lR * 1.15f, p)
+        p.shader = null
+
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 3.8f
+        p.color = Color.argb(242, 255, 212, 66)
+        c.drawCircle(cx, lCy, wr(0.0405f), p)
+        p.strokeWidth = 2.2f
+        p.color = Color.argb(228, 248, 38, 66)
+        c.drawCircle(cx, lCy, wr(0.0372f), p)
+
+        // 16 radiant crimson-gold sunburst crown ticks around the Final V-Stage saucer
+        p.strokeWidth = 1.7f
+        for (i in 0 until 16) {
+            val a = i * (PI / 8.0)
+            p.color = if (i % 2 == 0) Color.argb(228, 255, 224, 92) else Color.argb(205, 246, 36, 66)
+            c.drawLine(
+                cx + (cos(a) * wr(0.0375f)).toFloat(),
+                lCy + (sin(a) * wr(0.0375f)).toFloat(),
+                cx + (cos(a) * wr(0.0438f)).toFloat(),
+                lCy + (sin(a) * wr(0.0438f)).toFloat(),
+                p
+            )
+        }
+        // FINAL V-STAGE emblem seated cleanly on the golden conduit bridge between both Kruuns
+        drawHaloMicroEmblem(c, 0.0f, 0.256f, "FINAL V-STAGE", Color.rgb(255, 226, 98), Color.rgb(86, 10, 20), pal.medalRimLight)
+
+        // 4 flush golden corner rivets anchoring the 2-Tier Tower Sanctuary column
+        drawMountingScrew(c, -0.048f, 0.322f, 3.3f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.048f, 0.322f, 3.3f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, -0.050f, 0.184f, 3.3f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+        drawMountingScrew(c, +0.050f, 0.184f, 3.3f, pal.medalRimLight, pal.medalRimDark, slotted = false)
+    }
+
+    /** Mode 7 (TRIPLE_KRUUN_TOWER): Imperial crimson-gold `一撃 6,000発` plaque beneath Final V-Stage! */
+    private fun drawGoldTowerOneShotPlaque(c: Canvas, xMeters: Float, yMeters: Float, pal: BoardPalette) {
+        val cx = wx(xMeters)
+        val cy = wy(yMeters)
+        val label = "一撃 6,000発"
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textSize = 15.5f
+            letterSpacing = 0.05f
+        }
+        val halfW = tp.measureText(label) * 0.5f + 16f
+        val halfH = 12.2f
+        val rect = RectF(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Cast drop shadow
+        p.style = Paint.Style.FILL
+        p.color = Color.argb(200, 0, 0, 0)
+        c.drawRoundRect(RectF(rect.left, rect.top + 2.5f, rect.right, rect.bottom + 3f), halfH, halfH, p)
+
+        // Imperial ruby lacquer fill
+        p.shader = LinearGradient(
+            cx, rect.top, cx, rect.bottom,
+            intArrayOf(Color.rgb(124, 14, 28), Color.rgb(52, 6, 12)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        c.drawRoundRect(rect, halfH, halfH, p)
+        p.shader = null
+
+        // Double 24K molten-gold chamfered bezel rim
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.6f
+        p.color = Color.rgb(255, 218, 78)
+        c.drawRoundRect(rect, halfH, halfH, p)
+        p.strokeWidth = 1.0f
+        p.color = Color.argb(190, Color.red(pal.medalRimLight), Color.green(pal.medalRimLight), Color.blue(pal.medalRimLight))
+        c.drawRoundRect(RectF(rect.left + 3f, rect.top + 3f, rect.right - 3f, rect.bottom - 3f), halfH - 3f, halfH - 3f, p)
+
+        val baseline = cy - (tp.descent() + tp.ascent()) * 0.5f
+        tp.color = Color.argb(210, 12, 2, 4)
+        c.drawText(label, cx, baseline + 1.4f, tp)
+        tp.color = Color.rgb(255, 240, 168)
+        c.drawText(label, cx, baseline, tp)
     }
 
     /**
@@ -3765,6 +4835,142 @@ object BoardArtworkGenerator {
             val fy = cy + (sin(a) * fanOrbit).toFloat()
             val deg = Math.toDegrees(a).toFloat()
             c.drawArc(RectF(fx - fanR, fy - fanR, fx + fanR, fy + fanR), deg + 115f, 130f, false, p)
+        }
+    }
+
+    /**
+     * Theme 20: CHRONOS_OVERDRIVE — Deep titanium-obsidian lacquer with faint Electric Emerald #28F5B8
+     * and 24K chrono-gold interlocking clockwork gear rings, 60 meridian ticks, and crossed celestial
+     * horological compass axes (strictly alpha <= 34 so brass nails & chrome balls pop cleanly!).
+     */
+    private fun drawChronosOverdriveBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // Concentric chronometer chapter rings & clockwork gear rims
+        p.color = Color.argb(32, 40, 245, 184)
+        p.strokeWidth = 2.5f
+        c.drawCircle(cx, cy, r * 0.89f, p)
+        p.color = Color.argb(28, 255, 212, 74)
+        p.strokeWidth = 1.9f
+        c.drawCircle(cx, cy, r * 0.77f, p)
+        p.color = Color.argb(24, 40, 245, 184)
+        p.strokeWidth = 1.6f
+        c.drawCircle(cx, cy, r * 0.62f, p)
+        p.color = Color.argb(22, 210, 232, 228)
+        p.strokeWidth = 1.4f
+        c.drawCircle(cx, cy, r * 0.48f, p)
+
+        // 60 fine meridian ticks + 12 bold Roman-hour radial gear teeth between r*0.77 and r*0.89
+        for (i in 0 until 60) {
+            val a = i * (2.0 * PI / 60.0)
+            val isHour = i % 5 == 0
+            p.strokeWidth = if (isHour) 2.4f else 1.1f
+            p.color = if (isHour) {
+                Color.argb(32, 255, 216, 78)
+            } else {
+                Color.argb(22, 40, 245, 184)
+            }
+            val r0 = if (isHour) r * 0.77f else r * 0.835f
+            val r1 = if (isHour) r * 0.915f else r * 0.885f
+            c.drawLine(
+                cx + (cos(a) * r0).toFloat(),
+                cy + (sin(a) * r0).toFloat(),
+                cx + (cos(a) * r1).toFloat(),
+                cy + (sin(a) * r1).toFloat(),
+                p
+            )
+        }
+
+        // Twin off-center meshed escapement gear rings on upper-left & lower-left quadrants
+        for ((gx, gy, gr) in listOf(
+            Triple(-0.125f, 0.355f, 0.044f),
+            Triple(-0.118f, 0.165f, 0.036f),
+            Triple(0.118f, 0.365f, 0.040f)
+        )) {
+            val px = wx(gx); val py = wy(gy); val pr = wr(gr)
+            p.color = Color.argb(24, 40, 245, 184)
+            p.strokeWidth = 1.6f
+            c.drawCircle(px, py, pr, p)
+            c.drawCircle(px, py, pr * 0.62f, p)
+            p.color = Color.argb(22, 255, 212, 74)
+            p.strokeWidth = 1.4f
+            for (t in 0 until 12) {
+                val a = t * (PI / 6.0)
+                c.drawLine(
+                    px + (cos(a) * pr * 0.96f).toFloat(),
+                    py + (sin(a) * pr * 0.96f).toFloat(),
+                    px + (cos(a) * pr * 1.14f).toFloat(),
+                    py + (sin(a) * pr * 1.14f).toFloat(),
+                    p
+                )
+            }
+        }
+
+        // Subtle meridian cross-axis sightlines
+        p.color = Color.argb(20, 214, 238, 232)
+        p.strokeWidth = 1.4f
+        c.drawLine(cx - r * 0.88f, cy, cx + r * 0.88f, cy, p)
+        c.drawLine(cx, cy - r * 0.88f, cx, cy + r * 0.88f, p)
+    }
+
+    /**
+     * Theme 21: GOLD_TOWER_DESTINY — Pitch onyx-burgundy lacquer with faint 24K molten temple gold
+     * and imperial ruby stepped sanctuary chevron filigree, concentric altar halos, and diamond seals
+     * (strictly alpha <= 34 so brass pins & chrome balls pop cleanly!).
+     */
+    private fun drawGoldTowerDestinyBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // Concentric temple sanctum rings in 24K molten gold & imperial ruby
+        p.color = Color.argb(32, 255, 208, 58)
+        p.strokeWidth = 2.6f
+        c.drawCircle(cx, cy, r * 0.89f, p)
+        p.color = Color.argb(26, 238, 28, 56)
+        p.strokeWidth = 1.9f
+        c.drawCircle(cx, cy, r * 0.77f, p)
+        p.color = Color.argb(28, 255, 218, 86)
+        p.strokeWidth = 1.6f
+        c.drawCircle(cx, cy, r * 0.64f, p)
+
+        // Stepped sanctuary pyramid chevron filigree ascending symmetrically up the board
+        for (tier in 0 until 6) {
+            val baseY = cy + r * (0.58f - tier * 0.22f)
+            val halfSpan = r * (0.78f - tier * 0.08f)
+            val rise = r * 0.20f
+            val chevron = Path().apply {
+                moveTo(cx - halfSpan, baseY)
+                lineTo(cx - halfSpan * 0.56f, baseY - rise * 0.44f)
+                lineTo(cx - halfSpan * 0.42f, baseY - rise * 0.44f)
+                lineTo(cx, baseY - rise)
+                lineTo(cx + halfSpan * 0.42f, baseY - rise * 0.44f)
+                lineTo(cx + halfSpan * 0.56f, baseY - rise * 0.44f)
+                lineTo(cx + halfSpan, baseY)
+            }
+            p.color = if (tier % 2 == 0) {
+                Color.argb(28, 255, 212, 64)
+            } else {
+                Color.argb(24, 240, 32, 58)
+            }
+            p.strokeWidth = if (tier % 2 == 0) 2.0f else 1.5f
+            c.drawPath(chevron, p)
+        }
+
+        // 16 subtle outer sanctuary diamond seals around the perimeter ring
+        val sealOrbit = r * 0.83f
+        for (i in 0 until 16) {
+            val a = i * (PI / 8.0)
+            val sx = cx + (cos(a) * sealOrbit).toFloat()
+            val sy = cy + (sin(a) * sealOrbit).toFloat()
+            p.color = if (i % 2 == 0) Color.argb(30, 255, 216, 74) else Color.argb(26, 242, 34, 62)
+            p.strokeWidth = 1.5f
+            val dPath = Path().apply {
+                moveTo(sx, sy - 8.5f)
+                lineTo(sx + 6.5f, sy)
+                lineTo(sx, sy + 8.5f)
+                lineTo(sx - 6.5f, sy)
+                close()
+            }
+            c.drawPath(dPath, p)
         }
     }
 }

@@ -245,7 +245,9 @@ class GraphicaCabinetMeshesTest {
             "SolarEmperorGimmick" to GraphicaCabinetMeshes.buildSolarEmperorGimmickRaw(),
             "CyberKruunGimmick" to GraphicaCabinetMeshes.buildCyberKruunGimmickRaw(),
             "CosmicLeviathanGimmick" to GraphicaCabinetMeshes.buildCosmicLeviathanGimmickRaw(),
-            "MidnightCasinoGimmick" to GraphicaCabinetMeshes.buildMidnightCasinoGimmickRaw()
+            "MidnightCasinoGimmick" to GraphicaCabinetMeshes.buildMidnightCasinoGimmickRaw(),
+            "ChronosOverdriveGimmick" to GraphicaCabinetMeshes.buildChronosOverdriveGimmickRaw(),
+            "GoldTowerDestinyGimmick" to GraphicaCabinetMeshes.buildGoldTowerDestinyGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -374,6 +376,8 @@ class GraphicaCabinetMeshesTest {
         val cyberKruun = auditRawMesh("CyberKruunPushCap", GraphicaCabinetMeshes.buildCyberKruunPushCapRaw())
         val cosmicLeviathan = auditRawMesh("CosmicLeviathanPushCap", GraphicaCabinetMeshes.buildCosmicLeviathanPushCapRaw())
         val midnightCasino = auditRawMesh("MidnightCasinoPushCap", GraphicaCabinetMeshes.buildMidnightCasinoPushCapRaw())
+        val chronosOverdrive = auditRawMesh("ChronosOverdrivePushCap", GraphicaCabinetMeshes.buildChronosOverdrivePushCapRaw())
+        val goldTowerDestiny = auditRawMesh("GoldTowerDestinyPushCap", GraphicaCabinetMeshes.buildGoldTowerDestinyPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -391,8 +395,10 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("CyberKruunPushCap", cyberKruun)
         assertWatertightSolid("CosmicLeviathanPushCap", cosmicLeviathan)
         assertWatertightSolid("MidnightCasinoPushCap", midnightCasino)
+        assertWatertightSolid("ChronosOverdrivePushCap", chronosOverdrive)
+        assertWatertightSolid("GoldTowerDestinyPushCap", goldTowerDestiny)
 
-        // Exact outer diameter & height match across all 20 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 22 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
@@ -407,7 +413,9 @@ class GraphicaCabinetMeshesTest {
             "SolarEmperorPushCap" to solarEmperor,
             "CyberKruunPushCap" to cyberKruun,
             "CosmicLeviathanPushCap" to cosmicLeviathan,
-            "MidnightCasinoPushCap" to midnightCasino
+            "MidnightCasinoPushCap" to midnightCasino,
+            "ChronosOverdrivePushCap" to chronosOverdrive,
+            "GoldTowerDestinyPushCap" to goldTowerDestiny
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -2151,5 +2159,196 @@ class GraphicaCabinetMeshesTest {
         assertTrue("ParlorOverheadCallDome symmetric in X", abs(dome.minX + dome.maxX) < 1e-5f)
         assertEquals("ParlorOverheadCallDome outer flute crest radius", 0.0240f, dome.maxX, 1e-4f)
         assertEquals("ParlorOverheadCallDome center Z", 0.0920f, (dome.minZ + dome.maxZ) * 0.5f, 1e-5f)
+    }
+
+    @Test
+    fun chronosOverdriveAndGoldTowerDestinyGimmicksAreWatertightWithinStrictBounds() {
+        val chronosRaw = GraphicaCabinetMeshes.buildChronosOverdriveGimmickRaw()
+        val chronos = auditRawMesh("ChronosOverdriveGimmick", chronosRaw)
+        assertWatertightSolid("ChronosOverdriveGimmick", chronos)
+
+        assertEquals("ChronosOverdriveGimmick minX", -0.0868f, chronos.minX, 1e-5f)
+        assertEquals("ChronosOverdriveGimmick maxX", 0.0868f, chronos.maxX, 1e-5f)
+        assertEquals("ChronosOverdriveGimmick minY", -0.0432f, chronos.minY, 1e-5f)
+        assertEquals("ChronosOverdriveGimmick maxY", 0.0432f, chronos.maxY, 1e-5f)
+        assertEquals("ChronosOverdriveGimmick minZ", 0.0142f, chronos.minZ, 1e-5f)
+        assertEquals("ChronosOverdriveGimmick maxZ", 0.0260f, chronos.maxZ, 1e-5f)
+        assertTrue("ChronosOverdrive wings must be symmetric in X", abs(chronos.minX + chronos.maxX) < 1e-5f)
+        assertTrue("ChronosOverdrive meridian spires must be symmetric in Y", abs(chronos.minY + chronos.maxY) < 1e-5f)
+
+        // Confirm all 12 peripheral hour teeth occupy all 12 x 30-degree sectors around the chrono-ring
+        val toothSectors = HashSet<Int>()
+        val cv = chronosRaw.vertices
+        for (i in 0 until chronosRaw.vertexCount) {
+            val b = i * 9
+            val px = cv[b]; val py = cv[b + 1]
+            val r = sqrt(px * px + py * py)
+            if (r in 0.0385f..0.0410f) {
+                val deg = ((kotlin.math.atan2(py.toDouble(), px.toDouble()) * 180.0 / kotlin.math.PI) + 375.0) % 360.0
+                toothSectors.add((deg / 30.0).toInt() % 12)
+            }
+        }
+        assertEquals("ChronosOverdriveGimmick expected all 12 peripheral hour teeth sectors", 12, toothSectors.size)
+
+        val towerRaw = GraphicaCabinetMeshes.buildGoldTowerDestinyGimmickRaw()
+        val tower = auditRawMesh("GoldTowerDestinyGimmick", towerRaw)
+        assertWatertightSolid("GoldTowerDestinyGimmick", tower)
+
+        assertEquals("GoldTowerDestinyGimmick minX", -0.0868f, tower.minX, 1e-5f)
+        assertEquals("GoldTowerDestinyGimmick maxX", 0.0868f, tower.maxX, 1e-5f)
+        assertEquals("GoldTowerDestinyGimmick minY", -0.0432f, tower.minY, 1e-5f)
+        assertEquals("GoldTowerDestinyGimmick maxY", 0.0432f, tower.maxY, 1e-5f)
+        assertEquals("GoldTowerDestinyGimmick minZ", 0.0142f, tower.minZ, 1e-5f)
+        assertEquals("GoldTowerDestinyGimmick maxZ", 0.0260f, tower.maxZ, 1e-5f)
+        assertTrue("GoldTowerDestiny sanctuary wings must be symmetric in X", abs(tower.minX + tower.maxX) < 1e-5f)
+        assertTrue("GoldTowerDestiny apex & pendant must be symmetric in Y", abs(tower.minY + tower.maxY) < 1e-5f)
+    }
+
+    @Test
+    fun playfieldPlasticGuidesAndTrimModes6And7AreWatertightWithClearZones() {
+        val m6GuidesRaw = ProceduralMeshes.buildPlayfieldPlasticGuidesRaw(boardMode = 6)
+        val m6TrimRaw = ProceduralMeshes.buildPlayfieldPlasticTrimRaw(boardMode = 6)
+        val m7GuidesRaw = ProceduralMeshes.buildPlayfieldPlasticGuidesRaw(boardMode = 7)
+        val m7TrimRaw = ProceduralMeshes.buildPlayfieldPlasticTrimRaw(boardMode = 7)
+
+        val m6Guides = auditRawMesh("PlayfieldPlasticGuides_Mode6_PinballChute", m6GuidesRaw)
+        val m6Trim = auditRawMesh("PlayfieldPlasticTrim_Mode6_PinballChute", m6TrimRaw)
+        val m7Guides = auditRawMesh("PlayfieldPlasticGuides_Mode7_TripleKruunTower", m7GuidesRaw)
+        val m7Trim = auditRawMesh("PlayfieldPlasticTrim_Mode7_TripleKruunTower", m7TrimRaw)
+
+        assertWatertightSolid("PlayfieldPlasticGuides_Mode6_PinballChute", m6Guides)
+        assertWatertightSolid("PlayfieldPlasticTrim_Mode6_PinballChute", m6Trim)
+        assertWatertightSolid("PlayfieldPlasticGuides_Mode7_TripleKruunTower", m7Guides)
+        assertWatertightSolid("PlayfieldPlasticTrim_Mode7_TripleKruunTower", m7Trim)
+
+        // Strict glass clearance Z bounds
+        for ((name, stats) in listOf(
+            "PlayfieldPlasticGuides_Mode6" to m6Guides,
+            "PlayfieldPlasticGuides_Mode7" to m7Guides
+        )) {
+            assertTrue("$name minZ >= 0.0009 (was ${stats.minZ})", stats.minZ >= 0.0009f)
+            assertTrue("$name maxZ <= 0.0136 (was ${stats.maxZ})", stats.maxZ <= 0.0136f)
+        }
+        for ((name, stats) in listOf(
+            "PlayfieldPlasticTrim_Mode6" to m6Trim,
+            "PlayfieldPlasticTrim_Mode7" to m7Trim
+        )) {
+            assertTrue("$name minZ >= 0.0012 (was ${stats.minZ})", stats.minZ >= 0.0012f)
+            assertTrue("$name maxZ <= 0.0140 (was ${stats.maxZ})", stats.maxZ <= 0.0140f)
+        }
+
+        // Mode 6 checks: inside outer steel dome, clear of LCD opening, AND clear of Turbo Pinball Bumper (-0.138, 0.268, R=0.0125)
+        for ((name, raw) in listOf("Mode6Guides" to m6GuidesRaw, "Mode6Trim" to m6TrimRaw)) {
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]
+                if (py >= 0.335f) {
+                    val rDome = sqrt(px * px + (py - 0.335f) * (py - 0.335f))
+                    assertTrue("$name vertex ($px, $py) exceeds outer dome r=0.2020 (was $rDome)", rDome <= 0.2020f + 1e-4f)
+                }
+                val inLeftWarpCorner = px <= -0.053f && py <= 0.286f && py <= 0.286f - 1.5f * (px + 0.088f)
+                val insideLcd = !inLeftWarpCorner && px > -0.0875f && px < 0.0835f && py > 0.2325f && py < 0.4235f
+                assertTrue("$name vertex ($px, $py) intrudes into Mode 6 LCD opening", !insideLcd)
+
+                val dBumper = sqrt((px - (-0.138f)) * (px - (-0.138f)) + (py - 0.268f) * (py - 0.268f))
+                assertTrue("$name vertex ($px, $py) overlaps Turbo Pinball Bumper (d=$dBumper)", dBumper >= 0.0160f)
+            }
+        }
+
+        // Mode 7 checks: inside outer dome AND zero overlap on Upper Kruun (0, 0.296, R=0.032),
+        // Lower Final V-Kruun (0, 0.214, R=0.036), and Upper Oscillating V-Gate (0, 0.344)!
+        for ((name, raw) in listOf("Mode7Guides" to m7GuidesRaw, "Mode7Trim" to m7TrimRaw)) {
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]
+                if (py >= 0.335f) {
+                    val rDome = sqrt(px * px + (py - 0.335f) * (py - 0.335f))
+                    assertTrue("$name vertex ($px, $py) exceeds outer dome r=0.2020 (was $rDome)", rDome <= 0.2020f + 1e-4f)
+                }
+                val rUpperKruun = sqrt(px * px + (py - 0.296f) * (py - 0.296f))
+                assertTrue("$name vertex ($px, $py) intrudes into Mode 7 Upper Kruun (r=$rUpperKruun)", rUpperKruun >= 0.0355f)
+
+                val rLowerKruun = sqrt(px * px + (py - 0.214f) * (py - 0.214f))
+                assertTrue("$name vertex ($px, $py) intrudes into Mode 7 Lower Final V-Kruun (r=$rLowerKruun)", rLowerKruun >= 0.0390f)
+
+                val rUpperGate = sqrt(px * px + (py - 0.344f) * (py - 0.344f))
+                assertTrue("$name vertex ($px, $py) intrudes into Mode 7 Upper Oscillating Gate (r=$rUpperGate)", rUpperGate >= 0.0220f)
+            }
+        }
+    }
+
+    @Test
+    fun turboPinballBumperAndRingAreWatertightWithExactClearance() {
+        val bumperRaw = ProceduralMeshes.buildTurboPinballBumperRaw()
+        val ringRaw = ProceduralMeshes.buildTurboPinballBumperRingRaw()
+
+        val bumper = auditRawMesh("TurboPinballBumper", bumperRaw)
+        val ring = auditRawMesh("TurboPinballBumperRing", ringRaw)
+
+        assertWatertightSolid("TurboPinballBumper", bumper)
+        assertWatertightSolid("TurboPinballBumperRing", ring)
+
+        // Exact default placement (-0.138, 0.268), R = 0.0125, Z in [0.0005, 0.0132]
+        assertEquals("TurboPinballBumper minX", -0.138f - 0.0125f, bumper.minX, 1e-5f)
+        assertEquals("TurboPinballBumper maxX", -0.138f + 0.0125f, bumper.maxX, 1e-5f)
+        assertEquals("TurboPinballBumper minY", 0.268f - 0.0125f, bumper.minY, 1e-5f)
+        assertEquals("TurboPinballBumper maxY", 0.268f + 0.0125f, bumper.maxY, 1e-5f)
+        assertEquals("TurboPinballBumper minZ", 0.0005f, bumper.minZ, 1e-6f)
+        assertEquals("TurboPinballBumper maxZ", 0.0132f, bumper.maxZ, 1e-6f)
+
+        // Luminous stepped accent collar seated cleanly atop bumper rim in z in [0.0108, 0.0134]
+        assertEquals("TurboPinballBumperRing minZ", 0.0108f, ring.minZ, 1e-6f)
+        assertEquals("TurboPinballBumperRing maxZ", 0.0134f, ring.maxZ, 1e-6f)
+        assertTrue("Ring stays within bumper XY envelope", ring.minX >= bumper.minX && ring.maxX <= bumper.maxX)
+        assertTrue("Ring stays within bumper XY envelope", ring.minY >= bumper.minY && ring.maxY <= bumper.maxY)
+
+        // Verify zero overlap between bumper central dome (r <= 0.64 * R) and ring inner bore (r >= 0.69 * R)
+        var minRingR = Float.POSITIVE_INFINITY
+        val rv = ringRaw.vertices
+        for (i in 0 until ringRaw.vertexCount) {
+            val b = i * 9
+            val dx = rv[b] - (-0.138f)
+            val dy = rv[b + 1] - 0.268f
+            minRingR = min(minRingR, sqrt(dx * dx + dy * dy))
+        }
+        assertTrue("Ring inner bore ($minRingR) must clear bumper dome (0.0080m)", minRingR >= 0.0085f)
+    }
+
+    @Test
+    fun mode7DualTierKruunTowerMeshesAreWatertightAndCleanlyScaled() {
+        val upperDish = auditRawMesh("Mode7_UpperKruunDish", ProceduralMeshes.buildMiniKruunDishRaw(0f, 0.296f, 0.032f))
+        val upperTrim = auditRawMesh("Mode7_UpperKruunTrim", ProceduralMeshes.buildMiniKruunTrimRaw(0f, 0.296f, 0.032f))
+        val upperPits = auditRawMesh("Mode7_UpperKruunDeepPits", ProceduralMeshes.buildMiniKruunDeepPitsRaw(0f, 0.296f, 0.032f))
+        val upperGlow = auditRawMesh("Mode7_UpperKruunFrontGateGlow", ProceduralMeshes.buildMiniKruunFrontGateGlowRaw(0f, 0.296f, 0.032f))
+
+        val lowerDish = auditRawMesh("Mode7_LowerFinalVKruunDish", ProceduralMeshes.buildMiniKruunDishRaw(0f, 0.214f, 0.036f))
+        val lowerTrim = auditRawMesh("Mode7_LowerFinalVKruunTrim", ProceduralMeshes.buildMiniKruunTrimRaw(0f, 0.214f, 0.036f))
+        val lowerPits = auditRawMesh("Mode7_LowerFinalVKruunDeepPits", ProceduralMeshes.buildMiniKruunDeepPitsRaw(0f, 0.214f, 0.036f))
+        val lowerGlow = auditRawMesh("Mode7_LowerFinalVKruunFrontGateGlow", ProceduralMeshes.buildMiniKruunFrontGateGlowRaw(0f, 0.214f, 0.036f))
+
+        for ((name, stats) in listOf(
+            "Mode7_UpperKruunDish" to upperDish,
+            "Mode7_UpperKruunTrim" to upperTrim,
+            "Mode7_UpperKruunDeepPits" to upperPits,
+            "Mode7_UpperKruunFrontGateGlow" to upperGlow,
+            "Mode7_LowerFinalVKruunDish" to lowerDish,
+            "Mode7_LowerFinalVKruunTrim" to lowerTrim,
+            "Mode7_LowerFinalVKruunDeepPits" to lowerPits,
+            "Mode7_LowerFinalVKruunFrontGateGlow" to lowerGlow
+        )) {
+            assertWatertightSolid(name, stats)
+        }
+
+        // Verify clean non-overlapping vertical separation between Upper Kruun (0.296, R=0.032) & Lower Final V-Kruun (0.214, R=0.036)
+        val upperOuterRim = 0.02860f * (0.032f / 0.028f)
+        val lowerOuterRim = 0.02860f * (0.036f / 0.028f)
+        assertEquals("Upper Kruun trim maxX", upperOuterRim, upperTrim.maxX, 1e-4f)
+        assertEquals("Lower Kruun trim maxX", lowerOuterRim, lowerTrim.maxX, 1e-4f)
+        assertTrue(
+            "Upper Kruun bottom (${upperTrim.minY}) must sit strictly above Lower Kruun top (${lowerTrim.maxY})",
+            upperTrim.minY > lowerTrim.maxY + 0.010f
+        )
     }
 }
