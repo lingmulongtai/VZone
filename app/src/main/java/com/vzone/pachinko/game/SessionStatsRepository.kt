@@ -14,7 +14,7 @@ enum class ParlorTrophy(
     MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
     HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
     FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
-    ALL_7_MACHINES("全16機種制覇", "全16機種すべてに着席", "王", 0xFFFF7A26)
+    ALL_7_MACHINES("全18機種制覇", "全18機種すべてに着席", "王", 0xFFFF7A26)
 }
 
 data class MachineLifetimeRecord(
@@ -40,13 +40,17 @@ class SessionStatsRepository(context: Context) {
         val specMode = runCatching { MachineSpecMode.valueOf(specName ?: "") }.getOrDefault(MachineSpecMode.ONIGAKARI_349)
         val rushName = prefs.getString(KEY_RUSH_STYLE, RushStyle.FAST_BLITZ.name)
         val rushStyle = runCatching { RushStyle.valueOf(rushName ?: "") }.getOrDefault(RushStyle.FAST_BLITZ)
+        val reliabilityName = prefs.getString(KEY_SAKIBARE_RELIABILITY, SakiBareReliability.STANDARD_40.name)
+        val sakiBareReliability = runCatching { SakiBareReliability.valueOf(reliabilityName ?: "") }
+            .getOrDefault(SakiBareReliability.STANDARD_40)
         return GameCustomSettings(
             machineId = machineId,
             specMode = specMode,
             rushStyle = rushStyle,
             sakiBareEnabled = prefs.getBoolean(KEY_SAKIBARE, true),
             ochiburuEnabled = prefs.getBoolean(KEY_OCHIBURU, true),
-            bgmEnabled = prefs.getBoolean(KEY_BGM, true)
+            bgmEnabled = prefs.getBoolean(KEY_BGM, true),
+            sakiBareReliability = sakiBareReliability
         )
     }
 
@@ -58,6 +62,7 @@ class SessionStatsRepository(context: Context) {
             .putBoolean(KEY_SAKIBARE, settings.sakiBareEnabled)
             .putBoolean(KEY_OCHIBURU, settings.ochiburuEnabled)
             .putBoolean(KEY_BGM, settings.bgmEnabled)
+            .putString(KEY_SAKIBARE_RELIABILITY, settings.sakiBareReliability.name)
             .apply()
     }
 
@@ -174,6 +179,7 @@ class SessionStatsRepository(context: Context) {
         private const val KEY_SPEC = "spec_mode"
         private const val KEY_RUSH_STYLE = "rush_style"
         private const val KEY_SAKIBARE = "sakibare"
+        private const val KEY_SAKIBARE_RELIABILITY = "sakibare_reliability"
         private const val KEY_OCHIBURU = "ochiburu"
         private const val KEY_BGM = "bgm"
         private const val KEY_GYRO = "gyro"

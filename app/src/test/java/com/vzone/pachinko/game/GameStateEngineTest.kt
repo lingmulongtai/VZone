@@ -102,8 +102,8 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(16, MachineId.entries.size)
-        assertEquals(16, PachinkoMachineCatalog.machines.size)
+        assertEquals(18, MachineId.entries.size)
+        assertEquals(18, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -127,9 +127,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 16 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 18 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(16, cutIns.size)
+        assertEquals(18, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -196,6 +196,23 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(125, engine.settings.machine.stSpins)
         assertEquals(9000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.SOLAR_EMPEROR)
+        assertEquals(MachineId.SOLAR_EMPEROR, engine.state.machineId)
+        assertFalse(engine.settings.machine.prefersMashPush)
+        assertEquals(155, engine.settings.machine.stSpins)
+        assertEquals(12000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.CYBER_KRUUN)
+        assertEquals(MachineId.CYBER_KRUUN, engine.state.machineId)
+        assertTrue(MachineId.CYBER_KRUUN.isHanemono)
+        assertEquals(32, engine.settings.machine.stSpins)
+        assertEquals(4800, engine.settings.machine.bonusTiers.last())
+        repeat(60) {
+            val trig = engine.onHesoEntry()
+            assertFalse("Cyber Kruun 1-Chucker must never fire digital jackpot", trig.jackpotWon)
+        }
+        assertEquals(0, engine.state.totalJackpots)
     }
 
     @Test
@@ -372,8 +389,8 @@ class GameStateEngineTest {
 
     @Test
     fun phantomTrigger81PercentSpecAndAll16MachinesAreConsistent() {
-        assertEquals(16, MachineId.entries.size)
-        assertEquals(16, PachinkoMachineCatalog.machines.size)
+        assertEquals(18, MachineId.entries.size)
+        assertEquals(18, PachinkoMachineCatalog.machines.size)
         val phantom = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
         assertEquals(7, phantom.id.themeIndex)
         val pMiss = 1.0 - phantom.authenticRushProb.toDouble()
@@ -426,6 +443,24 @@ class GameStateEngineTest {
         val pAbyssalCont = 1.0 - Math.pow(pAbyssalMiss, abyssal.stSpins.toDouble())
         assertTrue("ABYSSAL_TIDE ST125 continuation rate must be ~85.0% (got $pAbyssalCont)", pAbyssalCont in 0.845..0.855)
 
+        val solar = PachinkoMachineCatalog.byId(MachineId.SOLAR_EMPEROR)
+        assertEquals(16, solar.id.themeIndex)
+        assertFalse(solar.id.isHanemono)
+        assertEquals(1f / 319.7f, solar.authenticNormalProb, 1e-6f)
+        assertEquals(155, solar.stSpins)
+        assertEquals(0.70f, solar.rushEntryRate, 1e-6f)
+        assertTrue(
+            "SOLAR_EMPEROR ST155 continuation rate must be ~89.0% ± 0.5% (got ${solar.authenticContinuationRate})",
+            solar.authenticContinuationRate in 0.885f..0.895f
+        )
+
+        val cyber = PachinkoMachineCatalog.byId(MachineId.CYBER_KRUUN)
+        assertEquals(17, cyber.id.themeIndex)
+        assertTrue(cyber.id.isHanemono)
+        assertEquals(1f / 22.0f, cyber.authenticNormalProb, 1e-6f)
+        assertEquals(32, cyber.stSpins)
+        assertEquals(0.84f, cyber.rushEntryRate, 1e-6f)
+
         // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
         val authEngine = GameStateEngine(Random(909))
         authEngine.selectMachine(MachineId.SENGOKU_ZAN)
@@ -440,9 +475,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 16 machines have unique theme indices 0..15 and positive specs
+        // Verify all 18 machines have unique theme indices 0..17 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..15).toSet(), indices)
+        assertEquals((0..17).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
@@ -559,7 +594,7 @@ class GameStateEngineTest {
 
     @Test
     fun hanemonoBothMachinesUsePurePhysicalVAndTerminateRushFinitely() {
-        val hanemonoMachines = listOf(MachineId.HANEMONO_CLASSIC, MachineId.ROYAL_PHARAOH)
+        val hanemonoMachines = listOf(MachineId.HANEMONO_CLASSIC, MachineId.ROYAL_PHARAOH, MachineId.CYBER_KRUUN)
         hanemonoMachines.forEach { id ->
             val spec = PachinkoMachineCatalog.byId(id)
             assertTrue("$id must be marked isHanemono", id.isHanemono)
@@ -676,8 +711,8 @@ class GameStateEngineTest {
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 3000!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 4500!!"))
         assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 超昇格!! 9000!!"))
-        assertEquals("全16機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
-        assertEquals("全16機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
+        assertEquals("全18機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
+        assertEquals("全18機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
     }
 
     @Test
@@ -813,5 +848,283 @@ class GameStateEngineTest {
         }
         assertTrue("保3/保4 normal miss must shorten dramatically (< 0.60s, got $fastElapsed)", fastElapsed < 0.60f)
         assertTrue("Shortened spin must be strictly faster than 0-reserve spin", fastElapsed < slowElapsed - 0.40f)
+    }
+
+    @Test
+    fun solarEmperor12000BonusLabelAndCyberKruunHanemonoRulesAreExact() {
+        val solarSpec = PachinkoMachineCatalog.byId(MachineId.SOLAR_EMPEROR)
+        assertEquals("天照777", solarSpec.shortTitle)
+        assertEquals(listOf(1500, 3000, 6000, 12000), solarSpec.bonusTiers)
+        assertTrue(
+            "SOLAR_EMPEROR authenticContinuationRate must be ~89.0% ± 0.5% (got ${solarSpec.authenticContinuationRate})",
+            solarSpec.authenticContinuationRate in 0.885f..0.895f
+        )
+
+        // SOLAR_EMPEROR Practice showcase -> 12000 bonus label must be machine-specific (zero cross-machine leaks!)
+        val solarEngine = GameStateEngine(Random(202616))
+        solarEngine.updateSettings(
+            solarEngine.settings.copy(machineId = MachineId.SOLAR_EMPEROR, specMode = MachineSpecMode.PRACTICE)
+        )
+        solarEngine.triggerPracticeHotShowcase()
+        val seenSolarUpgradeHeadlines = mutableListOf<String>()
+        for (step in 0 until 450) {
+            solarEngine.update(0.02f)
+            if (solarEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                repeat(6) { solarEngine.onPushButtonPressed() }
+            }
+            if (solarEngine.state.phase == SpinPhase.BONUS_UPGRADE &&
+                solarEngine.state.headlineText !in seenSolarUpgradeHeadlines
+            ) {
+                seenSolarUpgradeHeadlines.add(solarEngine.state.headlineText)
+            }
+            if (solarEngine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, solarEngine.state.phase)
+        assertEquals(12000, solarEngine.state.bonusTargetBalls)
+        assertEquals("天照 12000 SOLAR BONUS!!", solarEngine.state.bonusTypeLabel)
+        assertTrue(seenSolarUpgradeHeadlines.contains("天照777 昇格!! 3000!!"))
+        assertTrue(seenSolarUpgradeHeadlines.contains("天照777 超昇格!! 6000!!"))
+        assertTrue(seenSolarUpgradeHeadlines.contains("天照777 超昇格!! 12000!!"))
+
+        // CYBER_KRUUN follows exact Hanemono physical-V rules and awards machine-specific 4800 label in RUSH
+        val cyberEngine = GameStateEngine(Random(202617))
+        cyberEngine.selectMachine(MachineId.CYBER_KRUUN)
+        assertTrue(MachineId.CYBER_KRUUN.isHanemono)
+        assertEquals("物理V", cyberEngine.settings.specChipLabel)
+        repeat(100) {
+            val trig = cyberEngine.onHesoEntry()
+            assertFalse("CYBER_KRUUN chucker must never digitally win", trig.jackpotWon)
+        }
+        assertEquals(0, cyberEngine.state.totalJackpots)
+
+        cyberEngine.onVZoneDirectEntry()
+        repeat(300) {
+            if (cyberEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            cyberEngine.update(0.05f)
+        }
+        assertEquals(SpinPhase.RUSH_ST, cyberEngine.state.phase)
+        assertEquals(32, cyberEngine.state.rushSpinsLeft)
+        cyberEngine.onVZoneDirectEntry()
+        assertEquals(4800, cyberEngine.state.bonusTargetBalls)
+        assertEquals("電脳16R 4800 CYBER BONUS!!", cyberEngine.state.bonusTypeLabel)
+    }
+
+    @Test
+    fun sakiBareCertain100HasZeroFalsePositivesAndPreservesBaseWinRate() {
+        assertEquals(SakiBareReliability.STANDARD_40, GameCustomSettings().sakiBareReliability)
+        assertEquals(3, SakiBareReliability.entries.size)
+        assertEquals(0.40f, SakiBareReliability.STANDARD_40.targetReliability, 1e-6f)
+        assertEquals(0.90f, SakiBareReliability.HOT_90.targetReliability, 1e-6f)
+        assertEquals(1.00f, SakiBareReliability.CERTAIN_100.targetReliability, 1e-6f)
+
+        fun runSpins(
+            specMode: MachineSpecMode,
+            reliability: SakiBareReliability,
+            trials: Int,
+            seed: Int
+        ): Triple<Int, Int, Int> {
+            val engine = GameStateEngine(Random(seed))
+            engine.updateSettings(
+                engine.settings.copy(
+                    machineId = MachineId.SOLAR_EMPEROR,
+                    specMode = specMode,
+                    sakiBareEnabled = true,
+                    sakiBareReliability = reliability
+                )
+            )
+            var totalWins = 0
+            var sakiBareCount = 0
+            var sakiBareWins = 0
+            repeat(trials) {
+                val entry = engine.onHesoEntry()
+                val fired = entry.sakiBareTriggered
+                if (fired) sakiBareCount++
+                var won = false
+                var guard = 0
+                while (engine.state.phase != SpinPhase.IDLE && guard++ < 120) {
+                    val trig = engine.update(0.15f)
+                    if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                        val pushTrig = engine.onPushButtonPressed()
+                        if (pushTrig.jackpotWon || pushTrig.blackoutTriggered) {
+                            won = true
+                            break
+                        }
+                    }
+                    if (trig.jackpotWon ||
+                        engine.state.phase == SpinPhase.BLACKOUT_FREEZE ||
+                        engine.state.phase == SpinPhase.GIMMICK_CRASH ||
+                        engine.state.phase == SpinPhase.BONUS_PAYOUT
+                    ) {
+                        won = true
+                        break
+                    }
+                }
+                if (won) {
+                    totalWins++
+                    if (fired) sakiBareWins++
+                    engine.reset()
+                }
+            }
+            return Triple(totalWins, sakiBareCount, sakiBareWins)
+        }
+
+        // 1. CERTAIN_100 across 5,000 Practice spins (normalWinProb = 1/10 = 0.10): 0% false positives & invariant base win rate!
+        val (practiceWins100, practiceSaki100, practiceSakiWins100) = runSpins(
+            specMode = MachineSpecMode.PRACTICE,
+            reliability = SakiBareReliability.CERTAIN_100,
+            trials = 5000,
+            seed = 2026100
+        )
+        val practiceFalsePositives100 = practiceSaki100 - practiceSakiWins100
+        assertEquals("CERTAIN_100 must have ZERO false positives across 5,000 practice spins", 0, practiceFalsePositives100)
+        assertTrue("CERTAIN_100 must fire on winning spins (~96% TP, got $practiceSaki100)", practiceSaki100 >= 380)
+        val practiceWinRate100 = practiceWins100 / 5000.0
+        assertTrue(
+            "CERTAIN_100 base win rate must match 1/10 without inflation (got $practiceWinRate100)",
+            practiceWinRate100 in 0.082..0.118
+        )
+
+        // 2. CERTAIN_100 across 5,000 Authentic spins (normalWinProb = 1/319.7 ≈ 0.00313): 0% false positives & zero inflation!
+        val (authWins100, authSaki100, authSakiWins100) = runSpins(
+            specMode = MachineSpecMode.ONIGAKARI_349,
+            reliability = SakiBareReliability.CERTAIN_100,
+            trials = 5000,
+            seed = 2026319
+        )
+        assertEquals(
+            "CERTAIN_100 must have ZERO false positives across 5,000 authentic spins",
+            0,
+            authSaki100 - authSakiWins100
+        )
+        val authWinRate = authWins100 / 5000.0
+        assertTrue("Authentic base win rate must remain ~0.31% (got $authWinRate)", authWinRate < 0.010)
+
+        // 3. STANDARD_40 and HOT_90 preserve base win rate (~10%) and match Bayesian conditional reliability!
+        val (wins40, saki40, sakiWins40) = runSpins(
+            specMode = MachineSpecMode.PRACTICE,
+            reliability = SakiBareReliability.STANDARD_40,
+            trials = 5000,
+            seed = 2026040
+        )
+        assertTrue("STANDARD_40 base win rate invariant (got ${wins40 / 5000.0})", (wins40 / 5000.0) in 0.082..0.118)
+        val rel40 = sakiWins40.toDouble() / saki40.coerceAtLeast(1)
+        assertTrue("STANDARD_40 conditional reliability must be ~40% (got $rel40)", rel40 in 0.34..0.46)
+
+        val (wins90, saki90, sakiWins90) = runSpins(
+            specMode = MachineSpecMode.PRACTICE,
+            reliability = SakiBareReliability.HOT_90,
+            trials = 5000,
+            seed = 2026090
+        )
+        assertTrue("HOT_90 base win rate invariant (got ${wins90 / 5000.0})", (wins90 / 5000.0) in 0.082..0.118)
+        val rel90 = sakiWins90.toDouble() / saki90.coerceAtLeast(1)
+        assertTrue("HOT_90 conditional reliability must be ~90% (got $rel90)", rel90 in 0.85..0.95)
+    }
+
+    @Test
+    fun midSpinReserveUpgradeFiresDuringEscalationAndSetsSpExpectationStars() {
+        val engine = GameStateEngine(Random(2026777))
+        engine.updateSettings(
+            engine.settings.copy(machineId = MachineId.SOLAR_EMPEROR, specMode = MachineSpecMode.PRACTICE)
+        )
+        assertEquals(0, engine.state.spExpectationStars)
+
+        engine.triggerPracticeHotShowcase()
+        assertEquals(SpinPhase.PSEUDO_3, engine.state.phase)
+        assertTrue(
+            "PSEUDO_3 must set spExpectationStars in 2..5 (got ${engine.state.spExpectationStars})",
+            engine.state.spExpectationStars in 2..5
+        )
+
+        var sawReserveUpgrade = false
+        var upgradeTierSeen = 0f
+        var upgradedGradeSeen: ReserveGrade? = null
+        var sawSpReachStars = 0
+        var sawPushStars = 0
+        var sawFlashDecayToZero = false
+
+        for (step in 0 until 260) {
+            val trig = engine.update(0.02f)
+            if (trig.reserveUpgraded) {
+                sawReserveUpgrade = true
+                upgradeTierSeen = trig.reserveUpgradeTier
+                upgradedGradeSeen = engine.state.reserveUpgradedTo
+                assertEquals(1.0f, engine.state.reserveUpgradeFlash, 0.001f)
+            }
+            if (sawReserveUpgrade && engine.state.reserveUpgradeFlash == 0f && engine.state.reserveUpgradedTo == null) {
+                sawFlashDecayToZero = true
+            }
+            if (engine.state.phase == SpinPhase.SP_REACH_BATTLE) {
+                sawSpReachStars = engine.state.spExpectationStars
+                assertTrue("SP_REACH_BATTLE stars must be 2..5", sawSpReachStars in 2..5)
+            }
+            if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                sawPushStars = engine.state.spExpectationStars
+                assertTrue("PUSH_CLIMAX stars must be 2..5", sawPushStars in 2..5)
+                repeat(6) {
+                    if (engine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                        engine.onPushButtonPressed()
+                    }
+                }
+                break
+            }
+        }
+
+        assertTrue("Mid-spin reserveUpgraded trigger must fire during showcase escalation", sawReserveUpgrade)
+        assertEquals(1.0f, upgradeTierSeen, 0.001f)
+        assertEquals(ReserveGrade.GOLD_ONI, upgradedGradeSeen)
+        assertEquals(ReserveGrade.GOLD_ONI, engine.state.reserveGrades.first())
+        assertTrue("reserveUpgradeFlash must decay cleanly to 0 over ~0.65s", sawFlashDecayToZero)
+        assertTrue("SP reach stars must be in 2..5", sawSpReachStars in 2..5)
+        assertTrue("PUSH climax stars must be in 2..5", sawPushStars in 2..5)
+        assertTrue("PUSH resolution must leave PUSH_CLIMAX", engine.state.phase != SpinPhase.PUSH_CLIMAX)
+        assertEquals("spExpectationStars must reset to 0 outside reach", 0, engine.state.spExpectationStars)
+
+        // Also verify mid-spin reserve upgrade fires naturally on regular non-showcase winning/hot spins
+        val normalEngine = GameStateEngine(Random(2026888))
+        normalEngine.updateSettings(
+            normalEngine.settings.copy(
+                machineId = MachineId.SOLAR_EMPEROR,
+                specMode = MachineSpecMode.PRACTICE,
+                sakiBareEnabled = false
+            )
+        )
+        var sawNaturalUpgrade = false
+        var sawNaturalReachStars = false
+        for (spin in 0 until 80) {
+            normalEngine.onHesoEntry()
+            var guard = 0
+            while (normalEngine.state.phase != SpinPhase.IDLE && guard++ < 260) {
+                val trig = normalEngine.update(0.05f)
+                if (trig.reserveUpgraded) {
+                    sawNaturalUpgrade = true
+                    assertTrue(
+                        "reserveUpgradeTier must be 0.33f / 0.67f / 1.0f (got ${trig.reserveUpgradeTier})",
+                        trig.reserveUpgradeTier in setOf(0.33f, 0.67f, 1.0f)
+                    )
+                }
+                if (normalEngine.state.phase == SpinPhase.SP_REACH_BATTLE) {
+                    assertTrue(normalEngine.state.spExpectationStars in 2..5)
+                    sawNaturalReachStars = true
+                }
+                if (normalEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                    repeat(6) {
+                        if (normalEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                            normalEngine.onPushButtonPressed()
+                        }
+                    }
+                }
+                if (normalEngine.state.phase == SpinPhase.GIMMICK_CRASH ||
+                    normalEngine.state.phase == SpinPhase.BLACKOUT_FREEZE
+                ) {
+                    assertEquals(0, normalEngine.state.spExpectationStars)
+                    normalEngine.reset()
+                    break
+                }
+            }
+            if (sawNaturalUpgrade && sawNaturalReachStars) break
+        }
+        assertTrue("Mid-spin reserve upgrade must fire naturally during hot/winning spin escalations", sawNaturalUpgrade)
+        assertTrue("Natural SP reach must set spExpectationStars in 2..5", sawNaturalReachStars)
     }
 }

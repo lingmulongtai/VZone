@@ -35,7 +35,8 @@ data class GameCustomSettings(
     val rushStyle: RushStyle = RushStyle.FAST_BLITZ,
     val sakiBareEnabled: Boolean = true,
     val ochiburuEnabled: Boolean = true,
-    val bgmEnabled: Boolean = true
+    val bgmEnabled: Boolean = true,
+    val sakiBareReliability: SakiBareReliability = SakiBareReliability.STANDARD_40
 ) {
     val machine: MachineDefinition get() = PachinkoMachineCatalog.byId(machineId)
     val normalWinProb: Float
@@ -101,7 +102,10 @@ data class GameLoopState(
     val sublineText: String = "",
     val bannerText: String = "",
     val bannerTimer: Float = 0f,
-    val isPracticeShowcase: Boolean = false   // Codex P1: Prevents demo showcase from polluting real stats/trophies!
+    val isPracticeShowcase: Boolean = false,  // Codex P1: Prevents demo showcase from polluting real stats/trophies!
+    val reserveUpgradeFlash: Float = 0f,      // Decays 1.0 -> 0.0 over ~0.65s on mid-spin 保留変化!
+    val reserveUpgradedTo: ReserveGrade? = null,
+    val spExpectationStars: Int = 0           // 0 outside reach, 2..5 stars during PSEUDO_3 / SP_REACH_BATTLE / PUSH_CLIMAX
 ) {
     val isFeverActive: Boolean
         get() = phase == SpinPhase.GIMMICK_CRASH || phase == SpinPhase.BONUS_UPGRADE ||
@@ -130,13 +134,16 @@ data class GameLoopTriggers(
     val leftShootWarningTriggered: Boolean = false,
     val attackerComboStep: Int = -1,
     val attackerRoundBonus: Int = 0,
-    val creditPayoutBalls: Int = 0            // Exact ball credits to add to real player 持ち玉!
+    val creditPayoutBalls: Int = 0,           // Exact ball credits to add to real player 持ち玉!
+    val reserveUpgraded: Boolean = false,
+    val reserveUpgradeTier: Float = 0f        // 0.33f (GREEN) / 0.67f (RED) / 1.0f (GOLD_ONI)
 )
 
 /**
  * Multi-Machine High-Dopamine Japanese Pachinko State Engine:
- * Supports 16 original VZone homage machines,
- * 先バレ (ポキューン!!), 3D デュアルシャッター, 擬似連 x2/x3, 激アツ Cut-In, SPリーチ,
+ * Supports 18 original VZone homage machines,
+ * 先バレ (ポキューン!! with Bayesian reliability), 変動中 保留変化, SP期待度★,
+ * 3D デュアルシャッター, 擬似連 x2/x3, 激アツ Cut-In, SPリーチ,
  * 一撃 & 連打 PUSH (落ちブル!), プチュン!! Blackout Freeze, 1500→3000→6000→12000 BONUS Upgrade Roulette,
  * and Right-Shooting Highway (Through -> Denchu -> 58 mm Attacker -> RUSH ST)!
  */
@@ -148,6 +155,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         const val BALLS_PER_ATTACKER_ROUND = 10
         const val LEFT_SHOOT_WARNING_DURATION_SEC = 2.6f
         const val BONUS_SAFETY_IDLE_GRACE_SEC = 1.2f
+        const val RESERVE_UPGRADE_FLASH_DURATION_SEC = 0.65f
         const val BGM_IDLE = 0
         const val BGM_SP_BATTLE = 1
         const val BGM_BONUS = 2
@@ -169,6 +177,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
     private var currentWillWin = false
     private var currentIsHot = false
+    private var currentSpinGrade: ReserveGrade = ReserveGrade.BLUE
+    private var upgradedThisSpin = false
     private var currentStartedShortened = false
     private var currentWillBlackout = false
     private var currentMaxPseudo = 1
@@ -190,6 +200,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         reserveOutcomes.clear()
         currentWillWin = false
         currentIsHot = false
+        currentSpinGrade = ReserveGrade.BLUE
+        upgradedThisSpin = false
         currentStartedShortened = false
         currentWillBlackout = false
         currentMaxPseudo = 1
@@ -227,6 +239,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val topTier = m.bonusTiers.last()
         currentWillWin = true
         currentIsHot = true
+        currentSpinGrade = ReserveGrade.RED
+        upgradedThisSpin = false
         currentStartedShortened = false
         currentWillBlackout = true
         currentHasSpReach = true
@@ -244,7 +258,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             pseudoCount = 3,
             totalSpins = state.totalSpins + 1,
             reserveCount = 4,
-            reserveGrades = listOf(ReserveGrade.GOLD_ONI, ReserveGrade.RED, ReserveGrade.GREEN, ReserveGrade.BLUE),
+            reserveGrades = listOf(ReserveGrade.RED, ReserveGrade.GREEN, ReserveGrade.BLUE, ReserveGrade.BLUE),
             sakiBareFlash = 1.0f,
             cutInFlash = 1.0f,
             fishSwarmProgress = if (m.hasFishSwarm) 0.02f else 0f,
@@ -256,7 +270,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             sublineText = m.cutInCallout,
             bannerText = m.sakiBareCallout,
             bannerTimer = 1.8f,
-            isPracticeShowcase = true
+            isPracticeShowcase = true,
+            reserveUpgradeFlash = 0f,
+            reserveUpgradedTo = null,
+            spExpectationStars = 4
         )
         return GameLoopTriggers(sakiBareTriggered = true, shutterSlammed = true, glassShattered = true)
     }
@@ -280,13 +297,39 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             return GameLoopTriggers()
         }
 
+        // Real-machine overflow guard: when spinning with 4 reserves full, ignore extra entry (no phantom saki-bare).
+        if (state.phase != SpinPhase.IDLE && state.reserveCount >= MAX_RESERVES) {
+            return GameLoopTriggers()
+        }
+
+        // Compute exact base lottery outcome FIRST so win probability is strictly invariant under SakiBareReliability!
         val winProb = settings.normalWinProb
         val willWin = rng.nextFloat() < winProb
-        val isSakiBare = settings.sakiBareEnabled && (
-            if (willWin) rng.nextFloat() < 0.88f else rng.nextFloat() < 0.09f
-        )
+        val isSakiBare = if (settings.sakiBareEnabled) {
+            if (willWin) {
+                val truePositiveRate = when (settings.sakiBareReliability) {
+                    SakiBareReliability.STANDARD_40 -> 0.82f
+                    SakiBareReliability.HOT_90 -> 0.90f
+                    SakiBareReliability.CERTAIN_100 -> 0.96f
+                }
+                rng.nextFloat() < truePositiveRate
+            } else {
+                val odds = winProb / (1f - winProb).coerceAtLeast(0.0001f)
+                val falsePositiveRate = when (settings.sakiBareReliability) {
+                    SakiBareReliability.CERTAIN_100 -> 0.0f
+                    SakiBareReliability.HOT_90 -> (odds * 0.10f).coerceIn(0f, 0.35f)
+                    SakiBareReliability.STANDARD_40 -> (odds * (0.82f * 0.60f / 0.40f)).coerceIn(0f, 0.45f)
+                }
+                falsePositiveRate > 0f && rng.nextFloat() < falsePositiveRate
+            }
+        } else {
+            false
+        }
         val grade = when {
-            willWin && isSakiBare && rng.nextFloat() < 0.50f -> ReserveGrade.GOLD_ONI
+            willWin && isSakiBare && (
+                settings.sakiBareReliability == SakiBareReliability.CERTAIN_100 ||
+                    rng.nextFloat() < 0.50f
+                ) -> ReserveGrade.GOLD_ONI
             isSakiBare -> ReserveGrade.RED
             willWin || rng.nextFloat() < 0.18f -> ReserveGrade.GREEN
             else -> ReserveGrade.BLUE
@@ -295,7 +338,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         if (state.phase == SpinPhase.IDLE) {
             state = state.copy(isPracticeShowcase = false)
             beginSpin(grade, preRolledWin = willWin, isHot = isSakiBare, reservesAtStart = 0)
-        } else if (state.reserveCount < MAX_RESERVES) {
+        } else {
             reserveOutcomes.addLast(willWin)
             val nextGrades = state.reserveGrades + grade
             state = state.copy(
@@ -305,10 +348,15 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         }
 
         if (isSakiBare) {
+            val reliabilitySubline = when (settings.sakiBareReliability) {
+                SakiBareReliability.CERTAIN_100 -> "大当り濃厚!! (信頼度 100%)"
+                SakiBareReliability.HOT_90 -> "極熱先バレ!! (信頼度 90%)"
+                SakiBareReliability.STANDARD_40 -> "期待度 激アツ!! (信頼度 40%)"
+            }
             state = state.copy(
                 sakiBareFlash = 1.0f,
                 headlineText = m.sakiBareCallout,
-                sublineText = "期待度 激アツ!!",
+                sublineText = reliabilitySubline,
                 bannerText = m.sakiBareCallout,
                 bannerTimer = 1.8f
             )
@@ -586,10 +634,16 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         var rainbowUpgradeStep = false
         var jackpotWon = false
         var creditPayoutBalls = 0
+        var reserveUpgraded = false
+        var reserveUpgradeTier = 0f
 
         val nextSakiFlash = (state.sakiBareFlash - dt * 0.90f).coerceAtLeast(0f)
         var nextShatter = (state.glassShatterFlash - dt * 2.2f).coerceAtLeast(0f)
         val nextCutIn = (state.cutInFlash - dt * 1.15f).coerceAtLeast(0f)
+        var nextReserveUpgradeFlash = (state.reserveUpgradeFlash - dt / RESERVE_UPGRADE_FLASH_DURATION_SEC).coerceAtLeast(0f)
+        var nextReserveUpgradedTo = if (nextReserveUpgradeFlash > 0f) state.reserveUpgradedTo else null
+        var nextReserveGrades = state.reserveGrades
+        var nextSpExpectationStars = state.spExpectationStars
         var nextFishSwarm = if (state.fishSwarmProgress > 0f) {
             val f = state.fishSwarmProgress + dt * 0.62f
             if (f >= 1.0f) 0f else f
@@ -684,12 +738,22 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextSubline = "デュアルシャッター閉鎖!!"
                         nextBannerText = "擬似連 ×2!!"
                         nextBannerTimer = 1.1f
+                        tryMidSpinReserveUpgrade(nextReserveGrades, stage = 1)?.let { up ->
+                            nextReserveGrades = up.nextGrades
+                            nextReserveUpgradeFlash = 1.0f
+                            nextReserveUpgradedTo = up.upgradedTo
+                            reserveUpgraded = true
+                            reserveUpgradeTier = up.tier
+                            nextBannerText = "保留変化!! ${up.upgradedTo.label}保留!!"
+                            nextBannerTimer = 1.25f
+                        }
                         state = state.copy(glassShatterFlash = 1.0f, cameraShake = 0.55f)
                     } else if (currentHasSpReach) {
                         nextPhase = SpinPhase.SP_REACH_BATTLE
                         nextElapsed = 0f
                         reachStarted = true
                         nextBgm = BGM_SP_BATTLE
+                        nextSpExpectationStars = computeSpExpectationStars(SpinPhase.SP_REACH_BATTLE)
                         nextHeadline = m.spReachTitle
                         nextSubline = if (m.id.isHanemono) "V入賞で大当り!!" else "撃破で大当り!!"
                         nextBannerText = "SP リーチ!!"
@@ -699,6 +763,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextDigits = Triple(targetDigit, missCenter, ((targetDigit + 1) % 9) + 1)
                         nextPhase = SpinPhase.IDLE
                         nextElapsed = 0f
+                        nextSpExpectationStars = 0
                         nextHeadline = ""
                         nextSubline = ""
                     }
@@ -723,12 +788,32 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextSubline = m.cutInCallout
                         nextBannerText = "擬似 ×3 激アツ!!"
                         nextBannerTimer = 1.2f
+                        tryMidSpinReserveUpgrade(nextReserveGrades, stage = 2)?.let { up ->
+                            nextReserveGrades = up.nextGrades
+                            nextReserveUpgradeFlash = 1.0f
+                            nextReserveUpgradedTo = up.upgradedTo
+                            reserveUpgraded = true
+                            reserveUpgradeTier = up.tier
+                            nextBannerText = "保留変化!! ${up.upgradedTo.label}保留!!"
+                            nextBannerTimer = 1.25f
+                        }
+                        nextSpExpectationStars = computeSpExpectationStars(SpinPhase.PSEUDO_3)
                         if (m.hasFishSwarm) nextFishSwarm = 0.02f
                         state = state.copy(glassShatterFlash = 1.0f, cutInFlash = 1.0f, cameraShake = 0.78f)
                     } else {
                         nextPhase = SpinPhase.SP_REACH_BATTLE
                         nextElapsed = 0f
                         reachStarted = true
+                        if (!upgradedThisSpin) {
+                            tryMidSpinReserveUpgrade(nextReserveGrades, stage = 2)?.let { up ->
+                                nextReserveGrades = up.nextGrades
+                                nextReserveUpgradeFlash = 1.0f
+                                nextReserveUpgradedTo = up.upgradedTo
+                                reserveUpgraded = true
+                                reserveUpgradeTier = up.tier
+                            }
+                        }
+                        nextSpExpectationStars = computeSpExpectationStars(SpinPhase.SP_REACH_BATTLE)
                         nextHeadline = m.spReachTitle
                         nextSubline = "運命の決戦!!"
                         nextBannerText = "${m.spReachTitle}!!"
@@ -752,6 +837,19 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                     nextSubline = "激アツ大チャンス到来!!"
                     nextBannerText = "激アツ SP リーチ!!"
                     nextBannerTimer = 1.5f
+                    tryMidSpinReserveUpgrade(nextReserveGrades, stage = 3)?.let { up ->
+                        nextReserveGrades = up.nextGrades
+                        nextReserveUpgradeFlash = 1.0f
+                        nextReserveUpgradedTo = up.upgradedTo
+                        reserveUpgraded = true
+                        reserveUpgradeTier = up.tier
+                        nextBannerText = "保留変化!! ${up.upgradedTo.label}保留!!"
+                        nextBannerTimer = 1.4f
+                    }
+                    nextSpExpectationStars = maxOf(
+                        nextSpExpectationStars,
+                        computeSpExpectationStars(SpinPhase.SP_REACH_BATTLE)
+                    ).coerceIn(2, 5)
                 }
             }
 
@@ -772,6 +870,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                     nextPushActive = true
                     nextPushCountdown = 1.0f
                     pushPromptStarted = true
+                    nextSpExpectationStars = maxOf(
+                        nextSpExpectationStars,
+                        computeSpExpectationStars(SpinPhase.PUSH_CLIMAX)
+                    ).coerceIn(2, 5)
                     nextHeadline = if (useMash) "連打 PUSH!!" else "一撃 PUSH!!"
                     nextSubline = if (useMash) "クリスタルボタンを連打せよ!!" else "クリスタルボタンを押せ!!"
                     nextBannerText = if (useMash) "連打 PUSH!!" else "激押し PUSH!!"
@@ -876,6 +978,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 超昇格!! $valNow!!"
                                 MachineId.PRISM_AURORA -> "プリズム∞ 超昇格!! $valNow!!"
                                 MachineId.ABYSSAL_TIDE -> "深淵海皇 超昇格!! $valNow!!"
+                                MachineId.SOLAR_EMPEROR -> "天照777 超昇格!! $valNow!!"
                                 else -> "超昇格!! $valNow!!"
                             }
                         } else {
@@ -896,6 +999,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.ROYAL_PHARAOH -> "ファラオV昇格!! $valNow!!"
                                 MachineId.PRISM_AURORA -> "プリズム∞ 昇格!! $valNow!!"
                                 MachineId.ABYSSAL_TIDE -> "深淵海皇 昇格!! $valNow!!"
+                                MachineId.SOLAR_EMPEROR -> "天照777 昇格!! $valNow!!"
+                                MachineId.CYBER_KRUUN -> "電脳V昇格!! $valNow!!"
                             }
                         }
                         nextHeadline = upgradeHeadline
@@ -977,10 +1082,16 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
 
         val finalLeftWarnActive = nextLeftWarnActive && nextPhase !in RIGHT_SHOOT_ALLOWED_PHASES
         val finalLeftWarnTimer = if (finalLeftWarnActive) nextLeftWarnTimer else 0f
+        val finalSpExpectationStars = when (nextPhase) {
+            SpinPhase.PSEUDO_3, SpinPhase.SP_REACH_BATTLE, SpinPhase.PUSH_CLIMAX ->
+                nextSpExpectationStars.coerceIn(2, 5)
+            else -> 0
+        }
 
         state = state.copy(
             phase = nextPhase,
             phaseElapsed = nextElapsed,
+            reserveGrades = nextReserveGrades,
             reelDigits = nextDigits,
             reelScrollOffset = nextScroll,
             pseudoCount = nextPseudo,
@@ -1003,7 +1114,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             headlineText = nextHeadline,
             sublineText = nextSubline,
             bannerText = nextBannerText,
-            bannerTimer = nextBannerTimer
+            bannerTimer = nextBannerTimer,
+            reserveUpgradeFlash = nextReserveUpgradeFlash,
+            reserveUpgradedTo = nextReserveUpgradedTo,
+            spExpectationStars = finalSpExpectationStars
         )
 
         return GameLoopTriggers(
@@ -1016,8 +1130,99 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             gimmickCrashed = gimmickCrashed,
             rainbowUpgradeStep = rainbowUpgradeStep,
             jackpotWon = jackpotWon,
-            creditPayoutBalls = creditPayoutBalls
+            creditPayoutBalls = creditPayoutBalls,
+            reserveUpgraded = reserveUpgraded,
+            reserveUpgradeTier = reserveUpgradeTier
         )
+    }
+
+    private data class ReserveUpgradeResult(
+        val nextGrades: List<ReserveGrade>,
+        val upgradedTo: ReserveGrade,
+        val tier: Float
+    )
+
+    private fun nextReserveGrade(grade: ReserveGrade): ReserveGrade? = when (grade) {
+        ReserveGrade.BLUE -> ReserveGrade.GREEN
+        ReserveGrade.GREEN -> ReserveGrade.RED
+        ReserveGrade.RED -> ReserveGrade.GOLD_ONI
+        ReserveGrade.GOLD_ONI -> null
+    }
+
+    private fun upgradeTierFor(grade: ReserveGrade): Float = when (grade) {
+        ReserveGrade.BLUE -> 0f
+        ReserveGrade.GREEN -> 0.33f
+        ReserveGrade.RED -> 0.67f
+        ReserveGrade.GOLD_ONI -> 1.0f
+    }
+
+    /**
+     * Triggers mid-spin 保留変化 (BLUE -> GREEN -> RED -> GOLD_ONI) on winning or hot escalations
+     * without ever modifying the pre-rolled lottery outcome!
+     */
+    private fun tryMidSpinReserveUpgrade(
+        currentGrades: List<ReserveGrade>,
+        stage: Int
+    ): ReserveUpgradeResult? {
+        if (!currentWillWin && !currentIsHot) return null
+        val triggerChance = when {
+            state.isPracticeShowcase -> 1.0f
+            currentWillWin -> when (stage) {
+                1 -> 0.78f
+                2 -> 0.84f
+                else -> 0.90f
+            }
+            else -> when (stage) {
+                1 -> 0.48f
+                2 -> 0.56f
+                else -> 0.62f
+            }
+        }
+        if (triggerChance < 1.0f && rng.nextFloat() >= triggerChance) return null
+
+        val frontOrb = currentGrades.firstOrNull()
+        val frontNext = frontOrb?.let { nextReserveGrade(it) }
+        if (frontNext != null) {
+            val updatedGrades = listOf(frontNext) + currentGrades.drop(1)
+            if (frontNext.ordinal > currentSpinGrade.ordinal) {
+                currentSpinGrade = frontNext
+            }
+            upgradedThisSpin = true
+            return ReserveUpgradeResult(
+                nextGrades = updatedGrades,
+                upgradedTo = frontNext,
+                tier = upgradeTierFor(frontNext)
+            )
+        }
+
+        val activeNext = nextReserveGrade(currentSpinGrade) ?: return null
+        currentSpinGrade = activeNext
+        upgradedThisSpin = true
+        return ReserveUpgradeResult(
+            nextGrades = currentGrades,
+            upgradedTo = activeNext,
+            tier = upgradeTierFor(activeNext)
+        )
+    }
+
+    private fun computeSpExpectationStars(phase: SpinPhase): Int {
+        if (phase != SpinPhase.PSEUDO_3 && phase != SpinPhase.SP_REACH_BATTLE && phase != SpinPhase.PUSH_CLIMAX) {
+            return 0
+        }
+        val raw = when {
+            state.isPracticeShowcase -> if (phase == SpinPhase.PSEUDO_3) 4 else 5
+            currentWillBlackout && phase != SpinPhase.PSEUDO_3 -> 5
+            currentWillWin && currentSpinGrade == ReserveGrade.GOLD_ONI -> if (phase == SpinPhase.PSEUDO_3) 4 else 5
+            currentWillWin && (currentSpinGrade == ReserveGrade.RED || currentMaxPseudo >= 3) ->
+                if (phase == SpinPhase.PSEUDO_3) 4 else 5
+            currentWillWin -> if (phase == SpinPhase.PSEUDO_3) 3 else 4
+            currentIsHot && currentSpinGrade == ReserveGrade.GOLD_ONI -> 4
+            currentIsHot && currentSpinGrade == ReserveGrade.RED -> if (phase == SpinPhase.PSEUDO_3) 3 else 4
+            phase == SpinPhase.PSEUDO_3 -> 3
+            currentMaxPseudo >= 2 || currentSpinGrade == ReserveGrade.GREEN -> 3
+            else -> 2
+        }
+        return raw.coerceIn(2, 5)
     }
 
     private fun beginSpin(
@@ -1029,6 +1234,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         val m = settings.machine
         currentWillWin = preRolledWin
         currentIsHot = isHot
+        currentSpinGrade = grade
+        upgradedThisSpin = false
         val shortenNormalMiss = !currentWillWin && !isHot && reservesAtStart >= 3
         currentStartedShortened = shortenNormalMiss
         currentHasSpReach = if (shortenNormalMiss) {
@@ -1073,6 +1280,9 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             pseudoCount = 1,
             totalSpins = state.totalSpins + 1,
             pushPromptActive = false,
+            reserveUpgradeFlash = 0f,
+            reserveUpgradedTo = null,
+            spExpectationStars = 0,
             headlineText = if (isHot) m.sakiBareCallout else "",
             sublineText = ""
         )
@@ -1106,7 +1316,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 headlineText = "残念... 次回に期待!",
                 sublineText = "",
                 bannerText = "",
-                bannerTimer = 0f
+                bannerTimer = 0f,
+                reserveUpgradeFlash = 0f,
+                reserveUpgradedTo = null,
+                spExpectationStars = 0
             )
             GameLoopTriggers()
         }
@@ -1128,7 +1341,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             leftShootWarningTimer = 0f,
             bgmMode = BGM_SILENCE_FREEZE,
             headlineText = "プチュン...",
-            sublineText = ""
+            sublineText = "",
+            reserveUpgradeFlash = 0f,
+            reserveUpgradedTo = null,
+            spExpectationStars = 0
         )
         return GameLoopTriggers(blackoutTriggered = true)
     }
@@ -1138,7 +1354,11 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         currentEntersRush = entersRush
         val nextCombo = state.feverCombo + 1
         val label = when {
-            balls >= 12000 -> if (m.id == MachineId.PRISM_AURORA) "プリズム∞ 12000 AURORA BONUS!!" else "超12000 BONUS!!"
+            balls >= 12000 -> when (m.id) {
+                MachineId.PRISM_AURORA -> "プリズム∞ 12000 AURORA BONUS!!"
+                MachineId.SOLAR_EMPEROR -> "天照 12000 SOLAR BONUS!!"
+                else -> "超12000 BONUS!!"
+            }
             balls >= 10500 -> if (m.id == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500 MILLENNIUM BONUS!!" else "極限 10500 BONUS!!"
             balls >= 9000 -> when (m.id) {
                 MachineId.STELLAR_ANGEL -> "蒼星 9000 INFINITY BONUS!!"
@@ -1150,9 +1370,13 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                 MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000 BONUS!!"
                 MachineId.STELLAR_ANGEL -> "蒼星 6000 BONUS!!"
                 MachineId.CRIMSON_VALKYRIE -> "紅蓮 6000 VALKYRIE BONUS!!"
+                MachineId.SOLAR_EMPEROR -> "天照 6000 SOLAR BONUS!!"
                 else -> "超 6000 BONUS!!"
             }
-            balls >= 4800 -> "16R 4800 BONUS!!"
+            balls >= 4800 -> when (m.id) {
+                MachineId.CYBER_KRUUN -> "電脳16R 4800 CYBER BONUS!!"
+                else -> "16R 4800 BONUS!!"
+            }
             balls >= 4500 -> when (m.id) {
                 MachineId.LUPIN_TRIGGER -> "怪盗 4500 GOLD BONUS!!"
                 MachineId.HAOU_FIST -> "覇王 4500 BONUS!!"
@@ -1211,7 +1435,10 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
             headlineText = label,
             sublineText = if (nextCombo > 1) "${nextCombo}連チャン!! 出玉覚醒!!" else "巨大役物落下!! 大当り!!",
             bannerText = label,
-            bannerTimer = 2.8f
+            bannerTimer = 2.8f,
+            reserveUpgradeFlash = 0f,
+            reserveUpgradedTo = null,
+            spExpectationStars = 0
         )
         return GameLoopTriggers(gimmickCrashed = true, shutterSlammed = true, jackpotWon = true)
     }

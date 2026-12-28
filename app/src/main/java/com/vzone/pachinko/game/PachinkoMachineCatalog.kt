@@ -16,7 +16,15 @@ enum class MachineId(val themeIndex: Int, val isHanemono: Boolean = false) {
     CRIMSON_VALKYRIE(12),
     ROYAL_PHARAOH(13, isHanemono = true),
     PRISM_AURORA(14),
-    ABYSSAL_TIDE(15)
+    ABYSSAL_TIDE(15),
+    SOLAR_EMPEROR(16),
+    CYBER_KRUUN(17, isHanemono = true)
+}
+
+enum class SakiBareReliability(val label: String, val desc: String, val targetReliability: Float) {
+    STANDARD_40("標準 40%", "ワクワク感重視の王道バランス", 0.40f),
+    HOT_90("激アツ 90%", "鳴ればほぼ貰える極熱モード", 0.90f),
+    CERTAIN_100("確定 100%", "鳴った瞬間に大当り濃厚!!", 1.00f)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -72,7 +80,7 @@ data class MachineDefinition(
 }
 
 /**
- * 16-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
+ * 18-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
  * Each machine ships its own 3D drop-down gimmick geometry, bespoke playfield backplate artwork,
  * distinct 3D cabinet PBR colorway, unique LCD cinema & cut-ins, and authentic Japanese pachinko spec!
  */
@@ -651,6 +659,77 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.14f, 0.88f, 1.0f),
                 accentHex = 0xFF00E5B8,
                 secondaryHex = 0xFFFF8C24
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.SOLAR_EMPEROR,
+            title = "e 天照・ソーラーエンペラー 777",
+            shortTitle = "天照777",
+            subtitle = "純24K太陽神×白磁神殿枠 · 太陽神LT 89%",
+            typeTag = "LT 太陽89%",
+            specBadge = "1/319.7 · ST155 · 継続89% 12000発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 10f,
+            // 1 - (1 - 1/70.6)^155 = 89.04% exact ST155 Solar LT continuation rate!
+            authenticRushProb = 1f / 70.6f,
+            practiceRushProb = 1f / 2.8f,
+            stSpins = 155,
+            rushEntryRate = 0.70f,
+            sakiBareCallout = "SOLAR FLARE!! 太陽神降臨告知!!",
+            cutInCallout = "天照覚醒!! 太陽神777降臨!!",
+            spReachTitle = "白磁太陽神殿 · 天照降臨 SP",
+            rushTitle = "SOLAR EMPEROR 777 RUSH 89%",
+            bonusTiers = listOf(1500, 3000, 6000, 12000),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.96f, 0.93f, 0.86f),
+                armorAccent = floatArrayOf(0.86f, 0.16f, 0.14f),
+                upperFrame = floatArrayOf(1.0f, 0.80f, 0.24f),
+                gimmickMetal = floatArrayOf(1.0f, 0.84f, 0.28f),
+                handleKnob = floatArrayOf(0.92f, 0.24f, 0.14f),
+                ledIdleA = floatArrayOf(1.0f, 0.82f, 0.22f),
+                ledIdleB = floatArrayOf(1.0f, 0.28f, 0.16f),
+                pushCoreIdle = floatArrayOf(1.0f, 0.86f, 0.34f),
+                throughColor = floatArrayOf(1.0f, 0.80f, 0.22f),
+                denchuColor = floatArrayOf(1.0f, 0.30f, 0.16f),
+                hesoColor = floatArrayOf(0.96f, 0.22f, 0.14f),
+                accentHex = 0xFFFFC936,
+                secondaryHex = 0xFFFF4626
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.CYBER_KRUUN,
+            title = "P 羽根モノ・サイバークルーン NEO",
+            shortTitle = "電脳羽根V",
+            subtitle = "チタン銀×電脳ライム枠 · 次世代3穴クルーン物理V",
+            typeTag = "羽根電脳V",
+            specBadge = "1/22 物理V · 16R連チャン · 4800発",
+            authenticNormalProb = 1f / 22.0f,
+            practiceNormalProb = 1f / 7f,
+            authenticRushProb = 1f / 10.5f,
+            practiceRushProb = 1f / 2.5f,
+            stSpins = 32,
+            rushEntryRate = 0.84f,
+            sakiBareCallout = "CYBER WING OPEN!! 電脳羽根全開!!",
+            cutInCallout = "電脳クルーン起動!! 物理V狙撃!!",
+            spReachTitle = "電脳要塞・3穴クルーン物理V決戦",
+            rushTitle = "CYBER KRUUN 16R NEO RUSH!!",
+            bonusTiers = listOf(1200, 2400, 4800),
+            prefersMashPush = false,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.76f, 0.80f, 0.84f),
+                armorAccent = floatArrayOf(0.56f, 1.0f, 0.14f),
+                upperFrame = floatArrayOf(0.70f, 0.76f, 0.82f),
+                gimmickMetal = floatArrayOf(0.62f, 1.0f, 0.18f),
+                handleKnob = floatArrayOf(1.0f, 0.14f, 0.62f),
+                ledIdleA = floatArrayOf(0.58f, 1.0f, 0.16f),
+                ledIdleB = floatArrayOf(1.0f, 0.16f, 0.68f),
+                pushCoreIdle = floatArrayOf(0.62f, 1.0f, 0.24f),
+                throughColor = floatArrayOf(0.58f, 1.0f, 0.18f),
+                denchuColor = floatArrayOf(1.0f, 0.18f, 0.68f),
+                hesoColor = floatArrayOf(0.62f, 1.0f, 0.20f),
+                accentHex = 0xFF98FF24,
+                secondaryHex = 0xFFFF24A8
             )
         )
     )
