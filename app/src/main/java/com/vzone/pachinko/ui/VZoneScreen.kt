@@ -7,6 +7,12 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.SurfaceView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +76,7 @@ import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.NailLabState
 import com.vzone.pachinko.game.ParlorTrophy
 import com.vzone.pachinko.game.SessionStatsRepository
+import com.vzone.pachinko.game.SpinPhase
 import com.vzone.pachinko.game.UnlimitedCreditLedger
 import com.vzone.pachinko.game.formatFullText
 import com.vzone.pachinko.game.formatJapaneseUnit
@@ -110,7 +118,7 @@ fun VZoneScreen() {
     var cameraMode by remember { mutableStateOf(CameraViewMode.PARLOR_3D) }
     var rendererRef by remember { mutableStateOf<PachinkoSceneRenderer?>(null) }
 
-    // Parlor Drawers: 14-Machine Island, IC Card Sand, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
+    // Parlor Drawers: 16-Machine Island, IC Card Sand, Custom, Data Graph, 0.1 mm Nail Lab, Settings & OTA Updater
     var showMachineSheet by remember { mutableStateOf(false) }
     var showSandSheet by remember { mutableStateOf(false) }
     var showDataLamp by remember { mutableStateOf(false) }
@@ -240,9 +248,9 @@ fun VZoneScreen() {
     val dataLamp = uiSnapshot.dataLamp
     val hasUpdateAvailable = updateState is UpdateUiState.Available
     val isHanemonoActive = customSettings.machineId.isHanemono
-    val topSlotOccupied = gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_PAYOUT ||
-        gameLoop.phase == com.vzone.pachinko.game.SpinPhase.BONUS_UPGRADE ||
-        gameLoop.phase == com.vzone.pachinko.game.SpinPhase.GIMMICK_CRASH ||
+    val topSlotOccupied = gameLoop.phase == SpinPhase.BONUS_PAYOUT ||
+        gameLoop.phase == SpinPhase.BONUS_UPGRADE ||
+        gameLoop.phase == SpinPhase.GIMMICK_CRASH ||
         gameLoop.sakiBareFlash > 0.25f
     // Codex P1: Unified Hanemono wing-scoop range (0.50..0.66 around target 0.58) vs Digipachi right-shoot (>=0.84)
     val isRightShootingActive = isShooting && (if (isHanemonoActive) handlePower in 0.50f..0.66f else handlePower >= 0.84f)
@@ -289,6 +297,13 @@ fun VZoneScreen() {
         while (rightShootingInNormalPlay) {
             rendererRef?.notifyRightShootInputInNormalPlay()
             delay(900L)
+        }
+    }
+
+    // Wire high-dopamine rainbow impact haptics on GIMMICK_CRASH / BONUS_UPGRADE transitions
+    LaunchedEffect(gameLoop.phase, gameLoop.bonusDisplayBalls) {
+        if (!isMuted && (gameLoop.phase == SpinPhase.GIMMICK_CRASH || gameLoop.phase == SpinPhase.BONUS_UPGRADE)) {
+            haptics.onRainbowImpact()
         }
     }
 
@@ -908,6 +923,77 @@ fun VZoneScreen() {
         // 4. DIRECT TRANSPARENT TOUCH HIT ZONES LOCKED ONTO 3D CRYSTAL PUSH TOWER & 3D ROTARY HANDLE
         // (ZERO misaligned 2D green circle rings! Disabled whenever Nail Lab or any parlor drawer is open!)
         if (!nailLabState.isOpen && !anyDrawerOpen) {
+            val haloMaxSize = 146.dp
+            val haloCenterY = if (uiSnapshot.pushOnScreen) screenH * uiSnapshot.pushScreenY else screenH - 175.dp
+            val haloOffsetX = (screenW * uiSnapshot.pushScreenX - haloMaxSize / 2).coerceIn(0.dp, screenW - haloMaxSize)
+            val haloOffsetY = (haloCenterY - haloMaxSize / 2).coerceIn(88.dp, screenH - haloMaxSize - 114.dp)
+
+            if (gameLoop.pushPromptActive || gameLoop.sakiBareFlash > 0.15f) {
+                val haloInf = rememberInfiniteTransition(label = "pushPrismHalo")
+                val prismSpin by haloInf.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1100, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "prismSpin"
+                )
+                val shockExpand by haloInf.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(680, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "shockExpand"
+                )
+                val sakiBoost = gameLoop.sakiBareFlash.coerceIn(0f, 1f)
+                Canvas(
+                    modifier = Modifier
+                        .offset(x = haloOffsetX, y = haloOffsetY)
+                        .size(haloMaxSize)
+                ) {
+                    val cx = size.width * 0.5f
+                    val cy = size.height * 0.5f
+                    val maxR = size.minDimension * 0.48f
+
+                    // Expanding rainbow/crimson shockwave ring strictly inside 146.dp diameter
+                    val shockR = maxR * (0.52f + 0.46f * shockExpand)
+                    val shockAlpha = ((1f - shockExpand) * (if (gameLoop.pushPromptActive) 0.78f else sakiBoost * 0.85f)).coerceIn(0f, 0.85f)
+                    drawCircle(
+                        color = if (sakiBoost > 0.15f && !gameLoop.pushPromptActive) {
+                            Color(0xFFFF2458).copy(alpha = shockAlpha)
+                        } else {
+                            Color(0xFF36F5FF).copy(alpha = shockAlpha)
+                        },
+                        radius = shockR,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = (3.8f * (1f - shockExpand) + 1.2f).dp.toPx())
+                    )
+
+                    // Animated rotating rainbow prism halo ring
+                    val haloR = maxR * 0.82f
+                    val ringAlpha = if (gameLoop.pushPromptActive) 0.88f else (sakiBoost * 0.90f).coerceIn(0f, 0.90f)
+                    rotate(degrees = prismSpin, pivot = Offset(cx, cy)) {
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                0.00f to Color(0xFFFF3688).copy(alpha = ringAlpha),
+                                0.18f to Color(0xFFFFD836).copy(alpha = ringAlpha),
+                                0.36f to Color(0xFF36FF88).copy(alpha = ringAlpha),
+                                0.54f to Color(0xFF36F5FF).copy(alpha = ringAlpha),
+                                0.74f to Color(0xFFB85CFF).copy(alpha = ringAlpha),
+                                1.00f to Color(0xFFFF3688).copy(alpha = ringAlpha),
+                                center = Offset(cx, cy)
+                            ),
+                            radius = haloR,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
+
             val pushSize = 114.dp
             val pushOffsetX = (screenW * uiSnapshot.pushScreenX - pushSize / 2).coerceIn(0.dp, screenW - pushSize)
             val pushOffsetY = if (uiSnapshot.pushOnScreen) {
@@ -981,7 +1067,7 @@ fun VZoneScreen() {
                 }
             }
 
-            // Invisible direct touch target over the 3D GRAPHICA rotary handle knob (twisting it directly works too!)
+            // Invisible direct touch target over the 3D V-FRAME rotary handle knob (twisting it directly works too!)
             if (uiSnapshot.handleOnScreen) {
                 val handleSize = 96.dp
                 val handleOffsetX = (screenW * uiSnapshot.handleScreenX - handleSize / 2).coerceIn(0.dp, screenW - handleSize)
@@ -1080,7 +1166,8 @@ fun VZoneScreen() {
                             showSandSheet = true
                         }
                     },
-                    onTriggerShowcase = { rendererRef?.triggerPracticeHotShowcase() }
+                    onTriggerShowcase = { rendererRef?.triggerPracticeHotShowcase() },
+                    isFeverActive = gameLoop.isFeverActive
                 )
             }
         }

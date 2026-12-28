@@ -142,6 +142,82 @@ fun BoxWithConstraintsScope.DopamineBackgroundFx(
         )
     }
 
+    // 1a. Brief decaying perimeter white-to-rainbow flash on GIMMICK_CRASH (phaseElapsed < 0.28f)
+    if (!suppressCelebration && gameLoop.phase == SpinPhase.GIMMICK_CRASH && gameLoop.phaseElapsed < 0.28f) {
+        val crashFrac = (1f - gameLoop.phaseElapsed / 0.28f).coerceIn(0f, 1f)
+        val prismEdge = if (rainbowShift < 0.33f) Color(0xFFFF42B8) else if (rainbowShift < 0.66f) Color(0xFF38F4FF) else Color(0xFFFFE552)
+        val flashWhite = Color.White.copy(alpha = (0.72f * crashFrac).coerceIn(0f, 0.72f))
+        val flashRainbow = prismEdge.copy(alpha = (0.58f * crashFrac).coerceIn(0f, 0.58f))
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to flashWhite,
+                        0.05f to flashRainbow,
+                        0.15f to Color.Transparent,
+                        0.85f to Color.Transparent,
+                        0.95f to flashRainbow,
+                        1.0f to flashWhite
+                    )
+                )
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to flashWhite,
+                        0.06f to flashRainbow,
+                        0.16f to Color.Transparent,
+                        0.84f to Color.Transparent,
+                        0.94f to flashRainbow,
+                        1.0f to flashWhite
+                    )
+                )
+        )
+    }
+
+    // 1a2. Radial rainbow light-beam sweep erupting from (pushScreenX, pushScreenY) during pushPromptActive / rainbowStrobe
+    if (!suppressCelebration && (gameLoop.pushPromptActive || gameLoop.rainbowStrobe)) {
+        val beamPalette = listOf(
+            Color(0xFFFF3898), Color(0xFFFFD836), Color(0xFF36F5FF),
+            Color(0xFF42FF7A), Color(0xFFC85CFF), Color(0xFFFF6E24)
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val px = size.width * pushScreenX
+            val py = size.height * pushScreenY
+            val beamRadius = size.minDimension * if (gameLoop.pushPromptActive) 0.44f else 0.52f
+            val innerR = size.minDimension * 0.06f
+            val beamCount = 12
+            val sweepDeg = confettiPhase * 360.0 + rainbowShift * 24.0
+            for (i in 0 until beamCount) {
+                val a = (sweepDeg * (PI / 180.0)) + (i.toFloat() / beamCount) * (2.0 * PI)
+                val halfSpread = 0.085
+                val col = beamPalette[(i + (rainbowShift * 4).toInt()) % beamPalette.size]
+                val tipX = px + (cos(a) * innerR).toFloat()
+                val tipY = py + (sin(a) * innerR).toFloat()
+                val p1x = px + (cos(a - halfSpread) * beamRadius).toFloat()
+                val p1y = py + (sin(a - halfSpread) * beamRadius).toFloat()
+                val p2x = px + (cos(a + halfSpread) * beamRadius).toFloat()
+                val p2y = py + (sin(a + halfSpread) * beamRadius).toFloat()
+                val wedge = Path().apply {
+                    moveTo(tipX, tipY)
+                    lineTo(p1x, p1y)
+                    lineTo(p2x, p2y)
+                    close()
+                }
+                drawPath(
+                    path = wedge,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            col.copy(alpha = if (gameLoop.pushPromptActive) 0.24f else 0.16f),
+                            Color.Transparent
+                        ),
+                        center = Offset(px, py),
+                        radius = beamRadius
+                    )
+                )
+            }
+        }
+    }
+
     // 1b. Soft Optical Tapered Rainbow Flare Wedges centered on the LCD (y=0.31) + Edge Confetti!
     // Never cuts hard 2px lines through PUSH button, CTA, or open modal drawers!
     val isCelebration = !suppressCelebration && (

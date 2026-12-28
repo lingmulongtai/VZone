@@ -78,16 +78,17 @@ fun RealParlorHandleDeck(
     onSingleShot: () -> Unit,
     onLendBalls: () -> Unit,
     onTriggerShowcase: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFeverActive: Boolean = false
 ) {
     val clampedPower = power.coerceIn(0.05f, 1f)
-    val guidePulse = if (rightShootGuided || leftShootWarning) {
+    val guidePulse = if (rightShootGuided || leftShootWarning || isFeverActive || isShooting) {
         val inf = rememberInfiniteTransition(label = "handleDeckGuidePulse")
         val p by inf.animateFloat(
             initialValue = 0.35f,
             targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
-                animation = tween(420, easing = LinearEasing),
+                animation = tween(if (isFeverActive) 340 else 420, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "guideGlow"
@@ -372,6 +373,7 @@ fun RealParlorHandleDeck(
                 themeAccent = themeAccent,
                 themeSecondary = themeSecondary,
                 onPowerChange = onPowerChange,
+                isFeverActive = isFeverActive,
                 modifier = Modifier.size(88.dp)
             )
         }
@@ -574,7 +576,8 @@ private fun RotaryPachinkoHandleDial(
     themeAccent: Color,
     themeSecondary: Color,
     onPowerChange: (power: Float, shooting: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFeverActive: Boolean = false
 ) {
     val latestPower by rememberUpdatedState(power)
     val latestHoldLocked by rememberUpdatedState(isHoldLocked)
@@ -727,7 +730,30 @@ private fun RotaryPachinkoHandleDial(
                 )
             }
 
-            // 2. Recessed dark 240° LED torque track
+            // 2. Recessed dark 240° LED torque track (+ outer prism-theme shimmer when fever or shooting)
+            if (isFeverActive || isShooting) {
+                val rimGlowR = arcR + 2.4.dp.toPx()
+                val rimAlpha = if (isFeverActive) (0.28f + 0.34f * guidePulse) else (0.14f + 0.16f * guidePulse)
+                rotate(degrees = startAngle, pivot = Offset(cx, cy)) {
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            0.00f to Color(0xFF36F5FF).copy(alpha = rimAlpha),
+                            0.28f to themeAccent.copy(alpha = rimAlpha),
+                            0.50f to Color(0xFFFFD84A).copy(alpha = rimAlpha),
+                            0.72f to themeSecondary.copy(alpha = rimAlpha),
+                            1.00f to Color(0xFFFF40C8).copy(alpha = rimAlpha),
+                            center = Offset(cx, cy)
+                        ),
+                        startAngle = 0f,
+                        sweepAngle = sweepTotal,
+                        useCenter = false,
+                        topLeft = Offset(cx - rimGlowR, cy - rimGlowR),
+                        size = Size(rimGlowR * 2f, rimGlowR * 2f),
+                        style = Stroke(width = if (isFeverActive) 3.4.dp.toPx() else 2.2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+            }
+
             drawArc(
                 color = Color(0xFF171F33),
                 startAngle = startAngle,
@@ -802,11 +828,17 @@ private fun RotaryPachinkoHandleDial(
                 val nearDetent = abs(animatedPower - tick) < 0.028f
                 val rIn = arcR - 4.8.dp.toPx()
                 val rOut = arcR + 2.0.dp.toPx()
+                val tickColor = when {
+                    nearDetent && isFeverActive -> Color(0xFFFFF8C8)
+                    nearDetent -> themeAccent.copy(alpha = 0.95f)
+                    isFeverActive -> themeSecondary.copy(alpha = 0.72f + 0.24f * guidePulse)
+                    else -> Color(0xB8DDE8FF)
+                }
                 drawLine(
-                    color = if (nearDetent) Color(0xFFFFF5B8) else Color(0xB8DDE8FF),
+                    color = tickColor,
                     start = Offset(cx + (cos(rad) * rIn).toFloat(), cy + (sin(rad) * rIn).toFloat()),
                     end = Offset(cx + (cos(rad) * rOut).toFloat(), cy + (sin(rad) * rOut).toFloat()),
-                    strokeWidth = if (nearDetent) 2.1.dp.toPx() else 1.25.dp.toPx(),
+                    strokeWidth = if (nearDetent) 2.3.dp.toPx() else 1.25.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }

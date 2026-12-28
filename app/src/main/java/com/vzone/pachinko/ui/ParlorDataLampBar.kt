@@ -720,9 +720,9 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
 }
 
 /**
- * 5-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
- * P2 upgraded: wider cards so full titles never truncate ("IMPA..." fixed!),
- * theme top color stripe, and 5-dot page indicator below to telegraph swipeability!
+ * 16-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
+ * Wider cards so full titles never truncate, theme top color stripe,
+ * and 16-dot page indicator below to telegraph swipeability!
  */
 @Composable
 fun MachineSelectorSheet(
@@ -846,6 +846,8 @@ fun MachineSelectorSheet(
                             MachineId.DRAGON_PHOENIX -> "Ω"
                             MachineId.CRIMSON_VALKYRIE -> "❖"
                             MachineId.ROYAL_PHARAOH -> "☀"
+                            MachineId.PRISM_AURORA -> "◈"
+                            MachineId.ABYSSAL_TIDE -> "Ψ"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1128,7 +1130,7 @@ fun ParlorCustomSheet(
             }
         }
 
-        // Interactive 14-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 4-column grid of ALL 14 genres!)
+        // Interactive 16-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 4x4 grid of ALL 16 genres!)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1179,9 +1181,11 @@ fun ParlorCustomSheet(
                 10 to "雷神EDM",
                 11 to "龍凰交響",
                 12 to "紅蓮ユーロ",
-                13 to "ファラオ楽団"
+                13 to "ファラオ楽団",
+                14 to "虹彩ユーロ",
+                15 to "深海DnB"
             )
-            // Crisp 4-column rows for ALL 14 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
+            // Crisp 4x4 grid for ALL 16 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
             jukeboxTracks.chunked(4).forEach { rowTracks ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1212,7 +1216,7 @@ fun ParlorCustomSheet(
                                     RoundedCornerShape(7.dp)
                                 )
                                 .clickable { onSelectBgmOverride(trackIdx) }
-                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                                .padding(horizontal = 2.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -1222,29 +1226,8 @@ fun ParlorCustomSheet(
                                     isMachineNative -> Color(0xFFFFE680)
                                     else -> Color(0xFFC0D0EA)
                                 },
-                                fontSize = if (isMachineNative) 8.3.sp else 8.9.sp,
+                                fontSize = if (isMachineNative) 7.9.sp else 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = PachinkoUiFont,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    if (rowTracks.size < 4) {
-                        Box(
-                            modifier = Modifier
-                                .weight((4 - rowTracks.size).toFloat())
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF090F1E))
-                                .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
-                                .padding(horizontal = 6.dp, vertical = 5.dp),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            Text(
-                                text = "全${jukeboxTracks.size}曲 · Oboe C++20 生シンセ",
-                                color = Color(0xFF8AA4CF),
-                                fontSize = 8.0.sp,
-                                fontWeight = FontWeight.Bold,
                                 fontFamily = PachinkoUiFont,
                                 maxLines = 1,
                                 softWrap = false
@@ -1252,6 +1235,26 @@ fun ParlorCustomSheet(
                         }
                     }
                 }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color(0xFF090F1E))
+                    .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "全${jukeboxTracks.size}曲 · Oboe C++20 生シンセ",
+                    color = Color(0xFF8AA4CF),
+                    fontSize = 8.2.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PachinkoUiFont,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
