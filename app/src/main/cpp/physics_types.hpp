@@ -236,7 +236,8 @@ enum class MaterialPair : uint8_t {
     IcCardSlide = 28,
     BallTrayDispense = 29,
     StaffCallChime = 30,
-    ReserveUpgrade = 31
+    ReserveUpgrade = 31,
+    ZenkaitenFanfare = 32
 };
 
 inline bool isSignatureFxPair(MaterialPair pair) {
@@ -250,7 +251,8 @@ inline bool isSignatureFxPair(MaterialPair pair) {
            pair == MaterialPair::RainbowUpgrade ||
            pair == MaterialPair::ShutterSlam ||
            pair == MaterialPair::LeftShootWarning ||
-           pair == MaterialPair::ReserveUpgrade;
+           pair == MaterialPair::ReserveUpgrade ||
+           pair == MaterialPair::ZenkaitenFanfare;
 }
 
 inline bool isPriorityAudioPair(MaterialPair pair) {

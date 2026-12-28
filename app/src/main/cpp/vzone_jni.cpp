@@ -29,7 +29,8 @@ constexpr jint kFxIcCardSlide = 16;
 constexpr jint kFxBallTrayDispense = 17;
 constexpr jint kFxStaffCallChime = 18;
 constexpr jint kFxReserveUpgrade = 19;
-constexpr jint kMaxMachineTheme = 17;
+constexpr jint kFxZenkaitenFanfare = 20;
+constexpr jint kMaxMachineTheme = 19;
 
 struct NativeEngineState {
     std::mutex mutex;
@@ -134,6 +135,13 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetSfxVolume(JNIEnv* /*en
 }
 
 JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetParlorAmbienceEnabled(JNIEnv* /*env*/, jclass /*cls*/, jlong handle, jboolean enabled) {
+    auto* state = fromHandle(handle);
+    if (!state) return;
+    state->audio->setParlorAmbienceEnabled(enabled == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
     JNIEnv* /*env*/,
     jclass /*cls*/,
@@ -195,6 +203,10 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
             ev.pair = vzone::MaterialPair::ReserveUpgrade;
             ev.x = 0.0f;
             ev.pitchSeed = std::max(0.0f, std::min(1.0f, param));
+            break;
+        case kFxZenkaitenFanfare:
+            ev.pair = vzone::MaterialPair::ZenkaitenFanfare;
+            ev.x = 0.0f;
             break;
         default: return;
     }

@@ -113,12 +113,12 @@ class VZoneNative : AutoCloseable {
     }
 
     fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
-        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_CYBER_KRUUN))
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_MIDNIGHT_CASINO))
     }
 
     fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
         if (handle != 0L) {
-            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_CYBER_KRUUN)
+            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_MIDNIGHT_CASINO)
             nativeSetBgmTheme(handle, safe)
         }
     }
@@ -135,6 +135,10 @@ class VZoneNative : AutoCloseable {
             val safe = if (volume.isFinite()) volume.coerceIn(0f, 1.5f) else 1f
             nativeSetSfxVolume(handle, safe)
         }
+    }
+
+    fun setParlorAmbienceEnabled(enabled: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeSetParlorAmbienceEnabled(handle, enabled)
     }
 
     fun triggerFx(fxKind: Int, param: Float = 0.5f) = synchronized(lock) {
@@ -218,6 +222,10 @@ class VZoneNative : AutoCloseable {
             val safeTier = if (tier.isFinite()) tier.coerceIn(0f, 1f) else 0.5f
             nativeTriggerFx(handle, FX_RESERVE_UPGRADE, safeTier)
         }
+    }
+
+    fun triggerZenkaitenFanfareAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_ZENKAITEN_FANFARE, 0.5f)
     }
 
     fun setBoardMode(mode: Int) = synchronized(lock) {
@@ -398,6 +406,7 @@ class VZoneNative : AutoCloseable {
         const val FX_BALL_TRAY_DISPENSE = 17
         const val FX_STAFF_CALL_CHIME = 18
         const val FX_RESERVE_UPGRADE = 19
+        const val FX_ZENKAITEN_FANFARE = 20
 
         const val BGM_MODE_IDLE = 0
         const val BGM_MODE_SP_BATTLE = 1
@@ -425,6 +434,8 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_ABYSSAL_TIDE = 15
         const val MACHINE_THEME_SOLAR_EMPEROR = 16
         const val MACHINE_THEME_CYBER_KRUUN = 17
+        const val MACHINE_THEME_COSMIC_LEVIATHAN = 18
+        const val MACHINE_THEME_MIDNIGHT_CASINO = 19
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1
@@ -444,6 +455,7 @@ class VZoneNative : AutoCloseable {
         @JvmStatic private external fun nativeSetBgmTheme(handle: Long, themeIndex: Int)
         @JvmStatic private external fun nativeSetBgmVolume(handle: Long, volume: Float)
         @JvmStatic private external fun nativeSetSfxVolume(handle: Long, volume: Float)
+        @JvmStatic private external fun nativeSetParlorAmbienceEnabled(handle: Long, enabled: Boolean)
         @JvmStatic private external fun nativeTriggerFx(handle: Long, fxKind: Int, param: Float)
         @JvmStatic private external fun nativeTriggerLeftShootWarningAudio(handle: Long)
         @JvmStatic private external fun nativeSetBoardMode(handle: Long, mode: Int)

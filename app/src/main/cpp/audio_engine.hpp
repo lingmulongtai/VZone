@@ -38,14 +38,16 @@ enum class MachineTheme : int32_t {
     PrismEuro = 14,
     AbyssalWave = 15,
     SolarHymn = 16,
-    CyberKruun = 17
+    CyberKruun = 17,
+    CosmicLeviathan = 18,
+    MidnightCasino = 19
 };
 
 enum class SignatureFx : uint8_t {
     LeftShootWarning = 26
 };
 
-// Low-latency procedural pachinko sound & real-time 18-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 20-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
@@ -53,13 +55,14 @@ enum class SignatureFx : uint8_t {
 //     IC card slot latch/RFID chimes, upper tray steel-ball dispense shower, parlor staff call chime)
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
 //     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Reserve Upgrade "キラーン!!",
-//     Shutter Slam "ガシャッ!!", Fanfare across all 18 original VZone themes including SolarHymn
-//     Lydian Taiko-Choir Brass & CyberKruun Neon Glitch-Funk Synthwave, Gimmick Crash, Glass Shatter,
-//     Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 18-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
-//   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
-//   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
-//   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
+//     ZenkaitenFanfare 2.6s symphonic freeze fanfare, Shutter Slam "ガシャッ!!", Fanfare across all
+//     20 original VZone themes including CosmicLeviathan Space-Trance Orchestral Symphony &
+//     MidnightCasino Tokyo VIP Electro-Swing Jazz, Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 20-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//   3ms SILENCE_FREEZE), toggleable procedural Tokyo Parlor Hall Ambience layer, decoupled
+//   machineTheme (SFX) vs bgmTheme (Jukebox override), independent BGM/SFX volume mixers,
+//   click-free theme crossfade, automatic FX ducking, clean zombie-free master mute, DC blocking,
+//   denormal protection, and soft clipping.
 class AudioEngine : public std::enable_shared_from_this<AudioEngine>
 #ifndef VZONE_HOST_AUDIO_TEST
                     , public oboe::AudioStreamDataCallback
@@ -151,7 +154,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..17 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..19 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -159,6 +162,9 @@ public:
     float bgmVolume() const { return bgmVolume_.load(std::memory_order_relaxed); }
     void setSfxVolume(float volume);
     float sfxVolume() const { return sfxVolume_.load(std::memory_order_relaxed); }
+    // Toggleable procedural real-parlor hall ambience layer (lock-free, click-free ramp)
+    void setParlorAmbienceEnabled(bool enabled);
+    bool isParlorAmbienceEnabled() const { return parlorAmbienceEnabled_.load(std::memory_order_relaxed); }
 
     void enqueueEvent(const CollisionEvent& ev);
     void triggerLeftShootWarning();
@@ -620,6 +626,73 @@ private:
         float cyberKruunBlipLpR = 0.0f;
         int32_t cyberKruunBlipPanStep = 0;
 
+        // Theme 18 (COSMIC_LEVIATHAN) 146-180 BPM Epic Cosmic Space-Trance Orchestral Symphony state:
+        // Deep orchestral timpani/space-trance kick, soaring wide Lydian-minor crystal arpeggios,
+        // lush stereo brass-pad chords, and cosmic horn-supersaw symphony lead
+        float cosmicTimpaniHitEnv = 0.0f;
+        float cosmicTimpaniHitLp = 0.0f;
+        float cosmicSnareBodyPhase = 0.0f;
+        float cosmicSnareBodyEnv = 0.0f;
+        float cosmicSnareBodyPitch = 0.0f;
+        float cosmicClapLpL = 0.0f;
+        float cosmicClapLpR = 0.0f;
+        float cosmicBassOctPhase = 0.0f;
+        float cosmicLeadPhaseC = 0.0f;
+        float cosmicLeadVibPhase = 0.0f;
+        float cosmicLeadBrightEnv = 0.0f;
+        float cosmicHornSvfLpL = 0.0f;
+        float cosmicHornSvfBpL = 0.0f;
+        float cosmicHornSvfLpR = 0.0f;
+        float cosmicHornSvfBpR = 0.0f;
+        float cosmicPadPhase1R = 0.0f;
+        float cosmicPadPhase2R = 0.0f;
+        float cosmicPadPhase3R = 0.0f;
+        float cosmicPadBrightEnv = 0.0f;
+        float cosmicArpPhaseL = 0.0f;
+        float cosmicArpPhaseR = 0.0f;
+        float cosmicArpBrightEnv = 0.0f;
+        float cosmicArpLpL = 0.0f;
+        float cosmicArpLpR = 0.0f;
+        int32_t cosmicArpPanStep = 0;
+
+        // Theme 19 (MIDNIGHT_CASINO) 132-168 BPM Tokyo VIP Casino Electro-Swing Jazz state:
+        // Swung snare/hi-hat/ride drive, bouncy walking brass bass, big-band brass section lead,
+        // jazz comping chords, and shimmering roulette-bell vibraphone arpeggios
+        float casinoSnareBodyPhase = 0.0f;
+        float casinoSnareBodyEnv = 0.0f;
+        float casinoSnareBodyPitch = 0.0f;
+        float casinoClapLpL = 0.0f;
+        float casinoClapLpR = 0.0f;
+        float casinoHatPhase1 = 0.0f;
+        float casinoHatPhase2 = 0.0f;
+        float casinoRideEnv = 0.0f;
+        float casinoRideDecay = 0.9985f;
+        float casinoRidePhase1 = 0.0f;
+        float casinoRidePhase2 = 0.0f;
+        float casinoBassBrassPhase = 0.0f;
+        float casinoBassBarkEnv = 0.0f;
+        float casinoLeadPhaseC = 0.0f;
+        float casinoLeadVibPhase = 0.0f;
+        float casinoLeadBrightEnv = 0.0f;
+        float casinoHornHarmFreq = 523.251f;
+        float casinoHornSvfLpL = 0.0f;
+        float casinoHornSvfBpL = 0.0f;
+        float casinoHornSvfLpR = 0.0f;
+        float casinoHornSvfBpR = 0.0f;
+        float casinoChordPhase1R = 0.0f;
+        float casinoChordPhase2R = 0.0f;
+        float casinoChordPhase3R = 0.0f;
+        float casinoChordBrightEnv = 0.0f;
+        float casinoChordSvfLpL = 0.0f;
+        float casinoChordSvfBpL = 0.0f;
+        float casinoChordSvfLpR = 0.0f;
+        float casinoChordSvfBpR = 0.0f;
+        float casinoBellPhase = 0.0f;
+        float casinoBellBrightEnv = 0.0f;
+        float casinoBellLpL = 0.0f;
+        float casinoBellLpR = 0.0f;
+        int32_t casinoBellPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -849,13 +922,86 @@ private:
         float dCyberKruunBlip = 0.9996f;
         float dCyberKruunBlipFast = 0.9995f;
         float dCyberKruunBlipBright = 0.9991f;
+        float dCosmicKick = 0.9997f;
+        float dCosmicKickTimp = 0.9998f;
+        float dCosmicKickPitch = 0.9984f;
+        float dCosmicTimpHit = 0.9980f;
+        float dCosmicSnare = 0.9996f;
+        float dCosmicSnareBody = 0.9992f;
+        float dCosmicSnareBodyPitch = 0.9982f;
+        float dCosmicBass = 0.9997f;
+        float dCosmicBassFast = 0.9996f;
+        float dCosmicLead = 0.9999f;
+        float dCosmicLeadFast = 0.9998f;
+        float dCosmicLeadBright = 0.9994f;
+        float dCosmicPad = 0.9999f;
+        float dCosmicPadShort = 0.9997f;
+        float dCosmicPadBright = 0.9993f;
+        float dCosmicArp = 0.9997f;
+        float dCosmicArpFast = 0.9996f;
+        float dCosmicArpBright = 0.9992f;
+        float dCasinoKick = 0.9997f;
+        float dCasinoKickPitch = 0.9984f;
+        float dCasinoSnare = 0.9996f;
+        float dCasinoSnareBody = 0.9992f;
+        float dCasinoSnareBodyPitch = 0.9982f;
+        float dCasinoRideOpen = 0.9985f;
+        float dCasinoRideSkip = 0.9968f;
+        float dCasinoBassWalk = 0.9999f;
+        float dCasinoBassFast = 0.9998f;
+        float dCasinoBassBark = 0.9989f;
+        float dCasinoLead = 0.9999f;
+        float dCasinoLeadFast = 0.9998f;
+        float dCasinoLeadBright = 0.9994f;
+        float dCasinoChord = 0.9999f;
+        float dCasinoChordShort = 0.9997f;
+        float dCasinoChordBright = 0.9993f;
+        float dCasinoBell = 0.9997f;
+        float dCasinoBellFast = 0.9996f;
+        float dCasinoBellBright = 0.9992f;
 
         void resetSequence();
+    };
+
+    struct DistantPingResonator {
+        bool active = false;
+        float phase = 0.0f;
+        float inc = 0.0f;
+        float env = 0.0f;
+        float decay = 0.998f;
+        float panL = 0.707f;
+        float panR = 0.707f;
+    };
+
+    struct ParlorAmbienceState {
+        float gainSmoothed = 0.0f;
+        uint32_t rngState = 0x565A3301u;
+        float lpL = 0.0f;
+        float lpR = 0.0f;
+        float lp2L = 0.0f;
+        float lp2R = 0.0f;
+        float hpL = 0.0f;
+        float hpR = 0.0f;
+        int32_t nextPingCountdown = 1800;
+        std::array<DistantPingResonator, 4> pings{};
+
+        // Sample-rate constants populated exclusively in recomputeSampleRateConstants()
+        float gainSlewUp = 0.0004f;
+        float gainSlewDown = 0.0014f;
+        float murmurLp1Coeff = 0.060f;
+        float murmurLp2Coeff = 0.020f;
+        float murmurHpCoeff = 0.005f;
+        std::array<float, 4> pingDecayPresets{0.9950f, 0.9966f, 0.9975f, 0.9982f};
+        int32_t minPingIntervalFrames = 1440;
+        int32_t pingIntervalRangeFrames = 5280;
+
+        void reset();
     };
 
     void recomputeSampleRateConstants(float sampleRate);
     float lookupDecayForMs(float ms) const;
     void renderAudioFrames(float* interleavedStereoOut, int32_t numFrames);
+    void renderParlorAmbienceSample(bool ambienceWanted, float dt, float& outL, float& outR);
 #ifndef VZONE_HOST_AUDIO_TEST
     bool openAndStartStreamLocked();
 #endif
@@ -902,6 +1048,7 @@ private:
     std::atomic<uint32_t> sigRead_{0};
 
     BgmSynth bgm_{};
+    ParlorAmbienceState parlorAmbience_{};
 
     // Automatic Right Attacker pentatonic combo ladder state (audio thread only)
     int32_t autoAttackerCombo_ = 0;
@@ -938,6 +1085,7 @@ private:
     std::atomic<int32_t> bgmTheme_{-1};
     std::atomic<float> bgmVolume_{1.0f};
     std::atomic<float> sfxVolume_{1.0f};
+    std::atomic<bool> parlorAmbienceEnabled_{true};
     std::atomic<bool> muted_{false};
     std::atomic<uint32_t> muteEpoch_{0};
     std::atomic<bool> running_{false};
