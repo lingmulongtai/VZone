@@ -28,6 +28,22 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
+## 実装済み機能（v3.4.0 — 超リアル 3D 物理メダルプッシャー「VZone メダル落としコーナー」× 8 種の独自物理パチンコ盤面＆2段クルーン一発台 × 8 盤面 1:1 セル盤面アート × ステップアップ＆ストーリー/バトル SP・V-STOCK × 全 22 機種）
+
+- [x] **超リアル 3D 物理メダルプッシャー「VZone メダル落としコーナー（`MedalPusherScreen` / `MedalWorld` / `MedalPusherRenderer`）」を新搭載**:
+  - 上部データランプの **`メダル`** ボタンからワンタップで切り替え可能（Filament / Oboe を完全排他管理）。
+  - **C++20 180 Hz 固定サブステップ 3D 剛体物理エンジン（`medal_world.cpp`、最大 360 剛体・単体テスト 9/9 PASS）**: 4 リム支持点＋エッジ傾きトルク＋縦積み摩擦追従により、往復ステンレスプッシャーが **14 段レンガ積み（30°互い違い）中空円形メダルタワー（84 枚直立・高さ 26.6 mm・5 段目に 24K 金 10 倍メダル内蔵）**・**25 枚束の赤/青セロハン包みキャンディロール** を金属エッジから滑らかに押し出し、前端を超えた瞬間に手前段から自然に鎖状崩落して下の払出トレーへ落下。
+  - **実写ゲームセンター級 PBR マテリアル（`MedalTextureGenerator` / `MedalPusherMaterials` / `MedalMeshes` / `ProceduralIblBuilder`、水密 15/15 PASS）**: 512px Sobel タンジェント空間 **刻印ノーマルマップ＋微細傷サテンラフネス** 付き銀/金メダル、中明度ヘアライン 304 ステンレス天板＆十字ネジ頭付きエプロン、8 フルートひだ付き透過ルビー/コバルトセロハン包み、金属クランプ蝶番＆調整レバー付き左右クリアアクリル投入シューター、青金ストライプ白壁デカール、サテンアルミ下段払出トレー、上部 `JACKPOT` 3 リール＆左右ステンレスホッパー物理シャワー。
+  - **3 視点カメラ（`筐体正面`・`エッジ超接写`・`タワー斜め`）**＋画面タップ即時エイム投入＋赤色 7 セグ LED コンソール＋Oboe 空間金属コイン衝突音。
+- [x] **8 種の独自物理パチンコ盤面アーキテクチャ＆全 8 盤面 1:1 準拠 2048px セル盤面アート（C++20 物理テスト 20/20 PASS）**:
+  - Mode 0〜5 に加え、新たに **Mode 6「W字＆電磁バンパー（`PINBALL_CHUTE`）」**（電磁ターボバンパー＋上部左バイパス＋ツインランプ W 字ステージ）および **Mode 7「2段クルーン一発V（`TRIPLE_KRUUN_TOWER`）」**（上部振動ゲート橋＋上段 3 穴クルーン 1/3 突破 → 下段最終 3 穴クルーン 1/3 で一撃 **6,000 発物理 V 入賞!!**）を実装。
+  - 真鍮釘頭での微小ハング（一瞬乗ってコロンと落ちる挙動）・スピン横変化・ソレノイド射出リズム揺らぎを追加し、`BoardArtworkGenerator` の 2048px セル盤面グラフィックを全 8 盤面構造と 1:1 完全整合。
+- [x] **ステップアップ予告 SU1〜SU4・3 系統 SP 分岐・ボーナスラウンドタイトル＆保留連 `V-STOCK`・全 22 機種＆22 曲 Oboe ジュークボックス（音声テスト 12/12 PASS）**:
+  - 変動中〜擬似連の 4 段階ステップアップ予告（銀→青→赤→金虹＋専用 `StepUpChime`）、SP リーチの **3 系統分岐（`NORMAL_LONG` 発展あり / `BATTLE_CLASH` 攻防ゲージ / `STORY_CLIMAX` 5.6 秒シネマレターボックス 3 章字幕）**、大当り中の **ラウンドタイトルカード＆純正保留連 `★ V-STOCK ★` オーブ** を実装。
+  - 新規オリジナル 2 機種を追加し **全 22 機種・22 曲 Oboe 生シンセ** へ拡張：
+    21. `e 機甲神・クロノス・オーバードライブ X`（Mode 6 W字＆電磁バンパー · 1/319.7 · ST150 · 継続 88.5% · 最大 12,000 発 · 電脳クロノス交響）
+    22. `P 役物一発・ゴールドタワー・デスティニー 777`（Mode 7 2段クルーン一発V · 2 段物理クルーン 1/9 · 一撃 6,000 発 · 運命オーケストラ）
+
 ## 実装済み機能（v3.3.0 — 6種の独自物理盤面＆実機鋼球物理 × 3幕SPリーチ＆復活大当り × 3D物理ドル箱＆ホール奥行き × 3Dサンド直接タップ × 全回転フリーズ × 全20機種）
 
 - [x] **6種の独自物理盤面アーキテクチャ＆実機準拠の鋼球・真鍮釘物理（C++20 480 Hz / 3D PBR 連動）**:
@@ -140,14 +156,20 @@ VZone に収録される全ての機種名・筐体造形・3D 役物・液晶�
 # Android APK ビルド & JUnit テスト（3D水密メッシュ・スペック数学・無制限経済・ICサンド検証含む）
 ./gradlew assembleDebug testDebugUnitTest
 
-# C++20 物理エンジン単体・6盤面アーキテクチャ・連続右打ち・ポリカーボネートガイドテスト（17/17）
+# C++20 物理エンジン単体・8盤面アーキテクチャ・電磁バンパー・2段クルーン一発台テスト（20/20）
 c++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Werror \
   app/src/main/cpp/board_layout.cpp \
   app/src/main/cpp/physics_world.cpp \
   app/src/main/cpp/tests/physics_tests.cpp \
   -I app/src/main/cpp -o /tmp/vzone_physics_tests && /tmp/vzone_physics_tests
 
-# C++20 Oboe リアルタイムDSP・20曲シンセ・全回転ファンファーレ・ホール環境音・ライフサイクル回帰テスト（11/11, -DNDEBUG 有効）
+# C++20 3D 物理メダルプッシャー剛体テスト（8/8）
+c++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Werror \
+  app/src/main/cpp/medal_world.cpp \
+  app/src/main/cpp/tests/medal_tests.cpp \
+  -I app/src/main/cpp -o /tmp/vzone_medal_tests && /tmp/vzone_medal_tests
+
+# C++20 Oboe リアルタイムDSP・22曲シンセ・ステップアップ＆電磁バンパー音・ホール環境音テスト（12/12, -DNDEBUG 有効）
 c++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Wshadow -Werror -DVZONE_HOST_AUDIO_TEST \
   app/src/main/cpp/audio_engine.cpp \
   app/src/main/cpp/tests/audio_tests.cpp \
