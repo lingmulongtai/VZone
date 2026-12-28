@@ -28,7 +28,7 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
-## 実装済み機能（v3.4.1 — 超リアル 3D 物理メダルプッシャー「VZone メダル落としコーナー」× 8 種の独自物理パチンコ盤面＆2段クルーン一発台 × 8 盤面 1:1 セル盤面アート × ステップアップ＆ストーリー/バトル SP・V-STOCK × 全 22 機種）
+## 実装済み機能（v3.4.2 — 超リアル 3D 物理メダルプッシャー「VZone メダル落としコーナー」× 8 種の独自物理パチンコ盤面＆2段クルーン一発台 × 8 盤面 1:1 セル盤面アート × ステップアップ＆ストーリー/バトル SP・V-STOCK × 全 22 機種）
 
 - [x] **超リアル 3D 物理メダルプッシャー「VZone メダル落としコーナー（`MedalPusherScreen` / `MedalWorld` / `MedalPusherRenderer`）」を新搭載**:
   - 上部データランプの **`メダル`** ボタンからワンタップで切り替え可能（Filament / Oboe を完全排他管理）。
