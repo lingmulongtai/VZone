@@ -118,28 +118,28 @@ object ProceduralIblBuilder {
         engine.destroyTexture(equirect)
 
         val irradianceSh = floatArrayOf(
-            // Band 0: balanced neutral-daylight Japanese game-center ambient (zero white-out!)
-            0.84f, 0.83f, 0.82f,
-            // Band 1: overhead fluorescent ceiling dominance (+Y) with realistic dark horizontal shadow depth
-            0.42f, 0.41f, 0.40f,
-            0.14f, 0.14f, 0.15f,
+            // Band 0: calibrated neutral-warm indoor arcade hall ambient
+            0.78f, 0.77f, 0.75f,
+            // Band 1: overhead fluorescent troffer dominance (+Y) + gentle front hall fill (+Z)
+            0.34f, 0.33f, 0.32f,
+            0.16f, 0.15f, 0.14f,
             0.03f, 0.02f, 0.01f,
-            // Band 2: crisp metallic bevel & stacked coin edge contrast
+            // Band 2: rich metallic specular gradient for satin silver coins & brushed 304 steel
             0.04f, 0.03f, 0.02f,
-            0.08f, 0.08f, 0.07f,
-            0.18f, 0.17f, 0.16f,
-            0.04f, 0.04f, 0.03f,
-            0.09f, 0.09f, 0.08f
+            0.09f, 0.09f, 0.08f,
+            0.16f, 0.15f, 0.14f,
+            0.05f, 0.04f, 0.03f,
+            0.10f, 0.09f, 0.08f
         )
 
         val indirectLight = IndirectLight.Builder()
             .reflections(reflections)
             .irradiance(3, irradianceSh)
-            .intensity(31_000f)
+            .intensity(40_000f)
             .build(engine)
 
         val skybox = Skybox.Builder()
-            .color(0.055f, 0.058f, 0.068f, 1.0f)
+            .color(0.052f, 0.055f, 0.064f, 1.0f)
             .build(engine)
 
         return EnvironmentHandle(
@@ -171,24 +171,28 @@ object ProceduralIblBuilder {
             val sinT = sin(theta)
             val dy = cos(theta)
 
-            // Photoreal high-contrast game-center HDRI:
-            // Dark cabinet-interior equatorial band (carves crisp dark/silver stacked coin rims!)
-            // transitioning cleanly into bright neutral overhead fluorescent ceiling across BOTH +Z and -Z!
-            val upperMask = smoothstepInline(0.10f, 0.34f, dy)
-            val zenithLift = max(0f, dy)
-            val darkHorizonBand = softRectInline(dy + 0.04f, 0.16f, 0.12f)
-            val floorBounce = 0.16f + 0.10f * max(0f, -dy)
-            val ceilingAmbient = 0.68f + 0.42f * zenithLift
-            val baseLum = (ceilingAmbient * upperMask + floorBounce * (1f - upperMask)) *
-                (1f - 0.54f * darkHorizonBand)
+            // Physically calibrated Japanese game-center ceiling & room HDRI:
+            // Horizontal medals viewed at 23..29 deg pitch reflect along (dy ~ +0.42..+0.50, dz ~ -0.87..-0.91),
+            // and the vertical front brushed-stainless apron reflects along (dy ~ +0.42..+0.50, dz ~ +0.87..+0.91)!
+            // Placing luminous fluorescent ceiling troffer bays across BOTH grazing -Z and +Z bands (separated by
+            // realistic acoustic ceiling mullions) makes satin silver coins gleam bright natural cupronickel silver
+            // with silky tonal shifts across every coin face & crisp metallic separation in 14-layer stacks!
+            val ceilingMask = smoothstepInline(0.04f, 0.28f, dy)
+            val ceilingTileBase = 0.88f + 0.36f * max(0f, dy)
+            val wallAndFloorBase = 0.38f + 0.14f * max(0f, -dy)
+            val baseLum = ceilingTileBase * ceilingMask + wallAndFloorBase * (1f - ceilingMask)
 
-            val baseR = baseLum * 0.99f
-            val baseG = baseLum * 0.995f
-            val baseB = baseLum * 1.005f
+            val horizonCrease = softRectInline(dy + 0.03f, 0.07f, 0.08f)
+            val envLum = baseLum * (1f - 0.22f * horizonCrease)
 
-            // Overhead fluorescent softbox panel banks across -Z (reflected by horizontal medals!) and +Z
-            val midCeilingY = if (dy > 0.24f && dy < 0.78f) softRectInline(dy - 0.48f, 0.17f, 0.10f) else 0f
-            val highCeilingY = if (dy > 0.64f) smoothstepInline(0.64f, 0.88f, dy) else 0f
+            val baseR = envLum * 1.005f
+            val baseG = envLum * 0.996f
+            val baseB = envLum * 0.980f
+
+            val trofferLowY = if (dy > 0.16f && dy < 0.72f) softRectInline(dy - 0.42f, 0.19f, 0.08f) else 0f
+            val trofferHighY = if (dy > 0.56f && dy < 0.98f) softRectInline(dy - 0.78f, 0.16f, 0.06f) else 0f
+            val cabinetWallY = if (dy > -0.22f && dy < 0.24f) softRectInline(dy - 0.01f, 0.15f, 0.09f) else 0f
+            val bokehBandY = if (dy > -0.06f && dy < 0.34f) softRectInline(dy - 0.14f, 0.14f, 0.08f) else 0f
 
             for (x in 0 until width) {
                 val dx = sinT * sinPhiTable[x]
@@ -198,44 +202,75 @@ object ProceduralIblBuilder {
                 var g = baseG
                 var b = baseB
 
-                // 1. Crisp neutral-white overhead fluorescent ceiling diffusers over & behind pusher (-Z)
-                //    Reflected by flat horizontal silver coin faces -> luminous 72% photographic silver!
-                if (midCeilingY > 0f) {
-                    val rearBank = softRectInline(dz + 0.62f, 0.26f, 0.12f) *
-                        softRectInline(dx, 0.64f, 0.16f) *
-                        midCeilingY
-                    val frontBank = softRectInline(dz - 0.56f, 0.22f, 0.12f) *
-                        softRectInline(dx, 0.60f, 0.16f) *
-                        midCeilingY
-                    // Dark ceiling grid baffle stripes between diffusers for authentic metallic specular depth
-                    val baffle = 1f - 0.38f * softRectInline(abs(dx) - 0.30f, 0.045f, 0.025f)
-                    val bankLum = (2.65f * rearBank + 2.05f * frontBank) * baffle
+                // 1. Primary game-center overhead fluorescent ceiling light banks spanning BOTH -Z (dz = -0.32..-0.99,
+                //    reflected directly by flat horizontal silver coins & stainless pusher decks!) AND +Z (dz = +0.32..+0.99,
+                //    reflected by the vertical front stainless apron & tilted coins!).
+                if (trofferLowY > 0f) {
+                    val rearSpan = softRectInline(dz + 0.74f, 0.28f, 0.12f)
+                    val frontSpan = softRectInline(dz - 0.72f, 0.28f, 0.12f)
+                    // 3 distinct fluorescent bays with natural acoustic ceiling grid beams between them
+                    // so coins exhibit photographic metallic gradients instead of flat uniform white!
+                    val bayL = softRectInline(dx + 0.56f, 0.17f, 0.06f)
+                    val bayC = softRectInline(dx, 0.24f, 0.08f)
+                    val bayR = softRectInline(dx - 0.56f, 0.17f, 0.06f)
+                    val bayMask = (bayL * 0.92f + bayC * 1.12f + bayR * 0.92f).coerceAtMost(1.18f)
+                    // Subtle warm-neutral ceiling cross-baffle ripple along dy for curved metallic gradients
+                    val crossGrid = 0.84f + 0.16f * sin(dy * 24.0f)
+                    val bankLum = (2.75f * rearSpan + 2.35f * frontSpan) * bayMask * crossGrid * trofferLowY
                     if (bankLum > 0f) {
-                        r += bankLum * 1.005f
-                        g += bankLum * 1.00f
-                        b += bankLum * 0.99f
+                        r += bankLum * 1.012f
+                        g += bankLum * 0.998f
+                        b += bankLum * 0.974f
+                    }
+                    // Realistic medium-gray acoustic T-bar dividers between ceiling troffers
+                    val tbar = softRectInline(abs(dx) - 0.33f, 0.028f, 0.018f) * trofferLowY
+                    if (tbar > 0f) {
+                        val d = 1f - 0.30f * tbar
+                        r *= d; g *= d; b *= d
                     }
                 }
 
-                // 2. Twin parallel overhead fluorescent tubes spanning the ceiling zenith
-                if (highCeilingY > 0f) {
-                    val tubeA = softRectInline(dx + 0.28f, 0.09f, 0.04f) * highCeilingY
-                    val tubeB = softRectInline(dx - 0.28f, 0.09f, 0.04f) * highCeilingY
-                    val tubeLum = 3.25f * (tubeA + tubeB)
+                // 2. High-zenith twin parallel fluorescent ceiling tubes
+                if (trofferHighY > 0f) {
+                    val tubeL = softRectInline(dx + 0.26f, 0.09f, 0.04f)
+                    val tubeR = softRectInline(dx - 0.26f, 0.09f, 0.04f)
+                    val tubeLum = 3.10f * (tubeL + tubeR) * trofferHighY
                     if (tubeLum > 0f) {
-                        r += tubeLum
-                        g += tubeLum * 0.996f
-                        b += tubeLum * 0.990f
+                        r += tubeLum * 1.01f
+                        g += tubeLum * 1.00f
+                        b += tubeLum * 0.98f
                     }
                 }
 
-                // 3. Dark arcade cabinet side/front structural reflection pillars (gives coins solid 3D weight!)
-                val contrastRib = softRectInline(dy - 0.02f, 0.22f, 0.10f) * softRectInline(abs(dx) - 0.84f, 0.16f, 0.08f)
-                if (contrastRib > 0f) {
-                    val darken = 1f - 0.58f * contrastRib
-                    r *= darken
-                    g *= darken
-                    b *= darken
+                // 3. Surrounding arcade hall mullions & warm front hall reflection
+                if (cabinetWallY > 0f) {
+                    val pillar = softRectInline(abs(dx) - 0.84f, 0.11f, 0.06f) * cabinetWallY
+                    if (pillar > 0f) {
+                        val d = 1f - 0.34f * pillar
+                        r *= d; g *= d; b *= d
+                    }
+                    val warmFront = softRectInline(dz - 0.72f, 0.24f, 0.12f) * softRectInline(dx + 0.22f, 0.32f, 0.12f) * cabinetWallY
+                    if (warmFront > 0f) {
+                        r += 0.68f * warmFront
+                        g += 0.60f * warmFront
+                        b += 0.48f * warmFront
+                    }
+                }
+
+                // 4. Soft distant arcade marquee reflections (warm amber left, cool sky right)
+                if (bokehBandY > 0f) {
+                    val leftWarm = softRectInline(dx + 0.76f, 0.15f, 0.08f) * softRectInline(dz - 0.14f, 0.28f, 0.12f) * bokehBandY
+                    val rightCool = softRectInline(dx - 0.76f, 0.15f, 0.08f) * softRectInline(dz - 0.14f, 0.28f, 0.12f) * bokehBandY
+                    if (leftWarm > 0f) {
+                        r += 0.74f * leftWarm
+                        g += 0.62f * leftWarm
+                        b += 0.42f * leftWarm
+                    }
+                    if (rightCool > 0f) {
+                        r += 0.46f * rightCool
+                        g += 0.60f * rightCool
+                        b += 0.76f * rightCool
+                    }
                 }
 
                 halfPixels[outIdx++] = floatToHalfInline(r)
@@ -351,45 +386,63 @@ object ProceduralIblBuilder {
                     }
                 }
 
-                // 1. Primary overhead parlor ceiling fluorescent softbox panel (razor-crisp Cycles specular band!)
-                if (mayHitPrimary && dz > 0.22f && dx > -0.66f && dx < 0.54f) {
-                    val tiltedDy = dy - 0.54f + 0.10f * dx
-                    val dzSoft = smoothstepInline(0.22f, 0.52f, dz)
-                    val primaryDiffuser = softRectInline(dx + 0.06f, 0.48f, 0.09f) *
-                        softRectInline(tiltedDy, 0.125f, 0.036f) *
-                        dzSoft
-                    val primaryHotCore = softRectInline(dx + 0.06f, 0.40f, 0.055f) *
-                        softRectInline(tiltedDy, 0.062f, 0.022f) *
-                        smoothstepInline(0.28f, 0.56f, dz)
-                    val primaryLum = 12.6f * primaryDiffuser + 8.6f * primaryHotCore
+                // 1. Primary overhead parlor ceiling fluorescent troffer grid (multi-bay Cycles reflections,
+                //    eliminates flat smooth CG blobs on gold bezels & carves crisp liquid-chrome arcs on steel balls!)
+                if (mayHitPrimary && dz > 0.16f) {
+                    val tiltedDy = dy - 0.54f + 0.09f * dx
+                    val dzSoft = smoothstepInline(0.16f, 0.48f, dz)
+                    val bayL = softRectInline(dx + 0.42f, 0.135f, 0.036f)
+                    val bayC = softRectInline(dx + 0.02f, 0.155f, 0.040f)
+                    val bayR = softRectInline(dx - 0.38f, 0.135f, 0.036f)
+                    val yBand = softRectInline(tiltedDy, 0.115f, 0.032f)
+                    val yCore = softRectInline(tiltedDy, 0.056f, 0.018f)
+                    val primaryDiffuser = (bayL * 0.88f + bayC * 1.05f + bayR * 0.92f) * yBand * dzSoft
+                    val primaryHotCore = (bayL * 0.72f + bayC * 1.00f + bayR * 0.76f) * yCore * smoothstepInline(0.24f, 0.54f, dz)
+                    val primaryLum = 10.2f * primaryDiffuser + 7.2f * primaryHotCore
                     if (primaryLum > 0f) {
                         r += primaryLum
                         g += primaryLum * 0.985f
-                        b += primaryLum * 0.965f
+                        b += primaryLum * 0.962f
+                    }
+                    // Dark architectural ceiling mullions between troffer bays (sharp real-world contrast!)
+                    val mullion = (softRectInline(dx + 0.22f, 0.024f, 0.012f) +
+                        softRectInline(dx - 0.18f, 0.024f, 0.012f)) * yBand * dzSoft
+                    if (mullion > 0f) {
+                        val mDark = 1f - 0.52f * mullion.coerceAtMost(1f)
+                        r *= mDark; g *= mDark; b *= mDark
                     }
                 }
 
-                // 2. Parallel upper-zenith parlor aisle LED canopy strip
+                // 2. Parallel upper-zenith parlor aisle LED canopy strip + recessed circular halogen downlights
                 if (zenithY > 0f && dz > -0.15f) {
-                    val zenithStrip = softRectInline(dx - 0.04f, 0.58f, 0.10f) *
+                    val zenithStrip = softRectInline(dx - 0.04f, 0.54f, 0.09f) *
                         zenithY *
                         smoothstepInline(-0.15f, 0.22f, dz)
+                    val downlightPulse = 0.65f + 0.35f * sin(dx * 16.0f) * sin(dx * 16.0f)
                     if (zenithStrip > 0f) {
-                        r += 8.8f * zenithStrip
-                        g += 8.7f * zenithStrip
-                        b += 9.0f * zenithStrip
+                        r += 7.6f * zenithStrip * downlightPulse
+                        g += 7.4f * zenithStrip * downlightPulse
+                        b += 7.8f * zenithStrip * downlightPulse
                     }
                 }
 
-                // 3. Lower-front counter-angle softbox accent rib (sculpts curved bezels & brass pin domes!)
-                if (mayHitMidRib && dz > 0.55f && dx > -0.10f && dx < 0.62f) {
-                    val midRib = softRectInline(dx - 0.26f, 0.26f, 0.08f) *
-                        softRectInline(dy - 0.22f - 0.16f * dx, 0.045f, 0.022f) *
-                        smoothstepInline(0.55f, 0.85f, dz)
+                // 3. Lower-front counter-angle softbox accent rib + opposite-island signage reflection
+                if (mayHitMidRib && dz > 0.45f) {
+                    val midRib = softRectInline(dx - 0.26f, 0.22f, 0.06f) *
+                        softRectInline(dy - 0.22f - 0.14f * dx, 0.042f, 0.020f) *
+                        smoothstepInline(0.50f, 0.84f, dz)
+                    val leftSign = softRectInline(dx + 0.34f, 0.18f, 0.06f) *
+                        softRectInline(dy - 0.16f + 0.12f * dx, 0.036f, 0.018f) *
+                        smoothstepInline(0.45f, 0.80f, dz)
                     if (midRib > 0f) {
-                        r += 4.6f * midRib
-                        g += 4.55f * midRib
-                        b += 4.85f * midRib
+                        r += 4.2f * midRib
+                        g += 4.15f * midRib
+                        b += 4.45f * midRib
+                    }
+                    if (leftSign > 0f) {
+                        r += 2.6f * leftSign
+                        g += 2.15f * leftSign
+                        b += 1.65f * leftSign
                     }
                 }
 
