@@ -380,8 +380,8 @@ void MedalWorld::seedInitialField() {
     //    with natural irregular jitter & overlapping rims (eliminates synthetic polka-dot rows!)
     // -------------------------------------------------------------------------
     const int upperRows = 5;
-    const float upperZStart = -0.138f;
-    const float upperZStep = 0.0246f;
+    const float upperZStart = -0.136f;
+    const float upperZStep = 0.0262f;
     int upperCount = 0;
     for (int row = 0; row < upperRows; ++row) {
         float z = upperZStart + static_cast<float>(row) * upperZStep;
@@ -390,8 +390,8 @@ void MedalWorld::seedInitialField() {
         float xSpan = static_cast<float>(cols - 1) * xStep;
         for (int col = 0; col < cols; ++col) {
             if (upperCount >= 72) break;
-            float x = -0.5f * xSpan + static_cast<float>(col) * xStep + randUniform(-0.0022f, 0.0022f);
-            float zJit = clampf(z + randUniform(-0.0020f, 0.0020f), -0.146f, -0.036f);
+            float x = -0.5f * xSpan + static_cast<float>(col) * xStep + randUniform(-0.0020f, 0.0020f);
+            float zJit = clampf(z + randUniform(-0.0018f, 0.0018f), -0.144f, -0.029f);
             x = clampf(x, -0.190f, +0.190f);
             spawnBody(MedalKind::Silver1, {x, kUpperDeckY + sH + 0.0001f, zJit}, {}, flatCoinOrient(0.0f), false);
             ++upperCount;
@@ -404,28 +404,28 @@ void MedalWorld::seedInitialField() {
         MedalKind kind;
     };
     const ShingleSpot upperTopSpots[22] = {
-        {-0.162f, -0.124f, MedalKind::Silver1},
-        {-0.124f, -0.118f, MedalKind::Silver1},
-        {-0.086f, -0.126f, MedalKind::Silver1},
-        {-0.046f, -0.116f, MedalKind::Silver1},
-        {-0.004f, -0.124f, MedalKind::Gold10},
-        {+0.042f, -0.118f, MedalKind::Silver1},
-        {+0.082f, -0.125f, MedalKind::Silver1},
-        {+0.124f, -0.116f, MedalKind::Silver1},
-        {+0.162f, -0.122f, MedalKind::Silver1},
-        {-0.148f, -0.086f, MedalKind::Silver1},
-        {-0.104f, -0.092f, MedalKind::Silver1},
-        {-0.066f, -0.086f, MedalKind::Gold10},
-        {-0.024f, -0.090f, MedalKind::Silver1},
-        {+0.022f, -0.088f, MedalKind::Silver1},
-        {+0.066f, -0.086f, MedalKind::Gold10},
-        {+0.108f, -0.092f, MedalKind::Silver1},
-        {+0.150f, -0.084f, MedalKind::Silver1},
-        {-0.118f, -0.056f, MedalKind::Silver1},
-        {-0.052f, -0.058f, MedalKind::Silver1},
-        {+0.002f, -0.056f, MedalKind::Silver1},
-        {+0.056f, -0.058f, MedalKind::Gold10},
-        {+0.120f, -0.056f, MedalKind::Silver1},
+        {-0.162f, -0.102f, MedalKind::Silver1},
+        {-0.124f, -0.098f, MedalKind::Silver1},
+        {-0.086f, -0.102f, MedalKind::Silver1},
+        {-0.046f, -0.096f, MedalKind::Silver1},
+        {-0.004f, -0.100f, MedalKind::Gold10},
+        {+0.042f, -0.098f, MedalKind::Silver1},
+        {+0.082f, -0.102f, MedalKind::Silver1},
+        {+0.124f, -0.096f, MedalKind::Silver1},
+        {+0.162f, -0.100f, MedalKind::Silver1},
+        {-0.148f, -0.068f, MedalKind::Silver1},
+        {-0.104f, -0.072f, MedalKind::Silver1},
+        {-0.066f, -0.068f, MedalKind::Gold10},
+        {-0.024f, -0.070f, MedalKind::Silver1},
+        {+0.022f, -0.068f, MedalKind::Silver1},
+        {+0.066f, -0.068f, MedalKind::Gold10},
+        {+0.108f, -0.072f, MedalKind::Silver1},
+        {+0.150f, -0.066f, MedalKind::Silver1},
+        {-0.118f, -0.038f, MedalKind::Silver1},
+        {-0.052f, -0.036f, MedalKind::Silver1},
+        {+0.002f, -0.036f, MedalKind::Silver1},
+        {+0.056f, -0.038f, MedalKind::Gold10},
+        {+0.120f, -0.036f, MedalKind::Silver1},
     };
     for (const auto& sp : upperTopSpots) {
         float h = (sp.kind == MedalKind::Gold10) ? gH : sH;
@@ -462,8 +462,8 @@ void MedalWorld::seedInitialField() {
     const float towerClearRadius = ringRadius + kSilverRadius + kSilverRadius + 0.0040f;
     int lowerBaseCount = 0;
     const int lowerRows = 5;
-    const float lowerZStart = 0.062f;
-    const float lowerZStep = 0.0246f;
+    const float lowerZStart = 0.054f;
+    const float lowerZStep = 0.0258f;
     for (int row = 0; row < lowerRows; ++row) {
         float z = lowerZStart + static_cast<float>(row) * lowerZStep;
         int cols = (row % 2 == 0) ? 14 : 13;
@@ -498,19 +498,19 @@ void MedalWorld::seedInitialField() {
         {-0.136f, 0.128f, MedalKind::Gold10},
         {-0.104f, 0.130f, MedalKind::Silver1},
         {-0.074f, 0.132f, MedalKind::Silver1},
-        {-0.158f, 0.154f, MedalKind::Silver1},
-        {-0.124f, 0.156f, MedalKind::Silver1},
-        {-0.090f, 0.156f, MedalKind::Silver1},
-        {-0.056f, 0.155f, MedalKind::Silver1},
+        {-0.158f, 0.161f, MedalKind::Silver1},
+        {-0.124f, 0.163f, MedalKind::Silver1},
+        {-0.090f, 0.164f, MedalKind::Silver1},
+        {-0.056f, 0.162f, MedalKind::Silver1},
 
-        // Center-rear behind tower & center-front in front of tower
-        {-0.044f, 0.060f, MedalKind::Silver1},
-        {-0.015f, 0.059f, MedalKind::Silver1},
-        {+0.015f, 0.059f, MedalKind::Silver1},
-        {+0.044f, 0.060f, MedalKind::Silver1},
-        {-0.024f, 0.158f, MedalKind::Silver1},
-        {+0.002f, 0.159f, MedalKind::Silver1},
-        {+0.028f, 0.158f, MedalKind::Silver1},
+        // Center-rear behind tower & center-front poised right at the golden lip
+        {-0.044f, 0.056f, MedalKind::Silver1},
+        {-0.015f, 0.055f, MedalKind::Silver1},
+        {+0.015f, 0.055f, MedalKind::Silver1},
+        {+0.044f, 0.056f, MedalKind::Silver1},
+        {-0.024f, 0.162f, MedalKind::Silver1},
+        {+0.002f, 0.163f, MedalKind::Silver1},
+        {+0.028f, 0.162f, MedalKind::Silver1},
 
         // Right side carpet layer 2
         {+0.075f, 0.065f, MedalKind::Gold10},
@@ -525,10 +525,10 @@ void MedalWorld::seedInitialField() {
         {+0.104f, 0.130f, MedalKind::Silver1},
         {+0.136f, 0.128f, MedalKind::Gold10},
         {+0.166f, 0.126f, MedalKind::Silver1},
-        {+0.056f, 0.155f, MedalKind::Silver1},
-        {+0.090f, 0.156f, MedalKind::Silver1},
-        {+0.124f, 0.156f, MedalKind::Silver1},
-        {+0.158f, 0.154f, MedalKind::Silver1},
+        {+0.056f, 0.162f, MedalKind::Silver1},
+        {+0.090f, 0.164f, MedalKind::Silver1},
+        {+0.124f, 0.163f, MedalKind::Silver1},
+        {+0.158f, 0.161f, MedalKind::Silver1},
 
         // Layer-3 shingled mound accents flanking the tower
         {-0.152f, 0.082f, MedalKind::Silver1},
