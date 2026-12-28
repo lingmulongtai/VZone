@@ -1733,7 +1733,7 @@ object ProceduralMeshes {
     }
 
     /**
-     * Massive unobstructed edge-to-edge center OLED/IPS LCD panel recessed inside the 3D GRAPHICA cabinet frame.
+     * Massive unobstructed edge-to-edge center OLED/IPS LCD panel recessed inside the 3D cabinet frame.
      * Matches Filament SAMPLER_2D orientation (bottom -> v=0, top -> v=1) so Canvas Bitmaps render upright.
      */
     fun buildCenterLcdMesh(engine: Engine): MeshData = mesh(engine) {
@@ -1881,7 +1881,7 @@ object ProceduralMeshes {
         // 3. Central crown jewel housing at top apex
         boss(Vec(0.0f, 0.534f), 0.019f, 0.026f, 0.036f, sides = 8, bevel = 0.26f)
 
-        // 4. Right-side sculpted vertical informer pillar (inspired by Re:Zero right informer unit)
+        // 4. Right-side sculpted vertical informer pillar (parlor-style side informer unit)
         loftX(
             listOf(
                 XSection(0.214f, 0.240f, 0.478f, 0.014f, 0.026f, 0.003f),

@@ -53,7 +53,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val kruunHolesTrim: MaterialInstance
     val stageDeck: MaterialInstance
     val pinHighlightRing: MaterialInstance
-    // GRAPHICA Full-Body 3D Cabinet & Right-Highway Materials
+    // VZone Full-Body 3D Cabinet & Right-Highway Materials
     val cabinetChassisObsidian: MaterialInstance
     val opticalBoreBlack: MaterialInstance
     val upperBallTrayMetal: MaterialInstance
@@ -413,7 +413,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         // 11e6. Photoreal Per-Ball Contact Shadow (grounds every 11 mm steel ball onto the acrylic playfield!)
         ballContactShadow = createBallContactShadowInstance()
 
-        // 11f. GRAPHICA Iconic Glossy Pearl-White / Metallic Automotive Clearcoat Lower Armor
+        // 11f. VZone Iconic Glossy Pearl-White / Metallic Automotive Clearcoat Lower Armor
         graphicaPearlWhite = pbrMaterial.createInstance().apply {
             setParameter("baseColor", 0.92f, 0.94f, 0.98f)
             setParameter("metallic", 0.24f)
@@ -424,7 +424,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0f, 0f, 0f, 0f)
         }
 
-        // 11g. GRAPHICA Anodized High-Gloss Armor Accent Inlays (never flat plastic!)
+        // 11g. VZone Anodized High-Gloss Armor Accent Inlays (never flat plastic!)
         graphicaMatteBlack = pbrMaterial.createInstance().apply {
             setParameter("baseColor", 0.045f, 0.052f, 0.068f)
             setParameter("metallic", 0.78f)
@@ -865,6 +865,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
 
         // HERO 3D CRYSTAL PUSH DOME: Multi-color shimmering RGB disco-crystal prism sparkle on reach/jackpot,
         // blinding crimson on 先バレ, and serene ice-crystal breathing at idle (CNC cap stays crisp sculptural chrome!)
+        val capHueAng = timeSec * 8.5f
+        val capPrismR = 0.55f + 0.45f * kotlin.math.cos(capHueAng)
+        val capPrismG = 0.55f + 0.45f * kotlin.math.cos(capHueAng + 2.094f)
+        val capPrismB = 0.55f + 0.45f * kotlin.math.cos(capHueAng + 4.188f)
         when {
             sakiBareFlash > 0.04f -> {
                 crystalPushCoreLed.setParameter("coreColorA", 1.0f, 0.04f, 0.14f)
@@ -877,34 +881,52 @@ class PbrMaterialLibrary(private val engine: Engine) {
             rainbowStrobe || climaxExplode -> {
                 crystalPushCoreLed.setParameter("coreColorA", hueR, hueG, hueB)
                 crystalPushCoreLed.setParameter("coreColorB", hueB, hueR, hueG)
-                crystalPushCoreLed.setParameter("coreIntensity", 6.4f + 4.2f * fastStrobe + gimmickDropProgress * 2.2f)
-                crystalPushCoreLed.setParameter("corePhase", timeSec * 14.5f)
+                crystalPushCoreLed.setParameter("coreIntensity", 6.8f + 4.4f * fastStrobe + gimmickDropProgress * 2.4f)
+                crystalPushCoreLed.setParameter("corePhase", timeSec * 15.5f)
                 crystalPushCoreLed.setParameter("corePrismMode", 2.0f)
-                crystalPushCap.setParameter("emissiveColor", hueB, hueR, hueG, 0.16f + 0.16f * pulse)
+                crystalPushCap.setParameter("emissiveColor", capPrismR, capPrismG, capPrismB, 0.20f + 0.18f * pulse)
             }
             pushPromptActive -> {
                 crystalPushCoreLed.setParameter("coreColorA", 1.0f, 0.14f, 0.24f)
-                crystalPushCoreLed.setParameter("coreColorB", 1.0f, 0.88f, 0.18f)
-                crystalPushCoreLed.setParameter("coreIntensity", 5.2f + 4.0f * fastStrobe)
-                crystalPushCoreLed.setParameter("corePhase", timeSec * 12.0f)
+                crystalPushCoreLed.setParameter("coreColorB", capPrismR, capPrismG, capPrismB)
+                crystalPushCoreLed.setParameter("coreIntensity", 5.8f + 4.2f * fastStrobe)
+                crystalPushCoreLed.setParameter("corePhase", timeSec * 13.5f)
                 crystalPushCoreLed.setParameter("corePrismMode", 2.0f)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.48f, 0.14f, 0.18f + 0.18f * pulse)
+                crystalPushCap.setParameter(
+                    "emissiveColor",
+                    0.55f + 0.45f * capPrismR,
+                    0.35f * capPrismG + 0.25f,
+                    0.45f * capPrismB + 0.10f,
+                    0.20f + 0.18f * fastStrobe
+                )
             }
             hotSpin -> {
                 crystalPushCoreLed.setParameter("coreColorA", 1.0f, 0.16f, 0.32f)
-                crystalPushCoreLed.setParameter("coreColorB", 0.24f, 0.92f, 1.0f)
-                crystalPushCoreLed.setParameter("coreIntensity", 4.8f + 3.0f * pulse)
-                crystalPushCoreLed.setParameter("corePhase", timeSec * 10.5f)
+                crystalPushCoreLed.setParameter("coreColorB", capPrismB, capPrismR, capPrismG)
+                crystalPushCoreLed.setParameter("coreIntensity", 5.1f + 3.2f * pulse)
+                crystalPushCoreLed.setParameter("corePhase", timeSec * 11.2f)
                 crystalPushCoreLed.setParameter("corePrismMode", 2.0f)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.28f, 0.18f, 0.12f + 0.10f * pulse)
+                crystalPushCap.setParameter(
+                    "emissiveColor",
+                    0.5f + 0.5f * capPrismR,
+                    0.24f + 0.30f * capPrismG,
+                    0.18f + 0.35f * capPrismB,
+                    0.14f + 0.12f * pulse
+                )
             }
             feverActive -> {
                 crystalPushCoreLed.setParameter("coreColorA", 1.0f, 0.78f, 0.18f)
-                crystalPushCoreLed.setParameter("coreColorB", 0.96f, 0.22f, 0.88f)
-                crystalPushCoreLed.setParameter("coreIntensity", 5.2f + 3.4f * pulse)
-                crystalPushCoreLed.setParameter("corePhase", timeSec * 11.5f)
+                crystalPushCoreLed.setParameter("coreColorB", capPrismR, capPrismG, capPrismB)
+                crystalPushCoreLed.setParameter("coreIntensity", 5.6f + 3.6f * pulse)
+                crystalPushCoreLed.setParameter("corePhase", timeSec * 12.5f)
                 crystalPushCoreLed.setParameter("corePrismMode", 2.0f)
-                crystalPushCap.setParameter("emissiveColor", 1.0f, 0.68f, 0.20f, 0.12f + 0.10f * pulse)
+                crystalPushCap.setParameter(
+                    "emissiveColor",
+                    0.45f + 0.55f * capPrismR,
+                    0.35f + 0.45f * capPrismG,
+                    0.20f + 0.55f * capPrismB,
+                    0.15f + 0.13f * pulse
+                )
             }
             else -> {
                 val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 2.2f)
@@ -1396,20 +1418,20 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float sparkle = 1.0;
                     if (mode > 1.5) {
                         // Mode 2: Multi-color shimmering RGB disco-crystal prism sparkle across 3D crystal facets!
-                        float3 cell = floor(wp * 135.0 + float3(uv.x * 8.0, uv.y * 8.0, 0.0));
+                        float3 cell = floor(wp * 145.0 + float3(uv.x * 10.0, uv.y * 10.0, 0.0));
                         float h = sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453;
                         float cellSeed = fract(h);
-                        float hueAng = cellSeed * 6.28318 + uv.x * 9.4248 + phase * 0.85;
+                        float hueAng = cellSeed * 6.28318 + uv.x * 12.5663 + phase * 1.05;
                         float3 prismRgb = float3(
                             0.55 + 0.45 * cos(hueAng),
                             0.55 + 0.45 * cos(hueAng + 2.0944),
                             0.55 + 0.45 * cos(hueAng + 4.1888)
                         );
-                        float glintWave = clamp(0.5 + 0.5 * sin(cellSeed * 31.4159 + phase * 2.2 + uv.y * 18.8495), 0.0, 1.0);
+                        float glintWave = clamp(0.5 + 0.5 * sin(cellSeed * 37.6991 + phase * 2.4 + uv.y * 18.8495), 0.0, 1.0);
                         float glint2 = glintWave * glintWave;
-                        float glint = glint2 * glint2;
-                        emitCol = mix(emitCol, prismRgb, 0.78) + float3(0.45, 0.45, 0.50) * glint;
-                        sparkle = 0.72 + 0.78 * glint;
+                        float glint = glint2 * glint2 * 1.25;
+                        emitCol = mix(emitCol, prismRgb, 0.84) + float3(0.42, 0.46, 0.55) * glint;
+                        sparkle = 0.68 + 0.88 * glint;
                     } else if (mode > 0.5) {
                         // Mode 1: Blinding crimson Saki-Bare prism core detonation
                         float facet = 0.72 + 0.28 * sin(uv.x * 37.699 + phase * 1.4);
@@ -1456,17 +1478,20 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float energy = 1.0;
                     float3 col = mix(materialParams.ledColorA, materialParams.ledColorB, wave);
                     if (pat > 4.5) {
-                        // Mode 5: Full-spectrum rapid traveling rainbow prism chase across all 20 crystal prisms!
-                        float prismBand = floor(uv.x * 10.0) * 0.628318;
-                        float hAng = prismBand - phase * 1.15 + uv.y * 2.4;
+                        // Mode 5: Sharp discrete multi-color prism block rainbow wave across all 20 wing prisms & 12 side diamonds!
+                        float blockId = floor(uv.x * 20.0);
+                        float blockLocal = fract(uv.x * 20.0);
+                        float prismEdge = smoothstep(0.0, 0.14, blockLocal) * smoothstep(1.0, 0.86, blockLocal);
+                        float hAng = blockId * 0.8976 - phase * 1.35 + uv.y * 1.8;
                         col = float3(
-                            0.55 + 0.45 * cos(hAng),
-                            0.55 + 0.45 * cos(hAng + 2.0944),
-                            0.55 + 0.45 * cos(hAng + 4.1888)
+                            0.54 + 0.46 * cos(hAng),
+                            0.54 + 0.46 * cos(hAng + 2.0944),
+                            0.54 + 0.46 * cos(hAng + 4.1888)
                         );
-                        float chaser = 0.5 + 0.5 * sin(uv.x * 31.4159 - phase * 1.9);
-                        float strobe = 0.78 + 0.22 * sin(phase * 3.1 + prismBand);
-                        energy = (0.76 + 0.68 * chaser) * strobe;
+                        float chaser = 0.5 + 0.5 * sin(blockId * 1.2566 - phase * 2.2);
+                        float sharpChase = chaser * chaser;
+                        float strobe = 0.80 + 0.20 * sin(phase * 3.4 + blockId * 0.7854);
+                        energy = (0.48 + 0.96 * sharpChase) * (0.45 + 0.55 * prismEdge) * strobe;
                     } else if (pat > 3.5) {
                         // Mode 4: FEVER / Saki-Bare high-energy cascading strobe wave
                         float c1 = 0.5 + 0.5 * sin(uv.x * 31.4159 - phase * 1.35 + uv.y * 6.28318);
@@ -1475,18 +1500,22 @@ class PbrMaterialLibrary(private val engine: Engine) {
                         col = mix(materialParams.ledColorA, materialParams.ledColorB, wave);
                         energy = (0.68 + 0.62 * c1) * strobe;
                     } else if (pat > 2.5) {
-                        // Mode 3: Hot SP Racing Gold/Crimson high-contrast traveling chevron pulse
-                        float runner = 0.5 + 0.5 * sin(uv.x * 25.1327 - phase * 1.65);
-                        float sharp = smoothstep(0.18, 0.88, runner);
+                        // Mode 3: Hot SP Racing Gold/Crimson high-contrast per-prism traveling chevron pulse
+                        float blockId = floor(uv.x * 14.0);
+                        float runner = 0.5 + 0.5 * sin(blockId * 0.8976 - phase * 1.85);
+                        float sharp = smoothstep(0.16, 0.90, runner);
+                        sharp = sharp * sharp;
                         wave = sharp;
                         col = mix(materialParams.ledColorA, materialParams.ledColorB, wave);
-                        energy = 0.42 + 0.95 * sharp;
+                        energy = 0.34 + 1.08 * sharp;
                     } else if (pat > 1.5) {
-                        // Mode 2: Reach / PUSH alternating theater chase across individual prism blocks
-                        float alt = step(0.0, sin(uv.x * 37.6991 + phase * 1.2));
+                        // Mode 2: Reach / PUSH crisp alternating block theater chase across individual prism blocks & diamonds
+                        float blockId = floor(uv.x * 20.0);
+                        float stepPhase = floor(phase * 1.6);
+                        float alt = step(0.0, sin((blockId + stepPhase) * 3.14159265));
                         wave = alt;
                         col = mix(materialParams.ledColorA, materialParams.ledColorB, wave);
-                        energy = 0.55 + 0.65 * alt;
+                        energy = 0.36 + 0.96 * alt;
                     } else if (pat > 0.5) {
                         // Mode 1: Heso / Through entry bright upward prism ripple
                         float rip = 0.5 + 0.5 * sin(uv.x * 22.0 - phase * 1.4);

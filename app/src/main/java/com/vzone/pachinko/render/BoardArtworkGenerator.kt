@@ -20,13 +20,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 5
+ * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 16
  * flagship VZone machines:
  *   0 — e 鬼神・紅蓮ノ覚醒 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
- *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green AT-Field hex + Eva-violet circuits + CAUTION highway)
+ *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green barrier hex + violet circuits + CAUTION highway)
  *   2 — P 黄金聖騎士・極限ブレイド GOLD (Deep Crimson-Black Velvet + 24K sacred knight gold runes & dragon-scale border)
  *   3 — P 蒼海伝説・トロピカル PARADISE (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
  *   4 — P 機動戦姫 NEON CYBERPUNK (Midnight Cyber-Titanium + cyan/pink synthwave horizon & angular equalizer bars)
+ *   ...and machines 5..15 including PRISM_AURORA (14) and ABYSSAL_TIDE (15).
  *
  * All background ornamental filigree stays strictly low-contrast (alpha <= 35) over rich deep
  * playfield lacquer so 1.6 mm brass nails and 11 mm mirror-chrome steel balls pop with razor-sharp
@@ -130,6 +131,96 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 15: P 深淵海皇・アビスタイド Ω — Deep-Sea Trench Navy + Bioluminescent Teal + Molten Coral-Amber!
+        15 -> BoardPalette(
+            outerSurround = Color.rgb(4, 9, 18),
+            baseCenter = Color.rgb(12, 34, 58),
+            baseMid = Color.rgb(8, 22, 42),
+            baseRim = Color.rgb(5, 14, 28),
+            baseEdge = Color.rgb(3, 8, 18),
+            leftTintTop = Color.argb(34, 0, 229, 184),
+            leftTintMid = Color.argb(26, 255, 140, 36),
+            leftTintBot = Color.argb(24, 18, 152, 186),
+            aimArcColor = Color.argb(226, 0, 229, 184),
+            aimTickColor = Color.argb(236, 255, 140, 36),
+            warpAccent = Color.rgb(0, 229, 184),
+            windmillOuter = Color.rgb(0, 229, 184),
+            windmillInner = Color.rgb(255, 140, 36),
+            highwayFillTop = Color.argb(128, 10, 46, 68),
+            highwayFillMid = Color.argb(140, 62, 36, 18),
+            highwayFillBot = Color.argb(136, 12, 38, 60),
+            highwayRailOuter = Color.argb(246, 208, 230, 246),
+            highwayRailInner = Color.argb(232, 0, 229, 184),
+            highwayChevronPrimary = Color.rgb(0, 229, 184),
+            highwayChevronSecondary = Color.rgb(255, 140, 36),
+            throughInner = Color.rgb(0, 229, 184),
+            throughOuter = Color.rgb(12, 118, 134),
+            denchuInner = Color.rgb(255, 140, 36),
+            denchuOuter = Color.rgb(168, 68, 14),
+            attackerInner = Color.rgb(255, 168, 48),
+            attackerOuter = Color.rgb(14, 132, 148),
+            vLampInner = Color.rgb(0, 229, 184),
+            vLampOuter = Color.rgb(22, 118, 146),
+            hesoInner = Color.rgb(36, 224, 255),
+            hesoOuter = Color.rgb(16, 108, 168),
+            leftPocketInner = Color.rgb(0, 229, 184),
+            leftPocketOuter = Color.rgb(14, 108, 134),
+            stageGlowInner = Color.argb(118, 0, 229, 184),
+            stageGlowOuter = Color.argb(56, 255, 140, 36),
+            medalRimLight = Color.rgb(212, 234, 248),
+            medalRimDark = Color.rgb(26, 118, 128),
+            medalPlateTop = Color.rgb(10, 26, 48),
+            medalPlateBot = Color.rgb(5, 13, 26),
+            medalText = Color.rgb(236, 252, 255),
+            medalJewel = Color.rgb(255, 140, 36),
+            portalTrimOuter = Color.argb(244, 208, 230, 246),
+            portalTrimInner = Color.argb(200, 0, 229, 184)
+        )
+        // 14: e V-ZONE プリズム・オーロラ ∞ — Iridescent Prism Indigo + Neon Magenta + Aurora Cyan!
+        14 -> BoardPalette(
+            outerSurround = Color.rgb(6, 5, 16),
+            baseCenter = Color.rgb(24, 16, 58),
+            baseMid = Color.rgb(14, 10, 38),
+            baseRim = Color.rgb(8, 6, 24),
+            baseEdge = Color.rgb(5, 4, 16),
+            leftTintTop = Color.argb(34, 255, 64, 200),
+            leftTintMid = Color.argb(26, 54, 245, 255),
+            leftTintBot = Color.argb(24, 146, 98, 255),
+            aimArcColor = Color.argb(226, 54, 245, 255),
+            aimTickColor = Color.argb(236, 255, 72, 206),
+            warpAccent = Color.rgb(54, 245, 255),
+            windmillOuter = Color.rgb(54, 245, 255),
+            windmillInner = Color.rgb(255, 72, 206),
+            highwayFillTop = Color.argb(128, 34, 14, 72),
+            highwayFillMid = Color.argb(140, 18, 52, 86),
+            highwayFillBot = Color.argb(136, 52, 14, 68),
+            highwayRailOuter = Color.argb(246, 224, 236, 255),
+            highwayRailInner = Color.argb(232, 255, 72, 206),
+            highwayChevronPrimary = Color.rgb(54, 245, 255),
+            highwayChevronSecondary = Color.rgb(255, 72, 206),
+            throughInner = Color.rgb(54, 245, 255),
+            throughOuter = Color.rgb(24, 96, 178),
+            denchuInner = Color.rgb(255, 72, 206),
+            denchuOuter = Color.rgb(156, 20, 128),
+            attackerInner = Color.rgb(255, 208, 72),
+            attackerOuter = Color.rgb(176, 36, 148),
+            vLampInner = Color.rgb(255, 72, 206),
+            vLampOuter = Color.rgb(38, 128, 218),
+            hesoInner = Color.rgb(255, 198, 64),
+            hesoOuter = Color.rgb(168, 34, 146),
+            leftPocketInner = Color.rgb(54, 245, 255),
+            leftPocketOuter = Color.rgb(34, 98, 184),
+            stageGlowInner = Color.argb(118, 54, 245, 255),
+            stageGlowOuter = Color.argb(56, 255, 72, 206),
+            medalRimLight = Color.rgb(238, 246, 255),
+            medalRimDark = Color.rgb(112, 92, 168),
+            medalPlateTop = Color.rgb(22, 14, 52),
+            medalPlateBot = Color.rgb(9, 6, 24),
+            medalText = Color.rgb(248, 252, 255),
+            medalJewel = Color.rgb(255, 64, 200),
+            portalTrimOuter = Color.argb(244, 224, 236, 255),
+            portalTrimInner = Color.argb(200, 54, 245, 255)
+        )
         // 13: P 羽根モノ・ロイヤルファラオ 16R — Royal Egyptian Lapis-Sapphire Velvet + Turquoise Scarab + 24K Gold!
         13 -> BoardPalette(
             outerSurround = Color.rgb(5, 7, 16),
@@ -490,7 +581,7 @@ object BoardArtworkGenerator {
             portalTrimOuter = Color.argb(236, 255, 182, 48),
             portalTrimInner = Color.argb(175, 236, 46, 24)
         )
-        // 1: e 蒼穹のヴァルキリー IMPACT — Neon Acid-Green + Eva Violet + Industrial Hazard Amber/Yellow (ZERO Re:Zero pink!)
+        // 1: e 蒼穹のヴァルキリー IMPACT — Neon Acid-Green + Tactical Violet + Industrial Hazard Amber/Yellow
         1 -> BoardPalette(
             outerSurround = Color.rgb(6, 7, 11),
             baseCenter = Color.rgb(26, 28, 36),
@@ -809,19 +900,21 @@ object BoardArtworkGenerator {
         // 3. Bespoke low-contrast hot-stamped metallic foil theme artwork (embedded under clearcoat laminate!)
         when (themeIndex) {
             0 -> drawOnigakariFiligree(c, portalCx, portalCy, portalR)
-            1 -> drawEvaAtFieldBackdrop(c, portalCx, portalCy, portalR)
-            2 -> drawGaroMakaiBackdrop(c, portalCx, portalCy, portalR)
+            1 -> drawValkyrieHexBackdrop(c, portalCx, portalCy, portalR)
+            2 -> drawGoldenKnightBackdrop(c, portalCx, portalCy, portalR)
             3 -> drawOceanLagoonBackdrop(c, portalCx, portalCy, portalR)
             4 -> drawNeonCyberBackdrop(c, portalCx, portalCy, portalR)
             5 -> drawHanemonoArtDecoBackdrop(c, portalCx, portalCy, portalR)
             6 -> drawHaouSevenStarBackdrop(c, portalCx, portalCy, portalR)
-            7 -> drawLupinVaultBackdrop(c, portalCx, portalCy, portalR)
+            7 -> drawPhantomVaultBackdrop(c, portalCx, portalCy, portalR)
             8 -> drawSengokuMakieBackdrop(c, portalCx, portalCy, portalR)
             9 -> drawStellarCathedralBackdrop(c, portalCx, portalCy, portalR)
             10 -> drawRaijinThunderBackdrop(c, portalCx, portalCy, portalR)
             11 -> drawDragonPhoenixBackdrop(c, portalCx, portalCy, portalR)
             12 -> drawCrimsonValkyrieBackdrop(c, portalCx, portalCy, portalR)
             13 -> drawRoyalPharaohBackdrop(c, portalCx, portalCy, portalR)
+            14 -> drawPrismAuroraBackdrop(c, portalCx, portalCy, portalR)
+            15 -> drawAbyssalTideBackdrop(c, portalCx, portalCy, portalR)
         }
 
         val isHanemono = MachineId.entries.getOrNull(themeIndex)?.isHanemono == true
@@ -1402,16 +1495,16 @@ object BoardArtworkGenerator {
     }
 
     // -------------------------------------------------------------------------
-    // THEME 1: e 蒼穹のヴァルキリー IMPACT — Acid-Green AT-Field Hex Grid + Eva-Violet Circuits (alpha <= 35)
+    // THEME 1: e 蒼穹のヴァルキリー IMPACT — Acid-Green Barrier Hex Grid + Tactical Violet Circuits (alpha <= 35)
     // -------------------------------------------------------------------------
-    private fun drawEvaAtFieldBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
+    private fun drawValkyrieHexBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
         val hexPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1.6f
             color = Color.argb(28, 46, 255, 118)
         }
 
-        // Clean hexagonal AT-Field honeycomb lattice
+        // Clean hexagonal tactical barrier honeycomb lattice
         val hexR = 34f
         val dx = hexR * 1.5f
         val dy = hexR * sqrt(3f)
@@ -1440,7 +1533,7 @@ object BoardArtworkGenerator {
             col++
         }
 
-        // Concentric octagonal AT-Field interference rings
+        // Concentric octagonal tactical barrier interference rings
         val octPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2.4f
@@ -1461,7 +1554,7 @@ object BoardArtworkGenerator {
             octPaint.color = Color.argb(26, 62, 255, 132)
         }
 
-        // Eva-violet precision tactical circuit lines + terminal node pads
+        // Tactical violet precision circuit lines + terminal node pads
         val circuitStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2.4f
@@ -1493,7 +1586,7 @@ object BoardArtworkGenerator {
     // -------------------------------------------------------------------------
     // THEME 2: P 黄金聖騎士・極限ブレイド GOLD — 24K Sacred Knight Gold Runes & Dragon-Scale Border (alpha <= 35)
     // -------------------------------------------------------------------------
-    private fun drawGaroMakaiBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
+    private fun drawGoldenKnightBackdrop(c: Canvas, cx: Float, cy: Float, portalR: Float) {
         val goldStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             color = Color.argb(34, 255, 206, 78)
@@ -1516,7 +1609,7 @@ object BoardArtworkGenerator {
             goldStroke.color = Color.argb(26, 255, 196, 66)
         }
 
-        // Concentric Makai rune compass rings
+        // Concentric sacred knight rune compass rings
         goldStroke.strokeWidth = 2.5f
         goldStroke.color = Color.argb(34, 255, 212, 86)
         val outerRuneR = wr(0.168f)
@@ -1527,7 +1620,7 @@ object BoardArtworkGenerator {
         c.drawCircle(cx, cy, innerRuneR, goldStroke)
         c.drawCircle(cx, cy, wr(0.116f), goldStroke)
 
-        // 16 angular sacred Makai rune glyphs engraved around the ring band
+        // 16 angular sacred knight rune glyphs engraved around the ring band
         goldStroke.strokeWidth = 2.1f
         goldStroke.color = Color.argb(33, 255, 214, 92)
         val midRuneR = (outerRuneR + innerRuneR) * 0.5f
@@ -1551,7 +1644,7 @@ object BoardArtworkGenerator {
             c.restore()
         }
 
-        // 4 cardinal Makai diamond crests
+        // 4 cardinal sacred diamond crests
         goldStroke.strokeWidth = 1.8f
         goldStroke.color = Color.argb(28, 255, 190, 68)
         for (k in 0 until 4) {
@@ -1793,7 +1886,7 @@ object BoardArtworkGenerator {
         c.save()
         c.clipPath(rightLanePath)
         when (themeIndex) {
-            // Eva Impact: Industrial yellow-black CAUTION diagonal hazard edge stripes!
+            // Valkyrie Impact: Industrial yellow-black CAUTION diagonal hazard edge stripes!
             1 -> {
                 val hazardYellow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.FILL
@@ -1837,7 +1930,7 @@ object BoardArtworkGenerator {
                 }
             }
 
-            // Garo Gold: Molten solar-gold & ruby flame tongue accents along outer edge
+            // Golden Knight: Molten solar-gold & ruby flame tongue accents along outer edge
             2 -> {
                 val flamePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
@@ -1947,6 +2040,41 @@ object BoardArtworkGenerator {
                     laserPaint.color = if (i % 2 == 0) Color.argb(118, 255, 52, 96) else Color.argb(102, 224, 240, 255)
                     c.drawLine(sx - 26f, sy - 8f, sx, sy + 10f, laserPaint)
                     c.drawLine(sx + 26f, sy - 8f, sx, sy + 10f, laserPaint)
+                }
+            }
+
+            // Prism Aurora: Diagonal iridescent prism refraction chevrons inside the right highway
+            14 -> {
+                val prismPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.4f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                for (i in 0 until 7) {
+                    val sy = wy(0.436f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    prismPaint.color = when (i % 3) {
+                        0 -> Color.argb(118, 54, 245, 255)
+                        1 -> Color.argb(112, 255, 72, 206)
+                        else -> Color.argb(108, 255, 212, 86)
+                    }
+                    c.drawLine(sx - 24f, sy - 10f, sx, sy + 10f, prismPaint)
+                    c.drawLine(sx + 24f, sy - 10f, sx, sy + 10f, prismPaint)
+                }
+            }
+
+            // Abyssal Tide: Bioluminescent tidal sonar wave arcs inside the right highway
+            15 -> {
+                val sonarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.4f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                for (i in 0 until 7) {
+                    val sy = wy(0.434f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    sonarPaint.color = if (i % 2 == 0) Color.argb(118, 0, 229, 184) else Color.argb(106, 255, 140, 36)
+                    c.drawArc(RectF(sx - 26f, sy - 14f, sx + 26f, sy + 14f), 195f, 150f, false, sonarPaint)
                 }
             }
         }
@@ -2703,7 +2831,7 @@ object BoardArtworkGenerator {
      * Theme 7: P 怪盗ファントム・トリガー GOLD — Subtle Monte-Carlo Safe-Dial Rings & Emerald Laser Crosshair
      * strictly at alpha <= 32 over deep midnight casino emerald velvet!
      */
-    private fun drawLupinVaultBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+    private fun drawPhantomVaultBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         // Concentric gold combination safe-dial calibration rings
         p.color = Color.argb(30, 255, 218, 92)
@@ -2928,6 +3056,96 @@ object BoardArtworkGenerator {
                 cy + (sin(a) * r * 0.34f).toFloat(),
                 cx + (cos(a) * r * 0.86f).toFloat(),
                 cy + (sin(a) * r * 0.86f).toFloat(),
+                p
+            )
+        }
+    }
+
+    /**
+     * Theme 14: e V-ZONE プリズム・オーロラ ∞ — Concentric prism refraction rings & aurora rays
+     * strictly at alpha <= 32 over deep iridescent prism indigo!
+     */
+    private fun drawPrismAuroraBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric prism refraction rings (magenta / cyan / violet alpha <= 30)
+        p.color = Color.argb(30, 54, 245, 255)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(28, 255, 72, 206)
+        p.strokeWidth = 1.9f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+        p.color = Color.argb(24, 178, 122, 255)
+        p.strokeWidth = 1.6f
+        c.drawCircle(cx, cy, r * 0.56f, p)
+
+        // 8-point prism refraction aurora rays + octagonal crystal facet grid
+        for (i in 0 until 16) {
+            val a = i * (PI / 8.0)
+            p.color = when (i % 3) {
+                0 -> Color.argb(26, 54, 245, 255)
+                1 -> Color.argb(24, 255, 72, 206)
+                else -> Color.argb(22, 255, 218, 96)
+            }
+            p.strokeWidth = if (i % 2 == 0) 2.1f else 1.3f
+            c.drawLine(
+                cx + (cos(a) * r * 0.36f).toFloat(),
+                cy + (sin(a) * r * 0.36f).toFloat(),
+                cx + (cos(a) * r * 0.88f).toFloat(),
+                cy + (sin(a) * r * 0.88f).toFloat(),
+                p
+            )
+        }
+        p.color = Color.argb(24, 232, 244, 255)
+        p.strokeWidth = 1.5f
+        val oct = Path()
+        for (k in 0 until 8) {
+            val a = Math.toRadians(k * 45.0 + 22.5)
+            val vx = cx + (cos(a) * r * 0.72f).toFloat()
+            val vy = cy + (sin(a) * r * 0.72f).toFloat()
+            if (k == 0) oct.moveTo(vx, vy) else oct.lineTo(vx, vy)
+        }
+        oct.close()
+        c.drawPath(oct, p)
+    }
+
+    /**
+     * Theme 15: P 深淵海皇・アビスタイド Ω — Bioluminescent sonar pulse rings & geometric trident fins
+     * strictly at alpha <= 32 over deep-sea trench navy!
+     */
+    private fun drawAbyssalTideBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        // Concentric deep-sea sonar pulse rings (alpha <= 30)
+        p.color = Color.argb(30, 0, 229, 184)
+        p.strokeWidth = 2.4f
+        c.drawCircle(cx, cy, r * 0.88f, p)
+        p.color = Color.argb(26, 255, 140, 36)
+        p.strokeWidth = 1.8f
+        c.drawCircle(cx, cy, r * 0.72f, p)
+        p.color = Color.argb(24, 36, 224, 255)
+        p.strokeWidth = 1.6f
+        c.drawCircle(cx, cy, r * 0.56f, p)
+
+        // Geometric trident hydro-fin arcs flanking left & right hemispheres
+        for (dir in floatArrayOf(-1f, 1f)) {
+            for (k in 0..2) {
+                val rFin = r * (0.58f + k * 0.13f)
+                p.color = if (k % 2 == 0) Color.argb(28, 0, 229, 184) else Color.argb(24, 255, 140, 36)
+                p.strokeWidth = 2.0f
+                val arcRect = RectF(cx - rFin, cy - rFin, cx + rFin, cy + rFin)
+                val startDeg = if (dir < 0f) 140f else -40f
+                c.drawArc(arcRect, startDeg, 80f, false, p)
+            }
+        }
+        // Subtle 12-tick sonar bearing marks
+        p.color = Color.argb(26, 0, 229, 184)
+        p.strokeWidth = 1.6f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.82f).toFloat(),
+                cy + (sin(a) * r * 0.82f).toFloat(),
+                cx + (cos(a) * r * 0.90f).toFloat(),
+                cy + (sin(a) * r * 0.90f).toFloat(),
                 p
             )
         }

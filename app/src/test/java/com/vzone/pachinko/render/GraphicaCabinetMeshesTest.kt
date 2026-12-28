@@ -239,7 +239,9 @@ class GraphicaCabinetMeshesTest {
             "RaijinGodGimmick" to GraphicaCabinetMeshes.buildRaijinGodGimmickRaw(),
             "DragonPhoenixGimmick" to GraphicaCabinetMeshes.buildDragonPhoenixGimmickRaw(),
             "CrimsonValkyrieGimmick" to GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickRaw(),
-            "RoyalPharaohGimmick" to GraphicaCabinetMeshes.buildRoyalPharaohGimmickRaw()
+            "RoyalPharaohGimmick" to GraphicaCabinetMeshes.buildRoyalPharaohGimmickRaw(),
+            "PrismAuroraGimmick" to GraphicaCabinetMeshes.buildPrismAuroraGimmickRaw(),
+            "AbyssalTideGimmick" to GraphicaCabinetMeshes.buildAbyssalTideGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -362,6 +364,8 @@ class GraphicaCabinetMeshesTest {
         val dragonPhoenix = auditRawMesh("DragonPhoenixPushCap", GraphicaCabinetMeshes.buildDragonPhoenixPushCapRaw())
         val crimsonValkyrie = auditRawMesh("CrimsonValkyriePushCap", GraphicaCabinetMeshes.buildCrimsonValkyriePushCapRaw())
         val royalPharaoh = auditRawMesh("RoyalPharaohPushCap", GraphicaCabinetMeshes.buildRoyalPharaohPushCapRaw())
+        val prismAurora = auditRawMesh("PrismAuroraPushCap", GraphicaCabinetMeshes.buildPrismAuroraPushCapRaw())
+        val abyssalTide = auditRawMesh("AbyssalTidePushCap", GraphicaCabinetMeshes.buildAbyssalTidePushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -373,8 +377,10 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("DragonPhoenixPushCap", dragonPhoenix)
         assertWatertightSolid("CrimsonValkyriePushCap", crimsonValkyrie)
         assertWatertightSolid("RoyalPharaohPushCap", royalPharaoh)
+        assertWatertightSolid("PrismAuroraPushCap", prismAurora)
+        assertWatertightSolid("AbyssalTidePushCap", abyssalTide)
 
-        // Exact outer diameter & height match across all 14 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 16 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
@@ -383,7 +389,9 @@ class GraphicaCabinetMeshesTest {
             "RaijinPushCap" to raijin,
             "DragonPhoenixPushCap" to dragonPhoenix,
             "CrimsonValkyriePushCap" to crimsonValkyrie,
-            "RoyalPharaohPushCap" to royalPharaoh
+            "RoyalPharaohPushCap" to royalPharaoh,
+            "PrismAuroraPushCap" to prismAurora,
+            "AbyssalTidePushCap" to abyssalTide
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -1606,6 +1614,42 @@ class GraphicaCabinetMeshesTest {
             "RoyalPharaohPushCap triangle count should be in [4500, 6500] (was ${stats.triangles})",
             stats.triangles in 4500..6500
         )
+    }
+
+    @Test
+    fun prismAuroraGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildPrismAuroraGimmickRaw()
+        val stats = auditRawMesh("PrismAuroraGimmick", raw)
+        assertWatertightSolid("PrismAuroraGimmick", stats)
+
+        // Exact envelope parity:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("PrismAuroraGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("PrismAuroraGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("PrismAuroraGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("PrismAuroraGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("PrismAuroraGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("PrismAuroraGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Twin refracting crystal wings must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Aurora crown & pendulum spires must span exact symmetric Y", abs(stats.minY + stats.maxY) < 1e-5f)
+    }
+
+    @Test
+    fun abyssalTideGimmickIsWatertightWithinStrictBounds() {
+        val raw = GraphicaCabinetMeshes.buildAbyssalTideGimmickRaw()
+        val stats = auditRawMesh("AbyssalTideGimmick", raw)
+        assertWatertightSolid("AbyssalTideGimmick", stats)
+
+        // Exact envelope parity:
+        // x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+        assertEquals("AbyssalTideGimmick minX", -0.0868f, stats.minX, 1e-5f)
+        assertEquals("AbyssalTideGimmick maxX", 0.0868f, stats.maxX, 1e-5f)
+        assertEquals("AbyssalTideGimmick minY", -0.0432f, stats.minY, 1e-5f)
+        assertEquals("AbyssalTideGimmick maxY", 0.0432f, stats.maxY, 1e-5f)
+        assertEquals("AbyssalTideGimmick minZ", 0.0142f, stats.minZ, 1e-5f)
+        assertEquals("AbyssalTideGimmick maxZ", 0.0260f, stats.maxZ, 1e-5f)
+        assertTrue("Dual swept hydro-fin blades must be symmetric in X", abs(stats.minX + stats.maxX) < 1e-5f)
+        assertTrue("Trident crest & keel anchor must span exact symmetric Y", abs(stats.minY + stats.maxY) < 1e-5f)
     }
 
     @Test

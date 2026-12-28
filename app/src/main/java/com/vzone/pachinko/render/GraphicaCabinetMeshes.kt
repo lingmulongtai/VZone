@@ -19,8 +19,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Full-body 3D industrial cabinet & playfield hardware meshes for the Daito Giken
- * GRAPHICA (e Re:Zero Onigakari 2 style) pachinko cabinet.
+ * Full-body 3D industrial cabinet & playfield hardware meshes for the original
+ * VZone flagship curved-armor pachinko cabinet.
  *
  * Coordinate system (SI meters, matching the 480 Hz C++20 physics engine 1:1):
  * - Playfield face: z = 0.0f
@@ -227,7 +227,7 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 3. Iconic GRAPHICA Pearl-White Sculpted Lower Armor
+    // 3. Iconic VZone Pearl-White Sculpted Lower Armor
     // -------------------------------------------------------------------------
 
     fun buildGraphicaWhiteArmorMesh(engine: Engine): MeshData =
@@ -353,7 +353,7 @@ object GraphicaCabinetMeshes {
         // Build left and right sweeping sculpted 3D pearl-white cheeks across y in [-0.192, +0.036].
         // Front surface curves smoothly forward in Z from +0.028m at outer flanks to +0.094m
         // hugging the central PUSH tower bay, with a recessed circular pocket on the lower-right
-        // for the GRAPHICA rotary handle!
+        // for the sculpted V-spoke rotary handle!
         val cols = 14
         val rows = 10
         for (isRight in listOf(false, true)) {
@@ -496,7 +496,7 @@ object GraphicaCabinetMeshes {
     // -------------------------------------------------------------------------
     // 4e. Permanent Non-Emissive Jet-Black LED Wing Housing & Divider Ribs
     //     Separated from buildGraphicaBlackArmorMesh so metallic gold cabinets
-    //     (Lupin, Garo, Sengoku, etc.) always bind razor-sharp matte obsidian
+    //     (Phantom Trigger, Golden Knight, Sengoku, etc.) always bind razor-sharp matte obsidian
     //     dividers cradling the 20 crystal prism LED blocks.
     // -------------------------------------------------------------------------
 
@@ -1293,8 +1293,8 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 9b. Machine #2 PUSH Cap: EVA-01 Double Hexagonal AT-Field Tactical Lock +
-    //     Recessed Triangular NERV-Style Core Crystal Dome (r <= 0.0500m, z in [0, +0.0250m])
+    // 9b. Machine #2 PUSH Cap: Valkyrie Double Hexagonal Tactical Barrier Lock +
+    //     Recessed Triangular Core Crystal Dome (r <= 0.0500m, z in [0, +0.0250m])
     // -------------------------------------------------------------------------
 
     fun buildEvaPushCapMesh(engine: Engine): MeshData =
@@ -1320,14 +1320,14 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // Outer Hexagonal AT-Field Tactical Lock Bezel (flat-top at 30 deg, r = 0.0338m)
+        // Outer Hexagonal Tactical Barrier Lock Bezel (flat-top at 30 deg, r = 0.0338m)
         val outerHexPath = List(7) { i ->
             val a = ((i % 6) * 60.0 + 30.0) * PI / 180.0
             CabCut(V2(cos(a).toFloat() * 0.0338f, sin(a).toFloat() * 0.0338f), width = 0.0028f)
         }
         sweep(outerHexPath, low = 0.0136f, high = 0.0196f, bevel = 0.44f, closed = true)
 
-        // 6 heavy tactical corner lock clamps anchoring the outer AT-Field hex into the bezel collar
+        // 6 heavy tactical corner lock clamps anchoring the outer barrier hex into the bezel collar
         for (i in 0 until 6) {
             val a = (i * 60.0 + 30.0) * PI / 180.0
             val c = cos(a).toFloat()
@@ -1343,14 +1343,14 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // Inner Rotated Hexagonal AT-Field Resonance Ring (0 deg orientation, r = 0.0252m)
+        // Inner Rotated Hexagonal Barrier Resonance Ring (0 deg orientation, r = 0.0252m)
         val innerHexPath = List(7) { i ->
             val a = ((i % 6) * 60.0) * PI / 180.0
             CabCut(V2(cos(a).toFloat() * 0.0252f, sin(a).toFloat() * 0.0252f), width = 0.0023f)
         }
         sweep(innerHexPath, low = 0.0140f, high = 0.0208f, bevel = 0.44f, closed = true)
 
-        // 6 radial cyber-lock bridge struts connecting outer & inner AT-Field hex rings
+        // 6 radial cyber-lock bridge struts connecting outer & inner barrier hex rings
         for (i in 0 until 6) {
             val a = (i * 60.0) * PI / 180.0
             val c = cos(a).toFloat()
@@ -1366,7 +1366,7 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // Inverted Equilateral NERV-Style Triangular Tactical Frame (pointing -Y)
+        // Inverted Equilateral Triangular Tactical Frame (pointing -Y)
         val triR = 0.0196f
         val triVerts2D = List(3) { i ->
             val a = (-90.0 + i * 120.0) * PI / 180.0
@@ -1380,7 +1380,7 @@ object GraphicaCabinetMeshes {
         )
         sweep(triFramePath, low = 0.0142f, high = 0.0214f, bevel = 0.44f, closed = true)
 
-        // Recessed Triangular Core Crystal Dome rising cleanly inside the NERV frame to z = +0.0248m
+        // Recessed Triangular Core Crystal Dome rising cleanly inside the triangular frame to z = +0.0248m
         val coreR = 0.0138f
         val coreSteps = 6
         val coreRings = List(coreSteps) { k ->
@@ -1413,8 +1413,8 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 9c. Machine #3 PUSH Cap: GARO Sculpted Golden Wolf-Fang Crest &
-    //     Crossed Makai Blade Crossguard Boss (r <= 0.0500m, z in [0, +0.0250m])
+    // 9c. Machine #3 PUSH Cap: Golden Knight Sculpted Wolf-Fang Crest &
+    //     Crossed Sacred Blade Crossguard Boss (r <= 0.0500m, z in [0, +0.0250m])
     // -------------------------------------------------------------------------
 
     fun buildGaroPushCapMesh(engine: Engine): MeshData =
@@ -1432,7 +1432,7 @@ object GraphicaCabinetMeshes {
             boss(V3(c * 0.0392f, s * 0.0392f, 0f), 0.0028f, 0.0112f, 0.0168f, sides = 6, bevel = 0.32f)
         }
 
-        // Crossed Twin-Edged Makai Blades at +/-45 deg spanning r = 0.0345m
+        // Crossed Twin-Edged Sacred Knight Blades at +/-45 deg spanning r = 0.0345m
         for (deg in floatArrayOf(45f, -45f)) {
             val rad = deg * PI / 180.0
             val dx = cos(rad).toFloat()
@@ -1513,7 +1513,7 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // Winged Horizontal Makai Crossguard Boss framing the central jewel
+        // Winged Horizontal Sacred Crossguard Boss framing the central jewel
         val crossguard = listOf(
             V2(-0.0265f, 0.002f),
             V2(-0.0160f, -0.0075f),
@@ -1526,7 +1526,7 @@ object GraphicaCabinetMeshes {
         )
         extrudeBeveledPoly(crossguard, zBack = 0.0160f, zFront = 0.0228f, bevelXY = 0.0016f, bevelZ = 0.0020f)
 
-        // Central Royal Makai Octagonal Bezel + Crowned Diamond Boss peaking cleanly at z = +0.0248m
+        // Central Royal Knight Octagonal Bezel + Crowned Diamond Boss peaking cleanly at z = +0.0248m
         boss(V3.ZERO, 0.0112f, 0.0190f, 0.0234f, sides = 8, bevel = 0.30f)
         diamondGem(0f, 0f, 0.0222f, rx = 0.0072f, ry = 0.0086f, depthFront = 0.0026f, depthBack = 0.0016f, uBase = 0.5f)
     }
@@ -1833,7 +1833,7 @@ object GraphicaCabinetMeshes {
 
     internal fun buildHaouPushCapRaw(): RawMesh = rawMesh {
         // Exact 36-flute CNC knurled outer watch bezel + armored recessed medallion stage
-        // matching buildGaroPushCapMesh & buildHanemonoPushCapMesh bounds identically.
+        // matching Golden Knight & Hanemono PUSH cap bounds identically.
         pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0144f, outerRimZ = 0.0154f)
 
         // 7-Star Constellation Ring around the outer watch collar (7 faceted diamond stars + 7 shock lugs)
@@ -2008,7 +2008,7 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 9h. Machine #8 PUSH Cap: Lupin Luxury Heist Combination Safe-Dial &
+    // 9h. Machine #8 PUSH Cap: Phantom Heist Combination Safe-Dial &
     //     Trigger-Crosshair CNC PUSH Cap (r <= 0.0500m, z in [0, +0.0248m])
     // -------------------------------------------------------------------------
 
@@ -2017,7 +2017,7 @@ object GraphicaCabinetMeshes {
 
     internal fun buildLupinPushCapRaw(): RawMesh = rawMesh {
         // Exact 36-flute CNC knurled luxury vault bezel ring + recessed combination dial well
-        // matching buildHaouPushCapMesh & buildGaroPushCapMesh exact outer envelope identically.
+        // matching Haou & Golden Knight PUSH cap exact outer envelope identically.
         pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0140f, outerRimZ = 0.0154f)
 
         // Outer stepped combination vault dial track bezel rail (r = 0.0338m)
@@ -2232,7 +2232,7 @@ object GraphicaCabinetMeshes {
     // -------------------------------------------------------------------------
     // 9i. Machine #9 PUSH Cap: Sengoku Samurai Tsuba (刀鍔) Lattice Disk,
     //     Raised Kabuto Crescent Horns & Central Katana Crest Boss
-    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Lupin/Haou/Garo)
+    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Phantom/Haou/Knight)
     // -------------------------------------------------------------------------
 
     fun buildSengokuPushCapMesh(engine: Engine): MeshData =
@@ -2240,7 +2240,7 @@ object GraphicaCabinetMeshes {
 
     internal fun buildSengokuPushCapRaw(): RawMesh = rawMesh {
         // Exact 36-flute CNC knurled outer watch bezel + recessed samurai tsuba medallion stage
-        // matching buildLupinPushCapMesh, buildHaouPushCapMesh & buildGaroPushCapMesh identically.
+        // matching Phantom, Haou & Golden Knight PUSH caps identically.
         pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
 
         // 8 forged kabuto armor rivets encircling the watch bezel collar + 4 cardinal armor clamp lugs
@@ -2413,7 +2413,7 @@ object GraphicaCabinetMeshes {
     // 9j. Machine #10 PUSH Cap: Stellar Angel Gothic Cathedral Rose-Window
     //     Filigree Disk (8 Arched Tracery Petals), Twin Curved Celestial
     //     Wing-Brackets & Raised Faceted Star-Halo Crystal Crest Boss
-    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Garo/Lupin/Sengoku)
+    //     (r ~ 0.0498m, z in [0, +0.0248m] — exact parity with Knight/Phantom/Sengoku)
     // -------------------------------------------------------------------------
 
     fun buildStellarAngelPushCapMesh(engine: Engine): MeshData =
@@ -2421,7 +2421,7 @@ object GraphicaCabinetMeshes {
 
     internal fun buildStellarAngelPushCapRaw(): RawMesh = rawMesh {
         // Exact 36-flute CNC knurled outer watch bezel + recessed cathedral rose-window stage
-        // matching buildGaroPushCapMesh, buildHanemonoPushCapMesh, buildLupinPushCapMesh & buildSengokuPushCapMesh identically.
+        // matching Knight, Hanemono, Phantom & Sengoku PUSH caps identically.
         pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
 
         // 12 precision celestial star-rivets encircling the outer watch collar + 4 cardinal filigree clasps
@@ -3546,7 +3546,260 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 10. GRAPHICA Rotary Handle Base & Sculpted V-Spoke Knob
+    // 9n. Prism Aurora PUSH Cap (e V-ZONE プリズム・オーロラ ∞):
+    //     Shared 36-flute CNC knurled outer watch bezel, 2-tier Stepped Octagonal
+    //     Prism Refraction Bezel Ring, 8 radiating prism light-guide rays, and
+    //     a central Faceted Prism Octa-Diamond Crown peaking at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildPrismAuroraPushCapMesh(engine: Engine): MeshData =
+        buildPrismAuroraPushCapRaw().upload(engine)
+
+    internal fun buildPrismAuroraPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed prism chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 2-Tier Stepped Octagonal Prism Refraction Bezel Ring
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0292f,
+            rOuter = 0.0354f,
+            zLow = 0.0142f,
+            zHigh = 0.0204f,
+            phaseDeg = 22.5f
+        )
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0268f,
+            rOuter = 0.0326f,
+            zLow = 0.0196f,
+            zHigh = 0.0226f,
+            phaseDeg = 0f
+        )
+
+        // 8 Perimeter Prism Corner Clamps & Faceted Refraction Studs
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0324f, s * 0.0324f), 0.0022f, 1.00f),
+                    CabCut(V2(c * 0.0418f, s * 0.0418f), 0.0025f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = 0.0184f,
+                bevel = 0.42f
+            )
+            diamondGem(
+                cx = c * 0.0332f,
+                cy = s * 0.0332f,
+                cz = 0.0216f,
+                rx = 0.0022f,
+                ry = 0.0022f,
+                depthFront = 0.0018f,
+                depthBack = 0.0014f,
+                uBase = i / 8f
+            )
+        }
+
+        // 8 Radial Faceted Prism Light-Guide Rays sweeping inward from the octagonal collar
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            facetedCrystalPlume(
+                root = V2(c * 0.0138f, s * 0.0138f),
+                tip = V2(c * 0.0282f, s * 0.0282f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = if (i % 2 == 0) 0.0032f else 0.0024f,
+                zBack = 0.0146f,
+                zEdge = 0.0188f,
+                zCrown = 0.0216f,
+                zRidge = 0.0230f,
+                steps = 6
+            )
+        }
+
+        // Inner Octagonal Crystal Stage cradling the Octa-Diamond Crown
+        boss(V3.ZERO, r = 0.0168f, low = 0.0142f, high = 0.0188f, sides = 8, bevel = 0.24f)
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0156f,
+            rOuter = 0.0186f,
+            zLow = 0.0150f,
+            zHigh = 0.0212f,
+            phaseDeg = 22.5f
+        )
+
+        // Hero Central 8-Point Faceted Prism Octa-Diamond Crown peaking at EXACT z = +0.02480m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0150f,
+            rDiagonal = 0.0128f,
+            rValley = 0.0080f,
+            zBase = 0.0160f,
+            zGirdle = 0.0192f,
+            zCrown1 = 0.0218f,
+            zCrown2 = 0.0234f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9o. Abyssal Tide PUSH Cap (P 深淵海皇・アビスタイド Ω):
+    //     Shared 36-flute CNC knurled outer watch bezel, 2-tier Hexagonal
+    //     Turbine Shroud Ring, 6 swept hydro-turbine impeller blades, and a
+    //     central Abyssal Trident Crest peaking crisply at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildAbyssalTidePushCapMesh(engine: Engine): MeshData =
+        buildAbyssalTidePushCapRaw().upload(engine)
+
+    internal fun buildAbyssalTidePushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed abyssal turbine chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // 2-Tier Stepped Hexagonal Hydro-Turbine Shroud Ring
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0278f,
+            rOuter = 0.0346f,
+            zLow = 0.0142f,
+            zHigh = 0.0216f,
+            phaseDeg = 30f
+        )
+        hexagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0292f,
+            rOuter = 0.0324f,
+            zLow = 0.0204f,
+            zHigh = 0.0228f,
+            phaseDeg = 30f
+        )
+
+        // 6 Perimeter Hydro-Turbine Clamp Lugs & Hex Rivet Studs
+        for (i in 0 until 6) {
+            val a = (i * 60.0 + 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0322f, s * 0.0322f), 0.0024f, 1.00f),
+                    CabCut(V2(c * 0.0418f, s * 0.0418f), 0.0027f, 0.88f)
+                ),
+                low = 0.0114f,
+                high = 0.0180f,
+                bevel = 0.42f
+            )
+            boss(
+                V3(c * 0.0398f, s * 0.0398f, 0f),
+                r = 0.0026f,
+                low = 0.0114f,
+                high = 0.0182f,
+                sides = 6,
+                bevel = 0.28f
+            )
+        }
+
+        // 6 Swept Hydro-Turbine Impeller Blades spiraling from center collar to hex shroud
+        for (i in 0 until 6) {
+            val a = (i * 60.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            artDecoFeatherBlade(
+                root = V2(c * 0.0138f, s * 0.0138f),
+                tip = V2(c * 0.0280f, s * 0.0280f),
+                archSign = 1f,
+                archAmt = 0.0032f,
+                rootHalfW = 0.0026f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0146f,
+                zEdge = 0.0184f,
+                zCrown = 0.0212f,
+                zRidge = 0.0226f,
+                steps = 6
+            )
+        }
+
+        // Inner Circular Sonar Collar & Hub Stage
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0168f,
+            width = 0.0016f,
+            low = 0.0148f,
+            high = 0.0216f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+        boss(V3.ZERO, r = 0.0160f, low = 0.0142f, high = 0.0196f, sides = 12, bevel = 0.24f)
+
+        // Sculpted Central Abyssal Trident Crest inside the Hex-Turbine!
+        // Main central trident spear spine
+        facetedCrystalPlume(
+            root = V2(0f, -0.0148f),
+            tip = V2(0f, 0.0168f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0026f,
+            zBack = 0.0188f,
+            zEdge = 0.0214f,
+            zCrown = 0.0232f,
+            zRidge = 0.0242f,
+            steps = 6
+        )
+        // Horizontal trident crossguard bar
+        sweep(
+            listOf(
+                CabCut(V2(-0.0108f, 0.0026f), 0.0014f, 0.94f),
+                CabCut(V2(0.0108f, 0.0026f), 0.0014f, 0.94f)
+            ),
+            low = 0.0186f,
+            high = 0.0232f,
+            bevel = 0.44f
+        )
+        // Twin flanking curved trident prongs
+        for (sign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(sign * 0.0096f, 0.0024f),
+                tip = V2(sign * 0.0108f, 0.0144f),
+                archSign = -sign,
+                archAmt = 0.0022f,
+                maxHalfW = 0.0020f,
+                zBack = 0.0188f,
+                zEdge = 0.0212f,
+                zCrown = 0.0228f,
+                zRidge = 0.0238f,
+                steps = 5
+            )
+        }
+        // Central Domed Abyssal Pearl-Core peaking cleanly at EXACT z = +0.02480m!
+        ovalDome(
+            cx = 0f,
+            cy = 0.0005f,
+            rx = 0.0052f,
+            ry = 0.0062f,
+            zBack = 0.0190f,
+            zShoulder = 0.0220f,
+            zPeak = 0.0248f,
+            segments = 20,
+            domeSteps = 5
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. VZone Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
     fun buildGraphicaHandleBaseMesh(engine: Engine): MeshData =
@@ -3611,7 +3864,7 @@ object GraphicaCabinetMeshes {
             )
         )
 
-        // 10d. Iconic GRAPHICA sculpted upper-left thumb spur / shark-fin grip (extending cleanly to r = 0.042m)
+        // 10d. Iconic sculpted upper-left thumb spur / shark-fin grip (extending cleanly to r = 0.042m)
         val spurPoly = listOf(
             V2(-0.025f, 0.025f),
             V2(-0.0415f, 0.014f),
@@ -3631,7 +3884,7 @@ object GraphicaCabinetMeshes {
         )
         extrudeBeveledPoly(rightEarPoly, zBack = 0.008f, zFront = 0.033f, bevelXY = 0.0018f, bevelZ = 0.0040f)
 
-        // 10e. Deep V-shaped angled cutaway spokes across the rotary face (iconic GRAPHICA "V" motif!)
+        // 10e. Deep V-shaped angled cutaway spokes across the rotary face (iconic VZone "V" motif!)
         sweep(
             listOf(
                 CabCut(V2(-0.024f, 0.024f), 0.0048f, 0.95f),
@@ -5542,7 +5795,7 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 17. Machine Gimmick #1: EVA-01 Cyber Twin-Horn V-Fin Crest & Hex AT-Field Core
+    // 17. Machine Gimmick #1: Valkyrie Cyber Twin-Horn V-Fin Crest & Hex Barrier Core
     //     Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.050, +0.050], z in [+0.014, +0.026]
     // -------------------------------------------------------------------------
 
@@ -5552,21 +5805,21 @@ object GraphicaCabinetMeshes {
     internal fun buildEvaCoreGimmickRaw(): RawMesh = rawMesh {
         val coreY = -0.003f
 
-        // 17a. Stepped Hexagonal AT-Field Armor Backing Frame (outer r = 0.030m, inner hex collar r = 0.0215m)
+        // 17a. Stepped Hexagonal Barrier Armor Backing Frame (outer r = 0.030m, inner hex collar r = 0.0215m)
         val outerHex = List(6) { i ->
             val a = (i * 60.0 + 30.0) * PI / 180.0
             V2(cos(a).toFloat() * 0.0300f, coreY + sin(a).toFloat() * 0.0300f)
         }
         extrudeBeveledPoly(outerHex, zBack = 0.0140f, zFront = 0.0196f, bevelXY = 0.0022f, bevelZ = 0.0018f)
 
-        // Raised perimeter hexagonal AT-Field resonance frame bars (sharp faceted cyber ring)
+        // Raised perimeter hexagonal barrier resonance frame bars (sharp faceted cyber ring)
         val outerHexPath = List(7) { i ->
             val a = ((i % 6) * 60.0 + 30.0) * PI / 180.0
             CabCut(V2(cos(a).toFloat() * 0.0272f, coreY + sin(a).toFloat() * 0.0272f), width = 0.0030f)
         }
         sweep(outerHexPath, low = 0.0180f, high = 0.0234f, bevel = 0.42f, closed = true)
 
-        // Inner nested rotated hexagonal AT-Field ring framing the core orb
+        // Inner nested rotated hexagonal barrier ring framing the core orb
         val innerHexPath = List(7) { i ->
             val a = ((i % 6) * 60.0) * PI / 180.0
             CabCut(V2(cos(a).toFloat() * 0.0188f, coreY + sin(a).toFloat() * 0.0188f), width = 0.0024f)
@@ -5589,7 +5842,7 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // 17b. Central Radiant Spherical AT-Field Core Orb peaking cleanly at z = +0.0260m
+        // 17b. Central Radiant Spherical Barrier Core Orb peaking cleanly at z = +0.0260m
         val orbR = 0.0146f
         val orbZBase = 0.0172f
         val orbZPeak = 0.0260f
@@ -5612,7 +5865,7 @@ object GraphicaCabinetMeshes {
         }
         lathe(segments = 24, center = V3(0f, coreY, 0f), rings = orbRings)
 
-        // 17c. Iconic Unit-01 Vertical Forehead Horn Blade rising to y = +0.0490m
+        // 17c. Iconic Valkyrie Vertical Forehead Horn Blade rising to y = +0.0490m
         val centerHorn = listOf(
             V2(-0.0075f, 0.018f),
             V2(0.0075f, 0.018f),
@@ -5641,9 +5894,9 @@ object GraphicaCabinetMeshes {
         )
         extrudeBeveledPoly(chinSpear, zBack = 0.0144f, zFront = 0.0228f, bevelXY = 0.0018f, bevelZ = 0.0022f)
 
-        // 17e. Twin Swept Angular Unit-01 V-Fin Horns + Layered Mecha Side Wings (x in [-0.087, +0.087])
+        // 17e. Twin Swept Angular Valkyrie V-Fin Horns + Layered Mecha Side Wings (x in [-0.087, +0.087])
         for (sign in listOf(-1f, 1f)) {
-            // Primary sweeping upper Unit-01 V-Fin Horn (angular mecha silhouette reaching ±0.0865, +0.047)
+            // Primary sweeping upper Valkyrie V-Fin Horn (angular mecha silhouette reaching ±0.0865, +0.047)
             val upperVFin = listOf(
                 V2(sign * 0.020f, 0.006f),
                 V2(sign * 0.026f, 0.018f),
@@ -5689,7 +5942,7 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 18. Machine Gimmick #2: GARO Golden Wolf-Fang Crest & Twin-Edged Makai Greatsword
+    // 18. Machine Gimmick #2: Golden Knight Wolf-Fang Crest & Twin-Edged Sacred Greatsword
     //     Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.050, +0.050], z in [+0.014, +0.026]
     // -------------------------------------------------------------------------
 
@@ -5697,7 +5950,7 @@ object GraphicaCabinetMeshes {
         buildGaroSwordGimmickRaw().upload(engine)
 
     internal fun buildGaroSwordGimmickRaw(): RawMesh = rawMesh {
-        // 18a. Central Royal Makai Crest Backing Shield uniting fangs & greatsword
+        // 18a. Central Royal Knight Crest Backing Shield uniting fangs & greatsword
         val shieldPoly = listOf(
             V2(-0.034f, 0.022f),
             V2(0.000f, 0.030f),
@@ -5760,7 +6013,7 @@ object GraphicaCabinetMeshes {
             )
         }
 
-        // 18c. Central Twin-Edged Diamond-Beveled Vertical Makai Greatsword Blade (y in [-0.049, +0.014])
+        // 18c. Central Twin-Edged Diamond-Beveled Vertical Sacred Greatsword Blade (y in [-0.049, +0.014])
         // True 4-facet diamond cross-section so left & right blade bevels flash at opposing specular angles!
         val bladeY = floatArrayOf(0.0135f, -0.0040f, -0.0220f, -0.0355f)
         val bladeW = floatArrayOf(0.0132f, 0.0114f, 0.0102f, 0.0086f)
@@ -5803,7 +6056,7 @@ object GraphicaCabinetMeshes {
         facetTri(rL.copy(x = bladeW[0], y = bladeY[0]), bL.copy(y = bladeY[0]), lL.copy(x = -bladeW[0], y = bladeY[0]))
         facetTri(rL.copy(x = bladeW[0], y = bladeY[0]), lL.copy(x = -bladeW[0], y = bladeY[0]), fL.copy(y = bladeY[0]))
 
-        // 18d. Ornate Winged Makai Crossguard, Ribbed Hilt & Crowned Pommel (y in [+0.010, +0.049])
+        // 18d. Ornate Winged Knight Crossguard, Ribbed Hilt & Crowned Pommel (y in [+0.010, +0.049])
         val guardPoly = listOf(
             V2(-0.036f, 0.015f),
             V2(-0.024f, 0.010f),
@@ -5827,7 +6080,7 @@ object GraphicaCabinetMeshes {
             )
         )
 
-        // Prominent faceted Makai hilt jewel boss at (0, +0.0165) peaking cleanly at z = +0.0260m
+        // Prominent faceted hilt jewel boss at (0, +0.0165) peaking cleanly at z = +0.0260m
         boss(V3(0f, 0.0165f, 0f), 0.0105f, 0.0218f, 0.0244f, sides = 8, bevel = 0.30f)
         diamondGem(
             cx = 0f,
@@ -6632,7 +6885,7 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 21c. Machine Gimmick #8: Lupin Luxury Heist Emerald-Cut Diamond Vault Crest,
+    // 21c. Machine Gimmick #8: Phantom Heist Emerald-Cut Diamond Vault Crest,
     //      12-Tooth Combination Safe-Dial Ring & Swept Golden Heist Trigger-Wings
     //      Local origin (0, 0, 0), x in [-0.088, +0.088], y in [-0.044, +0.044], z in [+0.014, +0.026]
     // -------------------------------------------------------------------------
@@ -9124,6 +9377,563 @@ object GraphicaCabinetMeshes {
                 cz = 0.0236f,
                 rx = 0.0022f,
                 ry = 0.0026f,
+                depthFront = 0.0018f,
+                depthBack = 0.0014f,
+                uBase = 0.65f
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f5. Machine Gimmick #14: Prism Aurora (e V-ZONE プリズム・オーロラ ∞)
+    //       8-point faceted Prism Aurora Starburst core surrounded by concentric
+    //       octagonal refracting halos, crown & pendant refraction spires, and
+    //       Twin Swept Refracting Crystal Wings!
+    //       Exact envelope parity:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildPrismAuroraGimmickMesh(engine: Engine): MeshData =
+        buildPrismAuroraGimmickRaw().upload(engine)
+
+    internal fun buildPrismAuroraGimmickRaw(): RawMesh = rawMesh {
+        // 21f5-a. Central 8-Point Faceted Prism Aurora Starburst Core & Concentric Halos
+        boss(V3.ZERO, r = 0.0218f, low = 0.0142f, high = 0.0196f, sides = 8, bevel = 0.24f)
+
+        // Outer & Inner Beveled Octagonal Prism Refraction Halo Rings
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0272f,
+            rOuter = 0.0318f,
+            zLow = 0.0146f,
+            zHigh = 0.0222f,
+            phaseDeg = 22.5f
+        )
+        imperialOctagonalBezelRing(
+            cx = 0f,
+            cy = 0f,
+            rInner = 0.0192f,
+            rOuter = 0.0230f,
+            zLow = 0.0154f,
+            zHigh = 0.0230f,
+            phaseDeg = 0f
+        )
+
+        // 8 Radial Prism Light-Guide Spokes + Octagonal Corner Diamond Studs
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0212f, s * 0.0212f), 0.0014f, 0.94f),
+                    CabCut(V2(c * 0.0298f, s * 0.0298f), 0.0016f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0220f,
+                bevel = 0.42f
+            )
+            diamondGem(
+                cx = c * 0.0295f,
+                cy = s * 0.0295f,
+                cz = 0.0218f,
+                rx = 0.0020f,
+                ry = 0.0020f,
+                depthFront = 0.0016f,
+                depthBack = 0.0012f,
+                uBase = i / 8f
+            )
+        }
+
+        // Hero Central 8-Point Faceted Prism Aurora Starburst Core peaking at EXACT z = +0.0260m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0186f,
+            rDiagonal = 0.0150f,
+            rValley = 0.0086f,
+            zBase = 0.0180f,
+            zGirdle = 0.0206f,
+            zCrown1 = 0.0232f,
+            zCrown2 = 0.0248f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+
+        // 21f5-b. Upper Aurora Crown Spire (EXACT yMax = +0.0432m) & Lower Pendulum Spire (EXACT yMin = -0.0432m)
+        facetedCrystalPlume(
+            root = V2(0f, 0.0250f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0044f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0234f,
+            zRidge = 0.0252f,
+            steps = 6
+        )
+        facetedCrystalPlume(
+            root = V2(0f, -0.0250f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0044f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0234f,
+            zRidge = 0.0252f,
+            steps = 6
+        )
+        for (sign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(sign * 0.0088f, 0.0262f),
+                tip = V2(sign * 0.0154f, 0.0394f),
+                archSign = sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0022f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zCrown = 0.0220f,
+                zRidge = 0.0234f,
+                steps = 5
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0088f, -0.0262f),
+                tip = V2(sign * 0.0154f, -0.0394f),
+                archSign = -sign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0022f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zCrown = 0.0220f,
+                zRidge = 0.0234f,
+                steps = 5
+            )
+        }
+
+        // 21f5-c. Twin Swept Refracting Crystal Wings (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            val wingMantle = listOf(
+                V2(sign * 0.0256f, 0.0192f),
+                V2(sign * 0.0458f, 0.0228f),
+                V2(sign * 0.0568f, 0.0120f),
+                V2(sign * 0.0532f, -0.0072f),
+                V2(sign * 0.0412f, -0.0172f),
+                V2(sign * 0.0256f, -0.0150f)
+            )
+            extrudeBeveledPoly(wingMantle, zBack = 0.0142f, zFront = 0.0216f, bevelXY = 0.0012f, bevelZ = 0.0016f)
+
+            // 6 Graduated Swept Refracting Crystal Plumes per wing
+            facetedCrystalPlume(
+                root = V2(sign * 0.0270f, 0.0195f),
+                tip = V2(sign * 0.0790f, 0.0365f),
+                archSign = sign,
+                archAmt = 0.0018f,
+                maxHalfW = 0.0036f,
+                zBack = 0.0144f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+            // Hero Longest Refracting Crystal Wingtip reaching EXACT x = ±0.0868m!
+            facetedCrystalPlume(
+                root = V2(sign * 0.0295f, 0.0130f),
+                tip = V2(sign * 0.0868f, 0.0215f),
+                archSign = sign,
+                archAmt = 0.0020f,
+                maxHalfW = 0.0042f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0234f,
+                zRidge = 0.0252f,
+                steps = 7
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0305f, 0.0055f),
+                tip = V2(sign * 0.0815f, 0.0085f),
+                archSign = sign,
+                archAmt = 0.0018f,
+                maxHalfW = 0.0039f,
+                zBack = 0.0144f,
+                zEdge = 0.0192f,
+                zCrown = 0.0228f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0300f, -0.0020f),
+                tip = V2(sign * 0.0750f, -0.0045f),
+                archSign = sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0037f,
+                zBack = 0.0144f,
+                zEdge = 0.0190f,
+                zCrown = 0.0224f,
+                zRidge = 0.0240f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0285f, -0.0095f),
+                tip = V2(sign * 0.0670f, -0.0175f),
+                archSign = -sign,
+                archAmt = 0.0015f,
+                maxHalfW = 0.0034f,
+                zBack = 0.0142f,
+                zEdge = 0.0186f,
+                zCrown = 0.0218f,
+                zRidge = 0.0234f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0260f, -0.0160f),
+                tip = V2(sign * 0.0555f, -0.0285f),
+                archSign = -sign,
+                archAmt = 0.0014f,
+                maxHalfW = 0.0030f,
+                zBack = 0.0142f,
+                zEdge = 0.0184f,
+                zCrown = 0.0214f,
+                zRidge = 0.0228f,
+                steps = 5
+            )
+
+            // Tier-2 Proud Secondary Refracting Overlay Shards + Twin Wing-Bow Prism Jewels
+            facetedCrystalPlume(
+                root = V2(sign * 0.0315f, 0.0135f),
+                tip = V2(sign * 0.0630f, 0.0195f),
+                archSign = sign,
+                archAmt = 0.0012f,
+                maxHalfW = 0.0030f,
+                zBack = 0.0182f,
+                zEdge = 0.0212f,
+                zCrown = 0.0238f,
+                zRidge = 0.0252f,
+                steps = 5
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0315f, 0.0020f),
+                tip = V2(sign * 0.0570f, -0.0010f),
+                archSign = -sign,
+                archAmt = 0.0010f,
+                maxHalfW = 0.0028f,
+                zBack = 0.0180f,
+                zEdge = 0.0210f,
+                zCrown = 0.0234f,
+                zRidge = 0.0248f,
+                steps = 5
+            )
+            diamondGem(
+                cx = sign * 0.0410f,
+                cy = 0.0155f,
+                cz = 0.0232f,
+                rx = 0.0025f,
+                ry = 0.0028f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.30f
+            )
+            diamondGem(
+                cx = sign * 0.0535f,
+                cy = 0.0175f,
+                cz = 0.0232f,
+                rx = 0.0022f,
+                ry = 0.0025f,
+                depthFront = 0.0018f,
+                depthBack = 0.0014f,
+                uBase = 0.70f
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f6. Machine Gimmick #15: Abyssal Tide (P 深淵海皇・アビスタイド Ω)
+    //       Sculpted Abyssal Trident Crest + Sonar Containment Halos + Dual
+    //       Swept Hydro-Fin Blades!
+    //       Exact envelope parity:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildAbyssalTideGimmickMesh(engine: Engine): MeshData =
+        buildAbyssalTideGimmickRaw().upload(engine)
+
+    internal fun buildAbyssalTideGimmickRaw(): RawMesh = rawMesh {
+        // 21f6-a. Central Trench Sonar Ring & Grounded Plinth
+        boss(V3.ZERO, r = 0.0210f, low = 0.0142f, high = 0.0196f, sides = 24, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0308f,
+            width = 0.0019f,
+            low = 0.0148f,
+            high = 0.0220f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0224f,
+            width = 0.0016f,
+            low = 0.0154f,
+            high = 0.0228f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+        for (i in 0 until 8) {
+            val a = (i * 45.0 + 22.5) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0204f, s * 0.0204f), 0.0013f, 0.94f),
+                    CabCut(V2(c * 0.0310f, s * 0.0310f), 0.0015f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0218f,
+                bevel = 0.42f
+            )
+            boss(
+                V3(c * 0.0308f, s * 0.0308f, 0f),
+                r = 0.0019f,
+                low = 0.0186f,
+                high = 0.0234f,
+                sides = 8,
+                bevel = 0.30f
+            )
+        }
+
+        // 21f6-b. Sculpted Abyssal Trident Crest (EXACT yMax = +0.0432m, yMin = -0.0432m!)
+        // Main Center Trident Spear Blade rising to EXACT y = +0.0432m
+        facetedCrystalPlume(
+            root = V2(0f, -0.0220f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0044f,
+            zBack = 0.0152f,
+            zEdge = 0.0200f,
+            zCrown = 0.0236f,
+            zRidge = 0.0252f,
+            steps = 8
+        )
+        // Lower Abyssal Keel Anchor Spear descending to EXACT y = -0.0432m
+        facetedCrystalPlume(
+            root = V2(0f, -0.0160f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0040f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0232f,
+            zRidge = 0.0250f,
+            steps = 6
+        )
+
+        // Trident Horizontal Crossguard Collar & Twin Curved Barbed Outer Trident Prongs
+        val tridentCrossguard = listOf(
+            V2(-0.0208f, 0.0124f),
+            V2(0.0208f, 0.0124f),
+            V2(0.0182f, 0.0190f),
+            V2(0.0000f, 0.0206f),
+            V2(-0.0182f, 0.0190f)
+        )
+        extrudeBeveledPoly(tridentCrossguard, zBack = 0.0152f, zFront = 0.0230f, bevelXY = 0.0008f, bevelZ = 0.0012f)
+
+        for (sign in listOf(-1f, 1f)) {
+            // Swept Curved Barbed Outer Trident Prong
+            facetedCrystalPlume(
+                root = V2(sign * 0.0172f, 0.0152f),
+                tip = V2(sign * 0.0178f, 0.0398f),
+                archSign = -sign,
+                archAmt = 0.0034f,
+                maxHalfW = 0.0034f,
+                zBack = 0.0150f,
+                zEdge = 0.0196f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 6
+            )
+            // Lower Anchor Guard Fin
+            facetedCrystalPlume(
+                root = V2(sign * 0.0082f, -0.0270f),
+                tip = V2(sign * 0.0154f, -0.0384f),
+                archSign = sign,
+                archAmt = 0.0009f,
+                maxHalfW = 0.0020f,
+                zBack = 0.0148f,
+                zEdge = 0.0190f,
+                zCrown = 0.0220f,
+                zRidge = 0.0234f,
+                steps = 5
+            )
+        }
+
+        // Hero Domed Bioluminescent Abyssal Core Pearl peaking at EXACT z = +0.0260m!
+        ovalDome(
+            cx = 0f,
+            cy = 0.0010f,
+            rx = 0.0096f,
+            ry = 0.0114f,
+            zBack = 0.0180f,
+            zShoulder = 0.0208f,
+            zPeak = 0.0260f,
+            segments = 24,
+            domeSteps = 6
+        )
+
+        // 21f6-c. Dual Swept Hydro-Fin Blades (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            val finMantle = listOf(
+                V2(sign * 0.0258f, 0.0195f),
+                V2(sign * 0.0470f, 0.0238f),
+                V2(sign * 0.0588f, 0.0128f),
+                V2(sign * 0.0545f, -0.0068f),
+                V2(sign * 0.0425f, -0.0170f),
+                V2(sign * 0.0258f, -0.0150f)
+            )
+            extrudeBeveledPoly(finMantle, zBack = 0.0142f, zFront = 0.0218f, bevelXY = 0.0013f, bevelZ = 0.0017f)
+
+            // Swept Hydro-Fin Leading-Edge Dorsal Rib
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0282f, 0.0188f), 0.0024f, 0.94f),
+                    CabCut(V2(sign * 0.0458f, 0.0232f), 0.0027f, 1.00f),
+                    CabCut(V2(sign * 0.0600f, 0.0192f), 0.0024f, 0.96f),
+                    CabCut(V2(sign * 0.0725f, 0.0242f), 0.0020f, 0.90f)
+                ),
+                low = 0.0188f,
+                high = 0.0244f,
+                bevel = 0.44f
+            )
+
+            // 6 Swept Curved Hydro-Fin Blades per wing
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0276f, 0.0212f),
+                tip = V2(sign * 0.0808f, 0.0368f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0038f,
+                zBack = 0.0146f,
+                zEdge = 0.0194f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+            // HERO LONGEST DORSAL HYDRO-FIN BLADE reaching EXACT x = ±0.0868m!
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0305f, 0.0150f),
+                tip = V2(sign * 0.0868f, 0.0222f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                rootHalfW = 0.0038f,
+                tipHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0234f,
+                zRidge = 0.0250f,
+                steps = 7
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0318f, 0.0078f),
+                tip = V2(sign * 0.0818f, 0.0094f),
+                archSign = sign,
+                archAmt = 0.0020f,
+                rootHalfW = 0.0036f,
+                tipHalfW = 0.0040f,
+                zBack = 0.0144f,
+                zEdge = 0.0192f,
+                zCrown = 0.0228f,
+                zRidge = 0.0244f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0316f, 0.0005f),
+                tip = V2(sign * 0.0755f, -0.0025f),
+                archSign = sign,
+                archAmt = 0.0018f,
+                rootHalfW = 0.0034f,
+                tipHalfW = 0.0038f,
+                zBack = 0.0144f,
+                zEdge = 0.0190f,
+                zCrown = 0.0224f,
+                zRidge = 0.0240f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0302f, -0.0068f),
+                tip = V2(sign * 0.0675f, -0.0145f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                rootHalfW = 0.0032f,
+                tipHalfW = 0.0035f,
+                zBack = 0.0142f,
+                zEdge = 0.0186f,
+                zCrown = 0.0218f,
+                zRidge = 0.0234f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0278f, -0.0132f),
+                tip = V2(sign * 0.0568f, -0.0265f),
+                archSign = -sign,
+                archAmt = 0.0015f,
+                rootHalfW = 0.0029f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0142f,
+                zEdge = 0.0184f,
+                zCrown = 0.0214f,
+                zRidge = 0.0228f,
+                steps = 5
+            )
+
+            // Tier-2 Proud Overlay Hydro-Fins + Bioluminescent Sonar Jewels
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, 0.0145f),
+                tip = V2(sign * 0.0640f, 0.0200f),
+                archSign = sign,
+                archAmt = 0.0014f,
+                rootHalfW = 0.0028f,
+                tipHalfW = 0.0032f,
+                zBack = 0.0182f,
+                zEdge = 0.0212f,
+                zCrown = 0.0238f,
+                zRidge = 0.0252f,
+                steps = 5
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0315f, 0.0025f),
+                tip = V2(sign * 0.0575f, 0.0005f),
+                archSign = -sign,
+                archAmt = 0.0011f,
+                rootHalfW = 0.0026f,
+                tipHalfW = 0.0029f,
+                zBack = 0.0180f,
+                zEdge = 0.0208f,
+                zCrown = 0.0234f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+            diamondGem(
+                cx = sign * 0.0405f,
+                cy = 0.0212f,
+                cz = 0.0234f,
+                rx = 0.0024f,
+                ry = 0.0027f,
+                depthFront = 0.0019f,
+                depthBack = 0.0014f,
+                uBase = 0.35f
+            )
+            diamondGem(
+                cx = sign * 0.0525f,
+                cy = 0.0220f,
+                cz = 0.0234f,
+                rx = 0.0022f,
+                ry = 0.0025f,
                 depthFront = 0.0018f,
                 depthBack = 0.0014f,
                 uBase = 0.65f

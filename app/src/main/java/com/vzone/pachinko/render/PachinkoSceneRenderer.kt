@@ -577,7 +577,9 @@ class PachinkoSceneRenderer(
                 10 -> GraphicaCabinetMeshes.buildRaijinGodGimmickMesh(engine)
                 11 -> GraphicaCabinetMeshes.buildDragonPhoenixGimmickMesh(engine)
                 12 -> GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildRoyalPharaohGimmickMesh(engine)
+                13 -> GraphicaCabinetMeshes.buildRoyalPharaohGimmickMesh(engine)
+                14 -> GraphicaCabinetMeshes.buildPrismAuroraGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildAbyssalTideGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -603,7 +605,9 @@ class PachinkoSceneRenderer(
                 10 -> GraphicaCabinetMeshes.buildRaijinPushCapMesh(engine)
                 11 -> GraphicaCabinetMeshes.buildDragonPhoenixPushCapMesh(engine)
                 12 -> GraphicaCabinetMeshes.buildCrimsonValkyriePushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildRoyalPharaohPushCapMesh(engine)
+                13 -> GraphicaCabinetMeshes.buildRoyalPharaohPushCapMesh(engine)
+                14 -> GraphicaCabinetMeshes.buildPrismAuroraPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildAbyssalTidePushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -1735,7 +1739,7 @@ class PachinkoSceneRenderer(
         val lcdEntity = createUnattachedRenderable(centerLcdMesh, materials.lcdScreen, castShadows = false, receiveShadows = false)
         digipachiOnlyEntities.add(lcdEntity)
 
-        // 2. FULL-BODY 96-SEGMENT CNC-SMOOTH 208 mm 3D GRAPHICA CABINET!
+        // 2. FULL-BODY 96-SEGMENT CNC-SMOOTH 208 mm 3D VZONE CABINET!
         val chassisMesh = registerMesh(GraphicaCabinetMeshes.buildCabinetChassisMesh(engine))
         addStaticRenderable(chassisMesh, materials.cabinetChassisObsidian, castShadows = true, receiveShadows = true)
 
@@ -2784,7 +2788,7 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(activePushCapEntity), tempMat)
         }
 
-        // HERO 3D Bottom-Right GRAPHICA Rotary Handle Knob
+        // HERO 3D Bottom-Right VZone Rotary Handle Knob
         if (handleKnobEntity != 0) {
             val handleDeg = 125f - visualHandlePower * 255f
             Matrix.setIdentityM(tempMat, 0)
@@ -3013,19 +3017,30 @@ class PachinkoSceneRenderer(
                 }
                 loopState.rainbowStrobe || p > 0.15f -> {
                     lm.setColor(pushLightInst, hueR, hueG, hueB)
-                    lm.setIntensity(pushLightInst, 165f + 85f * pulseLight)
+                    lm.setIntensity(pushLightInst, 185f + 95f * pulseLight)
                 }
                 loopState.pushPromptActive -> {
-                    lm.setColor(pushLightInst, 1.0f, 0.24f, 0.16f)
-                    lm.setIntensity(pushLightInst, 118f + 68f * pulseLight)
+                    val pushCycle = 0.5f + 0.5f * sin(elapsedSec * 14f)
+                    lm.setColor(
+                        pushLightInst,
+                        1.0f,
+                        0.16f + 0.64f * pushCycle * hueG,
+                        0.14f + 0.72f * (1f - pushCycle) * hueB
+                    )
+                    lm.setIntensity(pushLightInst, 138f + 86f * pulseLight)
                 }
                 loopState.isHotSpin -> {
                     lm.setColor(pushLightInst, 1.0f, 0.34f, 0.14f)
-                    lm.setIntensity(pushLightInst, 98f + 54f * pulseLight)
+                    lm.setIntensity(pushLightInst, 108f + 62f * pulseLight)
                 }
                 loopState.isFeverActive -> {
-                    lm.setColor(pushLightInst, 1.0f, 0.72f, 0.18f)
-                    lm.setIntensity(pushLightInst, 92f + 46f * pulseLight)
+                    lm.setColor(
+                        pushLightInst,
+                        0.65f + 0.35f * hueR,
+                        0.45f + 0.55f * hueG,
+                        0.20f + 0.70f * hueB
+                    )
+                    lm.setIntensity(pushLightInst, 122f + 68f * pulseLight)
                 }
                 else -> {
                     val idle = gameEngine.settings.machine.theme.pushCoreIdle
