@@ -135,7 +135,7 @@ data class GameLoopTriggers(
 
 /**
  * Multi-Machine High-Dopamine Japanese Pachinko State Engine:
- * Supports 14 original VZone homage machines,
+ * Supports 16 original VZone homage machines,
  * 先バレ (ポキューン!!), 3D デュアルシャッター, 擬似連 x2/x3, 激アツ Cut-In, SPリーチ,
  * 一撃 & 連打 PUSH (落ちブル!), プチュン!! Blackout Freeze, 1500→3000→6000→12000 BONUS Upgrade Roulette,
  * and Right-Shooting Highway (Through -> Denchu -> 58 mm Attacker -> RUSH ST)!
@@ -588,13 +588,13 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         var creditPayoutBalls = 0
 
         val nextSakiFlash = (state.sakiBareFlash - dt * 0.90f).coerceAtLeast(0f)
-        val nextShatter = (state.glassShatterFlash - dt * 2.2f).coerceAtLeast(0f)
+        var nextShatter = (state.glassShatterFlash - dt * 2.2f).coerceAtLeast(0f)
         val nextCutIn = (state.cutInFlash - dt * 1.15f).coerceAtLeast(0f)
         var nextFishSwarm = if (state.fishSwarmProgress > 0f) {
             val f = state.fishSwarmProgress + dt * 0.62f
             if (f >= 1.0f) 0f else f
         } else 0f
-        val nextShake = (state.cameraShake - dt * 2.3f).coerceAtLeast(0f)
+        var nextShake = (state.cameraShake - dt * 2.3f).coerceAtLeast(0f)
         var nextBannerTimer = (state.bannerTimer - dt).coerceAtLeast(0f)
         var nextBannerText = if (nextBannerTimer <= 0f) "" else state.bannerText
         val isRightBonusPhase = state.phase == SpinPhase.BONUS_PAYOUT ||
@@ -681,7 +681,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         nextShutter = 1.0f
                         nextBgm = BGM_SP_BATTLE
                         nextHeadline = "擬似連 ×2"
-                        nextSubline = "ゼロからシャッター閉鎖!!"
+                        nextSubline = "デュアルシャッター閉鎖!!"
                         nextBannerText = "擬似連 ×2!!"
                         nextBannerTimer = 1.1f
                         state = state.copy(glassShatterFlash = 1.0f, cameraShake = 0.55f)
@@ -874,6 +874,8 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.RAIJIN_GOD -> "雷神GOD 超昇格!! $valNow!!"
                                 MachineId.DRAGON_PHOENIX -> "龍凰Ω 超昇格!! $valNow!!"
                                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 超昇格!! $valNow!!"
+                                MachineId.PRISM_AURORA -> "プリズム∞ 超昇格!! $valNow!!"
+                                MachineId.ABYSSAL_TIDE -> "深淵海皇 超昇格!! $valNow!!"
                                 else -> "超昇格!! $valNow!!"
                             }
                         } else {
@@ -892,15 +894,21 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                                 MachineId.DRAGON_PHOENIX -> "龍凰Ω 昇格!! $valNow!!"
                                 MachineId.CRIMSON_VALKYRIE -> "紅蓮00 昇格!! $valNow!!"
                                 MachineId.ROYAL_PHARAOH -> "ファラオV昇格!! $valNow!!"
+                                MachineId.PRISM_AURORA -> "プリズム∞ 昇格!! $valNow!!"
+                                MachineId.ABYSSAL_TIDE -> "深淵海皇 昇格!! $valNow!!"
                             }
                         }
+                        nextHeadline = upgradeHeadline
+                        nextSubline = "極限出玉爆増!!"
+                        nextShake = maxOf(nextShake, 0.85f)
+                        nextShatter = maxOf(nextShatter, 0.7f)
                         state = state.copy(
                             bonusDisplayBalls = valNow,
-                            cameraShake = 0.85f,
-                            glassShatterFlash = 0.7f,
+                            cameraShake = nextShake,
+                            glassShatterFlash = nextShatter,
                             rainbowStrobe = valNow >= 6000,
-                            headlineText = upgradeHeadline,
-                            sublineText = "極限出玉爆増!!"
+                            headlineText = nextHeadline,
+                            sublineText = nextSubline
                         )
                     } else {
                         enterBonusPayout()
@@ -934,6 +942,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                         } else {
                             approxSlots % BALLS_PER_ATTACKER_ROUND
                         }
+                        nextSubline = "ROUND $roundNow/$maxR ($inRound/${BALLS_PER_ATTACKER_ROUND}C) · +${paid} / ${state.bonusTargetBalls} 発"
                         state = state.copy(
                             bonusPaidBalls = paid,
                             bonusRoundNow = roundNow,
@@ -941,7 +950,7 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
                             denchuOpen = false,
                             denchuOpenTimer = 0f,
                             attackerOpen = true,
-                            sublineText = "ROUND $roundNow/$maxR ($inRound/${BALLS_PER_ATTACKER_ROUND}C) · +${paid} / ${state.bonusTargetBalls} 発"
+                            sublineText = nextSubline
                         )
                         if (paid >= state.bonusTargetBalls) {
                             finishBonusToRushOrNormal()
@@ -1129,9 +1138,13 @@ class GameStateEngine(private val rng: Random = Random(0x565A)) {
         currentEntersRush = entersRush
         val nextCombo = state.feverCombo + 1
         val label = when {
-            balls >= 12000 -> "超12000 BONUS!!"
+            balls >= 12000 -> if (m.id == MachineId.PRISM_AURORA) "プリズム∞ 12000 AURORA BONUS!!" else "超12000 BONUS!!"
             balls >= 10500 -> if (m.id == MachineId.DRAGON_PHOENIX) "龍凰Ω 10500 MILLENNIUM BONUS!!" else "極限 10500 BONUS!!"
-            balls >= 9000 -> if (m.id == MachineId.STELLAR_ANGEL) "蒼星 9000 INFINITY BONUS!!" else "極限 9000 BONUS!!"
+            balls >= 9000 -> when (m.id) {
+                MachineId.STELLAR_ANGEL -> "蒼星 9000 INFINITY BONUS!!"
+                MachineId.ABYSSAL_TIDE -> "深淵海皇 9000 ABYSSAL BONUS!!"
+                else -> "極限 9000 BONUS!!"
+            }
             balls >= 7500 -> if (m.id == MachineId.RAIJIN_GOD) "雷神 7500 GOD BONUS!!" else "超 7500 BONUS!!"
             balls >= 6000 -> when (m.id) {
                 MachineId.SENGOKU_ZAN -> "覇刀乱舞 6000 BONUS!!"

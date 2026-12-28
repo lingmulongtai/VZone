@@ -14,7 +14,7 @@ enum class ParlorTrophy(
     MEGA_12000("超12000 制覇", "超12000 BONUSを獲得", "極", 0xFF9C4DFF),
     HANEMONO_V_ZONE("物理V入賞!!", "3穴クルーン物理V入賞", "V", 0xFF2BE88A),
     FIVE_CHAIN("5連チャン突破", "RUSH 5連チャン達成", "連", 0xFF00E5FF),
-    ALL_7_MACHINES("全14機種制覇", "全14機種すべてに着席", "王", 0xFFFF7A26)
+    ALL_7_MACHINES("全16機種制覇", "全16機種すべてに着席", "王", 0xFFFF7A26)
 }
 
 data class MachineLifetimeRecord(

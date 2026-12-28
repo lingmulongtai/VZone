@@ -102,7 +102,8 @@ class GameStateEngineTest {
     @Test
     fun multiMachineCatalogAndSwitchWorksCleanly() {
         val engine = GameStateEngine(Random(5))
-        assertEquals(14, PachinkoMachineCatalog.machines.size)
+        assertEquals(16, MachineId.entries.size)
+        assertEquals(16, PachinkoMachineCatalog.machines.size)
 
         engine.selectMachine(MachineId.EVA_IMPACT)
         assertEquals(MachineId.EVA_IMPACT, engine.state.machineId)
@@ -126,9 +127,9 @@ class GameStateEngineTest {
         assertTrue(engine.settings.machine.prefersMashPush)
         assertEquals(6000, engine.settings.machine.bonusTiers.last())
 
-        // Verify all 14 machines have unique non-leaking cut-in callouts & specs
+        // Verify all 16 machines have unique non-leaking cut-in callouts & specs
         val cutIns = PachinkoMachineCatalog.machines.map { it.cutInCallout }.toSet()
-        assertEquals(14, cutIns.size)
+        assertEquals(16, cutIns.size)
         engine.selectMachine(MachineId.HANEMONO_CLASSIC)
         assertEquals(MachineId.HANEMONO_CLASSIC, engine.state.machineId)
         assertEquals(4800, engine.settings.machine.bonusTiers.last())
@@ -183,6 +184,18 @@ class GameStateEngineTest {
             assertFalse("Royal Pharaoh 1-Chucker must never fire digital jackpot", trig.jackpotWon)
         }
         assertEquals(0, engine.state.totalJackpots)
+
+        engine.selectMachine(MachineId.PRISM_AURORA)
+        assertEquals(MachineId.PRISM_AURORA, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(136, engine.settings.machine.stSpins)
+        assertEquals(12000, engine.settings.machine.bonusTiers.last())
+
+        engine.selectMachine(MachineId.ABYSSAL_TIDE)
+        assertEquals(MachineId.ABYSSAL_TIDE, engine.state.machineId)
+        assertTrue(engine.settings.machine.prefersMashPush)
+        assertEquals(125, engine.settings.machine.stSpins)
+        assertEquals(9000, engine.settings.machine.bonusTiers.last())
     }
 
     @Test
@@ -358,12 +371,13 @@ class GameStateEngineTest {
     }
 
     @Test
-    fun lupinTrigger81PercentSpecAndAll8MachinesAreConsistent() {
-        assertEquals(14, PachinkoMachineCatalog.machines.size)
-        val lupin = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
-        assertEquals(7, lupin.id.themeIndex)
-        val pMiss = 1.0 - lupin.authenticRushProb.toDouble()
-        val contRate = 1.0 - Math.pow(pMiss, lupin.stSpins.toDouble())
+    fun phantomTrigger81PercentSpecAndAll16MachinesAreConsistent() {
+        assertEquals(16, MachineId.entries.size)
+        assertEquals(16, PachinkoMachineCatalog.machines.size)
+        val phantom = PachinkoMachineCatalog.byId(MachineId.LUPIN_TRIGGER)
+        assertEquals(7, phantom.id.themeIndex)
+        val pMiss = 1.0 - phantom.authenticRushProb.toDouble()
+        val contRate = 1.0 - Math.pow(pMiss, phantom.stSpins.toDouble())
         assertTrue("LUPIN_TRIGGER ST100 continuation rate must be ~81% (got $contRate)", contRate in 0.80..0.825)
 
         val sengoku = PachinkoMachineCatalog.byId(MachineId.SENGOKU_ZAN)
@@ -396,6 +410,22 @@ class GameStateEngineTest {
         val vCont = 1.0 - Math.pow(vMiss, valkyrie.stSpins.toDouble())
         assertTrue("CRIMSON_VALKYRIE ST144 continuation rate must be ~86.5% (got $vCont)", vCont in 0.860..0.870)
 
+        val prism = PachinkoMachineCatalog.byId(MachineId.PRISM_AURORA)
+        assertEquals(14, prism.id.themeIndex)
+        assertFalse(prism.id.isHanemono)
+        assertEquals(1f / 319.7f, prism.authenticNormalProb, 1e-6f)
+        val pPrismMiss = 1.0 - prism.authenticRushProb.toDouble()
+        val pPrismCont = 1.0 - Math.pow(pPrismMiss, prism.stSpins.toDouble())
+        assertTrue("PRISM_AURORA ST136 continuation rate must be ~87.0% (got $pPrismCont)", pPrismCont in 0.865..0.875)
+
+        val abyssal = PachinkoMachineCatalog.byId(MachineId.ABYSSAL_TIDE)
+        assertEquals(15, abyssal.id.themeIndex)
+        assertFalse(abyssal.id.isHanemono)
+        assertEquals(1f / 399.9f, abyssal.authenticNormalProb, 1e-6f)
+        val pAbyssalMiss = 1.0 - abyssal.authenticRushProb.toDouble()
+        val pAbyssalCont = 1.0 - Math.pow(pAbyssalMiss, abyssal.stSpins.toDouble())
+        assertTrue("ABYSSAL_TIDE ST125 continuation rate must be ~85.0% (got $pAbyssalCont)", pAbyssalCont in 0.845..0.855)
+
         // Verify Authentic spec mode blocks triggerPracticeHotShowcase (Codex P1!)
         val authEngine = GameStateEngine(Random(909))
         authEngine.selectMachine(MachineId.SENGOKU_ZAN)
@@ -410,9 +440,9 @@ class GameStateEngineTest {
         assertTrue(allowed.sakiBareTriggered)
         assertTrue(authEngine.state.isPracticeShowcase)
 
-        // Verify all 14 machines have unique theme indices 0..13 and positive specs
+        // Verify all 16 machines have unique theme indices 0..15 and positive specs
         val indices = PachinkoMachineCatalog.machines.map { it.id.themeIndex }.toSet()
-        assertEquals((0..13).toSet(), indices)
+        assertEquals((0..15).toSet(), indices)
         PachinkoMachineCatalog.machines.forEach { m ->
             assertTrue("${m.id} normal prob > 0", m.authenticNormalProb > 0f)
             assertTrue("${m.id} rush prob > 0", m.authenticRushProb > 0f)
@@ -421,19 +451,19 @@ class GameStateEngineTest {
     }
 
     @Test
-    fun reserveSpinsPreserveAuthenticProbSt100EvaluatesPerBallAndLupin4500LabelIsExact() {
-        // 1. Codex P0-2: Lupin 4500 bonus must show Lupin-specific label (NOT "覇王 4500 BONUS!!")
-        val lupinEngine = GameStateEngine(Random(77))
-        lupinEngine.selectMachine(MachineId.LUPIN_TRIGGER)
-        lupinEngine.onVZoneDirectEntry()
+    fun reserveSpinsPreserveAuthenticProbSt100EvaluatesPerBallAndPhantom4500LabelIsExact() {
+        // 1. P0-2: Phantom Trigger 4500 bonus must show Phantom-specific label (NOT "覇王 4500 BONUS!!")
+        val phantomEngine = GameStateEngine(Random(77))
+        phantomEngine.selectMachine(MachineId.LUPIN_TRIGGER)
+        phantomEngine.onVZoneDirectEntry()
         repeat(300) {
-            if (lupinEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
-            lupinEngine.update(0.05f)
+            if (phantomEngine.state.phase == SpinPhase.RUSH_ST) return@repeat
+            phantomEngine.update(0.05f)
         }
-        assertEquals(SpinPhase.RUSH_ST, lupinEngine.state.phase)
-        lupinEngine.onVZoneDirectEntry()
-        assertEquals(4500, lupinEngine.state.bonusTargetBalls)
-        assertEquals("怪盗 4500 GOLD BONUS!!", lupinEngine.state.bonusTypeLabel)
+        assertEquals(SpinPhase.RUSH_ST, phantomEngine.state.phase)
+        phantomEngine.onVZoneDirectEntry()
+        assertEquals(4500, phantomEngine.state.bonusTargetBalls)
+        assertEquals("怪盗 4500 GOLD BONUS!!", phantomEngine.state.bonusTypeLabel)
 
         // 2. Codex P0-3: Reserve queue MUST preserve exact authentic 1/319.7 probability (~0.31%, NOT inflated ~8%!)
         val probEngine = GameStateEngine(Random(202606))
@@ -583,7 +613,7 @@ class GameStateEngineTest {
         assertEquals(MachineSpecMode.ONIGAKARI_349, engine.settings.specMode)
         assertEquals(1f / 349.9f, engine.settings.normalWinProb, 1e-6f)
 
-        // All 12 Digipachi machines must have mathematically authentic ST continuation rates (74%..91%, never 98%+)
+        // All 14 Digipachi machines must have mathematically authentic ST continuation rates (74%..91%, never 98%+)
         PachinkoMachineCatalog.machines.filterNot { it.id.isHanemono }.forEach { m ->
             val rate = m.authenticContinuationRate
             assertTrue(
@@ -591,6 +621,63 @@ class GameStateEngineTest {
                 rate in 0.74f..0.91f
             )
         }
+    }
+
+    @Test
+    fun prismAuroraAndAbyssalTideBonusAndUpgradeLabelsAreExact() {
+        // 1. PRISM_AURORA: Practice showcase reaches 12000 top tier -> BONUS_UPGRADE labels & crash label
+        val prismEngine = GameStateEngine(Random(202614))
+        prismEngine.updateSettings(
+            prismEngine.settings.copy(machineId = MachineId.PRISM_AURORA, specMode = MachineSpecMode.PRACTICE)
+        )
+        prismEngine.triggerPracticeHotShowcase()
+        val seenPrismUpgradeHeadlines = mutableListOf<String>()
+        for (step in 0 until 420) {
+            prismEngine.update(0.02f)
+            if (prismEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                repeat(6) { prismEngine.onPushButtonPressed() }
+            }
+            if (prismEngine.state.phase == SpinPhase.BONUS_UPGRADE &&
+                prismEngine.state.headlineText !in seenPrismUpgradeHeadlines
+            ) {
+                seenPrismUpgradeHeadlines.add(prismEngine.state.headlineText)
+            }
+            if (prismEngine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, prismEngine.state.phase)
+        assertEquals(12000, prismEngine.state.bonusTargetBalls)
+        assertEquals("プリズム∞ 12000 AURORA BONUS!!", prismEngine.state.bonusTypeLabel)
+        assertTrue(seenPrismUpgradeHeadlines.contains("プリズム∞ 昇格!! 3000!!"))
+        assertTrue(seenPrismUpgradeHeadlines.contains("プリズム∞ 超昇格!! 6000!!"))
+        assertTrue(seenPrismUpgradeHeadlines.contains("プリズム∞ 超昇格!! 12000!!"))
+
+        // 2. ABYSSAL_TIDE: Practice showcase reaches 9000 top tier -> BONUS_UPGRADE labels & crash label
+        val abyssalEngine = GameStateEngine(Random(202615))
+        abyssalEngine.updateSettings(
+            abyssalEngine.settings.copy(machineId = MachineId.ABYSSAL_TIDE, specMode = MachineSpecMode.PRACTICE)
+        )
+        abyssalEngine.triggerPracticeHotShowcase()
+        val seenAbyssalUpgradeHeadlines = mutableListOf<String>()
+        for (step in 0 until 420) {
+            abyssalEngine.update(0.02f)
+            if (abyssalEngine.state.phase == SpinPhase.PUSH_CLIMAX) {
+                repeat(6) { abyssalEngine.onPushButtonPressed() }
+            }
+            if (abyssalEngine.state.phase == SpinPhase.BONUS_UPGRADE &&
+                abyssalEngine.state.headlineText !in seenAbyssalUpgradeHeadlines
+            ) {
+                seenAbyssalUpgradeHeadlines.add(abyssalEngine.state.headlineText)
+            }
+            if (abyssalEngine.state.phase == SpinPhase.BONUS_PAYOUT) break
+        }
+        assertEquals(SpinPhase.BONUS_PAYOUT, abyssalEngine.state.phase)
+        assertEquals(9000, abyssalEngine.state.bonusTargetBalls)
+        assertEquals("深淵海皇 9000 ABYSSAL BONUS!!", abyssalEngine.state.bonusTypeLabel)
+        assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 3000!!"))
+        assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 昇格!! 4500!!"))
+        assertTrue(seenAbyssalUpgradeHeadlines.contains("深淵海皇 超昇格!! 9000!!"))
+        assertEquals("全16機種制覇", ParlorTrophy.ALL_7_MACHINES.title)
+        assertEquals("全16機種すべてに着席", ParlorTrophy.ALL_7_MACHINES.desc)
     }
 
     @Test

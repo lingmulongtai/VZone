@@ -14,7 +14,9 @@ enum class MachineId(val themeIndex: Int, val isHanemono: Boolean = false) {
     RAIJIN_GOD(10),
     DRAGON_PHOENIX(11),
     CRIMSON_VALKYRIE(12),
-    ROYAL_PHARAOH(13, isHanemono = true)
+    ROYAL_PHARAOH(13, isHanemono = true),
+    PRISM_AURORA(14),
+    ABYSSAL_TIDE(15)
 }
 
 enum class RushStyle(val label: String, val desc: String) {
@@ -24,7 +26,7 @@ enum class RushStyle(val label: String, val desc: String) {
 }
 
 data class CabinetThemeColors(
-    val armorPrimary: FloatArray,      // Main lower 3D armor (Pearl White / Eva Violet / 24K Gold / Aqua Pearl / Cyber Chrome)
+    val armorPrimary: FloatArray,      // Main lower 3D armor (Pearl White / Valkyrie Violet / 24K Gold / Aqua Pearl / Cyber Chrome)
     val armorAccent: FloatArray,       // Secondary angular inlays ONLY (chassis/speaker skirt stays obsidian!)
     val upperFrame: FloatArray,        // Upper ornate circular bezel & wings
     val gimmickMetal: FloatArray,      // Signature 3D drop-down centerpiece gimmick color
@@ -70,7 +72,7 @@ data class MachineDefinition(
 }
 
 /**
- * 14-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
+ * 16-Machine Flagship Parlor Floor Catalog ("VZone パチンコ島"):
  * Each machine ships its own 3D drop-down gimmick geometry, bespoke playfield backplate artwork,
  * distinct 3D cabinet PBR colorway, unique LCD cinema & cut-ins, and authentic Japanese pachinko spec!
  */
@@ -577,6 +579,78 @@ object PachinkoMachineCatalog {
                 hesoColor = floatArrayOf(0.96f, 0.74f, 0.20f),
                 accentHex = 0xFFFFC83D,
                 secondaryHex = 0xFF1EE8F5
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.PRISM_AURORA,
+            title = "e V-ZONE プリズム・オーロラ ∞",
+            shortTitle = "プリズム∞",
+            subtitle = "極彩ホログラム×クリアクリスタル枠 · 虹撃LT 87%",
+            typeTag = "LT 虹撃87%",
+            specBadge = "1/319.7 · ST136 · 継続87% 12000発",
+            authenticNormalProb = 1f / 319.7f,
+            practiceNormalProb = 1f / 10f,
+            // 1 - (1 - 1/67.1)^136 = 87.01% exact ST136 continuation rate!
+            authenticRushProb = 1f / 67.1f,
+            practiceRushProb = 1f / 2.8f,
+            stSpins = 136,
+            rushEntryRate = 0.72f,
+            sakiBareCallout = "PRISM BURST!! 極彩オーロラ告知!!",
+            cutInCallout = "七色覚醒!! オーロラ・インパクト!!",
+            spReachTitle = "星雲プリズム回廊 · 虹晶解放 SP",
+            rushTitle = "PRISM AURORA ∞ RUSH 87%",
+            bonusTiers = listOf(1500, 3000, 6000, 12000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.92f, 0.94f, 0.99f),
+                armorAccent = floatArrayOf(0.14f, 0.08f, 0.34f),
+                upperFrame = floatArrayOf(0.82f, 0.88f, 0.98f),
+                gimmickMetal = floatArrayOf(0.96f, 0.82f, 0.98f),
+                handleKnob = floatArrayOf(0.94f, 0.24f, 0.78f),
+                ledIdleA = floatArrayOf(1.0f, 0.25f, 0.78f),
+                ledIdleB = floatArrayOf(0.20f, 0.96f, 1.0f),
+                pushCoreIdle = floatArrayOf(0.68f, 0.92f, 1.0f),
+                throughColor = floatArrayOf(0.20f, 0.96f, 1.0f),
+                denchuColor = floatArrayOf(1.0f, 0.28f, 0.80f),
+                hesoColor = floatArrayOf(1.0f, 0.76f, 0.22f),
+                accentHex = 0xFFFF40C8,
+                secondaryHex = 0xFF36F5FF
+            )
+        ),
+        MachineDefinition(
+            id = MachineId.ABYSSAL_TIDE,
+            title = "P 深淵海皇・アビスタイド Ω",
+            shortTitle = "深淵海皇",
+            subtitle = "深海プラチナ×蒼焔アクア枠 · 1/399.9 剛腕85%",
+            typeTag = "LT 剛腕85%",
+            specBadge = "1/399.9 · ST125 · 継続85% 最大9000発",
+            authenticNormalProb = 1f / 399.9f,
+            practiceNormalProb = 1f / 9f,
+            // 1 - (1 - 1/66.4)^125 = 85.00% exact ST125 continuation rate!
+            authenticRushProb = 1f / 66.4f,
+            practiceRushProb = 1f / 2.9f,
+            stSpins = 125,
+            rushEntryRate = 0.66f,
+            sakiBareCallout = "ABYSSAL PULSE!! 深淵鳴動告知!!",
+            cutInCallout = "蒼焔覚醒!! 深淵海皇降臨!!",
+            spReachTitle = "深海神殿 · 蒼焔海皇決戦 SP",
+            rushTitle = "ABYSSAL TIDE Ω RUSH 85%",
+            bonusTiers = listOf(1500, 3000, 4500, 9000),
+            prefersMashPush = true,
+            theme = CabinetThemeColors(
+                armorPrimary = floatArrayOf(0.05f, 0.12f, 0.22f),
+                armorAccent = floatArrayOf(0.04f, 0.82f, 0.68f),
+                upperFrame = floatArrayOf(0.76f, 0.86f, 0.94f),
+                gimmickMetal = floatArrayOf(0.18f, 0.92f, 0.78f),
+                handleKnob = floatArrayOf(1.0f, 0.54f, 0.14f),
+                ledIdleA = floatArrayOf(0.06f, 0.94f, 0.74f),
+                ledIdleB = floatArrayOf(1.0f, 0.52f, 0.14f),
+                pushCoreIdle = floatArrayOf(0.12f, 0.96f, 0.82f),
+                throughColor = floatArrayOf(0.08f, 0.96f, 0.78f),
+                denchuColor = floatArrayOf(1.0f, 0.54f, 0.14f),
+                hesoColor = floatArrayOf(0.14f, 0.88f, 1.0f),
+                accentHex = 0xFF00E5B8,
+                secondaryHex = 0xFFFF8C24
             )
         )
     )
