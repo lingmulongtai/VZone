@@ -71,6 +71,7 @@ void PhysicsWorld::reset(uint64_t seed) {
     throughGlow_ = 0.0f;
     denchuGlow_ = 0.0f;
     attackerGlow_ = 0.0f;
+    bumperGlow_ = 0.0f;
 }
 
 void PhysicsWorld::setBoardMode(int32_t mode) {
@@ -88,6 +89,7 @@ void PhysicsWorld::setBoardMode(int32_t mode) {
     wingPulsePhase_ = 0.0f;
     wingCyclesRemaining_ = 0;
     rouletteWheelAngle_ = 0.0f;
+    bumperGlow_ = 0.0f;
 }
 
 void PhysicsWorld::setHandleState(float power, bool shooting) {
@@ -308,13 +310,15 @@ void PhysicsWorld::stepFixed(float dt) {
     throughGlow_ = std::max(0.0f, throughGlow_ - dt * 2.20f);
     denchuGlow_ = std::max(0.0f, denchuGlow_ - dt * 1.65f);
     attackerGlow_ = std::max(0.0f, attackerGlow_ - dt * 1.85f);
+    bumperGlow_ = std::max(0.0f, bumperGlow_ - dt * 2.40f);
 
     if (launchCooldown_ > 0.0f) {
         launchCooldown_ -= dt;
     }
     if (shooting_ && handlePower_ >= 0.08f && launchCooldown_ <= 0.0f) {
         if (fireBall()) {
-            float jitter = clampf(sampleGaussian(0.012f), -0.03f, 0.03f);
+            // Subtle deterministic solenoid cadence rhythm strictly in [0.582, 0.618] s
+            float jitter = clampf(sampleGaussian(0.0085f), -0.018f, 0.018f);
             launchCooldown_ = constants::kNominalLaunchInterval + jitter;
         } else {
             launchCooldown_ = 0.08f;
@@ -381,6 +385,9 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
     if (ball.kruunExitCooldown > 0.0f) {
         ball.kruunExitCooldown = std::max(0.0f, ball.kruunExitCooldown - dt);
     }
+    if (ball.bumperCooldown > 0.0f) {
+        ball.bumperCooldown = std::max(0.0f, ball.bumperCooldown - dt);
+    }
 
     if (!ball.inKruun) {
         // Standard 4.5-degree tilted board gravity
@@ -396,6 +403,8 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
             applyHanemonoKruunPhysics(ball, dt);
         } else if (boardMode_ == kBoardModeHanemonoRoulette) {
             applyHanemonoRoulettePhysics(ball, dt);
+        } else if (boardMode_ == kBoardModeTripleKruunTower) {
+            applyTripleKruunTowerPhysics(ball, dt);
         } else if (boardMode_ == kBoardModeGoldMiniKruun) {
             applyMiniKruunPhysics(ball, dt);
         } else {
@@ -414,7 +423,7 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
             resolveBoardAndGlass(ball);
             resolveRails(ball);
             resolveHanemonoWings(ball);
-            if (boardMode_ == kBoardModeHanemonoRoulette) {
+            if (boardMode_ == kBoardModeHanemonoRoulette || boardMode_ == kBoardModeTripleKruunTower) {
                 resolveOscillatingGate(ball);
             }
             resolvePins(ball);
@@ -423,17 +432,20 @@ void PhysicsWorld::integrateBallSubstep(Ball& ball, float dt) {
             checkHanemonoKruunEntry(ball, dt);
         }
     } else {
-        // Digipachi architectures (0=Flagship, 2=OceanWide, 3=CyberSlalom, 4=GoldMiniKruun):
+        // Digipachi architectures (0=Flagship, 2=OceanWide, 3=CyberSlalom, 4=GoldMiniKruun, 6=PinballChute):
         // Balls stay physically outside the sealed LCD glass, riding each board's distinct
-        // left/center mechanics (Curved Stage wobble on 0/2, Slalom + Diverter on 3,
-        // Live 56mm Mini-Kruun on 4) or the Dedicated Right-Shooting Highway (x = +0.092..+0.195).
+        // left/center mechanics (Curved/W-Stage wobble on 0/2/6, Slalom + Diverter on 3,
+        // Live 56mm Mini-Kruun on 4, Turbo Kick-Bumper on 6) or the Dedicated Right-Shooting Highway.
         if (!ball.inKruun) {
             resolveBoardAndGlass(ball);
             resolveRails(ball);
-            if (boardMode_ == kBoardModeDigipachi || boardMode_ == kBoardModeOceanWide) {
+            if (boardMode_ == kBoardModeDigipachi ||
+                boardMode_ == kBoardModeOceanWide ||
+                boardMode_ == kBoardModePinballChute) {
                 applyCurvedStageAssist(ball, dt);
             }
             resolvePins(ball);
+            resolveKickBumper(ball);
             resolveWindmills(ball);
             resolveBoardAndGlass(ball);
             if (boardMode_ == kBoardModeGoldMiniKruun) {
@@ -569,19 +581,28 @@ void PhysicsWorld::applyCurvedStageAssist(Ball& ball, float dt) {
     if (!ball.exitedLauncher || ball.inKruun) return;
 
     const bool isOcean = (boardMode_ == kBoardModeOceanWide);
-    const float maxAbsX = isOcean ? 0.080f : 0.072f;
-    const float minY = isOcean ? 0.190f : 0.186f;
-    const float maxY = isOcean ? 0.226f : 0.222f;
+    const bool isWStage = (boardMode_ == kBoardModePinballChute);
+    const float maxAbsX = isOcean ? 0.080f : (isWStage ? 0.078f : 0.072f);
+    const float minY = isOcean ? 0.190f : (isWStage ? 0.188f : 0.186f);
+    const float maxY = isOcean ? 0.226f : (isWStage ? 0.224f : 0.222f);
 
     if (std::abs(ball.pos.x) >= maxAbsX || ball.pos.y < minY || ball.pos.y > maxY) return;
-    if (std::abs(ball.vel.y) > 0.48f || std::abs(ball.vel.x) > 0.78f) return;
+    if (std::abs(ball.vel.y) > 0.48f || std::abs(ball.vel.x) > 0.85f) return;
 
-    // Authentic curved-stage damped wobble: subtle concave trough cradle + center-groove
+    // Authentic curved-stage & W-stage damped wobble: subtle concave trough cradle + center-groove
     // lateral viscous damping so warp balls rock left <-> right, hesitate near x = 0,
     // and drop cleanly through the central slot between the Inochi nails straight onto Heso!
-    float cradleAccel = -ball.pos.x * (isOcean ? 3.8f : 4.6f);
+    float cradleGain = isOcean ? 3.8f : 4.6f;
+    if (isWStage) {
+        // Gentle W-valley lift ensures balls climb cleanly over the subtle 0.5 mm twin W-ridges
+        // with playful left <-> right oscillation and ZERO valley stalls!
+        cradleGain = (std::abs(ball.pos.x) > 0.018f) ? 11.5f : 5.2f;
+    }
+    float cradleAccel = -ball.pos.x * cradleGain;
     ball.vel.x += cradleAccel * dt;
-    float dampRate = (std::abs(ball.pos.x) < 0.018f) ? 3.80f : 1.75f;
+    float dampRate = isWStage
+        ? ((std::abs(ball.pos.x) < 0.018f) ? 3.90f : 1.45f)
+        : ((std::abs(ball.pos.x) < 0.018f) ? 3.80f : 1.75f);
     ball.vel.x *= std::exp(-dampRate * dt);
 }
 
@@ -589,21 +610,23 @@ void PhysicsWorld::checkHanemonoKruunEntry(Ball& ball, float dt) {
     if (ball.inKruun || ball.kruunExitCooldown > 0.0f) return;
 
     const bool isRoulette = (boardMode_ == kBoardModeHanemonoRoulette);
-    const auto& k = board_.kruun;
+    const bool isTower = (boardMode_ == kBoardModeTripleKruunTower && board_.hasUpperKruun);
+    const auto& k = isTower ? board_.upperKruun : board_.kruun;
 
     // 1. Inside upper brass Yakumono funnel between the wing pivots:
-    //    On Mode 1 guide smoothly all the way to Kruun rim; on Mode 5 keep gentle guidance
-    //    above y = 0.342 so the active oscillating V-diverter blade at y = 0.312..0.332
-    //    freely kicks balls left or right before they enter the spinning Roulette Wheel!
-    float funnelMinY = isRoulette ? 0.342f : 0.302f;
+    //    On Mode 1 guide smoothly all the way to Kruun rim; on Mode 5 & Mode 7 keep gentle guidance
+    //    above the oscillating V-gate pivot so the active blade freely kicks balls left or right
+    //    before they drop into the spinning Roulette Wheel / Upper Tier Kruun!
+    float funnelMinY = isTower ? 0.348f : (isRoulette ? 0.342f : 0.302f);
     if (std::abs(ball.pos.x) < 0.068f && ball.pos.y >= funnelMinY && ball.pos.y <= 0.378f) {
-        ball.vel.x -= ball.pos.x * (isRoulette ? 9.0f : 16.0f) * dt;
+        ball.vel.x -= ball.pos.x * ((isRoulette || isTower) ? 9.5f : 16.0f) * dt;
         if (ball.vel.y > 0.10f) {
             ball.vel.y *= std::exp(-8.0f * dt);
         }
     }
 
-    // 2. Entry into the physical 3-Hole Kruun (Mode 1) or 6-Pocket Roulette Wheel (Mode 5)
+    // 2. Entry into physical 3-Hole Kruun (Mode 1), 6-Pocket Roulette Wheel (Mode 5),
+    //    or Mode 7 Upper Tier 3-Hole Kruun (kruunTier = 1).
     //    Capture strictly at physical outer saucer rim (R + 2 mm, zero teleport from outside!)
     float mouthHalfX = k.dishRadius + 0.002f;
     float mouthTopY = k.centerY + k.dishRadius + 0.004f;
@@ -617,6 +640,7 @@ void PhysicsWorld::checkHanemonoKruunEntry(Ball& ball, float dt) {
     if (r > k.dishRadius + 0.002f) return;
 
     ball.inKruun = true;
+    ball.kruunTier = isTower ? 1 : 0;
     ball.kruunTime = 0.0f;
 
     // Seat cleanly inside outer dish rim preserving entry azimuth
@@ -642,7 +666,7 @@ void PhysicsWorld::checkHanemonoKruunEntry(Ball& ball, float dt) {
     float incomingSpeed = clampf(std::sqrt(ball.vel.x * ball.vel.x + ball.vel.y * ball.vel.y), 0.20f, 2.20f);
     float entryAzimuth = std::atan2(ry, rx);
     float phaseMix = std::fmod(std::abs(dx) * 43.0f + incomingSpeed * 0.61f + std::abs(entryAzimuth) * 0.37f, 1.0f);
-    float orbitalSpeed = 0.46f + 0.32f * phaseMix;
+    float orbitalSpeed = isTower ? (0.44f + 0.28f * phaseMix) : (0.46f + 0.32f * phaseMix);
 
     ball.vel = {tx * orbitalSpeed, ty * orbitalSpeed, 0.0f};
     ball.angVel = {-ball.vel.y / constants::kBallRadius, ball.vel.x / constants::kBallRadius, 0.0f};
@@ -1008,6 +1032,227 @@ void PhysicsWorld::applyHanemonoRoulettePhysics(Ball& ball, float dt) {
     // Hard safety cap (> 3.8 s): ALWAYS drain cleanly via Out-drain hole (NEVER fabricate V-Zone from timeout!)
     if (ball.kruunTime > 3.8f) {
         triggerRouletteOutHole(ball.pos.x <= k.centerX);
+    }
+}
+
+void PhysicsWorld::applyTripleKruunTowerPhysics(Ball& ball, float dt) {
+    const bool isUpper = (ball.kruunTier == 1 && board_.hasUpperKruun);
+    const auto& k = isUpper ? board_.upperKruun : board_.kruun;
+
+    ball.kruunTime += dt;
+    kruunGlow_ = std::max(kruunGlow_, 0.65f);
+
+    float dx = ball.pos.x - k.centerX;
+    float dy = ball.pos.y - k.centerY;
+    float r = std::sqrt(dx * dx + dy * dy);
+    float invR = (r > 1e-5f) ? (1.0f / r) : 0.0f;
+    float rx = dx * invR;
+    float ry = dy * invR;
+
+    // Axisymmetric parabolic saucer physics scaled cleanly to 64mm Upper / 72mm Lower Tower Kruuns
+    const float slopeGain = isUpper ? 5.4f : 5.0f;
+    float dishSlopeAccel = slopeGain * clampf(r / k.dishRadius, 0.25f, 1.15f);
+    ball.vel.x += (-rx * dishSlopeAccel) * dt;
+    ball.vel.y += (-ry * dishSlopeAccel) * dt;
+
+    float rollDecay = std::exp((isUpper ? -0.68f : -0.64f) * dt);
+    ball.vel.x *= rollDecay;
+    ball.vel.y *= rollDecay;
+
+    ball.pos.x += ball.vel.x * dt;
+    ball.pos.y += ball.vel.y * dt;
+
+    dx = ball.pos.x - k.centerX;
+    dy = ball.pos.y - k.centerY;
+    r = std::sqrt(dx * dx + dy * dy);
+
+    float maxBallR = k.dishRadius - constants::kBallRadius * 0.85f;
+    if (r > maxBallR && r > 1e-5f) {
+        float nx = -dx / r;
+        float ny = -dy / r;
+        ball.pos.x = k.centerX + (dx / r) * maxBallR;
+        ball.pos.y = k.centerY + (dy / r) * maxBallR;
+        float vn = ball.vel.x * nx + ball.vel.y * ny;
+        if (vn < 0.0f) {
+            ball.vel.x -= 1.04f * vn * nx;
+            ball.vel.y -= 1.04f * vn * ny;
+        }
+    }
+
+    float minBossR = k.centerBossRadius + constants::kBallRadius;
+    if (r < minBossR && r > 1e-5f) {
+        float nx = dx / r;
+        float ny = dy / r;
+        ball.pos.x = k.centerX + nx * minBossR;
+        ball.pos.y = k.centerY + ny * minBossR;
+        float vn = ball.vel.x * nx + ball.vel.y * ny;
+        if (vn < 0.0f) {
+            ball.vel.x -= 1.30f * vn * nx;
+            ball.vel.y -= 1.30f * vn * ny;
+        }
+    }
+
+    float rNorm = clampf(r / k.dishRadius, 0.0f, 1.0f);
+    ball.pos.z = (0.0008f + 0.0036f * rNorm * rNorm) + constants::kBallRadius;
+    ball.vel.z = 0.0f;
+    ball.angVel.x = -ball.vel.y / constants::kBallRadius;
+    ball.angVel.y = ball.vel.x / constants::kBallRadius;
+    ball.angVel.z *= std::exp(-2.0f * dt);
+
+    float speedXY = std::sqrt(ball.vel.x * ball.vel.x + ball.vel.y * ball.vel.y);
+    frameCounts_.maxKruunOrbitalSpeed = std::max(frameCounts_.maxKruunOrbitalSpeed, speedXY);
+
+    auto ejectUpperDrain = [&](bool isLeft) {
+        ball.inKruun = false;
+        ball.kruunTier = 0;
+        ball.kruunExitCooldown = 0.35f;
+        const Vec2& exitPos = isLeft ? k.leftStageExit : k.rightStageExit;
+        ball.pos = {exitPos.x, exitPos.y, constants::kBallRadius + 0.0005f};
+        ball.prevPos = ball.pos;
+        ball.vel = {isLeft ? -0.04f : 0.04f, -0.35f, 0.02f};
+        frameCounts_.kruunStageDrops += 1;
+
+        CollisionEvent ev;
+        ev.pair = MaterialPair::KruunStageDrop;
+        ev.impactSpeed = 1.05f;
+        ev.x = exitPos.x;
+        ev.y = exitPos.y;
+        ev.z = ball.pos.z;
+        ev.pitchSeed = isLeft ? 0.35f : 0.65f;
+        emitEvent(ev);
+    };
+
+    auto transitionToLowerKruun = [&]() {
+        frameCounts_.upperKruunDrops += 1;
+        kruunGlow_ = 1.0f;
+
+        CollisionEvent ev;
+        ev.pair = MaterialPair::BumperKick;
+        ev.impactSpeed = 1.85f;
+        ev.x = k.vHole.x;
+        ev.y = k.vHole.y;
+        ev.z = ball.pos.z;
+        ev.pitchSeed = 0.72f;
+        emitEvent(ev);
+
+        const auto& lower = board_.kruun;
+        const float lowerEntryR = lower.dishRadius - constants::kBallRadius * 0.85f;
+        const float holeOffsetX = ball.pos.x - k.vHole.x;
+        const float holeOffsetY = ball.pos.y - k.vHole.y;
+        const float phaseMix = std::fmod(
+            std::abs(holeOffsetX) * 317.0f + std::abs(holeOffsetY) * 241.0f +
+            std::abs(ball.vel.x) * 19.3f + std::abs(ball.vel.y) * 13.7f + ball.age * 2.17f,
+            1.0f
+        );
+        const float azMix = std::fmod(
+            std::abs(ball.vel.x) * 11.7f + std::abs(holeOffsetX) * 523.0f + ball.age * 3.71f,
+            1.0f
+        );
+        const float arrivalAzimuth = 0.5f * constants::kPi + (azMix - 0.5f) * 2.2f;
+        const float rxLower = std::cos(arrivalAzimuth);
+        const float ryLower = std::sin(arrivalAzimuth);
+        const float swirlDir = (ball.vel.x >= 0.0f) ? -1.0f : 1.0f;
+        const float txLower = -swirlDir * ryLower;
+        const float tyLower = swirlDir * rxLower;
+        const float lowerOrbitalSpeed = 0.46f + 0.26f * phaseMix;  // ~0.59 m/s mean lively orbital entry spanning >360 deg spiral phase
+
+        ball.kruunTier = 0;
+        ball.kruunTime = 0.0f;
+        ball.pos.x = lower.centerX + rxLower * lowerEntryR;
+        ball.pos.y = lower.centerY + ryLower * lowerEntryR;
+        ball.pos.z = 0.0038f + constants::kBallRadius;
+        ball.prevPos = ball.pos;
+        ball.vel = {txLower * lowerOrbitalSpeed, tyLower * lowerOrbitalSpeed, 0.0f};
+        ball.angVel = {-ball.vel.y / constants::kBallRadius, ball.vel.x / constants::kBallRadius, 0.0f};
+        frameCounts_.maxKruunOrbitalSpeed = std::max(frameCounts_.maxKruunOrbitalSpeed, lowerOrbitalSpeed);
+    };
+
+    auto triggerLowerVZone = [&]() {
+        ball.active = false;
+        ball.inKruun = false;
+        addCredits64(15);
+        vZoneHits_ += 1;
+        vZoneGlow_ = 1.0f;
+        kruunGlow_ = 1.0f;
+        frameCounts_.vZoneEntries += 1;
+
+        CollisionEvent ev;
+        ev.pair = MaterialPair::PocketVZone;
+        ev.impactSpeed = 2.4f;
+        ev.x = k.vHole.x;
+        ev.y = k.vHole.y;
+        ev.z = ball.pos.z;
+        ev.pitchSeed = 0.5f;
+        emitEvent(ev);
+    };
+
+    auto ejectLowerDrain = [&](bool isLeft) {
+        ball.inKruun = false;
+        ball.kruunExitCooldown = 1.6f;
+        const Vec2& exitPos = isLeft ? k.leftStageExit : k.rightStageExit;
+        ball.pos = {exitPos.x, exitPos.y, constants::kBallRadius + 0.0005f};
+        ball.prevPos = ball.pos;
+        ball.vel = {isLeft ? 0.05f : -0.05f, -0.38f, 0.02f};
+        frameCounts_.kruunStageDrops += 1;
+
+        CollisionEvent ev;
+        ev.pair = MaterialPair::KruunStageDrop;
+        ev.impactSpeed = 1.05f;
+        ev.x = exitPos.x;
+        ev.y = exitPos.y;
+        ev.z = ball.pos.z;
+        ev.pitchSeed = isLeft ? 0.35f : 0.65f;
+        emitEvent(ev);
+    };
+
+    const float minSwirlTime = isUpper ? 0.55f : 0.65f;
+    if (ball.kruunTime > minSwirlTime) {
+        auto checkHole = [&](const Vec2& h, float holeR, bool isFrontHole) -> bool {
+            float hx = ball.pos.x - h.x;
+            float hy = ball.pos.y - h.y;
+            float hDistSq = hx * hx + hy * hy;
+            float rimInfluence = holeR * 1.65f;
+            if (hDistSq < rimInfluence * rimInfluence && hDistSq > 1e-8f) {
+                float hd = std::sqrt(hDistSq);
+                float pull = (isFrontHole ? 5.2f : 3.6f) * (1.0f - hd / rimInfluence);
+                ball.vel.x -= (hx / hd) * pull * dt;
+                ball.vel.y -= (hy / hd) * pull * dt;
+            }
+            float speedLimit = (isFrontHole ? 0.45f : 0.37f) + (ball.kruunTime - minSwirlTime) * 0.26f;
+            return (hDistSq <= holeR * holeR && speedXY <= speedLimit);
+        };
+
+        if (checkHole(k.vHole, k.vHoleRadius, true)) {
+            if (isUpper) {
+                transitionToLowerKruun();
+            } else {
+                triggerLowerVZone();
+            }
+            return;
+        }
+        if (checkHole(k.leftDrainHole, k.drainHoleRadius, false)) {
+            if (isUpper) ejectUpperDrain(true);
+            else ejectLowerDrain(true);
+            return;
+        }
+        if (checkHole(k.rightDrainHole, k.drainHoleRadius, false)) {
+            if (isUpper) ejectUpperDrain(false);
+            else ejectLowerDrain(false);
+            return;
+        }
+    }
+
+    // Hard safety cap: ALWAYS drain cleanly via nearest non-V drain hole (NEVER fabricate drops/V-Zone from timeout!)
+    const float maxSwirlTime = isUpper ? 3.2f : 3.8f;
+    if (ball.kruunTime > maxSwirlTime) {
+        auto distSqTo = [&](const Vec2& h) {
+            float hx = ball.pos.x - h.x;
+            float hy = ball.pos.y - h.y;
+            return hx * hx + hy * hy;
+        };
+        const bool goLeft = distSqTo(k.leftDrainHole) <= distSqTo(k.rightDrainHole);
+        if (isUpper) ejectUpperDrain(goLeft);
+        else ejectLowerDrain(goLeft);
     }
 }
 
@@ -1573,8 +1818,113 @@ void PhysicsWorld::resolvePins(Ball& ball) {
             impulseNormal = {ux * nrPert, uy * nrPert, nzPert};
         }
 
+        const float vApproach = -(ball.vel.x * normal.x + ball.vel.y * normal.y + ball.vel.z * normal.z);
+        const float ny = normal.y;
+
         const float seed = static_cast<float>((i * 37) % 100) / 100.0f;
         applyImpulse(ball, impulseNormal, contact, {0.0f, 0.0f, 0.0f}, pinRestitution, 0.145f, MaterialPair::SteelBrassPin, seed);
+
+        // Subtle Magnus / spin lateral deflection on glancing brass-pin hits (ball.angVel.z coupling)
+        if (std::abs(ball.angVel.z) > 2.0f && vApproach > 0.10f) {
+            const float postSpeed = std::max(0.25f, length(ball.vel));
+            const float glancing = 1.0f - clampf(std::abs(normal.x * ball.vel.x + normal.y * ball.vel.y) / postSpeed, 0.0f, 1.0f);
+            const float spinCurl = clampf(ball.angVel.z * R, -0.50f, 0.50f) * (0.045f + 0.055f * glancing);
+            const float tx = -uy;
+            const float ty = ux;
+            ball.vel.x += tx * spinCurl;
+            ball.vel.y += ty * spinCurl;
+        }
+
+        // Authentic brass pin top-crown "nail-hang hesitation": slow ball momentarily hesitates
+        // near top crown before tipping left or right, while enforcing >= 0.045 m/s escape so it NEVER balances!
+        if (ny > 0.84f && vApproach > 0.0f && vApproach < 0.42f) {
+            ball.vel.x *= 0.84f;
+            if (ball.vel.y > 0.0f) {
+                ball.vel.y *= 0.85f;
+            }
+            constexpr float kMinEscapeVx = 0.045f;
+            if (std::abs(ball.vel.x) < kMinEscapeVx) {
+                float escapeSign = 0.0f;
+                if (std::abs(dx) > 1e-5f) {
+                    escapeSign = (dx >= 0.0f) ? 1.0f : -1.0f;
+                } else if (std::abs(ball.vel.x) > 1e-5f) {
+                    escapeSign = (ball.vel.x >= 0.0f) ? 1.0f : -1.0f;
+                } else {
+                    escapeSign = (((ball.id + static_cast<uint32_t>(i)) & 1u) == 0u) ? 1.0f : -1.0f;
+                }
+                ball.vel.x = escapeSign * kMinEscapeVx;
+            }
+        }
+    }
+}
+
+void PhysicsWorld::resolveKickBumper(Ball& ball) {
+    if (!board_.kickBumper.enabled) return;
+    constexpr float R = constants::kBallRadius;
+    const auto& bmp = board_.kickBumper;
+
+    const float dx = ball.pos.x - bmp.x;
+    const float dy = ball.pos.y - bmp.y;
+    const float minDist = R + bmp.radius;
+    if (std::abs(dx) > minDist || std::abs(dy) > minDist) return;
+
+    const float distSq = dx * dx + dy * dy;
+    if (distSq >= minDist * minDist) return;
+
+    float nx = 0.7071f;
+    float ny = 0.7071f;
+    if (distSq > 1e-12f) {
+        const float dist = std::sqrt(distSq);
+        nx = dx / dist;
+        ny = dy / dist;
+    }
+
+    // Push ball cleanly out of bumper radius
+    ball.pos.x = bmp.x + nx * minDist;
+    ball.pos.y = bmp.y + ny * minDist;
+
+    if (ball.bumperCooldown <= 0.0f) {
+        // Energetic electromagnetic solenoid kick biased slightly right/upward toward Left Warp lane
+        float dirX = nx + 0.32f;
+        float dirY = ny + 0.22f;
+        if (dirX * nx + dirY * ny < 0.25f) {
+            dirX = nx;
+            dirY = ny;
+        }
+        const float dirLen = std::sqrt(dirX * dirX + dirY * dirY);
+        if (dirLen > 1e-6f) {
+            dirX /= dirLen;
+            dirY /= dirLen;
+        } else {
+            dirX = nx;
+            dirY = ny;
+        }
+
+        const float kickSpeed = bmp.kickSpeed;
+        ball.vel.x = dirX * kickSpeed;
+        ball.vel.y = dirY * kickSpeed;
+        ball.vel.z = clampf(ball.vel.z + 0.08f, -0.25f, 0.35f);
+        ball.angVel.z = clampf(ball.angVel.z + (nx * dirY - ny * dirX) * 40.0f, -120.0f, 120.0f);
+
+        ball.bumperCooldown = 0.14f;
+        bumperGlow_ = 1.0f;
+        frameCounts_.bumperHits += 1;
+
+        CollisionEvent ev;
+        ev.pair = MaterialPair::BumperKick;
+        ev.impactSpeed = kickSpeed;
+        ev.x = bmp.x + nx * bmp.radius;
+        ev.y = bmp.y + ny * bmp.radius;
+        ev.z = ball.pos.z;
+        ev.pitchSeed = clampf(0.5f + 0.35f * ny, 0.0f, 1.0f);
+        emitEvent(ev);
+    } else {
+        // Cooldown passive rim deflection (prevents double-fire spam)
+        const float vn = ball.vel.x * nx + ball.vel.y * ny;
+        if (vn < 0.0f) {
+            ball.vel.x -= 1.35f * vn * nx;
+            ball.vel.y -= 1.35f * vn * ny;
+        }
     }
 }
 
@@ -2065,6 +2415,7 @@ TelemetrySnapshot PhysicsWorld::telemetry() const {
     snap.throughGlow = throughGlow_;
     snap.denchuGlow = denchuGlow_;
     snap.attackerGlow = attackerGlow_;
+    snap.bumperGlow = bumperGlow_;
     snap.wingOpenAngle = wingOpenAngle_;
     return snap;
 }

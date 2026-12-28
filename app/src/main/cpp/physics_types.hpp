@@ -83,18 +83,22 @@ constexpr int32_t kBoardModeOceanWide = 2;         // Wide Open Long Michi + Lar
 constexpr int32_t kBoardModeCyberSlalom = 3;       // Angled Cyber Slalom Bumper Bars + Central Diverter Spinner + Diamond Lattice
 constexpr int32_t kBoardModeGoldMiniKruun = 4;     // Permanent 56mm Mini 3-Hole Kruun Saucer + Vertical Cascading Nail Towers
 constexpr int32_t kBoardModeHanemonoRoulette = 5;  // Mechanical Wings + Oscillating V-Diverter Blade + Spinning 6-Pocket Roulette V-Wheel
-constexpr int32_t kBoardModeCount = 6;
+constexpr int32_t kBoardModePinballChute = 6;      // Dual-Warp + Electromagnetic Turbo Pinball Bumper + Twin-Ramp W-Stage
+constexpr int32_t kBoardModeTripleKruunTower = 7;  // Mechanical Tower Ippatsudai: Oscillating Gate Bridge + Upper & Lower 2-Tier 3-Hole Kruuns
+constexpr int32_t kBoardModeCount = 8;
 
 inline constexpr bool isDigipachiMode(int32_t mode) {
     return mode == kBoardModeDigipachi ||
            mode == kBoardModeOceanWide ||
            mode == kBoardModeCyberSlalom ||
-           mode == kBoardModeGoldMiniKruun;
+           mode == kBoardModeGoldMiniKruun ||
+           mode == kBoardModePinballChute;
 }
 
 inline constexpr bool isHanemonoMode(int32_t mode) {
     return mode == kBoardModeHanemono ||
-           mode == kBoardModeHanemonoRoulette;
+           mode == kBoardModeHanemonoRoulette ||
+           mode == kBoardModeTripleKruunTower;
 }
 
 enum class PinGroup : uint8_t {
@@ -164,6 +168,14 @@ struct OscillatingGate {
     float currentAngle = 0.0f;
 };
 
+struct KickBumper {
+    float x = 0.0f;
+    float y = 0.0f;
+    float radius = 0.0125f;
+    float kickSpeed = 1.48f;
+    bool enabled = false;
+};
+
 // 3-Hole Parabolic Kruun Saucer (クルーン) inside central Yakumono
 struct KruunDish {
     float centerX = 0.0f;
@@ -219,8 +231,10 @@ struct Ball {
     bool passedThroughGate = false;
     bool enteredRightHighway = false;
     bool inKruun = false;
+    int8_t kruunTier = 0;         // 0 = primary/lower Kruun, 1 = Mode 7 Upper Tier Kruun
     float kruunTime = 0.0f;
     float kruunExitCooldown = 0.0f;
+    float bumperCooldown = 0.0f;
     int8_t firstPinGroup = -1;
 };
 
@@ -257,7 +271,9 @@ enum class MaterialPair : uint8_t {
     BallTrayDispense = 29,
     StaffCallChime = 30,
     ReserveUpgrade = 31,
-    ZenkaitenFanfare = 32
+    ZenkaitenFanfare = 32,
+    StepUpChime = 33,
+    BumperKick = 34
 };
 
 inline bool isSignatureFxPair(MaterialPair pair) {
@@ -290,7 +306,9 @@ inline bool isPriorityAudioPair(MaterialPair pair) {
            pair == MaterialPair::BillAcceptWhir ||
            pair == MaterialPair::IcCardSlide ||
            pair == MaterialPair::BallTrayDispense ||
-           pair == MaterialPair::StaffCallChime;
+           pair == MaterialPair::StaffCallChime ||
+           pair == MaterialPair::StepUpChime ||
+           pair == MaterialPair::BumperKick;
 }
 
 struct CollisionEvent {
@@ -309,6 +327,8 @@ struct FrameEventCounts {
     int32_t sideEntries = 0;
     int32_t kruunEntries = 0;
     int32_t kruunStageDrops = 0;
+    int32_t upperKruunDrops = 0;
+    int32_t bumperHits = 0;
     int32_t throughEntries = 0;
     int32_t denchuEntries = 0;
     int32_t attackerEntries = 0;
@@ -348,6 +368,7 @@ struct TelemetrySnapshot {
     float wingOpenAngle = 0.0f;
     float thirdWindmillAngle = 0.0f;
     float rouletteWheelAngle = 0.0f;
+    float bumperGlow = 0.0f;
 };
 
 }  // namespace vzone

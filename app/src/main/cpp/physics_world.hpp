@@ -68,10 +68,12 @@ private:
     void applyMiniKruunPhysics(Ball& ball, float dt);
     void applyHanemonoKruunPhysics(Ball& ball, float dt);
     void applyHanemonoRoulettePhysics(Ball& ball, float dt);
+    void applyTripleKruunTowerPhysics(Ball& ball, float dt);
     void resolveBoardAndGlass(Ball& ball);
     void resolveRails(Ball& ball);
     void resolvePins(Ball& ball);
     void resolveWindmills(Ball& ball);
+    void resolveKickBumper(Ball& ball);
     void resolveOscillatingGate(Ball& ball);
     void resolveBallToBall(float dt);
     void checkPockets();
@@ -102,7 +104,7 @@ private:
     float launchCooldown_ = 0.0f;
     float handlePower_ = 0.50f;
     bool shooting_ = false;
-    int32_t boardMode_ = kBoardModeDigipachi;  // 0=Digipachi, 1=Hanemono, 2=OceanWide, 3=CyberSlalom, 4=GoldMiniKruun, 5=HanemonoRoulette
+    int32_t boardMode_ = kBoardModeDigipachi;  // 0=Digipachi, 1=Hanemono, 2=OceanWide, 3=CyberSlalom, 4=GoldMiniKruun, 5=HanemonoRoulette, 6=PinballChute, 7=TripleKruunTower
     bool denchuOpen_ = false;
     bool attackerOpen_ = false;
     float wingOpenAngle_ = 0.0f;
@@ -134,6 +136,7 @@ private:
     float throughGlow_ = 0.0f;
     float denchuGlow_ = 0.0f;
     float attackerGlow_ = 0.0f;
+    float bumperGlow_ = 0.0f;
 };
 
 }  // namespace vzone

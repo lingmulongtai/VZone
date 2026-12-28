@@ -1547,6 +1547,474 @@ void testRealisticBrassPinDampingAndStageWobble() {
     std::cout << "[PASS] testRealisticBrassPinDampingAndStageWobble\n";
 }
 
+void testMode6PinballChuteBumperAndWStage() {
+    PhysicsWorld world(60606ULL);
+    world.setBoardMode(kBoardModePinballChute);
+    assert(world.boardMode() == kBoardModePinballChute);
+    assert(isDigipachiMode(kBoardModePinballChute) && !isHanemonoMode(kBoardModePinballChute));
+
+    const auto& b = world.board();
+    assert(b.kickBumper.enabled && "Mode 6 must enable mid-left electromagnetic KickBumper");
+    assert(std::abs(b.kickBumper.x - (-0.138f)) < 1e-5f);
+    assert(std::abs(b.kickBumper.y - 0.268f) < 1e-5f);
+    assert(std::abs(b.kickBumper.radius - 0.0125f) < 1e-5f);
+    assert(std::abs(b.kickBumper.kickSpeed - 1.48f) < 1e-5f);
+    assert(b.pins.size() >= 50 && b.pins.size() <= 56 && "Mode 6 should have ~50-56 staggered technical pins");
+    assert(b.windmills.size() == 2);
+    assert(std::abs(b.windmills[0].x - (-0.156f)) < 1e-5f && std::abs(b.windmills[0].y - 0.204f) < 1e-5f);
+    assert(std::abs(b.windmills[0].radius - 0.0135f) < 1e-5f);
+    assert(std::abs(b.windmills[1].x - 0.168f) < 1e-5f && std::abs(b.windmills[1].y - 0.275f) < 1e-5f);
+
+    bool foundLeftSide = false;
+    for (const auto& pk : b.pockets) {
+        if (pk.kind == PocketKind::LeftSide &&
+            std::abs(pk.x - (-0.144f)) < 1e-5f && std::abs(pk.y - 0.132f) < 1e-5f) {
+            foundLeftSide = true;
+        }
+    }
+    assert(foundLeftSide && "Mode 6 must include Left Side Pocket at (-0.144, 0.132)");
+
+    // Verify zero brass pins within 20 mm of Kick-Bumper (-0.138, 0.268) and >= 18 mm from 132-deg flap tip
+    const float aTip = 132.0f * constants::kPi / 180.0f;
+    const float flapTipX = b.domeCenter.x + b.innerDomeRadius * std::cos(aTip) + 0.006f;
+    const float flapTipY = b.domeCenter.y + b.innerDomeRadius * std::sin(aTip) - 0.011f;
+    for (const auto& pin : b.pins) {
+        float dbx = pin.x - b.kickBumper.x;
+        float dby = pin.y - b.kickBumper.y;
+        assert(std::sqrt(dbx * dbx + dby * dby) >= 0.020f && "Pins must clear Kick-Bumper by >= 20 mm");
+        float dfx = pin.x - flapTipX;
+        float dfy = pin.y - flapTipY;
+        assert(std::sqrt(dfx * dfx + dfy * dfy) >= 0.018f && "Mode 6 pins must clear 132-deg flap tip by >= 18 mm");
+    }
+
+    // 1. Balls striking Electromagnetic Kick-Bumper trigger energetic kick, bumperHits > 0, BumperKick event & glow!
+    {
+        PhysicsWorld bw(60610ULL);
+        bw.setBoardMode(kBoardModePinballChute);
+        int bumperSounds = 0;
+        bw.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::BumperKick) ++bumperSounds;
+        });
+
+        int totalBumperHits = 0;
+        float peakGlow = 0.0f;
+        float peakPostKickSpeed = 0.0f;
+        for (int i = 0; i < 8; ++i) {
+            float xOff = -0.008f + static_cast<float>(i) * 0.0022f;
+            int idx = bw.spawnBallAt(
+                {b.kickBumper.x + xOff, b.kickBumper.y + 0.032f, constants::kBallRadius},
+                {0.02f, -0.55f, 0.0f},
+                true
+            );
+            assert(idx >= 0);
+            for (int step = 0; step < 480 * 7; ++step) {
+                bw.stepFixed(constants::kSubstepDt);
+                auto fc = bw.drainFrameCounts();
+                if (fc.bumperHits > 0) {
+                    totalBumperHits += fc.bumperHits;
+                    peakGlow = std::max(peakGlow, bw.telemetry().bumperGlow);
+                    if (bw.balls()[idx].active) {
+                        peakPostKickSpeed = std::max(peakPostKickSpeed, length(bw.balls()[idx].vel));
+                    }
+                }
+                if (bw.telemetry().activeBalls == 0) break;
+            }
+        }
+        std::cout << "  [Mode 6 KickBumper] hits=" << totalBumperHits
+                  << " sounds=" << bumperSounds
+                  << " peakGlow=" << peakGlow
+                  << " peakSpeed=" << peakPostKickSpeed
+                  << " to=" << bw.telemetry().timeoutCount << "\n";
+        assert(totalBumperHits >= 8 && "Balls dropped onto Kick-Bumper must trigger bumperHits > 0");
+        assert(bumperSounds == totalBumperHits && "Every bumper kick must emit MaterialPair::BumperKick");
+        assert(peakGlow > 0.90f && "Kick-Bumper hit must illuminate bumperGlow");
+        assert(peakPostKickSpeed >= 1.25f && "Kick-Bumper must impart energetic ~1.48 m/s rebound");
+        assert(bw.telemetry().activeBalls == 0 && bw.telemetry().timeoutCount == 0);
+    }
+
+    // 2. Left Warp -> Twin-Ramp W-Stage drop -> Heso (zero LCD crossings, zero timeouts!)
+    {
+        int totalWarp = 16;
+        int wStageRolls = 0;
+        int hesoCount = 0;
+        int lcdHits = 0;
+        int timeouts = 0;
+        for (int i = 0; i < totalWarp; ++i) {
+            PhysicsWorld ww(60620ULL + static_cast<uint64_t>(i));
+            ww.setBoardMode(kBoardModePinballChute);
+            float vx = 0.28f + static_cast<float>(i % 8) * 0.045f;
+            float vy = -0.06f - static_cast<float>(i % 4) * 0.03f;
+            int idx = ww.spawnBallAt({-0.084f, 0.270f, constants::kBallRadius}, {vx, vy, 0.0f}, true);
+            assert(idx >= 0);
+
+            int stageSteps = 0;
+            for (int step = 0; step < 480 * 7; ++step) {
+                ww.stepFixed(constants::kSubstepDt);
+                const auto& ball = ww.balls()[idx];
+                if (!ball.active) break;
+                if (std::abs(ball.pos.x) < 0.078f && ball.pos.y >= 0.196f && ball.pos.y <= 0.224f) {
+                    ++stageSteps;
+                }
+                if (ball.pos.x > -0.042f && ball.pos.x < 0.080f && ball.pos.y > 0.252f && ball.pos.y < 0.415f) {
+                    ++lcdHits;
+                }
+            }
+            if (stageSteps >= 45) ++wStageRolls;
+            auto t = ww.telemetry();
+            hesoCount += t.hesoHits;
+            timeouts += t.timeoutCount;
+            assert(t.activeBalls == 0);
+        }
+        std::cout << "  [Mode 6 W-Stage 16-warp] rolled=" << wStageRolls << "/" << totalWarp
+                  << " heso=" << hesoCount << "/" << totalWarp
+                  << " lcd=" << lcdHits << " to=" << timeouts << "\n";
+        assert(wStageRolls == totalWarp && "Every warp ball must visibly roll along Mode 6 W-Stage");
+        assert(hesoCount >= 8 && "Mode 6 W-Stage center slot must drop balls cleanly into Heso");
+        assert(lcdHits == 0 && "Mode 6 W-Stage must NEVER allow LCD interior crossings");
+        assert(timeouts == 0 && "Zero timeouts on Mode 6 W-Stage");
+    }
+
+    // 3. Mode 6 live-fire left-shoot (p = 0.50) exercises Bumper + Bypass + W-Stage cleanly (0 timeouts, 0 LCD!)
+    {
+        int liveBumperHits = 0;
+        int liveTimeouts = 0;
+        int liveLcdHits = 0;
+        int liveFalseRight = 0;
+        for (int s = 1; s <= 48; ++s) {
+            PhysicsWorld lw(60650ULL + static_cast<uint64_t>(s) * 1315423911ULL);
+            lw.setBoardMode(kBoardModePinballChute);
+            assert(lw.fireBall(0.50f));
+            for (int step = 0; step < 480 * 16; ++step) {
+                lw.stepFixed(constants::kSubstepDt);
+                liveBumperHits += lw.drainFrameCounts().bumperHits;
+                const auto& ball = lw.balls()[0];
+                if (!ball.active) break;
+                if (ball.pos.x > -0.042f && ball.pos.x < 0.080f && ball.pos.y > 0.252f && ball.pos.y < 0.415f) {
+                    ++liveLcdHits;
+                }
+            }
+            auto t = lw.telemetry();
+            liveTimeouts += t.timeoutCount;
+            liveFalseRight += t.rightHighwayDrops;
+            assert(t.activeBalls == 0);
+        }
+        std::cout << "  [Mode 6 Live-Left p=0.50] bumperHits=" << liveBumperHits
+                  << " lcd=" << liveLcdHits << " falseR=" << liveFalseRight
+                  << " to=" << liveTimeouts << "\n";
+        assert(liveBumperHits > 0 && "Live-fired Mode 6 left shots must strike the Kick-Bumper");
+        assert(liveLcdHits == 0 && liveFalseRight == 0 && liveTimeouts == 0);
+    }
+
+    // 4. Mode 6 60/60 continuous Right-Shoot at p = 0.92f: leftDrops == 0, 100% bulletproof Right Highway!
+    {
+        PhysicsWorld rw(60699ULL);
+        rw.setBoardMode(kBoardModePinballChute);
+        rw.setAttackerOpen(true);
+        rw.setHandleState(0.92f, true);
+
+        int leftDrops = 0;
+        std::vector<bool> sawLeft(512, false);
+        auto checkLeft = [&]() {
+            for (const auto& ball : rw.balls()) {
+                if (!ball.active || !ball.exitedLauncher) continue;
+                bool onLeft = (ball.pos.y < 0.415f) &&
+                    ((ball.pos.x < 0.080f && ball.pos.y > 0.160f) || (ball.pos.x < -0.025f && ball.pos.y > 0.080f));
+                if (onLeft && ball.id < sawLeft.size() && !sawLeft[ball.id]) {
+                    sawLeft[ball.id] = true;
+                    ++leftDrops;
+                }
+            }
+        };
+
+        int guard = 480 * 80;
+        while (rw.telemetry().ballsFired < 60 && guard-- > 0) {
+            rw.stepFixed(constants::kSubstepDt);
+            checkLeft();
+        }
+        assert(rw.telemetry().ballsFired == 60);
+        rw.setHandleState(0.92f, false);
+        for (int step = 0; step < 480 * 16; ++step) {
+            rw.stepFixed(constants::kSubstepDt);
+            checkLeft();
+            if (rw.telemetry().activeBalls == 0) break;
+        }
+        auto t = rw.telemetry();
+        std::cout << "  [Mode 6 RightShoot 60/60 p=0.92] leftDrops=" << leftDrops
+                  << " rDrop=" << t.rightHighwayDrops << " thr=" << t.throughHits
+                  << " atk=" << t.attackerHits << " to=" << t.timeoutCount << "\n";
+        assert(leftDrops == 0 && "Mode 6 Right-Shoot must have ZERO left drops (60/60)");
+        assert(t.rightHighwayDrops == 60 && t.throughHits >= 58 && t.attackerHits >= 54);
+        assert(t.activeBalls == 0 && t.timeoutCount == 0);
+    }
+
+    std::cout << "[PASS] testMode6PinballChuteBumperAndWStage\n";
+}
+
+void testMode7TripleKruunTowerTwoTierPhysicalV() {
+    PhysicsWorld world(70707ULL);
+    world.setBoardMode(kBoardModeTripleKruunTower);
+    assert(world.boardMode() == kBoardModeTripleKruunTower);
+    assert(!isDigipachiMode(kBoardModeTripleKruunTower) && isHanemonoMode(kBoardModeTripleKruunTower));
+
+    const auto& b = world.board();
+    assert(b.hasUpperKruun && "Mode 7 must enable Upper Tier 3-Hole Kruun");
+    assert(std::abs(b.upperKruun.centerX - 0.0f) < 1e-5f && std::abs(b.upperKruun.centerY - 0.296f) < 1e-5f);
+    assert(std::abs(b.upperKruun.dishRadius - 0.032f) < 1e-5f);
+    assert(std::abs(b.upperKruun.vHole.x - 0.0f) < 1e-5f && std::abs(b.upperKruun.vHole.y - 0.277f) < 1e-5f);
+    assert(std::abs(b.kruun.centerX - 0.0f) < 1e-5f && std::abs(b.kruun.centerY - 0.214f) < 1e-5f);
+    assert(std::abs(b.kruun.dishRadius - 0.036f) < 1e-5f);
+    assert(std::abs(b.kruun.vHole.x - 0.0f) < 1e-5f && std::abs(b.kruun.vHole.y - 0.193f) < 1e-5f);
+    assert(std::abs(b.vGate.pivotX - 0.0f) < 1e-5f && std::abs(b.vGate.pivotY - 0.344f) < 1e-5f);
+    assert(std::abs(b.vGate.armLength - 0.018f) < 1e-5f && std::abs(b.vGate.angularFreq - 2.4f) < 1e-5f);
+    assert(b.windmills.size() == 2);
+    assert(std::abs(b.windmills[0].x - (-0.144f)) < 1e-5f && std::abs(b.windmills[0].y - 0.242f) < 1e-5f);
+    assert(std::abs(b.windmills[1].x - (+0.144f)) < 1e-5f && std::abs(b.windmills[1].y - 0.242f) < 1e-5f);
+
+    // Strictly symmetric pins & no Digipachi Right-Highway pockets
+    int leftPins = 0;
+    int rightPins = 0;
+    for (const auto& p : b.pins) {
+        if (p.x < -1e-4f) ++leftPins;
+        else if (p.x > 1e-4f) ++rightPins;
+    }
+    assert(leftPins > 20 && leftPins == rightPins && "Mode 7 pins must be strictly left/right symmetric");
+    for (const auto& pk : b.pockets) {
+        assert(pk.kind != PocketKind::ThroughGate && pk.kind != PocketKind::RightDenchu && pk.kind != PocketKind::RightAttacker);
+    }
+
+    // 1. Verify active Oscillating Upper Gate Bridge swings across full ±0.62 rad arc
+    float maxGate = 0.0f;
+    float minGate = 0.0f;
+    for (int step = 0; step < 480 * 3; ++step) {
+        world.stepFixed(constants::kSubstepDt);
+        maxGate = std::max(maxGate, world.telemetry().gateAngle);
+        minGate = std::min(minGate, world.telemetry().gateAngle);
+    }
+    assert(maxGate > 0.55f && minGate < -0.55f && "Mode 7 Upper Gate Bridge must actively oscillate");
+
+    // 2. Drop 45 balls into Mode 7 Upper Kruun -> verify upperKruunDrops > 0 -> Lower Final V-Kruun -> vZoneHits > 0!
+    {
+        PhysicsWorld tw(70710ULL);
+        tw.setBoardMode(kBoardModeTripleKruunTower);
+        tw.setAttackerOpen(true);  // Open wings wide for Yakumono drops
+        for (int step = 0; step < 60; ++step) tw.stepFixed(constants::kSubstepDt);
+        assert(tw.telemetry().wingOpenAngle > 0.60f);
+
+        int upperDropSounds = 0;
+        int vZoneSounds = 0;
+        int stageDropSounds = 0;
+        tw.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::BumperKick) ++upperDropSounds;
+            if (ev.pair == MaterialPair::PocketVZone) ++vZoneSounds;
+            if (ev.pair == MaterialPair::KruunStageDrop) ++stageDropSounds;
+        });
+
+        int64_t creditsBefore = tw.telemetry().credits;
+        int totalUpperDrops = 0;
+        int totalVZoneFrames = 0;
+        float peakOrbital = 0.0f;
+        int upperTierObserved = 0;
+        int lowerTierObserved = 0;
+
+        for (int i = 0; i < 45; ++i) {
+            // Stagger oscillating gate phase across drops
+            for (int pad = 0; pad < 21 + (i % 7) * 17; ++pad) tw.stepFixed(constants::kSubstepDt);
+
+            float sideSign = (i % 2 == 0) ? -1.0f : 1.0f;
+            float xOff = 0.076f + static_cast<float>(i % 5) * 0.0028f;
+            float vxIn = -sideSign * (0.05f + static_cast<float>(i % 3) * 0.035f);
+            float vyDown = -0.34f - static_cast<float>(i % 4) * 0.06f;
+            int idx = tw.spawnBallAt({sideSign * xOff, 0.408f, constants::kBallRadius}, {vxIn, vyDown, 0.0f}, true);
+            assert(idx >= 0);
+
+            bool sawUpper = false;
+            bool sawLower = false;
+            for (int step = 0; step < 480 * 10; ++step) {
+                tw.stepFixed(constants::kSubstepDt);
+                auto fc = tw.drainFrameCounts();
+                totalUpperDrops += fc.upperKruunDrops;
+                totalVZoneFrames += fc.vZoneEntries;
+                peakOrbital = std::max(peakOrbital, fc.maxKruunOrbitalSpeed);
+                const auto& ball = tw.balls()[idx];
+                if (ball.active && ball.inKruun) {
+                    if (ball.kruunTier == 1) sawUpper = true;
+                    else if (ball.kruunTier == 0) sawLower = true;
+                }
+                if (tw.telemetry().activeBalls == 0) break;
+            }
+            if (sawUpper) ++upperTierObserved;
+            if (sawLower) ++lowerTierObserved;
+        }
+
+        auto t = tw.telemetry();
+        std::cout << "  [Mode 7 Two-Tier Tower 45-drop] kruun=" << t.kruunCount
+                  << " upperObs=" << upperTierObserved << " upperDrops=" << totalUpperDrops
+                  << " lowerObs=" << lowerTierObserved << " vZone=" << t.vZoneHits
+                  << " stageDrops=" << stageDropSounds << " peakOrbital=" << peakOrbital
+                  << " to=" << t.timeoutCount << "\n";
+
+        assert(t.kruunCount >= 38 && "Open wings + oscillating gate must deliver >= 38/45 balls into Upper Kruun");
+        assert(upperTierObserved == t.kruunCount && "Every Tower entry must start in Upper Kruun (kruunTier == 1)");
+        assert(totalUpperDrops > 0 && upperDropSounds == totalUpperDrops &&
+               "Upper Kruun front hole must drop balls into Lower Kruun with BumperKick SFX");
+        assert(lowerTierObserved == totalUpperDrops &&
+               "Every Upper Kruun drop must physically orbit inside Lower Kruun (kruunTier == 0)");
+        assert(t.vZoneHits > 0 && totalVZoneFrames == t.vZoneHits && vZoneSounds == t.vZoneHits &&
+               "Lower Final V-Kruun front hole must trigger physical V-Zone Jackpot");
+        assert(t.vZoneHits <= totalUpperDrops && "Physical V-Zone can ONLY be reached after passing Upper Kruun");
+        assert(stageDropSounds > 0 && "Upper & Lower drain holes must eject cleanly onto lower playfield");
+        assert(peakOrbital > 0.50f && "Lower Kruun rim drop must maintain lively ~0.58 m/s orbital speed");
+        assert(t.credits >= creditsBefore + t.vZoneHits * 15 &&
+               "Each Mode 7 V-Zone hit must award +15 credits (plus any lower chucker rebounds)");
+        assert(t.activeBalls == 0 && t.timeoutCount == 0 && "Zero stalls or timeouts in Mode 7 Two-Tier Tower");
+    }
+
+    // 3. Live-fire continuous stream on Mode 7 (normal closed-default wings opened by chuckers)
+    {
+        PhysicsWorld live7(70799ULL);
+        live7.setBoardMode(kBoardModeTripleKruunTower);
+        live7.setHandleState(0.58f, true);
+        for (int step = 0; step < 480 * 16; ++step) live7.stepFixed(constants::kSubstepDt);
+        live7.setHandleState(0.58f, false);
+        for (int step = 0; step < 480 * 26; ++step) {
+            live7.stepFixed(constants::kSubstepDt);
+            if (live7.telemetry().activeBalls == 0) break;
+        }
+        auto t = live7.telemetry();
+        std::cout << "  [Mode 7 Live-Fire Stream] fired=" << t.ballsFired
+                  << " chucker=" << (t.hesoHits + t.sideHits) << " kruun=" << t.kruunCount
+                  << " vZone=" << t.vZoneHits << " to=" << t.timeoutCount << "\n";
+        assert(t.ballsFired >= 20);
+        assert(t.activeBalls == 0 && t.timeoutCount == 0 && "Zero timeouts in Mode 7 live-fire stream");
+    }
+
+    std::cout << "[PASS] testMode7TripleKruunTowerTwoTierPhysicalV\n";
+}
+
+void testAll8BoardModesDistinctGeometry() {
+    static_assert(kBoardModeCount == 8, "VZone must define all 8 board modes");
+
+    // 1. Verify classification across all 8 modes
+    for (int32_t m = 0; m < kBoardModeCount; ++m) {
+        bool expectedDigi = (m == 0 || m == 2 || m == 3 || m == 4 || m == 6);
+        bool expectedHane = (m == 1 || m == 5 || m == 7);
+        assert(isDigipachiMode(m) == expectedDigi);
+        assert(isHanemonoMode(m) == expectedHane);
+        assert(isDigipachiMode(m) != isHanemonoMode(m));
+    }
+
+    // 2. Verify all 8 modes have distinct geometry, ZERO pin overlaps, and ZERO live-fire timeouts!
+    struct ModeSig {
+        size_t pins = 0;
+        size_t rails = 0;
+        size_t mills = 0;
+        size_t pockets = 0;
+        bool hasBumper = false;
+        bool hasUpper = false;
+        double hash = 0.0;
+    };
+    ModeSig sigs[kBoardModeCount];
+
+    for (int32_t m = 0; m < kBoardModeCount; ++m) {
+        PhysicsWorld w(80000ULL + static_cast<uint64_t>(m));
+        w.setBoardMode(m);
+        const auto& b = w.board();
+        sigs[m].pins = b.pins.size();
+        sigs[m].rails = b.rails.size();
+        sigs[m].mills = b.windmills.size();
+        sigs[m].pockets = b.pockets.size();
+        sigs[m].hasBumper = b.kickBumper.enabled;
+        sigs[m].hasUpper = b.hasUpperKruun;
+
+        // Check zero pin overlaps across ALL pin pairs in every mode
+        float minNonInochiDist = 1e9f;
+        for (size_t i = 0; i < b.pins.size(); ++i) {
+            sigs[m].hash += static_cast<double>(b.pins[i].x) * (17.0 + static_cast<double>(i) * 0.41) +
+                            static_cast<double>(b.pins[i].y) * (31.0 + static_cast<double>(i) * 0.73);
+            for (size_t j = i + 1; j < b.pins.size(); ++j) {
+                float dx = b.pins[i].x - b.pins[j].x;
+                float dy = b.pins[i].y - b.pins[j].y;
+                float dist = std::sqrt(dx * dx + dy * dy);
+                bool bothInochi = (b.pins[i].group == PinGroup::Inochi && b.pins[j].group == PinGroup::Inochi);
+                if (bothInochi) {
+                    assert(dist >= 0.0145f && "Inochi pair must leave >= 14.5 mm center-to-center start gap");
+                } else {
+                    minNonInochiDist = std::min(minNonInochiDist, dist);
+                    float required = (m == kBoardModePinballChute || m == kBoardModeTripleKruunTower) ? 0.0160f : 0.0140f;
+                    assert(dist >= required && "Zero pin overlap / saddle crowding permitted");
+                }
+            }
+        }
+
+        // Live-fire smoke sweep across every single one of the 8 modes: ZERO timeouts!
+        const float testPower = isHanemonoMode(m) ? 0.56f : 0.50f;
+        int timeouts = 0;
+        for (int s = 1; s <= 12; ++s) {
+            PhysicsWorld fw(81000ULL + static_cast<uint64_t>(m) * 100ULL + static_cast<uint64_t>(s) * 2654435761ULL);
+            fw.setBoardMode(m);
+            assert(fw.fireBall(testPower));
+            for (int step = 0; step < 480 * 25; ++step) {
+                fw.stepFixed(constants::kSubstepDt);
+                if (fw.telemetry().activeBalls == 0) break;
+            }
+            timeouts += fw.telemetry().timeoutCount;
+            assert(fw.telemetry().activeBalls == 0 && "Every live-fired ball across all 8 modes must exit cleanly");
+        }
+        assert(timeouts == 0 && "Zero timeouts allowed on any of the 8 board modes");
+        std::cout << "  [All8 Mode " << m << "] pins=" << sigs[m].pins
+                  << " rails=" << sigs[m].rails << " minPinPitchMm=" << (minNonInochiDist * 1000.0f)
+                  << " bumper=" << sigs[m].hasBumper << " upperKruun=" << sigs[m].hasUpper
+                  << " liveTo=" << timeouts << "\n";
+    }
+
+    for (int i = 0; i < kBoardModeCount; ++i) {
+        for (int j = i + 1; j < kBoardModeCount; ++j) {
+            bool distinct = (sigs[i].pins != sigs[j].pins) ||
+                            (sigs[i].rails != sigs[j].rails) ||
+                            (sigs[i].mills != sigs[j].mills) ||
+                            (sigs[i].hasBumper != sigs[j].hasBumper) ||
+                            (sigs[i].hasUpper != sigs[j].hasUpper) ||
+                            (std::abs(sigs[i].hash - sigs[j].hash) > 0.05);
+            assert(distinct && "Every pair among all 8 board modes must be genuinely distinct");
+        }
+    }
+
+    // 3. Verify Brass Pin "Nail-Hang Hesitation" never permanently balances a ball dropped dead-center on pin crown
+    //    AND deterministic launch cadence jitter stays strictly within [0.582, 0.618] s!
+    {
+        PhysicsWorld nw(82000ULL);
+        const BrassPin& topPin = nw.board().pins.front();
+        int idx = nw.spawnBallAt({topPin.x, topPin.y + 0.0085f, constants::kBallRadius}, {0.0f, -0.18f, 0.0f}, true);
+        assert(idx >= 0);
+        for (int step = 0; step < 480 * 5; ++step) {
+            nw.stepFixed(constants::kSubstepDt);
+            if (!nw.balls()[idx].active) break;
+        }
+        assert(nw.telemetry().timeoutCount == 0 && "Dead-center slow nail-crown drop must tip cleanly with zero hang/stall");
+        assert(!nw.balls()[idx].active || nw.balls()[idx].pos.y < topPin.y - 0.020f);
+
+        PhysicsWorld cw(83000ULL);
+        cw.setHandleState(0.50f, true);
+        std::vector<float> launchTimes;
+        int prevFired = 0;
+        for (int step = 0; step < 480 * 8; ++step) {
+            cw.stepFixed(constants::kSubstepDt);
+            int curFired = cw.telemetry().ballsFired;
+            if (curFired > prevFired) {
+                launchTimes.push_back(static_cast<float>(step) * constants::kSubstepDt);
+                prevFired = curFired;
+            }
+        }
+        assert(launchTimes.size() >= 10);
+        for (size_t k = 1; k < launchTimes.size(); ++k) {
+            float dtFire = launchTimes[k] - launchTimes[k - 1];
+            assert(dtFire >= 0.580f && dtFire <= 0.622f && "Solenoid cadence jitter must stay inside 0.582..0.618 s band");
+        }
+    }
+
+    std::cout << "[PASS] testAll8BoardModesDistinctGeometry\n";
+}
+
 }  // namespace
 
 int main() {
@@ -1568,6 +2036,9 @@ int main() {
     testAll6BoardModesDistinctGeometryAndRightShoot();
     testMode4MiniKruunAndMode5RouletteVWheel();
     testRealisticBrassPinDampingAndStageWobble();
-    std::cout << "All 17 VZone C++20 physics tests (6 Playfield Modes + Realistic Brass Pin Physics + Stage Wobble + Mini-Kruun + 6-Pocket Roulette + RightShoot) passed!\n";
+    testMode6PinballChuteBumperAndWStage();
+    testMode7TripleKruunTowerTwoTierPhysicalV();
+    testAll8BoardModesDistinctGeometry();
+    std::cout << "All 20 VZone C++20 physics tests (8 Playfield Modes + Electromagnetic Kick-Bumper + W-Stage + 2-Tier Kruun Tower + Nail-Hang Hesitation + RightShoot) passed!\n";
     return 0;
 }

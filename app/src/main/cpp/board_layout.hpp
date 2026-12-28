@@ -34,6 +34,9 @@ struct BoardLayout {
     std::vector<Pocket> pockets;
     OscillatingGate vGate;
     KruunDish kruun;
+    KruunDish upperKruun;
+    bool hasUpperKruun = false;
+    KickBumper kickBumper;
 
     // Launch lane reference coordinates (17.2 mm center-to-center, 14.0 mm clear width)
     Vec2 launchOrigin{-0.1934f, 0.068f};
@@ -41,7 +44,7 @@ struct BoardLayout {
     float outerDomeRadius = 0.2020f;
     float innerDomeRadius = 0.1848f;
 
-    // Hanemono mechanical wing geometry (Mode 1)
+    // Hanemono mechanical wing geometry (Mode 1, 5, 7)
     Vec2 leftWingPivot{-0.068f, 0.372f};
     Vec2 rightWingPivot{0.068f, 0.372f};
     float wingBladeLength = 0.036f;
@@ -53,6 +56,8 @@ struct BoardLayout {
     static BoardLayout createCyberSlalomLayout();
     static BoardLayout createGoldMiniKruunLayout();
     static BoardLayout createHanemonoRouletteLayout();
+    static BoardLayout createPinballChuteLayout();
+    static BoardLayout createTripleKruunTowerLayout();
     static BoardLayout createForMode(int32_t mode);
 };
 
