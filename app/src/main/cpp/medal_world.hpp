@@ -32,8 +32,8 @@ constexpr float kLowerDeckHalfWidth = 0.205f;   // |x| > 0.205 drains into side 
 constexpr float kLowerDeckMinZ = -0.140f;
 constexpr float kPayoutLipZ = 0.168f;           // front stainless payout ledge lip
 constexpr float kPayoutScoreY = -0.045f;        // drop threshold that awards payout credit
-constexpr float kPayoutTrayFloorY = -0.102f;    // visible lower brushed-aluminum payout catch floor
-constexpr float kPayoutDespawnY = -0.132f;      // hard lower despawn floor below cabinet
+constexpr float kPayoutTrayFloorY = -0.112f;    // visible lower brushed-aluminum payout catch floor (1:1 with MedalMeshes)
+constexpr float kPayoutDespawnY = -0.138f;      // hard lower despawn floor below cabinet
 
 // Upper reciprocating brushed-stainless pusher table
 constexpr float kUpperDeckY = 0.036f;           // 36 mm step above lower deck

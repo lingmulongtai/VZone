@@ -427,6 +427,38 @@ void testBrickBondedTowerNaturalCollapse() {
               << ", totalPaidOut=" << t.totalPaidOut << ")" << std::endl;
 }
 
+// 10. Resting payout tray coins settle visibly at kPayoutTrayFloorY (-0.112) without affecting credit balance
+void testPersistentLowerPayoutTrayCoins() {
+    MedalWorld world;
+    world.reset();
+    int64_t startCredits = world.telemetry().credits;
+    int32_t startPaidOut = world.telemetry().totalPaidOut;
+
+    int initialTrayCoins = 0;
+    for (const auto& b : world.bodies()) {
+        if (b.active && b.paidOut) ++initialTrayCoins;
+    }
+    assert(initialTrayCoins >= 12 && "Lower payout tray must start with visible settled silver medals");
+
+    for (int f = 0; f < 180; ++f) {
+        world.step(kFrameDt);
+    }
+    assertAllBodiesFiniteAndBounded(world);
+
+    int settledTrayCoins = 0;
+    for (const auto& b : world.bodies()) {
+        if (b.active && b.paidOut && b.pos.y <= -0.095f && b.pos.y >= -0.120f && b.pos.z >= 0.172f && b.pos.z <= 0.240f) {
+            ++settledTrayCoins;
+        }
+    }
+    assert(settledTrayCoins >= 10 && "Settled silver medals must remain resting visibly inside lower payout tray");
+    assert(world.telemetry().credits == startCredits && "Seeded tray display coins must not alter credits");
+    assert(world.telemetry().totalPaidOut == startPaidOut && "Seeded tray display coins must not alter payout counter");
+
+    std::cout << "[PASS] testPersistentLowerPayoutTrayCoins (initial=" << initialTrayCoins
+              << ", settled=" << settledTrayCoins << ")" << std::endl;
+}
+
 }  // namespace
 
 int main() {
@@ -439,6 +471,7 @@ int main() {
     testBodyCapAndCreditAccounting();
     testRealTimePerformanceBudget();
     testBrickBondedTowerNaturalCollapse();
-    std::cout << "\nALL 9/9 MEDAL PUSHER TESTS PASSED!\n";
+    testPersistentLowerPayoutTrayCoins();
+    std::cout << "\nALL 10/10 MEDAL PUSHER TESTS PASSED!\n";
     return 0;
 }

@@ -358,57 +358,85 @@ void MedalWorld::seedInitialField() {
     const float sH = kSilverHalfThick;
     const float gH = kGoldHalfThick;
 
+    // 50/50 obverse/reverse coin orientation so both stamped faces (star wreath & V-crest) appear naturally!
+    auto flatCoinOrient = [this](float maxTiltRad = 0.0f) -> Quat {
+        Quat yaw = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
+        Quat q = yaw;
+        if (randInt(0, 1) == 1) {
+            Quat flip = quatFromAxisAngle({1.0f, 0.0f, 0.0f}, constants::kPi);
+            q = normalize(quatMul(q, flip));
+        }
+        if (maxTiltRad > 0.0f) {
+            Quat tilt = quatFromAxisAngle({randUniform(-1.0f, 1.0f), 0.0f, randUniform(-1.0f, 1.0f)},
+                                          randUniform(-maxTiltRad, maxTiltRad));
+            q = normalize(quatMul(tilt, q));
+        }
+        return q;
+    };
+
     // -------------------------------------------------------------------------
-    // 1. Upper Pusher Deck (~72 Silver1 + 6 top accents = 78 medals)
-    //    Wall-to-wall 5-row hex carpet resting cleanly behind the retracted edge (-0.032)
-    //    so idle startup stays poised until player drops or jackpot bursts shove it forward!
+    // 1. Upper Pusher Deck (~90 Silver1 + 4 Gold10 = 94 dense organic shingled medals!)
+    //    Dense staggered 2-layer carpet resting cleanly behind retracted pusher nose (-0.022)
+    //    with natural irregular jitter & overlapping rims (eliminates synthetic polka-dot rows!)
     // -------------------------------------------------------------------------
     const int upperRows = 5;
-    const float upperZStart = -0.140f;
-    const float upperZStep = 0.0268f;
+    const float upperZStart = -0.138f;
+    const float upperZStep = 0.0246f;
     int upperCount = 0;
     for (int row = 0; row < upperRows; ++row) {
         float z = upperZStart + static_cast<float>(row) * upperZStep;
         int cols = (row % 2 == 0) ? 15 : 14;
-        float xStep = 0.0268f;
+        float xStep = 0.0256f;
         float xSpan = static_cast<float>(cols - 1) * xStep;
         for (int col = 0; col < cols; ++col) {
             if (upperCount >= 72) break;
-            float x = -0.5f * xSpan + static_cast<float>(col) * xStep;
-            x += randUniform(-0.0005f, 0.0005f);
-            float zJit = z + randUniform(-0.0005f, 0.0005f);
-            Quat q = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
-            spawnBody(MedalKind::Silver1, {x, kUpperDeckY + sH + 0.0001f, zJit}, {}, q, false);
+            float x = -0.5f * xSpan + static_cast<float>(col) * xStep + randUniform(-0.0022f, 0.0022f);
+            float zJit = clampf(z + randUniform(-0.0020f, 0.0020f), -0.146f, -0.036f);
+            x = clampf(x, -0.190f, +0.190f);
+            spawnBody(MedalKind::Silver1, {x, kUpperDeckY + sH + 0.0001f, zJit}, {}, flatCoinOrient(0.0f), false);
             ++upperCount;
         }
     }
-    // 3 shingled Silver1 + 3 gleaming Gold10 medals resting naturally atop upper carpet
+    // 22 organic overlapping layer-2 shingled coins (18 Silver1 + 4 Gold10) covering seams on upper deck
     struct ShingleSpot {
         float x;
         float z;
         MedalKind kind;
     };
-    const ShingleSpot upperTopSpots[6] = {
-        {-0.110f, -0.110f, MedalKind::Silver1},
-        {-0.068f, -0.088f, MedalKind::Gold10},
-        {+0.000f, -0.105f, MedalKind::Gold10},
-        {+0.068f, -0.088f, MedalKind::Gold10},
-        {+0.110f, -0.110f, MedalKind::Silver1},
+    const ShingleSpot upperTopSpots[22] = {
+        {-0.162f, -0.124f, MedalKind::Silver1},
+        {-0.124f, -0.118f, MedalKind::Silver1},
+        {-0.086f, -0.126f, MedalKind::Silver1},
+        {-0.046f, -0.116f, MedalKind::Silver1},
+        {-0.004f, -0.124f, MedalKind::Gold10},
+        {+0.042f, -0.118f, MedalKind::Silver1},
+        {+0.082f, -0.125f, MedalKind::Silver1},
+        {+0.124f, -0.116f, MedalKind::Silver1},
+        {+0.162f, -0.122f, MedalKind::Silver1},
+        {-0.148f, -0.086f, MedalKind::Silver1},
+        {-0.104f, -0.092f, MedalKind::Silver1},
+        {-0.066f, -0.086f, MedalKind::Gold10},
+        {-0.024f, -0.090f, MedalKind::Silver1},
+        {+0.022f, -0.088f, MedalKind::Silver1},
+        {+0.066f, -0.086f, MedalKind::Gold10},
+        {+0.108f, -0.092f, MedalKind::Silver1},
+        {+0.150f, -0.084f, MedalKind::Silver1},
+        {-0.118f, -0.056f, MedalKind::Silver1},
+        {-0.052f, -0.058f, MedalKind::Silver1},
         {+0.002f, -0.056f, MedalKind::Silver1},
+        {+0.056f, -0.058f, MedalKind::Gold10},
+        {+0.120f, -0.056f, MedalKind::Silver1},
     };
     for (const auto& sp : upperTopSpots) {
         float h = (sp.kind == MedalKind::Gold10) ? gH : sH;
-        Quat yaw = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
-        Quat tilt = quatFromAxisAngle({1.0f, 0.0f, 0.0f}, randUniform(-0.08f, 0.08f));
-        spawnBody(sp.kind, {sp.x, kUpperDeckY + 2.0f * sH + h + 0.0002f, sp.z}, {}, normalize(quatMul(yaw, tilt)), false);
+        float jx = sp.x + randUniform(-0.0045f, 0.0045f);
+        float jz = sp.z + randUniform(-0.0040f, 0.0040f);
+        spawnBody(sp.kind, {jx, kUpperDeckY + 2.0f * sH + h + 0.0003f, jz}, {}, flatCoinOrient(0.06f), false);
     }
 
     // -------------------------------------------------------------------------
     // 2. Center-Front Iconic Brick-Bonded (互い違い) Hollow 6-Column Circular Medal Tower
-    //    (14 interlocked layers × 6 = 84 medals, 26.6 mm tall!)
-    //    Poised dramatically right near the golden front lip (front rim ~ 0.165 m vs lip 0.168 m):
-    //    glides forward cohesively on the stainless deck, then unzips into an organic
-    //    coin-by-coin waterfall cascade the moment its front columns overhang the lip!
+    //    (14 interlocked layers × 6 = 84 medals, 26.6 mm tall, mixed Obverse/Reverse faces!)
     // -------------------------------------------------------------------------
     const float towerCenterX = 0.0f;
     const float towerCenterZ = 0.124f;
@@ -421,52 +449,48 @@ void MedalWorld::seedInitialField() {
             float ang = static_cast<float>(c) * (constants::kPi / 3.0f) + angleOffset;
             float cx = towerCenterX + ringRadius * std::cos(ang);
             float cz = towerCenterZ + ringRadius * std::sin(ang);
-            // Gleaming Gold10 coin nestled flush on layer 5 front-left (visible in both Front & Edge Macro!)
             bool isGold = (layer == 5 && c == 2);
             MedalKind kind = isGold ? MedalKind::Gold10 : MedalKind::Silver1;
-            Quat q = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
-            spawnBody(kind, {cx, y, cz}, {}, q, true);
+            spawnBody(kind, {cx, y, cz}, {}, flatCoinOrient(0.0f), true);
         }
     }
 
     // -------------------------------------------------------------------------
-    // 3. Lower Stationary Stainless Deck Carpet (~95 Silver1 + 4 Gold10 = 99)
-    //    Fills cleanly around the brick-bonded tower base and right up to the front payout lip
+    // 3. Lower Stationary Stainless Deck Carpet (~104 dense shingled Silver1 + Gold10)
+    //    Fills organically around the brick-bonded tower base right up to the front gold lip
     // -------------------------------------------------------------------------
     const float towerClearRadius = ringRadius + kSilverRadius + kSilverRadius + 0.0040f;
     int lowerBaseCount = 0;
     const int lowerRows = 5;
-    const float lowerZStart = 0.064f;
-    const float lowerZStep = 0.0242f;
+    const float lowerZStart = 0.062f;
+    const float lowerZStep = 0.0246f;
     for (int row = 0; row < lowerRows; ++row) {
         float z = lowerZStart + static_cast<float>(row) * lowerZStep;
         int cols = (row % 2 == 0) ? 14 : 13;
-        float xStep = 0.0258f;
+        float xStep = 0.0254f;
         float xSpan = static_cast<float>(cols - 1) * xStep;
         for (int col = 0; col < cols; ++col) {
-            float x = -0.5f * xSpan + static_cast<float>(col) * xStep;
-            x += randUniform(-0.0005f, 0.0005f);
-            float zJit = z + randUniform(-0.0004f, 0.0004f);
+            float x = -0.5f * xSpan + static_cast<float>(col) * xStep + randUniform(-0.0020f, 0.0020f);
+            float zJit = z + randUniform(-0.0018f, 0.0018f);
             float dx = x - towerCenterX;
             float dz = zJit - towerCenterZ;
             if (dx * dx + dz * dz < towerClearRadius * towerClearRadius) {
                 continue;
             }
-            if (std::abs(x) > 0.184f || zJit > 0.164f) continue;
-            Quat q = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
-            spawnBody(MedalKind::Silver1, {x, kLowerDeckY + sH + 0.0001f, zJit}, {}, q, false);
+            if (std::abs(x) > 0.186f || zJit > 0.164f) continue;
+            spawnBody(MedalKind::Silver1, {x, kLowerDeckY + sH + 0.0001f, zJit}, {}, flatCoinOrient(0.0f), false);
             ++lowerBaseCount;
         }
     }
 
-    // Extra front-edge & mid-field shingled layer-2 medals (including 4 Gold10 medals)
-    const ShingleSpot lowerTopSpots[44] = {
+    // Extra front-edge & mid-field shingled layer-2/layer-3 medals (including 4 Gold10 medals)
+    const ShingleSpot lowerTopSpots[48] = {
         // Left side carpet layer 2
-        {-0.168f, 0.068f, MedalKind::Silver1},
+        {-0.170f, 0.066f, MedalKind::Silver1},
         {-0.138f, 0.068f, MedalKind::Silver1},
         {-0.106f, 0.066f, MedalKind::Silver1},
         {-0.075f, 0.065f, MedalKind::Gold10},
-        {-0.166f, 0.096f, MedalKind::Silver1},
+        {-0.168f, 0.096f, MedalKind::Silver1},
         {-0.136f, 0.098f, MedalKind::Silver1},
         {-0.104f, 0.100f, MedalKind::Silver1},
         {-0.074f, 0.100f, MedalKind::Silver1},
@@ -474,56 +498,60 @@ void MedalWorld::seedInitialField() {
         {-0.136f, 0.128f, MedalKind::Gold10},
         {-0.104f, 0.130f, MedalKind::Silver1},
         {-0.074f, 0.132f, MedalKind::Silver1},
-        {-0.158f, 0.152f, MedalKind::Silver1},
-        {-0.124f, 0.154f, MedalKind::Silver1},
-        {-0.090f, 0.154f, MedalKind::Silver1},
-        {-0.056f, 0.154f, MedalKind::Silver1},
+        {-0.158f, 0.154f, MedalKind::Silver1},
+        {-0.124f, 0.156f, MedalKind::Silver1},
+        {-0.090f, 0.156f, MedalKind::Silver1},
+        {-0.056f, 0.155f, MedalKind::Silver1},
 
         // Center-rear behind tower & center-front in front of tower
         {-0.044f, 0.060f, MedalKind::Silver1},
         {-0.015f, 0.059f, MedalKind::Silver1},
         {+0.015f, 0.059f, MedalKind::Silver1},
         {+0.044f, 0.060f, MedalKind::Silver1},
-        {-0.024f, 0.157f, MedalKind::Silver1},
-        {+0.002f, 0.158f, MedalKind::Silver1},
-        {+0.028f, 0.157f, MedalKind::Silver1},
+        {-0.024f, 0.158f, MedalKind::Silver1},
+        {+0.002f, 0.159f, MedalKind::Silver1},
+        {+0.028f, 0.158f, MedalKind::Silver1},
 
         // Right side carpet layer 2
         {+0.075f, 0.065f, MedalKind::Gold10},
         {+0.106f, 0.066f, MedalKind::Silver1},
         {+0.138f, 0.068f, MedalKind::Silver1},
-        {+0.168f, 0.068f, MedalKind::Silver1},
+        {+0.170f, 0.066f, MedalKind::Silver1},
         {+0.074f, 0.100f, MedalKind::Silver1},
         {+0.104f, 0.100f, MedalKind::Silver1},
         {+0.136f, 0.098f, MedalKind::Silver1},
-        {+0.166f, 0.096f, MedalKind::Silver1},
+        {+0.168f, 0.096f, MedalKind::Silver1},
         {+0.074f, 0.132f, MedalKind::Silver1},
         {+0.104f, 0.130f, MedalKind::Silver1},
         {+0.136f, 0.128f, MedalKind::Gold10},
         {+0.166f, 0.126f, MedalKind::Silver1},
-        {+0.056f, 0.154f, MedalKind::Silver1},
-        {+0.090f, 0.154f, MedalKind::Silver1},
-        {+0.124f, 0.154f, MedalKind::Silver1},
-        {+0.158f, 0.152f, MedalKind::Silver1},
+        {+0.056f, 0.155f, MedalKind::Silver1},
+        {+0.090f, 0.156f, MedalKind::Silver1},
+        {+0.124f, 0.156f, MedalKind::Silver1},
+        {+0.158f, 0.154f, MedalKind::Silver1},
 
-        // Subtle layer-3 mound accents near rear corners
-        {-0.150f, 0.082f, MedalKind::Silver1},
+        // Layer-3 shingled mound accents flanking the tower
+        {-0.152f, 0.082f, MedalKind::Silver1},
         {-0.120f, 0.114f, MedalKind::Silver1},
+        {-0.088f, 0.140f, MedalKind::Silver1},
+        {+0.088f, 0.140f, MedalKind::Silver1},
         {+0.120f, 0.114f, MedalKind::Silver1},
-        {+0.150f, 0.082f, MedalKind::Silver1},
+        {+0.152f, 0.082f, MedalKind::Silver1},
+        {-0.140f, 0.144f, MedalKind::Silver1},
+        {+0.140f, 0.144f, MedalKind::Silver1},
         {+0.000f, 0.058f, MedalKind::Silver1},
     };
-    for (int i = 0; i < 44; ++i) {
+    for (int i = 0; i < 48; ++i) {
         const auto& sp = lowerTopSpots[i];
-        // Keep exact lower deck count ~99 total (including base carpet) & strictly clear of hollow tower!
-        if (lowerBaseCount + i >= 99 && sp.kind != MedalKind::Gold10) continue;
+        if (lowerBaseCount + i >= 106 && sp.kind != MedalKind::Gold10) continue;
         float tdx = sp.x - towerCenterX;
         float tdz = sp.z - towerCenterZ;
         if (tdx * tdx + tdz * tdz < towerClearRadius * towerClearRadius) continue;
         float h = (sp.kind == MedalKind::Gold10) ? gH : sH;
         float baseH = (i >= 39) ? (4.0f * sH) : (2.0f * sH);
-        Quat yaw = quatFromAxisAngle({0.0f, 1.0f, 0.0f}, randUniform(0.0f, 2.0f * constants::kPi));
-        spawnBody(sp.kind, {sp.x, kLowerDeckY + baseH + h + 0.0003f, sp.z}, {}, yaw, false);
+        float jx = sp.x + randUniform(-0.0025f, 0.0025f);
+        float jz = sp.z + randUniform(-0.0022f, 0.0022f);
+        spawnBody(sp.kind, {jx, kLowerDeckY + baseH + h + 0.0003f, jz}, {}, flatCoinOrient(0.05f), false);
     }
 
     // -------------------------------------------------------------------------
@@ -548,6 +576,29 @@ void MedalWorld::seedInitialField() {
             redYaw,
             false
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Realistic Settled Silver Medals Gleaming Inside the Lower Payout Tray
+    //    (Marked paidOut = true at seed so they NEVER falsely alter credit accounting!)
+    // -------------------------------------------------------------------------
+    const float traySpots[14][2] = {
+        {-0.092f, 0.194f}, {-0.068f, 0.214f}, {-0.044f, 0.198f}, {-0.018f, 0.218f},
+        {+0.012f, 0.196f}, {+0.038f, 0.215f}, {+0.066f, 0.196f}, {+0.092f, 0.212f},
+        {-0.080f, 0.218f}, {-0.030f, 0.205f}, {+0.026f, 0.206f}, {+0.078f, 0.218f},
+        {-0.002f, 0.204f}, {+0.052f, 0.204f},
+    };
+    for (int i = 0; i < 14; ++i) {
+        float y = kPayoutTrayFloorY + sH + (i >= 8 ? (2.0f * sH + 0.0004f) : 0.0002f);
+        int slot = spawnBody(
+            MedalKind::Silver1,
+            {traySpots[i][0], y, traySpots[i][1]},
+            {},
+            flatCoinOrient(i >= 8 ? 0.05f : 0.0f),
+            false
+        );
+        bodies_[slot].paidOut = true;
+        bodies_[slot].postPayoutTimer = 0.05f * static_cast<float>(i);
     }
 }
 
@@ -1179,20 +1230,48 @@ void MedalWorld::generateEnvironmentContacts(int idx, const BodyProps& p) {
         }
     }
 
-    // 3b. Lower Brushed-Aluminum Payout Catch Floor (y = kPayoutTrayFloorY, z in [0.168, 0.242])
-    //     Lets paid-out coins bounce & clatter visibly onto the lower silver tray before retiring!
-    if (b.pos.y < -0.060f && b.pos.z >= kPayoutLipZ - 0.005f && b.pos.z <= 0.242f && std::abs(b.pos.x) <= 0.190f) {
+    // 3b. Lower Brushed-Aluminum Payout Catch Trough (y = kPayoutTrayFloorY = -0.112, z in [0.172, 0.236], x in [-0.123, +0.123])
+    //     Lets paid-out coins bounce, clatter, and rest visibly inside the brushed aluminum payout tray!
+    if (b.pos.y < -0.055f && b.pos.z >= kPayoutLipZ - 0.005f && b.pos.z <= 0.244f && std::abs(b.pos.x) <= 0.195f) {
         for (int k = 0; k < sampleCount; ++k) {
             const Vec3& pt = samples[k];
-            if (pt.y < kPayoutTrayFloorY + kDeckSpecMargin && pt.y > kPayoutTrayFloorY - 0.025f) {
+            if (pt.y < kPayoutTrayFloorY + kDeckSpecMargin && pt.y > kPayoutTrayFloorY - 0.028f) {
                 float signedGap = pt.y - kPayoutTrayFloorY;
                 float pen = std::max(0.0f, -signedGap);
                 float specGap = std::max(0.0f, signedGap);
                 addContact(
                     idx, -1, pt, {0.0f, 1.0f, 0.0f}, pen, {},
-                    0.26f, 0.24f, MedalAudioEvent::kCoinClink, specGap
+                    0.24f, 0.28f, MedalAudioEvent::kCoinClink, specGap
                 );
             }
+        }
+        // Keep paid-out tray coins neatly inside the visible aluminum coin-scoop basin walls
+        constexpr float kTrayFrontZ = 0.234f;
+        constexpr float kTrayRearZ = 0.177f;
+        constexpr float kTrayHalfX = 0.120f;
+        float horizR = p.isRoll ? p.halfExtent : p.radius;
+        if (b.pos.z + horizR > kTrayFrontZ) {
+            addContact(
+                idx, -1, {b.pos.x, b.pos.y, kTrayFrontZ}, {0.0f, 0.0f, -1.0f},
+                (b.pos.z + horizR) - kTrayFrontZ, {}, 0.16f, 0.24f, MedalAudioEvent::kStainlessClack
+            );
+        }
+        if (b.pos.y < -0.092f && b.pos.z - horizR < kTrayRearZ) {
+            addContact(
+                idx, -1, {b.pos.x, b.pos.y, kTrayRearZ}, {0.0f, 0.0f, 1.0f},
+                kTrayRearZ - (b.pos.z - horizR), {}, 0.16f, 0.22f, MedalAudioEvent::kStainlessClack
+            );
+        }
+        if (b.pos.x + horizR > kTrayHalfX) {
+            addContact(
+                idx, -1, {kTrayHalfX, b.pos.y, b.pos.z}, {-1.0f, 0.0f, 0.0f},
+                (b.pos.x + horizR) - kTrayHalfX, {}, 0.16f, 0.24f, MedalAudioEvent::kStainlessClack
+            );
+        } else if (b.pos.x - horizR < -kTrayHalfX) {
+            addContact(
+                idx, -1, {-kTrayHalfX, b.pos.y, b.pos.z}, {1.0f, 0.0f, 0.0f},
+                -kTrayHalfX - (b.pos.x - horizR), {}, 0.16f, 0.24f, MedalAudioEvent::kStainlessClack
+            );
         }
     }
 
@@ -2000,10 +2079,30 @@ void MedalWorld::checkZonesAndPayouts(float dt) {
             }
         } else if (b.paidOut) {
             b.postPayoutTimer += dt;
-            if (b.postPayoutTimer >= 0.85f || b.pos.y < kPayoutDespawnY) {
+            // Despawn only if fallen past hard floor, or candy rolls after landing cleanly in tray
+            if (b.pos.y < kPayoutDespawnY || (isCandyRoll(b.kind) && b.postPayoutTimer >= 1.6f)) {
                 b.active = false;
             }
         }
+    }
+
+    // Keep up to 22 gleaming settled coins resting visibly in the lower payout tray;
+    // smoothly retire the oldest settled tray coin when newly paid-out medals fill the tray!
+    constexpr int kMaxRestingTrayCoins = 22;
+    int trayCount = 0;
+    int oldestTrayIdx = -1;
+    float oldestTrayTime = -1.0f;
+    for (int i = 0; i < MAX_MEDALS; ++i) {
+        const MedalBody& b = bodies_[i];
+        if (!b.active || !b.paidOut) continue;
+        ++trayCount;
+        if (b.postPayoutTimer > oldestTrayTime) {
+            oldestTrayTime = b.postPayoutTimer;
+            oldestTrayIdx = i;
+        }
+    }
+    if (trayCount > kMaxRestingTrayCoins && oldestTrayIdx >= 0) {
+        bodies_[oldestTrayIdx].active = false;
     }
 }
 
