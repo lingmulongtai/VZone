@@ -20,14 +20,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 16
+ * Generates high-resolution (1024x1280) luxury pachinko playfield backplate textures for all 18
  * flagship VZone machines:
  *   0 — e 鬼神・紅蓮ノ覚醒 2 (Deep Royal Midnight-Plum Velvet + champagne-gold magic circle + crimson filigree)
  *   1 — e 蒼穹のヴァルキリー IMPACT (Matte Tactical-Carbon + neon acid-green barrier hex + violet circuits + CAUTION highway)
  *   2 — P 黄金聖騎士・極限ブレイド GOLD (Deep Crimson-Black Velvet + 24K sacred knight gold runes & dragon-scale border)
  *   3 — P 蒼海伝説・トロピカル PARADISE (Deep Crystal Turquoise-Sapphire Ocean + sunlit caustics, coral & pearl bubbles)
  *   4 — P 機動戦姫 NEON CYBERPUNK (Midnight Cyber-Titanium + cyan/pink synthwave horizon & angular equalizer bars)
- *   ...and machines 5..15 including PRISM_AURORA (14) and ABYSSAL_TIDE (15).
+ *   ...and machines 5..17 including PRISM_AURORA (14), ABYSSAL_TIDE (15), SOLAR_EMPEROR (16), and CYBER_KRUUN (17).
  *
  * All background ornamental filigree stays strictly low-contrast (alpha <= 35) over rich deep
  * playfield lacquer so 1.6 mm brass nails and 11 mm mirror-chrome steel balls pop with razor-sharp
@@ -131,6 +131,96 @@ object BoardArtworkGenerator {
     private fun wr(rMeters: Float): Float = (rMeters / BOARD_W) * TEX_W
 
     private fun paletteFor(themeIndex: Int): BoardPalette = when (themeIndex) {
+        // 17: P 羽根モノ・サイバークルーン NEO — Brushed Dark Titanium Slate + Electric Neon-Lime + Hot-Magenta Cyber Circuits!
+        17 -> BoardPalette(
+            outerSurround = Color.rgb(6, 9, 12),
+            baseCenter = Color.rgb(24, 32, 38),
+            baseMid = Color.rgb(16, 22, 28),
+            baseRim = Color.rgb(10, 14, 19),
+            baseEdge = Color.rgb(6, 9, 13),
+            leftTintTop = Color.argb(34, 152, 255, 36),
+            leftTintMid = Color.argb(26, 255, 42, 174),
+            leftTintBot = Color.argb(24, 184, 202, 218),
+            aimArcColor = Color.argb(232, 152, 255, 36),
+            aimTickColor = Color.argb(238, 255, 42, 174),
+            warpAccent = Color.rgb(152, 255, 36),
+            windmillOuter = Color.rgb(152, 255, 36),
+            windmillInner = Color.rgb(255, 42, 174),
+            highwayFillTop = Color.argb(128, 20, 42, 24),
+            highwayFillMid = Color.argb(138, 56, 16, 48),
+            highwayFillBot = Color.argb(136, 18, 32, 38),
+            highwayRailOuter = Color.argb(246, 210, 224, 236),
+            highwayRailInner = Color.argb(232, 152, 255, 36),
+            highwayChevronPrimary = Color.rgb(156, 255, 44),
+            highwayChevronSecondary = Color.rgb(255, 42, 174),
+            throughInner = Color.rgb(152, 255, 36),
+            throughOuter = Color.rgb(58, 128, 18),
+            denchuInner = Color.rgb(255, 42, 174),
+            denchuOuter = Color.rgb(152, 14, 96),
+            attackerInner = Color.rgb(162, 255, 48),
+            attackerOuter = Color.rgb(186, 22, 124),
+            vLampInner = Color.rgb(255, 48, 176),
+            vLampOuter = Color.rgb(86, 168, 22),
+            hesoInner = Color.rgb(152, 255, 36),
+            hesoOuter = Color.rgb(54, 122, 18),
+            leftPocketInner = Color.rgb(156, 255, 46),
+            leftPocketOuter = Color.rgb(58, 118, 24),
+            stageGlowInner = Color.argb(118, 152, 255, 36),
+            stageGlowOuter = Color.argb(56, 255, 42, 174),
+            medalRimLight = Color.rgb(218, 230, 242),
+            medalRimDark = Color.rgb(78, 94, 108),
+            medalPlateTop = Color.rgb(22, 30, 36),
+            medalPlateBot = Color.rgb(10, 14, 18),
+            medalText = Color.rgb(242, 255, 234),
+            medalJewel = Color.rgb(255, 36, 168),
+            portalTrimOuter = Color.argb(246, 212, 226, 238),
+            portalTrimInner = Color.argb(202, 152, 255, 36)
+        )
+        // 16: e 天照・ソーラーエンペラー 777 — Warm Obsidian-Crimson + 24K Sunburst Gold + Celestial Ivory!
+        16 -> BoardPalette(
+            outerSurround = Color.rgb(12, 4, 4),
+            baseCenter = Color.rgb(48, 14, 12),
+            baseMid = Color.rgb(28, 8, 9),
+            baseRim = Color.rgb(16, 4, 6),
+            baseEdge = Color.rgb(10, 3, 4),
+            leftTintTop = Color.argb(34, 255, 206, 56),
+            leftTintMid = Color.argb(26, 255, 84, 36),
+            leftTintBot = Color.argb(24, 246, 232, 196),
+            aimArcColor = Color.argb(230, 255, 214, 64),
+            aimTickColor = Color.argb(238, 255, 78, 38),
+            warpAccent = Color.rgb(255, 212, 62),
+            windmillOuter = Color.rgb(255, 214, 64),
+            windmillInner = Color.rgb(255, 74, 38),
+            highwayFillTop = Color.argb(132, 108, 22, 16),
+            highwayFillMid = Color.argb(144, 168, 98, 16),
+            highwayFillBot = Color.argb(138, 96, 16, 14),
+            highwayRailOuter = Color.argb(246, 255, 224, 88),
+            highwayRailInner = Color.argb(232, 255, 72, 38),
+            highwayChevronPrimary = Color.rgb(255, 226, 86),
+            highwayChevronSecondary = Color.rgb(255, 72, 38),
+            throughInner = Color.rgb(255, 218, 74),
+            throughOuter = Color.rgb(174, 92, 14),
+            denchuInner = Color.rgb(255, 76, 40),
+            denchuOuter = Color.rgb(162, 20, 14),
+            attackerInner = Color.rgb(255, 226, 82),
+            attackerOuter = Color.rgb(208, 38, 18),
+            vLampInner = Color.rgb(255, 216, 68),
+            vLampOuter = Color.rgb(186, 30, 18),
+            hesoInner = Color.rgb(255, 68, 36),
+            hesoOuter = Color.rgb(166, 18, 14),
+            leftPocketInner = Color.rgb(255, 216, 78),
+            leftPocketOuter = Color.rgb(156, 82, 16),
+            stageGlowInner = Color.argb(118, 255, 218, 86),
+            stageGlowOuter = Color.argb(56, 255, 72, 38),
+            medalRimLight = Color.rgb(255, 238, 142),
+            medalRimDark = Color.rgb(152, 92, 18),
+            medalPlateTop = Color.rgb(44, 12, 12),
+            medalPlateBot = Color.rgb(16, 4, 5),
+            medalText = Color.rgb(255, 248, 216),
+            medalJewel = Color.rgb(255, 58, 34),
+            portalTrimOuter = Color.argb(246, 255, 220, 82),
+            portalTrimInner = Color.argb(198, 255, 74, 38)
+        )
         // 15: P 深淵海皇・アビスタイド Ω — Deep-Sea Trench Navy + Bioluminescent Teal + Molten Coral-Amber!
         15 -> BoardPalette(
             outerSurround = Color.rgb(4, 9, 18),
@@ -915,6 +1005,8 @@ object BoardArtworkGenerator {
             13 -> drawRoyalPharaohBackdrop(c, portalCx, portalCy, portalR)
             14 -> drawPrismAuroraBackdrop(c, portalCx, portalCy, portalR)
             15 -> drawAbyssalTideBackdrop(c, portalCx, portalCy, portalR)
+            16 -> drawSolarEmperorBackdrop(c, portalCx, portalCy, portalR)
+            17 -> drawCyberKruunBackdrop(c, portalCx, portalCy, portalR)
         }
 
         val isHanemono = MachineId.entries.getOrNull(themeIndex)?.isHanemono == true
@@ -2077,6 +2169,24 @@ object BoardArtworkGenerator {
                     c.drawArc(RectF(sx - 26f, sy - 14f, sx + 26f, sy + 14f), 195f, 150f, false, sonarPaint)
                 }
             }
+
+            // Solar Emperor: Radiant 24K sunburst rays & celestial crimson-gold chevron halos inside right highway
+            16 -> {
+                val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.5f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                for (i in 0 until 7) {
+                    val sy = wy(0.436f - i * 0.044f)
+                    val sx = wx(0.148f)
+                    sunPaint.color = if (i % 2 == 0) Color.argb(122, 255, 214, 64) else Color.argb(108, 255, 76, 38)
+                    c.drawArc(RectF(sx - 24f, sy - 16f, sx + 24f, sy + 16f), 15f, 150f, false, sunPaint)
+                    sunPaint.strokeWidth = 1.6f
+                    c.drawLine(sx - 22f, sy - 4f, sx + 22f, sy - 4f, sunPaint)
+                    sunPaint.strokeWidth = 2.5f
+                }
+            }
         }
         c.restore()
 
@@ -3147,6 +3257,215 @@ object BoardArtworkGenerator {
                 cx + (cos(a) * r * 0.90f).toFloat(),
                 cy + (sin(a) * r * 0.90f).toFloat(),
                 p
+            )
+        }
+    }
+
+    /**
+     * Theme 16: e 天照・ソーラーエンペラー 777 — Warm obsidian-crimson & 24K sunburst gold geometric rays,
+     * ancient celestial concentric rings, and radiant sun medallions (strictly alpha <= 34 for pin contrast!).
+     */
+    private fun drawSolarEmperorBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // Ancient celestial concentric rings in 24K solar gold & warm shrine crimson
+        p.color = Color.argb(32, 255, 214, 68)
+        p.strokeWidth = 2.6f
+        c.drawCircle(cx, cy, r * 0.89f, p)
+        p.color = Color.argb(26, 255, 86, 40)
+        p.strokeWidth = 1.9f
+        c.drawCircle(cx, cy, r * 0.77f, p)
+        p.color = Color.argb(28, 255, 224, 96)
+        p.strokeWidth = 1.7f
+        c.drawCircle(cx, cy, r * 0.63f, p)
+        p.color = Color.argb(22, 255, 240, 184)
+        p.strokeWidth = 1.4f
+        c.drawCircle(cx, cy, r * 0.49f, p)
+
+        // 24 alternating 24K sunburst gold geometric rays radiating cleanly from the center
+        for (i in 0 until 24) {
+            val a = i * (PI / 12.0)
+            val isMajor = i % 2 == 0
+            p.color = if (isMajor) Color.argb(30, 255, 216, 72) else Color.argb(22, 255, 112, 42)
+            p.strokeWidth = if (isMajor) 2.2f else 1.3f
+            val rIn = if (isMajor) r * 0.34f else r * 0.48f
+            val rOut = if (isMajor) r * 0.91f else r * 0.85f
+            c.drawLine(
+                cx + (cos(a) * rIn).toFloat(),
+                cy + (sin(a) * rIn).toFloat(),
+                cx + (cos(a) * rOut).toFloat(),
+                cy + (sin(a) * rOut).toFloat(),
+                p
+            )
+        }
+
+        // 24 engraved celestial ring graduation ticks between r*0.77 and r*0.89
+        p.color = Color.argb(28, 255, 232, 124)
+        p.strokeWidth = 1.6f
+        for (i in 0 until 24) {
+            val a = (i + 0.5) * (PI / 12.0)
+            c.drawLine(
+                cx + (cos(a) * r * 0.79f).toFloat(),
+                cy + (sin(a) * r * 0.79f).toFloat(),
+                cx + (cos(a) * r * 0.87f).toFloat(),
+                cy + (sin(a) * r * 0.87f).toFloat(),
+                p
+            )
+        }
+
+        // 4 radiant celestial sun medallions anchored at the diagonal compass quadrants
+        val medalOrbit = r * 0.70f
+        val medalR = wr(0.020f)
+        for (k in 0 until 4) {
+            val a = Math.toRadians(k * 90.0 + 45.0)
+            val mx = cx + (cos(a) * medalOrbit).toFloat()
+            val my = cy + (sin(a) * medalOrbit).toFloat()
+            p.color = Color.argb(32, 255, 218, 76)
+            p.strokeWidth = 2.0f
+            c.drawCircle(mx, my, medalR, p)
+            p.color = Color.argb(26, 255, 92, 42)
+            p.strokeWidth = 1.5f
+            c.drawCircle(mx, my, medalR * 0.56f, p)
+            // 8 miniature radiant sun-flares around each medallion
+            p.color = Color.argb(28, 255, 224, 96)
+            p.strokeWidth = 1.4f
+            for (s in 0 until 8) {
+                val sa = s * (PI / 4.0)
+                c.drawLine(
+                    mx + (cos(sa) * medalR * 1.06f).toFloat(),
+                    my + (sin(sa) * medalR * 1.06f).toFloat(),
+                    mx + (cos(sa) * medalR * 1.48f).toFloat(),
+                    my + (sin(sa) * medalR * 1.48f).toFloat(),
+                    p
+                )
+            }
+        }
+    }
+
+    /**
+     * Theme 17: P 羽根モノ・サイバークルーン NEO — Brushed dark titanium slate with neon-lime &
+     * hot-magenta precision circuit traces, hexagonal reactor gridlines, and Kruun-aligned radial markers
+     * (strictly alpha <= 34 so brass pins & chrome steel balls pop with razor clarity!).
+     */
+    private fun drawCyberKruunBackdrop(c: Canvas, cx: Float, cy: Float, r: Float) {
+        // 1. Hexagonal reactor gridlines across the brushed dark titanium slate portal
+        val hexPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.45f
+            color = Color.argb(24, 152, 255, 36)
+        }
+        val hexR = 36f
+        val dx = hexR * 1.5f
+        val dy = hexR * sqrt(3f)
+        val hexPath = Path()
+        var col = 0
+        var x = -hexR
+        while (x < TEX_W + hexR) {
+            val yOffset = if (col % 2 == 0) 0f else dy * 0.5f
+            var y = -hexR + yOffset
+            while (y < TEX_H + hexR) {
+                val distSq = (x - cx) * (x - cx) + (y - cy) * (y - cy)
+                if (distSq <= (r + hexR) * (r + hexR)) {
+                    hexPath.reset()
+                    for (k in 0 until 6) {
+                        val a = Math.toRadians(k * 60.0)
+                        val vx = x + (cos(a) * hexR).toFloat()
+                        val vy = y + (sin(a) * hexR).toFloat()
+                        if (k == 0) hexPath.moveTo(vx, vy) else hexPath.lineTo(vx, vy)
+                    }
+                    hexPath.close()
+                    c.drawPath(hexPath, hexPaint)
+                }
+                y += dy
+            }
+            x += dx
+            col++
+        }
+
+        // 2. Symmetric neon-lime & hot-magenta 45°-routed precision circuit traces + terminal nodes
+        val limeCircuit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.3f
+            strokeCap = Paint.Cap.SQUARE
+            color = Color.argb(32, 152, 255, 36)
+        }
+        val magentaCircuit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.1f
+            strokeCap = Paint.Cap.SQUARE
+            color = Color.argb(30, 255, 42, 174)
+        }
+        val nodePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+
+        for (side in floatArrayOf(-1f, 1f)) {
+            val upperTrace = Path().apply {
+                moveTo(wx(side * 0.184f), wy(0.368f))
+                lineTo(wx(side * 0.150f), wy(0.334f))
+                lineTo(wx(side * 0.150f), wy(0.258f))
+                lineTo(wx(side * 0.118f), wy(0.226f))
+            }
+            c.drawPath(upperTrace, limeCircuit)
+            nodePaint.color = Color.argb(34, 152, 255, 36)
+            c.drawCircle(wx(side * 0.118f), wy(0.226f), 5.2f, nodePaint)
+
+            val lowerTrace = Path().apply {
+                moveTo(wx(side * 0.178f), wy(0.182f))
+                lineTo(wx(side * 0.146f), wy(0.150f))
+                lineTo(wx(side * 0.088f), wy(0.150f))
+                lineTo(wx(side * 0.064f), wy(0.126f))
+            }
+            c.drawPath(lowerTrace, magentaCircuit)
+            nodePaint.color = Color.argb(34, 255, 42, 174)
+            c.drawCircle(wx(side * 0.064f), wy(0.126f), 5.0f, nodePaint)
+
+            val crownTrace = Path().apply {
+                moveTo(wx(side * 0.128f), wy(0.436f))
+                lineTo(wx(side * 0.096f), wy(0.404f))
+                lineTo(wx(side * 0.052f), wy(0.404f))
+            }
+            c.drawPath(crownTrace, limeCircuit)
+            nodePaint.color = Color.argb(34, 152, 255, 36)
+            c.drawCircle(wx(side * 0.052f), wy(0.404f), 4.6f, nodePaint)
+        }
+
+        // 3. Sleek Kruun-aligned radial reactor markers centered directly on the 3-Hole Kruun (0.0, 0.258)
+        val kcx = wx(0f)
+        val kcy = wy(0.258f)
+        val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        markerPaint.color = Color.argb(30, 152, 255, 36)
+        markerPaint.strokeWidth = 2.2f
+        c.drawCircle(kcx, kcy, r * 0.84f, markerPaint)
+        markerPaint.color = Color.argb(26, 255, 42, 174)
+        markerPaint.strokeWidth = 1.7f
+        c.drawCircle(kcx, kcy, r * 0.68f, markerPaint)
+
+        // 3 Kruun-hole aligned 120° radial alignment vectors (front V-hole at +90° screen down + upper twin holes)
+        for (k in 0 until 3) {
+            val a = Math.toRadians(90.0 + k * 120.0)
+            markerPaint.color = if (k == 0) Color.argb(32, 255, 42, 174) else Color.argb(28, 152, 255, 36)
+            markerPaint.strokeWidth = 2.2f
+            c.drawLine(
+                kcx + (cos(a) * wr(0.068f)).toFloat(),
+                kcy + (sin(a) * wr(0.068f)).toFloat(),
+                kcx + (cos(a) * r * 0.84f).toFloat(),
+                kcy + (sin(a) * r * 0.84f).toFloat(),
+                markerPaint
+            )
+        }
+        // 12 precision cyber azimuth tick marks around outer reactor ring
+        markerPaint.color = Color.argb(26, 206, 224, 240)
+        markerPaint.strokeWidth = 1.5f
+        for (i in 0 until 12) {
+            val a = i * (PI / 6.0)
+            c.drawLine(
+                kcx + (cos(a) * r * 0.78f).toFloat(),
+                kcy + (sin(a) * r * 0.78f).toFloat(),
+                kcx + (cos(a) * r * 0.86f).toFloat(),
+                kcy + (sin(a) * r * 0.86f).toFloat(),
+                markerPaint
             )
         }
     }

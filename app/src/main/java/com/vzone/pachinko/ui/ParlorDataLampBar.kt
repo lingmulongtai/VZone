@@ -1,5 +1,6 @@
 package com.vzone.pachinko.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,8 +27,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +58,7 @@ import com.vzone.pachinko.game.MachineLifetimeRecord
 import com.vzone.pachinko.game.MachineSpecMode
 import com.vzone.pachinko.game.PachinkoMachineCatalog
 import com.vzone.pachinko.game.RushStyle
+import com.vzone.pachinko.game.SakiBareReliability
 import com.vzone.pachinko.render.CameraViewMode
 import kotlin.math.PI
 import kotlin.math.abs
@@ -95,6 +100,7 @@ fun ParlorDataLampBar(
     onOpenSandUnit: (() -> Unit)? = null,
     showSandUnit: Boolean = false,
     sandCardInserted: Boolean = true,
+    staffCallActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val machine = customSettings.machine
@@ -118,7 +124,11 @@ fun ParlorDataLampBar(
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(
-                durationMillis = if (gameLoop.sakiBareFlash > 0.05f || gameLoop.rainbowStrobe) 260 else 1200,
+                durationMillis = when {
+                    gameLoop.sakiBareFlash > 0.05f || gameLoop.rainbowStrobe -> 260
+                    staffCallActive -> 360
+                    else -> 1200
+                },
                 easing = LinearEasing
             ),
             repeatMode = RepeatMode.Reverse
@@ -126,13 +136,19 @@ fun ParlorDataLampBar(
         label = "patoPulse"
     )
 
+    val callLampRailColors = listOf(Color(0xFFFFB020), Color(0xFFFFF0A0), Color(0xFFFFC840), Color(0xFFFFB020))
+    val callLampBeaconColors = listOf(Color(0xFFFFB020), Color(0xFFFFF0A0), Color(0xFFFFB020))
     val patoColors = when {
         gameLoop.sakiBareFlash > 0.05f -> listOf(Color(0xFFFF0830), Color(0xFFFF6E24), Color(0xFFFF0830))
         gameLoop.rainbowStrobe || gameLoop.isFeverActive -> listOf(
             Color(0xFFFF2466), Color(0xFFFFD836), Color(0xFF28FF72), Color(0xFF39D8FF), Color(0xFFC846FF)
         )
+        staffCallActive -> callLampRailColors
         else -> listOf(accentColor.copy(alpha = 0.88f), secondaryColor.copy(alpha = 0.88f), accentColor.copy(alpha = 0.88f))
     }
+    val callLampBeaconActive = staffCallActive && gameLoop.sakiBareFlash <= 0.05f
+    val beaconColors = if (callLampBeaconActive) callLampBeaconColors else patoColors
+    val beaconHot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f || staffCallActive
 
     // Overhead hall data-lamp badge strictly shows the machine's static spec tag;
     // all live in-machine round/RUSH/PUSH state renders authentically inside the 3D LCD.
@@ -149,7 +165,7 @@ fun ParlorDataLampBar(
                 )
             )
             .border(
-                width = if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f) 1.5.dp else 1.dp,
+                width = if (beaconHot) 1.5.dp else 1.dp,
                 brush = Brush.horizontalGradient(patoColors),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -158,7 +174,7 @@ fun ParlorDataLampBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f) 3.dp else 2.dp)
+                .height(if (beaconHot) 3.dp else 2.dp)
                 .background(
                     Brush.horizontalGradient(
                         if (strobePhase > 0.5f) patoColors else patoColors.reversed()
@@ -175,9 +191,10 @@ fun ParlorDataLampBar(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             PatoBeaconPill(
-                colors = patoColors,
+                colors = beaconColors,
                 pulse = strobePhase,
-                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f
+                hot = beaconHot,
+                callLampStrobe = callLampBeaconActive
             )
 
             Row(
@@ -299,9 +316,10 @@ fun ParlorDataLampBar(
             }
 
             PatoBeaconPill(
-                colors = patoColors.reversed(),
+                colors = beaconColors.reversed(),
                 pulse = 1f - strobePhase,
-                hot = gameLoop.isFeverActive || gameLoop.sakiBareFlash > 0.05f
+                hot = beaconHot,
+                callLampStrobe = callLampBeaconActive
             )
         }
 
@@ -365,12 +383,30 @@ fun ParlorDataLampBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onOpenSandUnit != null) {
-                    val icAccent = if (sandCardInserted) Color(0xFF34F5A4) else Color(0xFFFFB028)
+                    val icAccent = when {
+                        staffCallActive -> Color(0xFFFFB020)
+                        sandCardInserted -> Color(0xFF34F5A4)
+                        else -> Color(0xFFFFB028)
+                    }
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(if (showSandUnit) icAccent.copy(alpha = 0.30f) else icAccent.copy(alpha = 0.16f))
-                            .border(1.dp, icAccent.copy(alpha = 0.88f), RoundedCornerShape(7.dp))
+                            .background(
+                                when {
+                                    staffCallActive -> Color(0xFFFFB020).copy(alpha = 0.20f + 0.22f * strobePhase)
+                                    showSandUnit -> icAccent.copy(alpha = 0.30f)
+                                    else -> icAccent.copy(alpha = 0.16f)
+                                }
+                            )
+                            .border(
+                                1.dp,
+                                if (staffCallActive) {
+                                    Color(0xFFFFF0A0).copy(alpha = 0.55f + 0.45f * strobePhase)
+                                } else {
+                                    icAccent.copy(alpha = 0.88f)
+                                },
+                                RoundedCornerShape(7.dp)
+                            )
                             .clickable(onClick = onOpenSandUnit)
                             .padding(horizontal = 5.dp, vertical = 2.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -380,11 +416,13 @@ fun ParlorDataLampBar(
                             modifier = Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(icAccent)
+                                .background(
+                                    if (staffCallActive && strobePhase > 0.5f) Color(0xFFFFF0A0) else icAccent
+                                )
                         )
                         Text(
                             text = "IC",
-                            color = Color.White,
+                            color = if (staffCallActive) Color(0xFFFFF4C2) else Color.White,
                             fontSize = 8.8.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = PachinkoDisplayFont,
@@ -445,17 +483,46 @@ fun ParlorDataLampBar(
 }
 
 @Composable
-private fun PatoBeaconPill(colors: List<Color>, pulse: Float, hot: Boolean) {
-    val glowAlpha = if (hot) 0.75f + 0.25f * pulse else 0.45f + 0.25f * pulse
+private fun PatoBeaconPill(
+    colors: List<Color>,
+    pulse: Float,
+    hot: Boolean,
+    callLampStrobe: Boolean = false
+) {
+    val glowAlpha = when {
+        callLampStrobe -> 0.42f + 0.58f * pulse
+        hot -> 0.75f + 0.25f * pulse
+        else -> 0.45f + 0.25f * pulse
+    }
+    val gradientColors = if (callLampStrobe) {
+        if (pulse > 0.5f) {
+            listOf(Color(0xFFFFF0A0), Color(0xFFFFB020), Color(0xFFFFF0A0))
+        } else {
+            listOf(Color(0xFFFFB020), Color(0xFFFFF0A0), Color(0xFFFFB020))
+        }
+    } else {
+        colors
+    }
     Box(
         modifier = Modifier
-            .width(if (hot) 6.dp else 4.5.dp)
+            .width(if (hot || callLampStrobe) 6.dp else 4.5.dp)
             .height(26.dp)
             .clip(RoundedCornerShape(3.dp))
             .background(
                 Brush.verticalGradient(
-                    colors.map { it.copy(alpha = glowAlpha) }
+                    gradientColors.map { it.copy(alpha = glowAlpha) }
                 )
+            )
+            .then(
+                if (callLampStrobe) {
+                    Modifier.border(
+                        width = 0.8.dp,
+                        color = Color(0xFFFFF0A0).copy(alpha = 0.35f + 0.65f * pulse),
+                        shape = RoundedCornerShape(3.dp)
+                    )
+                } else {
+                    Modifier
+                }
             )
     )
 }
@@ -720,9 +787,9 @@ private fun ParlorChip(label: String, active: Boolean, accent: Color, onClick: (
 }
 
 /**
- * 16-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
+ * 18-Machine Horizontal Scrollable Parlor Island ("VZone パチンコ島 · 台移動"):
  * Wider cards so full titles never truncate, theme top color stripe,
- * and 16-dot page indicator below to telegraph swipeability!
+ * and dynamic page indicator dots below to telegraph swipeability!
  */
 @Composable
 fun MachineSelectorSheet(
@@ -848,6 +915,8 @@ fun MachineSelectorSheet(
                             MachineId.ROYAL_PHARAOH -> "☀"
                             MachineId.PRISM_AURORA -> "◈"
                             MachineId.ABYSSAL_TIDE -> "Ψ"
+                            MachineId.SOLAR_EMPEROR -> "☼"
+                            MachineId.CYBER_KRUUN -> "⬡"
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -856,7 +925,7 @@ fun MachineSelectorSheet(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -887,6 +956,25 @@ fun MachineSelectorSheet(
                                         fontWeight = FontWeight.Black,
                                         fontFamily = PachinkoUiFont
                                     )
+                                }
+                                if (m.id.isHanemono) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(accent.copy(alpha = 0.18f))
+                                            .border(0.8.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+                                            .padding(horizontal = 4.dp, vertical = 1.5.dp)
+                                    ) {
+                                        Text(
+                                            text = "3穴V",
+                                            color = accent,
+                                            fontSize = 7.6.sp,
+                                            fontWeight = FontWeight.Black,
+                                            fontFamily = PachinkoDisplayFont,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 }
                             }
                             Text(
@@ -940,19 +1028,19 @@ fun MachineSelectorSheet(
             }
         }
 
-        // 5-dot page indicator synchronized strictly with horizontal scroll position
+        // 18-dot page indicator synchronized strictly with horizontal scroll position
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
                 machines.forEachIndexed { idx, m ->
                     val isNear = idx == activeDot
                     val isSeated = m.id == currentId
                     Box(
                         modifier = Modifier
-                            .size(width = if (isNear) 14.dp else 6.dp, height = 5.dp)
+                            .size(width = if (isNear) 12.dp else 5.dp, height = 5.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -991,30 +1079,35 @@ fun ParlorCustomSheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(max = 560.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFA070B18))
             .border(1.3.dp, accent.copy(alpha = 0.76f), RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+            .padding(11.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${m.title} · 実戦カスタム",
                     color = accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoDisplayFont
+                    fontFamily = PachinkoDisplayFont,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = m.specBadge,
                     color = Color(0xFF93A8CE),
                     fontSize = 9.5.sp,
-                    fontFamily = PachinkoUiFont
+                    fontFamily = PachinkoUiFont,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
@@ -1031,293 +1124,379 @@ fun ParlorCustomSheet(
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            MachineSpecMode.entries.forEach { mode ->
-                val selected = settings.specMode == mode
-                val modeTitle = if (m.id.isHanemono) {
-                    if (mode == MachineSpecMode.PRACTICE) "体験開放モード" else "実機物理Vモード"
-                } else {
-                    mode.label
-                }
-                val probLabel = if (m.id.isHanemono) {
-                    if (mode == MachineSpecMode.PRACTICE) "激アツ演習OK · 物理V専用" else "デジタル0% · 物理V専用"
-                } else {
-                    val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
-                        1f / m.practiceNormalProb
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                MachineSpecMode.entries.forEach { mode ->
+                    val selected = settings.specMode == mode
+                    val modeTitle = if (m.id.isHanemono) {
+                        if (mode == MachineSpecMode.PRACTICE) "体験開放モード" else "実機物理Vモード"
                     } else {
-                        1f / m.authenticNormalProb
+                        mode.label
                     }
-                    val denomRounded = (rawDenom * 10f).roundToInt() / 10f
-                    val denomStr = if (abs(denomRounded - denomRounded.roundToInt()) < 0.05f) {
-                        denomRounded.roundToInt().toString()
+                    val probLabel = if (m.id.isHanemono) {
+                        if (mode == MachineSpecMode.PRACTICE) "激アツ演習OK · 物理V専用" else "デジタル0% · 物理V専用"
                     } else {
-                        String.format(java.util.Locale.US, "%.1f", denomRounded)
+                        val rawDenom = if (mode == MachineSpecMode.PRACTICE) {
+                            1f / m.practiceNormalProb
+                        } else {
+                            1f / m.authenticNormalProb
+                        }
+                        val denomRounded = (rawDenom * 10f).roundToInt() / 10f
+                        val denomStr = if (abs(denomRounded - denomRounded.roundToInt()) < 0.05f) {
+                            denomRounded.roundToInt().toString()
+                        } else {
+                            String.format(java.util.Locale.US, "%.1f", denomRounded)
+                        }
+                        if (mode == MachineSpecMode.PRACTICE) {
+                            "体験確率 1/$denomStr"
+                        } else {
+                            "実機確率 1/$denomStr"
+                        }
                     }
-                    if (mode == MachineSpecMode.PRACTICE) {
-                        "体験確率 1/$denomStr"
-                    } else {
-                        "実機確率 1/$denomStr"
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) accent.copy(alpha = 0.24f) else Color(0xFF0E1528))
-                        .border(1.2.dp, if (selected) accent else Color(0x33657CA6), RoundedCornerShape(10.dp))
-                        .clickable { onUpdate(settings.copy(specMode = mode)) }
-                        .padding(horizontal = 9.dp, vertical = 7.dp)
-                ) {
-                    Text(modeTitle, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
-                    Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = PachinkoDisplayFont)
-                }
-            }
-        }
-
-        if (m.id.isHanemono) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(Color(0x28FFD046))
-                    .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "✦ 物理64°機械羽根 · 実3D 3穴クルーン · 物理V入賞専用機",
-                    color = Color(0xFFFFE580),
-                    fontSize = 9.8.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = PachinkoUiFont
-                )
-                Text(
-                    text = "1/2チャッカー → 羽根開放 → 中央V穴落下で16R大当り（デジタル抽選なし）",
-                    color = Color(0xFFBBD0F0),
-                    fontSize = 8.8.sp,
-                    fontFamily = PachinkoUiFont
-                )
-            }
-        } else {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                RushStyle.entries.forEach { style ->
-                    val selected = settings.rushStyle == style
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) Color(0x38FFD046) else Color(0xFF0E1528))
-                            .border(1.dp, if (selected) Color(0xFFFFD046) else Color(0x33657CA6), RoundedCornerShape(9.dp))
-                            .clickable { onUpdate(settings.copy(rushStyle = style)) }
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) accent.copy(alpha = 0.24f) else Color(0xFF0E1528))
+                            .border(1.2.dp, if (selected) accent else Color(0x33657CA6), RoundedCornerShape(10.dp))
+                            .clickable { onUpdate(settings.copy(specMode = mode)) }
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
                     ) {
-                        Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
+                        Text(modeTitle, color = if (selected) Color.White else Color(0xFFD0DCF2), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
+                        Text(probLabel, color = if (selected) accent else Color(0xFF8CA0C4), fontSize = 10.sp, fontFamily = PachinkoDisplayFont)
                     }
                 }
             }
-        }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TogglePill("先バレ", settings.sakiBareEnabled, Color(0xFFFF365E), Modifier.weight(1f)) {
-                onUpdate(settings.copy(sakiBareEnabled = !settings.sakiBareEnabled))
-            }
-            TogglePill("落ちブル", settings.ochiburuEnabled, Color(0xFFFFC847), Modifier.weight(1f)) {
-                onUpdate(settings.copy(ochiburuEnabled = !settings.ochiburuEnabled))
-            }
-            TogglePill("BGM", settings.bgmEnabled, Color(0xFF45D8FF), Modifier.weight(1f)) {
-                onUpdate(settings.copy(bgmEnabled = !settings.bgmEnabled))
-            }
-        }
-
-        // Interactive 16-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 4x4 grid of ALL 16 genres!)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "♪ BGM ジュークボックス（全${MachineId.entries.size}ジャンル独立切替）",
-                    color = Color(0xFF9EB6DE),
-                    fontSize = 8.9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PachinkoUiFont
-                )
-                val autoSelected = bgmOverrideIndex == -1
-                Box(
+            if (m.id.isHanemono) {
+                Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (autoSelected) Color(0x3845D8FF) else Color(0xFF0E1528))
-                        .border(
-                            1.dp,
-                            if (autoSelected) Color(0xFF45D8FF) else Color(0x33657CA6),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .clickable { onSelectBgmOverride(-1) }
-                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Color(0x28FFD046))
+                        .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = if (autoSelected) "● 機種標準" else "機種標準",
-                        color = if (autoSelected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
-                        fontSize = 8.2.sp,
+                        text = "✦ 物理64°機械羽根 · 実3D 3穴クルーン · 物理V入賞専用機",
+                        color = Color(0xFFFFE580),
+                        fontSize = 9.8.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = PachinkoUiFont
                     )
+                    Text(
+                        text = "1/2チャッカー → 羽根開放 → 中央V穴落下で16R大当り（デジタル抽選なし）",
+                        color = Color(0xFFBBD0F0),
+                        fontSize = 8.8.sp,
+                        fontFamily = PachinkoUiFont
+                    )
                 }
-            }
-            val jukeboxTracks = listOf(
-                0 to "鬼トランス",
-                1 to "交響機神",
-                2 to "聖騎士メタル",
-                3 to "南国サンバ",
-                4 to "共鳴シンセ",
-                5 to "羽根ジャズ",
-                6 to "覇王ロック",
-                7 to "怪盗ジャズ",
-                8 to "戦国和楽",
-                9 to "聖堂交響",
-                10 to "雷神EDM",
-                11 to "龍凰交響",
-                12 to "紅蓮ユーロ",
-                13 to "ファラオ楽団",
-                14 to "虹彩ユーロ",
-                15 to "深海DnB"
-            )
-            // Crisp 4x4 grid for ALL 16 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
-            jukeboxTracks.chunked(4).forEach { rowTracks ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    rowTracks.forEach { (trackIdx, label) ->
-                        val selected = bgmOverrideIndex == trackIdx
-                        val isMachineNative = bgmOverrideIndex == -1 && trackIdx == m.id.themeIndex
-                        Box(
+            } else {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    RushStyle.entries.forEach { style ->
+                        val selected = settings.rushStyle == style
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(
-                                    when {
-                                        selected -> Color(0x3845D8FF)
-                                        isMachineNative -> Color(0x28FFD046)
-                                        else -> Color(0xFF0E1528)
-                                    }
-                                )
-                                .border(
-                                    1.dp,
-                                    when {
-                                        selected -> Color(0xFF45D8FF)
-                                        isMachineNative -> Color(0xCCFFD046)
-                                        else -> Color(0x33657CA6)
-                                    },
-                                    RoundedCornerShape(7.dp)
-                                )
-                                .clickable { onSelectBgmOverride(trackIdx) }
-                                .padding(horizontal = 2.dp, vertical = 5.dp),
-                            contentAlignment = Alignment.Center
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (selected) Color(0x38FFD046) else Color(0xFF0E1528))
+                                .border(1.dp, if (selected) Color(0xFFFFD046) else Color(0x33657CA6), RoundedCornerShape(9.dp))
+                                .clickable { onUpdate(settings.copy(rushStyle = style)) }
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = if (isMachineNative) "★ $label" else label,
-                                color = when {
-                                    selected -> Color(0xFF96EEFF)
-                                    isMachineNative -> Color(0xFFFFE680)
-                                    else -> Color(0xFFC0D0EA)
-                                },
-                                fontSize = if (isMachineNative) 7.9.sp else 8.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = PachinkoUiFont,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            Text(style.label, color = if (selected) Color(0xFFFFE066) else Color(0xFFC5D4EE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = PachinkoUiFont)
                         }
                     }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Color(0xFF090F1E))
-                    .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "全${jukeboxTracks.size}曲 · Oboe C++20 生シンセ",
-                    color = Color(0xFF8AA4CF),
-                    fontSize = 8.2.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PachinkoUiFont,
-                    maxLines = 1,
-                    softWrap = false
-                )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TogglePill("先バレ", settings.sakiBareEnabled, Color(0xFFFF365E), Modifier.weight(1f)) {
+                    onUpdate(settings.copy(sakiBareEnabled = !settings.sakiBareEnabled))
+                }
+                TogglePill("落ちブル", settings.ochiburuEnabled, Color(0xFFFFC847), Modifier.weight(1f)) {
+                    onUpdate(settings.copy(ochiburuEnabled = !settings.ochiburuEnabled))
+                }
+                TogglePill("BGM", settings.bgmEnabled, Color(0xFF45D8FF), Modifier.weight(1f)) {
+                    onUpdate(settings.copy(bgmEnabled = !settings.bgmEnabled))
+                }
             }
-        }
 
-        // Independent Hardware LED Volume Mixer (BGM vs Physical Pin/Ball/Gimmick SFX)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ParlorLedVolumeMeter(
-                label = "BGM音量",
-                value = bgmVolume,
-                accent = Color(0xFF45D8FF),
-                onChange = onChangeBgmVolume,
-                modifier = Modifier.weight(1f)
-            )
-            ParlorLedVolumeMeter(
-                label = "SE・釘音",
-                value = sfxVolume,
-                accent = Color(0xFFFFD046),
-                onChange = onChangeSfxVolume,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        if (settings.specMode == MachineSpecMode.PRACTICE) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
-                    .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
-                    .clickable {
-                        onTriggerPracticeShowcase()
-                        onClose()
+            // Real-Machine 先バレ信頼度モード Selector (visible whenever 先バレ is ON)
+            AnimatedVisibility(visible = settings.sakiBareEnabled) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0C1223))
+                        .border(0.9.dp, Color(0x55FF365E), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "先バレ信頼度",
+                            color = Color(0xFFFF8EA4),
+                            fontSize = 8.8.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoUiFont,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = settings.sakiBareReliability.desc,
+                            color = Color(0xFF9EB4DA),
+                            fontSize = 8.0.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PachinkoUiFont,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        SakiBareReliability.entries.forEach { mode ->
+                            val selected = settings.sakiBareReliability == mode
+                            val chipAccent = when (mode) {
+                                SakiBareReliability.STANDARD_40 -> Color(0xFFFF365E)
+                                SakiBareReliability.HOT_90 -> Color(0xFFFF9624)
+                                SakiBareReliability.CERTAIN_100 -> Color(0xFFFFD84A)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) chipAccent.copy(alpha = 0.28f) else Color(0xFF10182E))
+                                    .border(
+                                        1.dp,
+                                        if (selected) chipAccent else Color(0x33657CA6),
+                                        RoundedCornerShape(7.dp)
+                                    )
+                                    .clickable { onUpdate(settings.copy(sakiBareReliability = mode)) }
+                                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    color = if (selected) Color.White else Color(0xFFB8C9E6),
+                                    fontSize = 9.0.sp,
+                                    fontWeight = FontWeight.Black,
+                                    fontFamily = PachinkoDisplayFont,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Interactive 18-Genre Oboe BGM Jukebox Selector (header 機種標準 toggle + 6x3 grid of ALL 18 genres!)
+            Column(verticalArrangement = Arrangement.spacedBy(3.5.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "♪ BGM ジュークボックス（全${PachinkoMachineCatalog.machines.size}ジャンル独立切替）",
+                        color = Color(0xFF9EB6DE),
+                        fontSize = 8.9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont
+                    )
+                    val autoSelected = bgmOverrideIndex == -1
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (autoSelected) Color(0x3845D8FF) else Color(0xFF0E1528))
+                            .border(
+                                1.dp,
+                                if (autoSelected) Color(0xFF45D8FF) else Color(0x33657CA6),
+                                RoundedCornerShape(6.dp)
+                            )
+                            .clickable { onSelectBgmOverride(-1) }
+                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (autoSelected) "● 機種標準" else "機種標準",
+                            color = if (autoSelected) Color(0xFF96EEFF) else Color(0xFFC0D0EA),
+                            fontSize = 8.2.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = PachinkoUiFont
+                        )
+                    }
+                }
+                val jukeboxTracks = listOf(
+                    0 to "鬼トランス",
+                    1 to "交響機神",
+                    2 to "聖騎士メタル",
+                    3 to "南国サンバ",
+                    4 to "共鳴シンセ",
+                    5 to "羽根ジャズ",
+                    6 to "覇王ロック",
+                    7 to "怪盗ジャズ",
+                    8 to "戦国和楽",
+                    9 to "聖堂交響",
+                    10 to "雷神EDM",
+                    11 to "龍凰交響",
+                    12 to "紅蓮ユーロ",
+                    13 to "ファラオ楽団",
+                    14 to "虹彩ユーロ",
+                    15 to "深海DnB",
+                    16 to "☀ 太陽賛歌",
+                    17 to "⬡ 電脳ファンク"
+                )
+                // Crisp 6x3 grid for ALL 18 Oboe C++20 synth genres (warm amber ★ marks machine's native track!)
+                jukeboxTracks.chunked(3).forEach { rowTracks ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        rowTracks.forEach { (trackIdx, label) ->
+                            val selected = bgmOverrideIndex == trackIdx
+                            val isMachineNative = bgmOverrideIndex == -1 && trackIdx == m.id.themeIndex
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(
+                                        when {
+                                            selected -> Color(0x3845D8FF)
+                                            isMachineNative -> Color(0x28FFD046)
+                                            else -> Color(0xFF0E1528)
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        when {
+                                            selected -> Color(0xFF45D8FF)
+                                            isMachineNative -> Color(0xCCFFD046)
+                                            else -> Color(0x33657CA6)
+                                        },
+                                        RoundedCornerShape(7.dp)
+                                    )
+                                    .clickable { onSelectBgmOverride(trackIdx) }
+                                    .padding(horizontal = 3.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isMachineNative) "★ $label" else label,
+                                    color = when {
+                                        selected -> Color(0xFF96EEFF)
+                                        isMachineNative -> Color(0xFFFFE680)
+                                        else -> Color(0xFFC0D0EA)
+                                    },
+                                    fontSize = if (isMachineNative) 8.0.sp else 8.4.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = PachinkoUiFont,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color(0xFF090F1E))
+                        .border(0.8.dp, Color(0x26657CA6), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "全${jukeboxTracks.size}曲 · Oboe C++20 生シンセ",
+                        color = Color(0xFF8AA4CF),
+                        fontSize = 8.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            // Independent Hardware LED Volume Mixer (BGM vs Physical Pin/Ball/Gimmick SFX)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "激アツ実戦演習（練習専用 · 戦績・実績には非加算）",
-                    color = Color.White,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = PachinkoImpactFont
+                ParlorLedVolumeMeter(
+                    label = "BGM音量",
+                    value = bgmVolume,
+                    accent = Color(0xFF45D8FF),
+                    onChange = onChangeBgmVolume,
+                    modifier = Modifier.weight(1f)
+                )
+                ParlorLedVolumeMeter(
+                    label = "SE・釘音",
+                    value = sfxVolume,
+                    accent = Color(0xFFFFD046),
+                    onChange = onChangeSfxVolume,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0D1426))
-                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                    .padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "実機スペック稼働中 · 強制演習ロック（正統ホール記録モード）",
-                    color = accent.copy(alpha = 0.90f),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PachinkoUiFont
-                )
+
+            if (settings.specMode == MachineSpecMode.PRACTICE) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xE0D41446), Color(0xE0FF9614))))
+                        .border(1.2.dp, Color(0xFFFFE57F), RoundedCornerShape(11.dp))
+                        .clickable {
+                            onTriggerPracticeShowcase()
+                            onClose()
+                        }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "激アツ実戦演習（練習専用 · 戦績・実績には非加算）",
+                        color = Color.White,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = PachinkoImpactFont
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0D1426))
+                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "実機スペック稼働中 · 強制演習ロック（正統ホール記録モード）",
+                        color = accent.copy(alpha = 0.90f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PachinkoUiFont
+                    )
+                }
             }
         }
     }

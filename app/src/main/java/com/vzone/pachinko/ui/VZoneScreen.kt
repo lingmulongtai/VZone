@@ -264,6 +264,10 @@ fun VZoneScreen() {
         nativeSim.setAutoRefill(allowNativeAutoRefill)
     }
 
+    LaunchedEffect(sandState.cardInserted, sandState.staffCallActive, showSandSheet, rendererRef) {
+        rendererRef?.setSandUiState(sandState.cardInserted, sandState.staffCallActive, showSandSheet)
+    }
+
     // Sync native 64-bit ball deltas seamlessly into uncapped BigInteger UnlimitedCreditLedger
     LaunchedEffect(telemetry.creditsLong) {
         val currentNative = telemetry.creditsLong
@@ -401,9 +405,10 @@ fun VZoneScreen() {
             pendingManualNativeTopUp += physicalTopUp
             nativeSim.addCreditsLong(physicalTopUp)
             if (!isMuted) {
-                nativeSim.triggerNailHammerAudio(0.85f)
+                nativeSim.triggerBallTrayDispenseAudio()
+                haptics.onBallDispenseCascade()
             }
-            haptics.onSidePocketEntry()
+            rendererRef?.triggerSandBallDispenseBurst()
         } else {
             if (!isMuted) {
                 nativeSim.triggerLeftShootWarningAudio()
@@ -454,8 +459,10 @@ fun VZoneScreen() {
         val screenH = maxHeight
 
         // 1. 100% FULL-BLEED 3D MULTI-MACHINE PARLOR CABINET (Filament PBR 60 FPS)
-        // Safe camera orbit: 2-finger drag ALWAYS orbits; 1-finger drag orbits ONLY in SIDE_3D or when enabled!
-        val allowSingleFingerOrbit = freeOrbitEnabled || cameraMode == CameraViewMode.SIDE_3D
+        // Safe camera orbit: 2-finger drag ALWAYS orbits; 1-finger drag orbits ONLY in SIDE_3D/SAND_3D or when enabled!
+        val allowSingleFingerOrbit = freeOrbitEnabled ||
+            cameraMode == CameraViewMode.SIDE_3D ||
+            cameraMode == CameraViewMode.SAND_3D
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
@@ -508,6 +515,7 @@ fun VZoneScreen() {
                     r.setBgmVolume(bgmVolume)
                     r.setSfxVolume(sfxVolume)
                     r.setHandleVisualPower(handlePower)
+                    r.setSandUiState(sandState.cardInserted, sandState.staffCallActive, showSandSheet)
                     r.resume()
                     rendererRef = r
                 }
@@ -616,7 +624,8 @@ fun VZoneScreen() {
                     showSandSheet = next
                 },
                 showSandUnit = showSandSheet,
-                sandCardInserted = sandState.cardInserted
+                sandCardInserted = sandState.cardInserted,
+                staffCallActive = sandState.staffCallActive
             )
 
             // Compact Brass Hanemono 3-Hole Kruun & Mechanical Wing Status Ribbon (hidden while BONUS/Peak bar occupies top slot!)
@@ -679,29 +688,65 @@ fun VZoneScreen() {
                     scaleModes = CreditScaleMode.uiOptions(),
                     selectedScaleIndex = selectedScaleIdx,
                     lastReceipt = sandState.lastReceiptSummary,
+                    seatNumber = sandState.seatNumber,
+                    infiniteSpendEnabled = sandState.infiniteSpendEnabled,
+                    staffCallActive = sandState.staffCallActive,
+                    billFeedSeq = sandState.billFeedSeq,
+                    lastInsertedBillLabel = sandState.lastInsertedBillLabel,
+                    lastInsertedBillAccentHex = sandState.lastInsertedBillAccentHex,
+                    lastStatusMessage = sandState.lastStatusMessage,
                     onToggleCard = {
-                        sandState = if (sandState.cardInserted) {
+                        val next = if (sandState.cardInserted) {
                             IcCardSandController.ejectCard(sandState, creditLedger.balanceBalls)
                         } else {
                             IcCardSandController.insertCard(sandState)
                         }
-                        haptics.onSidePocketEntry()
+                        sandState = next
+                        if (!isMuted) {
+                            nativeSim.triggerIcCardSlideAudio(next.cardInserted)
+                            haptics.onIcCardClick(next.cardInserted)
+                        }
                     },
                     onInsertBill = { yen ->
-                        sandState = IcCardSandController.insertBill(sandState, BigInteger.valueOf(yen))
-                        if (!isMuted) nativeSim.triggerNailHammerAudio(0.75f)
-                        haptics.onSidePocketEntry()
+                        val prevSeq = sandState.billFeedSeq
+                        val next = IcCardSandController.insertBill(sandState, BigInteger.valueOf(yen))
+                        sandState = next
+                        if (next.billFeedSeq > prevSeq) {
+                            if (!isMuted) {
+                                nativeSim.triggerBillAcceptAudio()
+                                haptics.onBillInsertMotor()
+                            }
+                            rendererRef?.triggerSandBillFeed(next.lastInsertedBillAccentHex)
+                        }
                     },
                     onInsertHugeBill = { rawYen ->
-                        sandState = IcCardSandController.insertHugeBill(sandState, rawYen)
-                        if (!isMuted) nativeSim.triggerRainbowUpgradeAudio()
-                        haptics.onHesoEntry()
+                        val prevSeq = sandState.billFeedSeq
+                        val next = IcCardSandController.insertHugeBill(sandState, rawYen)
+                        sandState = next
+                        if (next.billFeedSeq > prevSeq) {
+                            if (!isMuted) {
+                                nativeSim.triggerBillAcceptAudio()
+                                haptics.onBillInsertMotor()
+                            }
+                            rendererRef?.triggerSandBillFeed(next.lastInsertedBillAccentHex)
+                        }
                     },
                     onLendBalls = { performSandLend() },
                     onSelectScale = { idx ->
                         val mode = CreditScaleMode.entries.getOrElse(idx) { CreditScaleMode.NORMAL_1X }
                         creditLedger = creditLedger.withScaleMode(mode)
                         haptics.onNailHammerTap()
+                    },
+                    onToggleInfiniteSpend = {
+                        sandState = IcCardSandController.setInfiniteSpend(sandState, !sandState.infiniteSpendEnabled)
+                    },
+                    onToggleStaffCall = {
+                        val next = IcCardSandController.toggleStaffCall(sandState)
+                        sandState = next
+                        if (next.staffCallActive && !isMuted) {
+                            nativeSim.triggerStaffCallChimeAudio()
+                            haptics.onStaffCallChime()
+                        }
                     },
                     onClose = { showSandSheet = false }
                 )

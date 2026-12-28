@@ -47,7 +47,8 @@ enum class CameraViewMode(val label: String) {
     PARLOR_3D("実機3D"),
     PLAYFIELD_ZOOM("盤面"),
     RIGHT_HIGHWAY("右打ち"),
-    SIDE_3D("斜め3D");
+    SIDE_3D("斜め3D"),
+    SAND_3D("サンド");
 
     fun next(): CameraViewMode = entries[(ordinal + 1) % entries.size]
 }
@@ -230,6 +231,8 @@ class PachinkoSceneRenderer(
     private val machinePushCapEntities = IntArray(MachineId.entries.size)
     private var activePushCapIndex: Int = -1
     @Entity private var handleKnobEntity: Int = 0
+    @Entity private var sandBillEntity: Int = 0
+    @Entity private var sandIcCardEntity: Int = 0
     private var shuttersInScene = false
 
     // Dynamic 3D Lights (Three-Point Cycles Studio + Parlor Architectural + Playfield Accents + Crown Pato Spot)
@@ -267,6 +270,13 @@ class PachinkoSceneRenderer(
     @Volatile private var bgmThemeOverride: Int = -1
     @Volatile private var visualHandlePower: Float = 0.50f
     @Volatile private var pushCapPhysicallyPressed: Boolean = false
+    @Volatile private var sandCardInserted: Boolean = true
+    @Volatile private var sandStaffCallActive: Boolean = false
+    @Volatile private var sandSheetOpen: Boolean = false
+    @Volatile private var pendingBillFeedAccentHex: Long = 0L
+    @Volatile private var pendingBallDispenseBurst: Boolean = false
+    private var sandBillAnimTimer: Float = 0f
+    private var sandCardInsertSmooth: Float = 1f
     private var lastAppliedNailLab: NailLabState = NailLabState()
     private var kruunCameraHoldTimer: Float = 0f
     private var slowMoTimer: Float = 0f
@@ -579,7 +589,9 @@ class PachinkoSceneRenderer(
                 12 -> GraphicaCabinetMeshes.buildCrimsonValkyrieGimmickMesh(engine)
                 13 -> GraphicaCabinetMeshes.buildRoyalPharaohGimmickMesh(engine)
                 14 -> GraphicaCabinetMeshes.buildPrismAuroraGimmickMesh(engine)
-                else -> GraphicaCabinetMeshes.buildAbyssalTideGimmickMesh(engine)
+                15 -> GraphicaCabinetMeshes.buildAbyssalTideGimmickMesh(engine)
+                16 -> GraphicaCabinetMeshes.buildSolarEmperorGimmickMesh(engine)
+                else -> GraphicaCabinetMeshes.buildCyberKruunGimmickMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.giantGimmick).also {
@@ -607,7 +619,9 @@ class PachinkoSceneRenderer(
                 12 -> GraphicaCabinetMeshes.buildCrimsonValkyriePushCapMesh(engine)
                 13 -> GraphicaCabinetMeshes.buildRoyalPharaohPushCapMesh(engine)
                 14 -> GraphicaCabinetMeshes.buildPrismAuroraPushCapMesh(engine)
-                else -> GraphicaCabinetMeshes.buildAbyssalTidePushCapMesh(engine)
+                15 -> GraphicaCabinetMeshes.buildAbyssalTidePushCapMesh(engine)
+                16 -> GraphicaCabinetMeshes.buildSolarEmperorPushCapMesh(engine)
+                else -> GraphicaCabinetMeshes.buildCyberKruunPushCapMesh(engine)
             }
         )
         return createUnattachedRenderable(mesh, materials.crystalPushCap).also {
@@ -898,6 +912,20 @@ class PachinkoSceneRenderer(
         pushCapPhysicallyPressed = pressed
     }
 
+    fun setSandUiState(cardInserted: Boolean, staffCallActive: Boolean, sandSheetOpen: Boolean) {
+        this.sandCardInserted = cardInserted
+        this.sandStaffCallActive = staffCallActive
+        this.sandSheetOpen = sandSheetOpen
+    }
+
+    fun triggerSandBillFeed(accentHex: Long) {
+        pendingBillFeedAccentHex = if (accentHex != 0L) accentHex else 0xFFFFD046L
+    }
+
+    fun triggerSandBallDispenseBurst() {
+        pendingBallDispenseBurst = true
+    }
+
     fun setBgmThemeOverride(overrideIndex: Int) {
         bgmThemeOverride = overrideIndex.coerceIn(-1, MachineId.entries.lastIndex)
         // Codex P1: Decoupled BGM track override — preserves each cabinet's native signature SFX!
@@ -1095,6 +1123,24 @@ class PachinkoSceneRenderer(
         }
     }
 
+    private fun spawnSandDispenseBurst() {
+        repeat(14) { idx ->
+            val s = sparks[sparkCursor]
+            sparkCursor = (sparkCursor + 1) % MAX_SPARKS
+            val spread = (idx / 13f) - 0.5f
+            s.active = true
+            s.x = -0.232f + (sparkRng.nextFloat() - 0.5f) * 0.008f
+            s.y = -0.195f + (sparkRng.nextFloat() - 0.5f) * 0.006f
+            s.z = 0.126f + (sparkRng.nextFloat() - 0.5f) * 0.006f
+            s.vx = 0.24f + 0.34f * sparkRng.nextFloat()
+            s.vy = 0.06f + 0.22f * sparkRng.nextFloat() + spread * 0.10f
+            s.vz = -0.08f + 0.14f * sparkRng.nextFloat()
+            s.maxLife = 0.24f + 0.22f * sparkRng.nextFloat()
+            s.life = s.maxLife
+            s.scale = 0.90f + 0.85f * sparkRng.nextFloat()
+        }
+    }
+
     private fun syncPinsAndHighlights(lab: NailLabState) {
         if (!::engine.isInitialized || pinEntities.isEmpty()) return
         val updatedPins = nativeSim.readPins()
@@ -1277,6 +1323,7 @@ class PachinkoSceneRenderer(
             sideClawLeftEntity, sideClawRightEntity,
             rotatingHaloGearEntity, topPatoReflectorEntity,
             handleKnobEntity,
+            sandBillEntity, sandIcCardEntity,
             keyLightEntity, frontRightFillLightEntity, architecturalRimLightEntity, pushTowerLightEntity,
             rightHighwayLightEntity, hesoLightEntity, impactLightEntity,
             patoSpotLightEntity, stageUnderGlowLightEntity
@@ -1287,6 +1334,8 @@ class PachinkoSceneRenderer(
                 em.destroy(e)
             }
         }
+        sandBillEntity = 0
+        sandIcCardEntity = 0
 
         meshes.forEach { it.destroy(engine) }
         meshes.clear()
@@ -1494,7 +1543,7 @@ class PachinkoSceneRenderer(
                     desiredDist = 0.42f * macroDistScale
                 }
             }
-        } else if (kruunCameraHoldTimer > 0f && currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && cameraMode == CameraViewMode.PARLOR_3D) {
+        } else if (kruunCameraHoldTimer > 0f && !sandSheetOpen && currentBoardMode == VZoneNative.BOARD_MODE_HANEMONO && cameraMode == CameraViewMode.PARLOR_3D) {
             // Dramatic auto-zoom suspense camera framing BOTH open 64-deg crimson wings + full 3-Hole Kruun!
             val kruunScale = (0.45 / aspect.coerceAtLeast(0.40)).coerceIn(0.90, 1.15).toFloat()
             desiredYaw = -6f + userOrbitYawDeg + gyroYawDeg * 0.5f
@@ -1506,14 +1555,24 @@ class PachinkoSceneRenderer(
         } else when (cameraMode) {
             CameraViewMode.PARLOR_3D -> {
                 // Clean clearance below overhead DataLampBar (full Kabuto/crest breathing room) down to Torque Handle Deck!
-                desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
-                desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
-                desiredTx = 0.0f
-                desiredTy = 0.056f
-                desiredTz = 0.036f
+                // When Sand drawer opens, gently glide left & pull back 8% so the 3D Sand unit & bill/IC card slide into view!
                 val distW = 0.264 / (aspect * halfTanV)
                 val distH = 0.520 / halfTanV
-                desiredDist = (maxOf(distW, distH) * (1.0 - climaxPunch * 0.055)).toFloat()
+                if (sandSheetOpen) {
+                    desiredYaw = 8.5f + userOrbitYawDeg + gyroYawDeg
+                    desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
+                    desiredTx = -0.088f
+                    desiredTy = 0.056f
+                    desiredTz = 0.036f
+                    desiredDist = (maxOf(distW, distH) * 1.08 * (1.0 - climaxPunch * 0.055)).toFloat()
+                } else {
+                    desiredYaw = -1.8f + userOrbitYawDeg + gyroYawDeg
+                    desiredPitch = 6.0f + userOrbitPitchDeg + gyroPitchDeg
+                    desiredTx = 0.0f
+                    desiredTy = 0.056f
+                    desiredTz = 0.036f
+                    desiredDist = (maxOf(distW, distH) * (1.0 - climaxPunch * 0.055)).toFloat()
+                }
             }
             CameraViewMode.PLAYFIELD_ZOOM -> {
                 desiredYaw = -1.5f + userOrbitYawDeg + gyroYawDeg * 0.6f
@@ -1536,13 +1595,23 @@ class PachinkoSceneRenderer(
                 desiredDist = maxOf(distW, distH).toFloat()
             }
             CameraViewMode.SIDE_3D -> {
-                desiredYaw = -24f + userOrbitYawDeg + gyroYawDeg
-                desiredPitch = 10f + userOrbitPitchDeg + gyroPitchDeg
-                desiredTx = 0.0f
-                desiredTy = 0.095f
+                desiredYaw = -26f + userOrbitYawDeg + gyroYawDeg
+                desiredPitch = 9.5f + userOrbitPitchDeg + gyroPitchDeg
+                desiredTx = -0.030f
+                desiredTy = 0.035f
                 desiredTz = 0.042f
-                val distW = 0.290 / (aspect * halfTanV)
-                val distH = 0.455 / halfTanV
+                val distW = 0.340 / (aspect * halfTanV)
+                val distH = 0.480 / halfTanV
+                desiredDist = maxOf(distW, distH).toFloat()
+            }
+            CameraViewMode.SAND_3D -> {
+                desiredYaw = 18f + userOrbitYawDeg + gyroYawDeg * 0.6f
+                desiredPitch = 7.5f + userOrbitPitchDeg + gyroPitchDeg * 0.6f
+                desiredTx = -0.248f
+                desiredTy = -0.025f
+                desiredTz = 0.068f
+                val distW = 0.215 / (aspect * halfTanV)
+                val distH = 0.430 / halfTanV
                 desiredDist = maxOf(distW, distH).toFloat()
             }
         }
@@ -1728,8 +1797,51 @@ class PachinkoSceneRenderer(
 
     private fun buildStaticScene() {
         // 0. Tokyo Parlor Island Side Dividers & Overhead Beam flanking the cabinet!
+        //    Tucked back 12 mm so the legacy left stanchion fin stays strictly behind the new 3D Sand bill/IC cavities
+        //    while sealing the right stanchion reveal, rear baffle, and overhead canopy soffit seamlessly.
         val islandMesh = registerMesh(GraphicaCabinetMeshes.buildParlorIslandFrameMesh(engine))
-        addStaticRenderable(islandMesh, materials.parlorIslandFrame, castShadows = true, receiveShadows = true)
+        val islandEntity = addStaticRenderable(islandMesh, materials.parlorIslandFrame, castShadows = true, receiveShadows = true)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0f, 0f, -0.012f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(islandEntity), tempMat)
+
+        // 0b. Full Surrounding Tokyo Parlor World & Physical Left Smart Sand Unit (台間サンド)
+        val walnutCounterMesh = registerMesh(GraphicaCabinetMeshes.buildParlorWalnutCounterMesh(engine))
+        addStaticRenderable(walnutCounterMesh, materials.parlorWalnutCounter, castShadows = true, receiveShadows = true)
+
+        val beverageCanMesh = registerMesh(GraphicaCabinetMeshes.buildParlorBeverageCanMesh(engine))
+        addStaticRenderable(beverageCanMesh, materials.parlorBeverageCan, castShadows = true, receiveShadows = true)
+
+        val neighborCabinetsMesh = registerMesh(GraphicaCabinetMeshes.buildParlorNeighborCabinetsMesh(engine))
+        addStaticRenderable(neighborCabinetsMesh, materials.parlorNeighborCabinet, castShadows = true, receiveShadows = true)
+
+        val neighborLedsMesh = registerMesh(GraphicaCabinetMeshes.buildParlorNeighborLedsMesh(engine))
+        addStaticRenderable(neighborLedsMesh, materials.parlorNeighborLed, castShadows = false, receiveShadows = false)
+
+        val acrylicPartitionsMesh = registerMesh(GraphicaCabinetMeshes.buildParlorAcrylicPartitionsMesh(engine))
+        addTransparentRenderable(acrylicPartitionsMesh, materials.parlorAcrylicPartition, priority = 6)
+
+        val sandBodyMesh = registerMesh(GraphicaCabinetMeshes.buildParlorSandBodyMesh(engine))
+        addStaticRenderable(sandBodyMesh, materials.parlorSandChassis, castShadows = true, receiveShadows = true)
+
+        val sandChromeMesh = registerMesh(GraphicaCabinetMeshes.buildParlorSandChromeMesh(engine))
+        addStaticRenderable(sandChromeMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
+
+        val sandLedMesh = registerMesh(GraphicaCabinetMeshes.buildParlorSandLedMesh(engine))
+        addStaticRenderable(sandLedMesh, materials.parlorSandLed, castShadows = false, receiveShadows = false)
+
+        val animatedBillMesh = registerMesh(GraphicaCabinetMeshes.buildParlorAnimatedBillMesh(engine))
+        sandBillEntity = createDynamicRenderable(animatedBillMesh, materials.parlorBanknote)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0f, 0f, -5f)
+        Matrix.scaleM(tempMat, 0, 0.0001f, 0.0001f, 0.0001f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(sandBillEntity), tempMat)
+
+        val animatedIcCardMesh = registerMesh(GraphicaCabinetMeshes.buildParlorAnimatedIcCardMesh(engine))
+        sandIcCardEntity = createDynamicRenderable(animatedIcCardMesh, materials.parlorIcCard)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, -0.312f, 0.044f, 0.064f)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(sandIcCardEntity), tempMat)
 
         // 1. Sparkling Ornate Playfield Backplate + Digipachi Recessed Center LCD (hidden on Hanemono!)
         val boardMesh = registerMesh(ProceduralMeshes.buildBoardPlateMesh(engine))
@@ -2295,6 +2407,13 @@ class PachinkoSceneRenderer(
                 haptics.onVZoneFever()
             }
         }
+        if (loopTriggers.reserveUpgraded) {
+            if (!isAudioMuted) {
+                nativeSim.triggerReserveUpgradeAudio(loopTriggers.reserveUpgradeTier)
+                haptics.onReserveUpgrade(loopTriggers.reserveUpgradeTier >= 0.9f)
+            }
+            spawnSparkBurst(0.0f, 0.178f, 0.024f, count = 12, speed = 0.85f)
+        }
         if (loopTriggers.leftShootWarningTriggered) {
             leftShootWarnTriggered = true
         }
@@ -2564,6 +2683,10 @@ class PachinkoSceneRenderer(
         }
 
         // Integrate & render 48 pooled real-time 3D GPU spark shards!
+        if (pendingBallDispenseBurst) {
+            pendingBallDispenseBurst = false
+            spawnSandDispenseBurst()
+        }
         for (i in 0 until MAX_SPARKS) {
             val s = sparks[i]
             if (s.active) {
@@ -2788,6 +2911,47 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(activePushCapEntity), tempMat)
         }
 
+        // Physical Left 3D Smart Sand Unit: Animated Paper Banknote Intake & Sliding IC Card!
+        val billHex = pendingBillFeedAccentHex
+        if (billHex != 0L) {
+            pendingBillFeedAccentHex = 0L
+            val br = ((billHex shr 16) and 0xFFL).toFloat() / 255f
+            val bg = ((billHex shr 8) and 0xFFL).toFloat() / 255f
+            val bb = (billHex and 0xFFL).toFloat() / 255f
+            materials.setBanknoteTint(br, bg, bb)
+            sandBillAnimTimer = 0.72f
+        }
+        if (sandBillAnimTimer > 0f) {
+            sandBillAnimTimer = (sandBillAnimTimer - dt).coerceAtLeast(0f)
+        }
+        if (sandBillEntity != 0) {
+            if (sandBillAnimTimer > 0f) {
+                val t = (1f - sandBillAnimTimer / 0.72f).coerceIn(0f, 1f)
+                val ease = t * t * (3f - 2f * t)
+                val stepperPulse = 0.0022f * sin(t * 28f) * (1f - t)
+                val billZ = (0.132f + (0.064f - 0.132f) * ease + stepperPulse).coerceIn(0.060f, 0.136f)
+                val tailScale = if (t > 0.72f) (1f - ((t - 0.72f) / 0.28f) * 0.65f).coerceIn(0.35f, 1f) else 1f
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, -0.312f, 0.170f, billZ)
+                Matrix.rotateM(tempMat, 0, -82f, 1f, 0f, 0f)
+                Matrix.scaleM(tempMat, 0, 1f, tailScale, 1f)
+                tm.setTransform(tm.getInstance(sandBillEntity), tempMat)
+            } else {
+                Matrix.setIdentityM(tempMat, 0)
+                Matrix.translateM(tempMat, 0, 0f, 0f, -5f)
+                Matrix.scaleM(tempMat, 0, 0.0001f, 0.0001f, 0.0001f)
+                tm.setTransform(tm.getInstance(sandBillEntity), tempMat)
+            }
+        }
+        val targetCardInsert = if (sandCardInserted) 1f else 0f
+        sandCardInsertSmooth += (targetCardInsert - sandCardInsertSmooth) * (dt * 11f).coerceAtMost(1f)
+        if (sandIcCardEntity != 0) {
+            val cardZ = 0.118f + (0.064f - 0.118f) * sandCardInsertSmooth
+            Matrix.setIdentityM(tempMat, 0)
+            Matrix.translateM(tempMat, 0, -0.312f, 0.044f, cardZ)
+            tm.setTransform(tm.getInstance(sandIcCardEntity), tempMat)
+        }
+
         // HERO 3D Bottom-Right VZone Rotary Handle Knob
         if (handleKnobEntity != 0) {
             val handleDeg = 125f - visualHandlePower * 255f
@@ -2988,6 +3152,20 @@ class PachinkoSceneRenderer(
             haloSpinEnergy = smoothHaloEnergy,
             patoActive = patoActive
         )
+        val sandPulse = 0.5f + 0.5f * sin(
+            elapsedSec * when {
+                sandStaffCallActive -> 11.5f
+                sandBillAnimTimer > 0f -> 14.0f
+                else -> 3.2f
+            }
+        )
+        materials.setSandLedState(
+            inserted = sandCardInserted,
+            feedingBill = sandBillAnimTimer > 0f,
+            staffCallActive = sandStaffCallActive,
+            pulse = sandPulse
+        )
+        materials.updateParlorAmbience(elapsedSec, loopState.isFeverActive)
 
         val lm = engine.lightManager
         val targetBlackoutDim = if (isBlackout) 1.0f else 0.0f
@@ -3163,7 +3341,7 @@ class PachinkoSceneRenderer(
             telemetry.frameAttackerEntries > 0 || telemetry.frameLaunches > 0 ||
             loopTriggers.pushPromptStarted || loopTriggers.blackoutTriggered ||
             loopTriggers.gimmickCrashed || loopTriggers.rainbowUpgradeStep || loopTriggers.jackpotWon ||
-            leftShootWarnTriggered
+            loopTriggers.reserveUpgraded || leftShootWarnTriggered
         if (uiThrottleAccum >= 0.05f || hasEvent) {
             uiThrottleAccum = 0f
             onUiSnapshot(
