@@ -1,11 +1,13 @@
 #include <jni.h>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <mutex>
 #include <vector>
 
 #include "audio_engine.hpp"
+#include "medal_world.hpp"
 #include "physics_world.hpp"
 
 namespace {
@@ -30,7 +32,9 @@ constexpr jint kFxBallTrayDispense = 17;
 constexpr jint kFxStaffCallChime = 18;
 constexpr jint kFxReserveUpgrade = 19;
 constexpr jint kFxZenkaitenFanfare = 20;
-constexpr jint kMaxMachineTheme = 19;
+constexpr jint kFxStepUpChime = 21;
+constexpr jint kFxBumperKick = 22;
+constexpr jint kMaxMachineTheme = vzone::kMachineThemeGoldTowerDestiny;
 
 struct NativeEngineState {
     std::mutex mutex;
@@ -47,8 +51,33 @@ struct NativeEngineState {
     }
 };
 
+struct NativeMedalSim {
+    std::mutex mutex;
+    vzone::MedalWorld world;
+    // Shared ownership required by AudioEngine::enable_shared_from_this / Oboe CallbackProxy
+    std::shared_ptr<vzone::AudioEngine> audio = std::make_shared<vzone::AudioEngine>();
+    std::array<float, vzone::MedalWorld::MAX_MEDALS * vzone::MedalWorld::kFloatsPerBody> bodyScratch{};
+    std::vector<vzone::MedalAudioEvent> audioScratch;
+    uint32_t pitchCounter = 0;
+
+    NativeMedalSim() {
+        audioScratch.resize(vzone::medal_constants::kMaxAudioEvents);
+        audio->setMachineTheme(19);
+        audio->setBgmMuted(true);
+        audio->setParlorAmbienceEnabled(false);
+    }
+};
+
 NativeEngineState* fromHandle(jlong handle) {
     return reinterpret_cast<NativeEngineState*>(handle);
+}
+
+NativeMedalSim* fromMedalHandle(jlong handle) {
+    return reinterpret_cast<NativeMedalSim*>(handle);
+}
+
+inline float clampf(float v, float lo, float hi) {
+    return std::max(lo, std::min(hi, v));
 }
 
 }  // namespace
@@ -208,6 +237,12 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
             ev.pair = vzone::MaterialPair::ZenkaitenFanfare;
             ev.x = 0.0f;
             break;
+        case kFxStepUpChime:
+            state->audio->triggerStepUpChime(param);
+            return;
+        case kFxBumperKick:
+            state->audio->triggerBumperKick(0.0f, param);
+            return;
         default: return;
     }
     state->audio->enqueueEvent(ev);
@@ -370,7 +405,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 
 // Steps physics and populates:
 // - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
-// - telemetryOut (35 floats legacy, 37/39 floats extended):
+// - telemetryOut (35 floats legacy, 37/39/42 floats extended):
 //   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
 //            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
 //   [14..20]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount,
@@ -381,6 +416,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 //   [34]: wingOpenAngle
 //   [35..36] (optional when array len >= 37): frameRightHighwayDrops, rightHighwayDrops
 //   [37..38] (optional when array len >= 39): thirdWindmillAngle, rouletteWheelAngle
+//   [39..41] (optional when array len >= 42): frameBumperHits, bumperGlow, frameUpperKruunDrops
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -415,7 +451,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[39] = {
+    float t[42] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -454,9 +490,12 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(counts.rightHighwayDrops),
         static_cast<float>(snap.rightHighwayDrops),
         snap.thirdWindmillAngle,
-        snap.rouletteWheelAngle
+        snap.rouletteWheelAngle,
+        static_cast<float>(counts.bumperHits),
+        snap.bumperGlow,
+        static_cast<float>(counts.upperKruunDrops)
     };
-    jsize writeLen = (telemetryLen >= 39) ? 39 : ((telemetryLen >= 37) ? 37 : 35);
+    jsize writeLen = (telemetryLen >= 42) ? 42 : ((telemetryLen >= 39) ? 39 : ((telemetryLen >= 37) ? 37 : 35));
     env->SetFloatArrayRegion(telemetryOut, 0, writeLen, t);
     return activeCount;
 }
@@ -558,6 +597,247 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeGetVGate(JNIEnv* env, jcl
     jfloatArray arr = env->NewFloatArray(4);
     env->SetFloatArrayRegion(arr, 0, 4, buf);
     return arr;
+}
+
+// =============================================================================
+// VZone 3D Arcade Medal Pusher JNI Bridge (com.vzone.pachinko.medal.MedalPusherNative)
+// =============================================================================
+
+JNIEXPORT jlong JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeCreate(JNIEnv* /*env*/, jclass /*cls*/) {
+    auto* sim = new NativeMedalSim();
+    return reinterpret_cast<jlong>(sim);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeDestroy(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    sim->audio->stop();
+    delete sim;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeStartAudio(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return JNI_FALSE;
+    return sim->audio->start() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeStopAudio(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    sim->audio->stop();
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeSetMuted(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jboolean muted
+) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    sim->audio->setMuted(muted == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeReset(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    sim->world.reset();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeDropMedal(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jfloat aimNorm
+) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    return sim->world.dropMedal(aimNorm) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeSpawnTowerBonus(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    sim->world.spawnTowerBonus();
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeTriggerJackpotShower(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jint count
+) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    sim->world.triggerJackpotShower(static_cast<int>(count));
+}
+
+JNIEXPORT void JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeAddCredits(
+    JNIEnv* /*env*/,
+    jclass /*cls*/,
+    jlong handle,
+    jlong delta
+) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    sim->world.addCredits(static_cast<int64_t>(delta));
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeGetCreditsLong(JNIEnv* /*env*/, jclass /*cls*/, jlong handle) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim) return 0;
+    std::lock_guard<std::mutex> lock(sim->mutex);
+    return static_cast<jlong>(sim->world.telemetry().credits);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_vzone_pachinko_medal_MedalPusherNative_nativeStepAndRead(
+    JNIEnv* env,
+    jclass /*cls*/,
+    jlong handle,
+    jfloat dt,
+    jfloatArray bodiesOut,
+    jfloatArray telemetryOut
+) {
+    auto* sim = fromMedalHandle(handle);
+    if (!sim || !bodiesOut || !telemetryOut) return 0;
+
+    jsize maxFloats = env->GetArrayLength(bodiesOut);
+    int maxBodies = std::min(
+        vzone::MedalWorld::MAX_MEDALS,
+        static_cast<int>(maxFloats / vzone::MedalWorld::kFloatsPerBody)
+    );
+    jsize telemetryLen = env->GetArrayLength(telemetryOut);
+    if (maxBodies <= 0 || telemetryLen < 15) return 0;
+
+    int activeCount = 0;
+    vzone::MedalTelemetry snap{};
+
+    {
+        std::lock_guard<std::mutex> lock(sim->mutex);
+        sim->world.step(dt);
+
+        int evCount = sim->world.drainAudioEvents(
+            sim->audioScratch.data(),
+            static_cast<int>(sim->audioScratch.size())
+        );
+        for (int i = 0; i < evCount; ++i) {
+            const auto& mev = sim->audioScratch[static_cast<size_t>(i)];
+            ++sim->pitchCounter;
+            float seed = static_cast<float>((sim->pitchCounter * 2654435761u) & 0xFFFFu) / 65535.0f;
+            float stereoX = clampf(mev.panX, -1.0f, 1.0f) * 0.20f;
+
+            switch (mev.kind) {
+                case vzone::MedalAudioEvent::kCoinClink: {
+                    vzone::CollisionEvent cev{};
+                    cev.pair = vzone::MaterialPair::SteelBrassPin;
+                    cev.impactSpeed = clampf(mev.impactSpeed * 1.4f, 0.5f, 4.5f);
+                    cev.x = stereoX;
+                    cev.y = 0.25f;
+                    cev.z = 0.0f;
+                    cev.pitchSeed = seed;
+                    sim->audio->enqueueEvent(cev);
+                    break;
+                }
+                case vzone::MedalAudioEvent::kStainlessClack: {
+                    vzone::CollisionEvent cev{};
+                    cev.pair = vzone::MaterialPair::SteelSteelBall;
+                    cev.impactSpeed = clampf(mev.impactSpeed * 1.3f, 0.5f, 4.2f);
+                    cev.x = stereoX;
+                    cev.y = 0.20f;
+                    cev.z = 0.0f;
+                    cev.pitchSeed = seed;
+                    sim->audio->enqueueEvent(cev);
+                    break;
+                }
+                case vzone::MedalAudioEvent::kPayoutDrop: {
+                    vzone::CollisionEvent chuteEv{};
+                    chuteEv.pair = vzone::MaterialPair::PocketSide;
+                    chuteEv.impactSpeed = 2.8f;
+                    chuteEv.x = stereoX;
+                    chuteEv.y = 0.12f;
+                    chuteEv.z = 0.0f;
+                    chuteEv.pitchSeed = seed;
+                    sim->audio->enqueueEvent(chuteEv);
+
+                    vzone::CollisionEvent clinkEv{};
+                    clinkEv.pair = vzone::MaterialPair::SteelBrassPin;
+                    clinkEv.impactSpeed = 3.2f;
+                    clinkEv.x = stereoX;
+                    clinkEv.y = 0.14f;
+                    clinkEv.z = 0.0f;
+                    clinkEv.pitchSeed = std::fmod(seed + 0.37f, 1.0f);
+                    sim->audio->enqueueEvent(clinkEv);
+                    break;
+                }
+                case vzone::MedalAudioEvent::kCheckerWin: {
+                    sim->audio->triggerStepUpChime(0.65f);
+                    break;
+                }
+                case vzone::MedalAudioEvent::kJackpotFanfare: {
+                    vzone::CollisionEvent fanfare{};
+                    fanfare.pair = vzone::MaterialPair::FeverFanfare;
+                    fanfare.impactSpeed = 3.5f;
+                    fanfare.x = 0.0f;
+                    fanfare.y = 0.27f;
+                    fanfare.z = 0.01f;
+                    fanfare.pitchSeed = 0.5f;
+                    sim->audio->enqueueEvent(fanfare);
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+
+        activeCount = sim->world.readBodies(sim->bodyScratch.data(), maxBodies);
+        snap = sim->world.telemetry();
+    }
+
+    if (activeCount > 0) {
+        env->SetFloatArrayRegion(
+            bodiesOut,
+            0,
+            activeCount * vzone::MedalWorld::kFloatsPerBody,
+            sim->bodyScratch.data()
+        );
+    }
+
+    float t[15] = {
+        static_cast<float>(snap.credits),
+        static_cast<float>(snap.activeBodies),
+        static_cast<float>(snap.totalDropped),
+        static_cast<float>(snap.totalPaidOut),
+        static_cast<float>(snap.framePayoutMedals),
+        static_cast<float>(snap.framePayoutCount),
+        static_cast<float>(snap.frameCheckerHits),
+        static_cast<float>(snap.jackpotPool),
+        snap.pusherZ,
+        static_cast<float>(snap.slotDigit0),
+        static_cast<float>(snap.slotDigit1),
+        static_cast<float>(snap.slotDigit2),
+        static_cast<float>(snap.slotPhase),
+        snap.slotGlow,
+        static_cast<float>(snap.towerRemainingCount)
+    };
+    env->SetFloatArrayRegion(telemetryOut, 0, 15, t);
+    return activeCount;
 }
 
 }  // extern "C"

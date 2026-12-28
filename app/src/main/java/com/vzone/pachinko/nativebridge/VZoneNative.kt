@@ -86,13 +86,16 @@ data class SimulationTelemetry(
     val rightHighwayDrops: Int = 0,
     val creditsLong: Long = 250L,
     val thirdWindmillAngle: Float = 0f,
-    val rouletteWheelAngle: Float = 0f
+    val rouletteWheelAngle: Float = 0f,
+    val frameBumperHits: Int = 0,
+    val bumperGlow: Float = 0f,
+    val frameUpperKruunDrops: Int = 0
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(39)
+    private val telemetryBuffer = FloatArray(42)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -115,12 +118,12 @@ class VZoneNative : AutoCloseable {
     }
 
     fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
-        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_MIDNIGHT_CASINO))
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_GOLD_TOWER_DESTINY))
     }
 
     fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
         if (handle != 0L) {
-            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_MIDNIGHT_CASINO)
+            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_GOLD_TOWER_DESTINY)
             nativeSetBgmTheme(handle, safe)
         }
     }
@@ -230,6 +233,17 @@ class VZoneNative : AutoCloseable {
         if (handle != 0L) nativeTriggerFx(handle, FX_ZENKAITEN_FANFARE, 0.5f)
     }
 
+    fun triggerStepUpChimeAudio(level: Int) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_STEP_UP_CHIME, level.coerceIn(1, 4) / 4f)
+    }
+
+    fun triggerBumperKickAudio(intensity: Float = 2.5f) = synchronized(lock) {
+        if (handle != 0L) {
+            val safe = if (intensity.isFinite()) intensity.coerceIn(0.5f, 5.0f) else 2.5f
+            nativeTriggerFx(handle, FX_BUMPER_KICK, safe)
+        }
+    }
+
     fun setBoardMode(mode: Int) = synchronized(lock) {
         if (handle != 0L) nativeSetBoardMode(handle, mode)
     }
@@ -325,7 +339,10 @@ class VZoneNative : AutoCloseable {
             rightHighwayDrops = telemetryBuffer[36].toInt(),
             creditsLong = exactCredits,
             thirdWindmillAngle = telemetryBuffer[37],
-            rouletteWheelAngle = telemetryBuffer[38]
+            rouletteWheelAngle = telemetryBuffer[38],
+            frameBumperHits = telemetryBuffer[39].toInt(),
+            bumperGlow = telemetryBuffer[40],
+            frameUpperKruunDrops = telemetryBuffer[41].toInt()
         )
         return active to telemetry
     }
@@ -411,6 +428,8 @@ class VZoneNative : AutoCloseable {
         const val FX_STAFF_CALL_CHIME = 18
         const val FX_RESERVE_UPGRADE = 19
         const val FX_ZENKAITEN_FANFARE = 20
+        const val FX_STEP_UP_CHIME = 21
+        const val FX_BUMPER_KICK = 22
 
         const val BGM_MODE_IDLE = 0
         const val BGM_MODE_SP_BATTLE = 1
@@ -440,6 +459,8 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_CYBER_KRUUN = 17
         const val MACHINE_THEME_COSMIC_LEVIATHAN = 18
         const val MACHINE_THEME_MIDNIGHT_CASINO = 19
+        const val MACHINE_THEME_CHRONOS_OVERDRIVE = 20
+        const val MACHINE_THEME_GOLD_TOWER_DESTINY = 21
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1
@@ -447,6 +468,8 @@ class VZoneNative : AutoCloseable {
         const val BOARD_MODE_CYBER_SLALOM = 3
         const val BOARD_MODE_GOLD_MINIKRUUN = 4
         const val BOARD_MODE_HANEMONO_ROULETTE = 5
+        const val BOARD_MODE_PINBALL_CHUTE = 6
+        const val BOARD_MODE_TRIPLE_KRUUN_TOWER = 7
 
         init {
             System.loadLibrary("vzone_native")

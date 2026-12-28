@@ -11,6 +11,7 @@ add_library(
     SHARED
     board_layout.cpp
     physics_world.cpp
+    medal_world.cpp
     audio_engine.cpp
     vzone_jni.cpp
 )
