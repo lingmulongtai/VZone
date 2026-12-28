@@ -113,12 +113,12 @@ class VZoneNative : AutoCloseable {
     }
 
     fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
-        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_ABYSSAL_TIDE))
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_CYBER_KRUUN))
     }
 
     fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
         if (handle != 0L) {
-            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_ABYSSAL_TIDE)
+            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_CYBER_KRUUN)
             nativeSetBgmTheme(handle, safe)
         }
     }
@@ -195,6 +195,29 @@ class VZoneNative : AutoCloseable {
 
     fun triggerLeftShootWarningAudio() = synchronized(lock) {
         if (handle != 0L) nativeTriggerLeftShootWarningAudio(handle)
+    }
+
+    fun triggerBillAcceptAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_BILL_ACCEPT_WHIR, 0.5f)
+    }
+
+    fun triggerIcCardSlideAudio(inserted: Boolean) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_IC_CARD_SLIDE, if (inserted) 1f else 0f)
+    }
+
+    fun triggerBallTrayDispenseAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_BALL_TRAY_DISPENSE, 0.5f)
+    }
+
+    fun triggerStaffCallChimeAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_STAFF_CALL_CHIME, 0.5f)
+    }
+
+    fun triggerReserveUpgradeAudio(tier: Float) = synchronized(lock) {
+        if (handle != 0L) {
+            val safeTier = if (tier.isFinite()) tier.coerceIn(0f, 1f) else 0.5f
+            nativeTriggerFx(handle, FX_RESERVE_UPGRADE, safeTier)
+        }
     }
 
     fun setBoardMode(mode: Int) = synchronized(lock) {
@@ -370,6 +393,11 @@ class VZoneNative : AutoCloseable {
         const val FX_THROUGH_ZIP = 12
         const val FX_ATTACKER_COMBO = 13
         const val FX_LEFT_SHOOT_WARNING = 14
+        const val FX_BILL_ACCEPT_WHIR = 15
+        const val FX_IC_CARD_SLIDE = 16
+        const val FX_BALL_TRAY_DISPENSE = 17
+        const val FX_STAFF_CALL_CHIME = 18
+        const val FX_RESERVE_UPGRADE = 19
 
         const val BGM_MODE_IDLE = 0
         const val BGM_MODE_SP_BATTLE = 1
@@ -395,6 +423,8 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_ROYAL_PHARAOH = 13
         const val MACHINE_THEME_PRISM_AURORA = 14
         const val MACHINE_THEME_ABYSSAL_TIDE = 15
+        const val MACHINE_THEME_SOLAR_EMPEROR = 16
+        const val MACHINE_THEME_CYBER_KRUUN = 17
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1

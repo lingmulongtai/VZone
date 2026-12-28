@@ -231,7 +231,12 @@ enum class MaterialPair : uint8_t {
     ShutterSlam = 23,
     PushMashTick = 24,
     ThroughGateZip = 25,
-    LeftShootWarning = 26
+    LeftShootWarning = 26,
+    BillAcceptWhir = 27,
+    IcCardSlide = 28,
+    BallTrayDispense = 29,
+    StaffCallChime = 30,
+    ReserveUpgrade = 31
 };
 
 inline bool isSignatureFxPair(MaterialPair pair) {
@@ -244,7 +249,8 @@ inline bool isSignatureFxPair(MaterialPair pair) {
            pair == MaterialPair::BlackoutPuchun ||
            pair == MaterialPair::RainbowUpgrade ||
            pair == MaterialPair::ShutterSlam ||
-           pair == MaterialPair::LeftShootWarning;
+           pair == MaterialPair::LeftShootWarning ||
+           pair == MaterialPair::ReserveUpgrade;
 }
 
 inline bool isPriorityAudioPair(MaterialPair pair) {
@@ -258,7 +264,11 @@ inline bool isPriorityAudioPair(MaterialPair pair) {
            pair == MaterialPair::NailHammerTap ||
            pair == MaterialPair::AttackerPayout ||
            pair == MaterialPair::PushMashTick ||
-           pair == MaterialPair::ThroughGateZip;
+           pair == MaterialPair::ThroughGateZip ||
+           pair == MaterialPair::BillAcceptWhir ||
+           pair == MaterialPair::IcCardSlide ||
+           pair == MaterialPair::BallTrayDispense ||
+           pair == MaterialPair::StaffCallChime;
 }
 
 struct CollisionEvent {

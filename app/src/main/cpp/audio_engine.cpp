@@ -39,7 +39,7 @@ constexpr float kRainbowArpHz[7] = {
     3135.963f   // G7
 };
 
-constexpr int32_t kNumMachineThemes = 16;
+constexpr int32_t kNumMachineThemes = 18;
 
 // Theme BPM table: [theme][mode - 1] for SpBattle (1), Bonus (2), Rush (3)
 constexpr float kThemeBpm[kNumMachineThemes][3] = {
@@ -58,7 +58,9 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {176.0f, 184.0f, 190.0f},  // 12: VALKYRIE_TRANCE (ヴァルキリー・トランス; Idle=168, Reach=176, Bonus=184, Rush=190)
     {146.0f, 160.0f, 172.0f},  // 13: PHARAOH_SWING (ファラオ楽団; Idle=132, Kruun Suspense=146, 16R Big-Band=160, Treasure Encore=172)
     {152.0f, 168.0f, 180.0f},  // 14: PRISM_AURORA (虹彩ユーロ; Idle=140, Prism Corridor=152, Aurora Fever=168, Prism Rush=180)
-    {144.0f, 160.0f, 172.0f}   // 15: ABYSSAL_TIDE (深海DnB; Idle=134, Abyssal Duel=144, Ocean Emperor Fever=160, Abyssal Rush=172)
+    {144.0f, 160.0f, 172.0f},  // 15: ABYSSAL_TIDE (深海DnB; Idle=134, Abyssal Duel=144, Ocean Emperor Fever=160, Abyssal Rush=172)
+    {156.0f, 170.0f, 182.0f},  // 16: SOLAR_HYMN (太陽聖歌; Idle=142, Eclipse Duel=156, Solar Fever=170, Zenith Rush=182)
+    {146.0f, 158.0f, 168.0f}   // 17: CYBER_KRUUN (電脳クルーン; Idle=132, Orbit Suspense=146, Neon Fever=158, Overdrive Rush=168)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
@@ -70,6 +72,8 @@ constexpr float kValkyrieIdleBpm = 168.0f;
 constexpr float kPharaohIdleBpm = 132.0f;
 constexpr float kPrismIdleBpm = 140.0f;
 constexpr float kAbyssalIdleBpm = 134.0f;
+constexpr float kSolarIdleBpm = 142.0f;
+constexpr float kCyberKruunIdleBpm = 132.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -88,7 +92,9 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {369.994f, 440.000f, 554.365f},  // 12: F#m (F#4, A4, C#5) — Crimson Valkyrie orbital bay
     {293.665f, 369.994f, 440.000f},  // 13: D Hijaz (D4, F#4, A4) — Royal Pharaoh temple lounge
     {369.994f, 440.000f, 554.365f},  // 14: F#m (F#4, A4, C#5) — Prism Aurora crystal sky
-    {277.183f, 329.628f, 415.305f}   // 15: C#m (C#4, E4, G#4) — Abyssal Tide deep-sea trench
+    {277.183f, 329.628f, 415.305f},  // 15: C#m (C#4, E4, G#4) — Abyssal Tide deep-sea trench
+    {349.228f, 440.000f, 493.883f},  // 16: F Lydian (F4, A4, B4) — Solar Emperor golden sanctuary
+    {391.995f, 466.164f, 659.255f}   // 17: Gm13 (G4, Bb4, E5) — Cyber Kruun neon arcade dome
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -108,11 +114,13 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 739.989f,  880.000f,  987.767f, 1108.731f, 1318.510f, 1479.978f},  // 12: F#m / A Major Valkyrie plasma chime
     { 587.330f,  622.254f,  739.989f,  783.991f,  880.000f,  932.328f},  // 13: D Hijaz golden oud chime
     { 739.989f,  880.000f, 1108.731f, 1174.659f, 1318.510f, 1479.978f},  // 14: F#m / A / D / E Hologram Prism bell
-    { 554.365f,  659.255f,  830.609f,  987.767f, 1108.731f, 1318.510f}   // 15: C#m / Em bioluminescent sonar bell
+    { 554.365f,  659.255f,  830.609f,  987.767f, 1108.731f, 1318.510f},  // 15: C#m / Em bioluminescent sonar bell
+    { 698.456f,  783.991f,  880.000f,  987.767f, 1046.502f, 1396.913f},  // 16: F Lydian celestial golden harp
+    { 783.991f,  932.328f, 1046.502f, 1174.659f, 1318.510f, 1567.982f}   // 17: G Dorian neon glitch-funk blip
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f, 1.818f, 1.714f, 1.791f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f, 1.818f, 1.714f, 1.791f, 1.690f, 1.818f
 };
 
 // ============================================================================
@@ -1625,6 +1633,228 @@ constexpr float kAbyssalRainbow7Hz[7] = {
     1975.533f   // B6
 };
 
+// ============================================================================
+// Theme 16: SOLAR_HYMN (e V-ZONE 太陽皇・ソーラーエンペラー — 太陽聖歌!)
+// 142-182 BPM Radiant Symphonic Solar-Trance / Taiko-Choir Brass (F Lydian: F -> G -> Am -> C)
+// ============================================================================
+constexpr int8_t kSolarIdleBassMidi[8] = {41, 41, 43, 43, 45, 45, 36, 43};  // F2, G2, A2, C2->G2
+constexpr int8_t kSolarIdleChordMidi[8][3] = {
+    {65, 69, 71},  // Fmaj7#11 (F4, A4, B4) — radiant Lydian!
+    {69, 72, 76},  // Fmaj7 high (A4, C5, E5)
+    {67, 71, 74},  // G Major (G4, B4, D5)
+    {71, 74, 79},  // G Major high
+    {69, 72, 76},  // Am (A4, C5, E5)
+    {72, 76, 81},  // Am high
+    {67, 72, 76},  // C/G (G4, C5, E5)
+    {67, 71, 74}   // G Major lift
+};
+constexpr int8_t kSolarHarpArpMidi[8][4] = {
+    {77, 81, 83, 84},  // F Lydian sparkle (F5, A5, B5, C6)
+    {81, 83, 84, 88},  // F Lydian high (A5, B5, C6, E6)
+    {79, 83, 86, 91},  // G Major harp (G5, B5, D6, G6)
+    {83, 86, 88, 91},  // G6 harp
+    {76, 81, 84, 88},  // Am harp (E5, A5, C6, E6)
+    {81, 84, 88, 93},  // Am high
+    {76, 79, 84, 88},  // C Major harp
+    {79, 83, 86, 88}   // Gadd9 harp lift
+};
+constexpr int8_t kSolarIdleLeadMidi[64] = {
+    77,  0,  0,  0, 81,  0,  0,  0, 83,  0, 84,  0, 81,  0, 79,  0,
+    79,  0,  0,  0, 83,  0,  0,  0, 86,  0, 84,  0, 83,  0, 79,  0,
+    81,  0,  0,  0, 84,  0,  0,  0, 88,  0, 86,  0, 84,  0, 81,  0,
+    84,  0,  0,  0, 88,  0,  0,  0, 86,  0, 83,  0, 84,  0, 79,  0
+};
+
+constexpr int8_t kSolarBattleBassMidi[8] = {38, 38, 34, 34, 36, 36, 43, 40};  // D2, Bb1, C2, G2->E2
+constexpr int8_t kSolarBattleChordMidi[8][3] = {
+    {62, 65, 69},  // Dm (D4, F4, A4)
+    {65, 69, 74},  // Dm high
+    {65, 70, 74},  // Bb (F4, Bb4, D5)
+    {70, 74, 77},  // Bb high
+    {67, 72, 76},  // C (G4, C5, E5)
+    {72, 76, 79},  // C high
+    {67, 71, 74},  // G Lydian triumph lift (G4, B4, D5)
+    {64, 67, 71}   // Em/G
+};
+constexpr int8_t kSolarBattleLeadMidi[64] = {
+    81,  0, 77,  0, 81,  0, 86,  0, 84,  0, 81,  0, 77,  0, 79,  0,
+    82,  0, 77,  0, 82,  0, 86,  0, 89,  0, 86,  0, 82,  0, 81,  0,
+    84,  0, 79,  0, 84,  0, 88,  0, 91,  0, 88,  0, 84,  0, 83,  0,
+    86,  0, 83,  0, 86,  0, 91,  0, 95,  0, 91,  0, 88,  0, 86,  0
+};
+
+constexpr int8_t kSolarBonusBassMidi[8] = {41, 41, 43, 43, 45, 45, 36, 43};  // F2, G2, A2, C2->G2
+constexpr int8_t kSolarBonusLeadMidi[64] = {
+    84,  0, 81,  0, 84,  0, 88,  0, 89,  0, 88,  0, 84,  0, 83,  0,
+    86,  0, 83,  0, 86,  0, 91,  0, 91,  0, 88,  0, 86,  0, 83,  0,
+    88,  0, 84,  0, 88,  0, 93,  0, 91,  0, 88,  0, 86,  0, 84,  0,
+    88,  0, 91,  0, 95,  0, 91,  0, 88,  0, 86,  0, 83,  0, 84,  0
+};
+
+constexpr int8_t kSolarRushBassMidi[8] = {41, 41, 43, 43, 40, 45, 36, 43};  // F2, G2, E2->A2, C2->G2
+constexpr int8_t kSolarRushLeadMidi[64] = {
+    89,  0, 88, 84, 89,  0, 93,  0, 95,  0, 93,  0, 89,  0, 88, 89,
+    91,  0, 88, 86, 91,  0, 95,  0, 95,  0, 91,  0, 88,  0, 86,  0,
+    93,  0, 91, 88, 93,  0, 96,  0, 96,  0, 95,  0, 93,  0, 91,  0,
+    95,  0, 93, 91, 95,  0, 98,  0, 96,  0, 95,  0, 91,  0, 96,  0
+};
+
+constexpr float kSolarHarp6Hz[6] = {
+    698.456f,   // F5
+    783.991f,   // G5
+    880.000f,   // A5
+    987.767f,   // B5 (Lydian #4!)
+    1046.502f,  // C6
+    1396.913f   // F6
+};
+constexpr float kSolarFanfare5Hz[5] = {
+    698.456f,   // F5
+    880.000f,   // A5
+    987.767f,   // B5 (Lydian shimmer)
+    1046.502f,  // C6
+    1396.913f   // F6
+};
+constexpr float kSolarRainbow7Hz[7] = {
+    698.456f,   // F5
+    783.991f,   // G5
+    880.000f,   // A5
+    987.767f,   // B5
+    1046.502f,  // C6
+    1318.510f,  // E6
+    1396.913f   // F6
+};
+
+// ============================================================================
+// Theme 17: CYBER_KRUUN (V-ZONE サイバークルーン DX — 電脳ファンク!)
+// 132-168 BPM Futuristic Neon Glitch-Funk Synthwave (G Dorian: Gm9 -> C13 -> Ebmaj7 -> D7#9)
+// ============================================================================
+constexpr int8_t kCyberKruunIdleBassMidi[64] = {
+    43,  0, 55,  0, 43,  0, 46, 48, 50,  0, 55,  0, 53,  0, 50, 46,
+    36,  0, 48,  0, 36,  0, 40, 43, 46,  0, 48,  0, 43,  0, 40, 38,
+    39,  0, 51,  0, 39,  0, 43, 46, 48,  0, 51,  0, 46,  0, 43, 41,
+    38,  0, 50,  0, 38,  0, 42, 45, 48,  0, 50,  0, 48, 46, 45, 42
+};
+constexpr int8_t kCyberKruunIdleChordMidi[8][3] = {
+    {65, 70, 74},  // Gm9 (F4, Bb4, D5)
+    {65, 70, 76},  // Gm13 (F4, Bb4, E5)
+    {64, 70, 74},  // C9 (E4, Bb4, D5)
+    {64, 70, 76},  // C13 (E4, Bb4, E5)
+    {67, 70, 74},  // Ebmaj7 (G4, Bb4, D5)
+    {67, 70, 77},  // Ebmaj9 (G4, Bb4, F5)
+    {66, 72, 77},  // D7#9 (F#4, C5, F5)
+    {66, 72, 76}   // D13b9
+};
+constexpr int8_t kCyberKruunBlipArpMidi[8][4] = {
+    {79, 82, 86, 88},  // Gm13 arcade blip (G5, Bb5, D6, E6)
+    {82, 86, 88, 91},  // Gm13 high
+    {76, 82, 86, 88},  // C13 arcade blip
+    {79, 82, 88, 91},  // C13 high
+    {79, 82, 86, 91},  // Ebmaj7 blip
+    {82, 86, 89, 94},  // Ebmaj9 high
+    {78, 84, 86, 91},  // D7#9 glitch blip
+    {81, 84, 89, 93}   // D7#9 turnaround
+};
+constexpr int8_t kCyberKruunIdleLeadMidi[64] = {
+    79,  0,  0, 82,  0,  0, 86,  0,  0,  0, 84,  0, 82,  0, 79,  0,
+    81,  0,  0, 84,  0,  0, 88,  0,  0,  0, 86,  0, 84,  0, 81,  0,
+    82,  0,  0, 86,  0,  0, 89,  0,  0,  0, 86,  0, 82,  0, 79,  0,
+    84,  0,  0, 82,  0,  0, 81,  0,  0,  0, 78,  0, 81,  0, 84,  0
+};
+
+constexpr int8_t kCyberKruunBattleBassMidi[64] = {
+    43, 43, 55,  0, 43, 55, 46, 48, 50,  0, 55, 53, 50, 48, 46, 43,
+    39, 39, 51,  0, 39, 51, 43, 46, 48,  0, 51, 48, 46, 43, 41, 39,
+    41, 41, 53,  0, 41, 53, 45, 48, 50,  0, 53, 50, 48, 45, 43, 41,
+    38, 38, 50,  0, 38, 42, 45, 48, 50, 48, 45, 42, 38, 42, 45, 50
+};
+constexpr int8_t kCyberKruunBattleLeadMidi[64] = {
+    86,  0, 82, 86, 88,  0, 86,  0, 84,  0, 82,  0, 79,  0, 82,  0,
+    86,  0, 82, 86, 89,  0, 86,  0, 84,  0, 82,  0, 86,  0, 89,  0,
+    89,  0, 86, 84, 81,  0, 84,  0, 86,  0, 89,  0, 91,  0, 89,  0,
+    90,  0, 89, 86, 84,  0, 81,  0, 84,  0, 86,  0, 90,  0, 93,  0
+};
+
+constexpr int8_t kCyberKruunBonusBassMidi[64] = {
+    43,  0, 55, 43, 46,  0, 58, 48, 50,  0, 55, 53, 50,  0, 46, 48,
+    36,  0, 48, 36, 40,  0, 52, 43, 46,  0, 48, 46, 43,  0, 40, 43,
+    39,  0, 51, 39, 43,  0, 55, 46, 41,  0, 53, 41, 45,  0, 48, 53,
+    38,  0, 50, 38, 42, 45, 48,  0, 50,  0, 53, 50, 48, 45, 42, 45
+};
+constexpr int8_t kCyberKruunBonusLeadMidi[64] = {
+    86,  0, 88, 86, 82,  0, 86,  0, 91,  0, 88, 86, 82,  0, 84,  0,
+    88,  0, 86, 84, 81,  0, 84,  0, 88,  0, 91, 88, 86,  0, 84,  0,
+    89,  0, 86, 82, 86,  0, 89,  0, 91,  0, 89, 86, 84,  0, 89,  0,
+    90,  0, 89, 86, 84,  0, 86,  0, 91,  0, 93, 91, 90,  0, 86,  0
+};
+
+constexpr int8_t kCyberKruunRushBassMidi[64] = {
+    43, 43, 55,  0, 43, 55, 46, 58, 50,  0, 55, 53, 50, 46, 48, 55,
+    36, 36, 48,  0, 36, 48, 40, 52, 46,  0, 48, 46, 43, 40, 43, 48,
+    39, 39, 51,  0, 39, 51, 43, 46, 41, 41, 53,  0, 41, 45, 48, 53,
+    38, 38, 50,  0, 38, 42, 45, 48, 50, 53, 55, 53, 50, 48, 45, 50
+};
+constexpr int8_t kCyberKruunRushLeadMidi[64] = {
+    91,  0, 88, 86, 91,  0, 94,  0, 94,  0, 91, 88, 86,  0, 88, 91,
+    93,  0, 91, 88, 93,  0, 96,  0, 96,  0, 93, 91, 88,  0, 91,  0,
+    94,  0, 91, 89, 86,  0, 89,  0, 93,  0, 91, 89, 86,  0, 93,  0,
+    95,  0, 93, 90, 93,  0, 96,  0, 98,  0, 96, 94, 93,  0, 91,  0
+};
+
+constexpr float kCyberKruunBlip6Hz[6] = {
+    783.991f,   // G5
+    932.328f,   // Bb5
+    1046.502f,  // C6
+    1174.659f,  // D6
+    1318.510f,  // E6
+    1567.982f   // G6
+};
+constexpr float kCyberKruunFanfare5Hz[5] = {
+    783.991f,   // G5
+    932.328f,   // Bb5
+    1174.659f,  // D6
+    1318.510f,  // E6
+    1567.982f   // G6
+};
+constexpr float kCyberKruunRainbow7Hz[7] = {
+    783.991f,   // G5
+    932.328f,   // Bb5
+    1046.502f,  // C6
+    1174.659f,  // D6
+    1318.510f,  // E6
+    1396.913f,  // F6
+    1567.982f   // G6
+};
+
+// Reserve upgrade crystalline prism base arpeggio frequencies (Gmaj9, scaled upward by tier!)
+constexpr float kReservePrismArp6Hz[6] = {
+    783.991f,   // G5
+    987.767f,   // B5
+    1174.659f,  // D6
+    1479.978f,  // F#6
+    1760.000f,  // A6
+    2349.318f   // D7
+};
+
+// Staggered steel-ball tray dispense shower (16 realistic impacts across 18..468 ms)
+constexpr float kTrayDispenseTime[16] = {
+    0.018f, 0.044f, 0.066f, 0.092f,
+    0.114f, 0.140f, 0.162f, 0.188f,
+    0.214f, 0.242f, 0.270f, 0.298f,
+    0.330f, 0.366f, 0.408f, 0.456f
+};
+constexpr float kTrayDispenseHz[16] = {
+    3120.0f, 4360.0f, 3680.0f, 5140.0f,
+    2940.0f, 4720.0f, 3890.0f, 5580.0f,
+    3340.0f, 4960.0f, 4120.0f, 5820.0f,
+    3560.0f, 4540.0f, 3980.0f, 5260.0f
+};
+constexpr float kTrayDispenseSpread[16] = {
+    -0.14f, +0.06f, -0.08f, +0.10f,
+    -0.12f, +0.04f, -0.04f, +0.12f,
+    -0.10f, +0.08f, -0.06f, +0.05f,
+    -0.11f, +0.09f, -0.05f, +0.03f
+};
+
 inline float fastNoise(uint32_t& state) {
     state = state * 1664525u + 1013904223u;
     return (static_cast<float>((state >> 9) & 0x7FFFFFu) / 4194304.0f) - 1.0f;
@@ -1937,6 +2167,41 @@ void AudioEngine::recomputeSampleRateConstants(float sampleRate) {
     bgm_.dAbyssalSonar = expTau(0.115f);
     bgm_.dAbyssalSonarFast = expTau(0.078f);
     bgm_.dAbyssalSonarBright = expTau(0.030f);
+    bgm_.dSolarKick = expTau(0.082f);
+    bgm_.dSolarKickTaiko = expTau(0.145f);
+    bgm_.dSolarKickPitch = expTau(0.015f);
+    bgm_.dSolarTaikoHit = expTau(0.011f);
+    bgm_.dSolarSnare = expTau(0.066f);
+    bgm_.dSolarSnareBody = expTau(0.026f);
+    bgm_.dSolarSnareBodyPitch = expTau(0.012f);
+    bgm_.dSolarBass = expTau(0.090f);
+    bgm_.dSolarBassFast = expTau(0.066f);
+    bgm_.dSolarLead = expTau(0.225f);
+    bgm_.dSolarLeadFast = expTau(0.160f);
+    bgm_.dSolarLeadBright = expTau(0.040f);
+    bgm_.dSolarChoir = expTau(0.260f);
+    bgm_.dSolarChoirShort = expTau(0.135f);
+    bgm_.dSolarChoirBright = expTau(0.036f);
+    bgm_.dSolarHarp = expTau(0.130f);
+    bgm_.dSolarHarpFast = expTau(0.086f);
+    bgm_.dSolarHarpBright = expTau(0.028f);
+    bgm_.dCyberKruunKick = expTau(0.074f);
+    bgm_.dCyberKruunKickPitch = expTau(0.013f);
+    bgm_.dCyberKruunSnare = expTau(0.056f);
+    bgm_.dCyberKruunSnareBody = expTau(0.022f);
+    bgm_.dCyberKruunSnareBodyPitch = expTau(0.011f);
+    bgm_.dCyberKruunBass = expTau(0.112f);
+    bgm_.dCyberKruunBassFast = expTau(0.082f);
+    bgm_.dCyberKruunBassSlap = expTau(0.017f);
+    bgm_.dCyberKruunLead = expTau(0.170f);
+    bgm_.dCyberKruunLeadFast = expTau(0.125f);
+    bgm_.dCyberKruunLeadBright = expTau(0.030f);
+    bgm_.dCyberKruunVoc = expTau(0.180f);
+    bgm_.dCyberKruunVocShort = expTau(0.098f);
+    bgm_.dCyberKruunVocBright = expTau(0.028f);
+    bgm_.dCyberKruunBlip = expTau(0.068f);
+    bgm_.dCyberKruunBlipFast = expTau(0.048f);
+    bgm_.dCyberKruunBlipBright = expTau(0.022f);
 }
 
 float AudioEngine::lookupDecayForMs(float ms) const {
@@ -2211,6 +2476,56 @@ void AudioEngine::BgmSynth::resetSequence() {
     abyssalSonarLpL = 0.0f;
     abyssalSonarLpR = 0.0f;
     abyssalSonarPanStep = 0;
+    solarTaikoHitEnv = 0.0f;
+    solarTaikoHitLp = 0.0f;
+    solarSnareBodyPhase = 0.0f;
+    solarSnareBodyEnv = 0.0f;
+    solarSnareBodyPitch = 0.0f;
+    solarClapLpL = 0.0f;
+    solarClapLpR = 0.0f;
+    solarBassOctPhase = 0.0f;
+    solarLeadPhaseC = 0.0f;
+    solarLeadVibPhase = 0.0f;
+    solarLeadBrightEnv = 0.0f;
+    solarBrassSvfLpL = 0.0f;
+    solarBrassSvfBpL = 0.0f;
+    solarBrassSvfLpR = 0.0f;
+    solarBrassSvfBpR = 0.0f;
+    solarChoirPhase1R = 0.0f;
+    solarChoirPhase2R = 0.0f;
+    solarChoirPhase3R = 0.0f;
+    solarChoirBrightEnv = 0.0f;
+    solarHarpPhase = 0.0f;
+    solarHarpBrightEnv = 0.0f;
+    solarHarpLpL = 0.0f;
+    solarHarpLpR = 0.0f;
+    solarHarpPanStep = 0;
+    cyberKruunSnareBodyPhase = 0.0f;
+    cyberKruunSnareBodyEnv = 0.0f;
+    cyberKruunSnareBodyPitch = 0.0f;
+    cyberKruunHatPhase1 = 0.0f;
+    cyberKruunHatPhase2 = 0.0f;
+    cyberKruunBreakLpL = 0.0f;
+    cyberKruunBreakLpR = 0.0f;
+    cyberKruunBassOctPhase = 0.0f;
+    cyberKruunBassSlapEnv = 0.0f;
+    cyberKruunLeadPhaseC = 0.0f;
+    cyberKruunLeadVibPhase = 0.0f;
+    cyberKruunLeadBrightEnv = 0.0f;
+    cyberKruunVocPhase1R = 0.0f;
+    cyberKruunVocPhase2R = 0.0f;
+    cyberKruunVocPhase3R = 0.0f;
+    cyberKruunVocBrightEnv = 0.0f;
+    cyberKruunVocSvfLpL = 0.0f;
+    cyberKruunVocSvfBpL = 0.0f;
+    cyberKruunVocSvfLpR = 0.0f;
+    cyberKruunVocSvfBpR = 0.0f;
+    cyberKruunVocFormantStep = 0;
+    cyberKruunBlipPhase = 0.0f;
+    cyberKruunBlipBrightEnv = 0.0f;
+    cyberKruunBlipLpL = 0.0f;
+    cyberKruunBlipLpR = 0.0f;
+    cyberKruunBlipPanStep = 0;
 }
 
 AudioEngine::AudioEngine() {
@@ -2602,6 +2917,40 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.54f;
                 v.duration = 0.62f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Radiant F-Lydian Golden Brass & Celestial Harp V-Zone Lock-On (F5 -> B5 -> F6!)
+                v.inc1 = (698.456f * 0.9958f) / sampleRate_;
+                v.inc2 = (698.456f * 1.0042f) / sampleRate_;
+                v.amp = 0.84f;
+                v.env1 = 1.0f;
+                v.env2 = 0.96f;
+                v.env3 = 0.90f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(580.0f);
+                v.decay2 = decayForMs(500.0f);
+                v.decay3 = decayForMs(440.0f);
+                v.decay4 = decayForMs(170.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.56f;
+                v.duration = 0.62f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Arcade Kruun Glitch-Funk V-Zone Lock-On (G5 -> D6 -> G6!)
+                v.inc1 = (783.991f * 0.9955f) / sampleRate_;
+                v.inc2 = (783.991f * 1.0045f) / sampleRate_;
+                v.amp = 0.84f;
+                v.env1 = 1.0f;
+                v.env2 = 0.96f;
+                v.env3 = 0.90f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(560.0f);
+                v.decay2 = decayForMs(480.0f);
+                v.decay3 = decayForMs(420.0f);
+                v.decay4 = decayForMs(160.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.56f;
+                v.duration = 0.60f;
             } else {
                 setFreq(980.0f, 1960.0f, 2940.0f, 3920.0f);
                 v.amp = 0.82f;
@@ -2845,6 +3194,38 @@ void AudioEngine::spawnIntoPool(
                 v.decay4 = decayForMs(310.0f);
                 v.stereoSpread = 0.60f;
                 v.duration = 0.78f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Festival Taiko Solar Sub-Slam + Radiant F-Lydian Golden Brass Blast +
+                // 6-note ascending celestial harp glissando!
+                v.amp = 0.78f;
+                v.inc2 = (349.228f * 0.9954f) / sampleRate_;  // F4 Lydian golden brass L
+                v.inc3 = (493.883f * 1.0046f) / sampleRate_;  // B4 Lydian #4 shimmer brass R
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(580.0f);
+                v.decay2 = decayForMs(1480.0f);
+                v.decay3 = decayForMs(1580.0f);
+                v.decay4 = decayForMs(310.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = 0.78f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Bouncy Slap-Sub Funk Drop + Vocoder Resonant Neon Stab +
+                // 6-note G-Dorian electric arcade glitch-blip surge!
+                v.amp = 0.78f;
+                v.inc2 = (391.995f * 0.9950f) / sampleRate_;  // G4 vocoder synth stab L
+                v.inc3 = (587.330f * 1.0050f) / sampleRate_;  // D5 vocoder synth stab R
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(460.0f);
+                v.decay2 = decayForMs(1380.0f);
+                v.decay3 = decayForMs(1500.0f);
+                v.decay4 = decayForMs(290.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = 0.78f;
             } else {
                 // Theme 0 (flagship): Massive 110->36Hz sub-drop + twin harmonic laser sweep + bright parlor chime ring!
                 v.amp = 0.80f;
@@ -2859,7 +3240,7 @@ void AudioEngine::spawnIntoPool(
                 v.stereoSpread = 0.52f;
                 v.duration = 0.78f;
             }
-            // Parlor loudness boost across all 16 distinct Saki-Bare signatures
+            // Parlor loudness boost across all 18 distinct Saki-Bare signatures
             v.amp = std::min(1.02f, v.amp * 1.28f);
             break;
 
@@ -2920,6 +3301,36 @@ void AudioEngine::spawnIntoPool(
                 v.decay1 = decayForMs(185.0f);
                 v.decay2 = decayForMs(135.0f);
                 v.decay3 = decayForMs(78.0f);
+                v.decay4 = decayForMs(95.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.48f;
+                v.duration = 0.195f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Solar Eclipse Choke — Golden Temple Gong Pitch Collapse (1396 Hz -> 38 Hz)!
+                v.amp = 0.92f;
+                v.env1 = 1.0f;
+                v.env2 = 0.90f;
+                v.env3 = 0.74f;
+                v.env4 = 0.94f;
+                v.decay1 = decayForMs(185.0f);
+                v.decay2 = decayForMs(135.0f);
+                v.decay3 = decayForMs(76.0f);
+                v.decay4 = decayForMs(95.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.48f;
+                v.duration = 0.195f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Arcade Power-Down Glitch Collapse (1568 Hz -> 36 Hz) + crisp static snap!
+                v.amp = 0.92f;
+                v.env1 = 1.0f;
+                v.env2 = 0.88f;
+                v.env3 = 0.74f;
+                v.env4 = 0.92f;
+                v.decay1 = decayForMs(182.0f);
+                v.decay2 = decayForMs(132.0f);
+                v.decay3 = decayForMs(74.0f);
                 v.decay4 = decayForMs(95.0f);
                 v.panL = 0.707f;
                 v.panR = 0.707f;
@@ -3077,6 +3488,74 @@ void AudioEngine::spawnIntoPool(
                     v.decay4 = decayForMs(72.0f);
                     v.duration = 0.38f;
                 }
+            } else if (v.theme == 16) {
+                if (ev.pitchSeed < 0.0f) {
+                    // SOLAR_HYMN: Radiant Twin Lydian Solar-Horn & Taiko Sub-Drop Upgrade Siren!
+                    v.param = -1.0f;
+                    v.amp = 0.90f;
+                    v.env1 = 1.0f;
+                    v.env2 = 0.94f;
+                    v.env3 = 0.90f;
+                    v.env4 = 1.0f;
+                    v.decay1 = decayForMs(680.0f);
+                    v.decay2 = decayForMs(590.0f);
+                    v.decay3 = decayForMs(480.0f);
+                    v.decay4 = decayForMs(250.0f);
+                    v.panL = 0.707f;
+                    v.panR = 0.707f;
+                    v.stereoSpread = 0.58f;
+                    v.duration = 0.70f;
+                } else {
+                    int idx = std::max(0, std::min(6, static_cast<int>(std::lround(ev.pitchSeed))));
+                    float f = kSolarRainbow7Hz[idx];
+                    v.param = f;
+                    v.inc1 = (f * 0.9958f) / sampleRate_;
+                    v.inc2 = (f * 1.0042f) / sampleRate_;
+                    v.amp = 0.72f;
+                    v.env1 = 1.0f;
+                    v.env2 = 0.92f;
+                    v.env3 = 0.78f;
+                    v.env4 = 1.0f;
+                    v.decay1 = decayForMs(355.0f);
+                    v.decay2 = decayForMs(260.0f);
+                    v.decay3 = decayForMs(195.0f);
+                    v.decay4 = decayForMs(72.0f);
+                    v.duration = 0.38f;
+                }
+            } else if (v.theme == 17) {
+                if (ev.pitchSeed < 0.0f) {
+                    // CYBER_KRUUN: Dual Electric Arcade Glitch-Funk Siren & Neon Sub-Pop!
+                    v.param = -1.0f;
+                    v.amp = 0.90f;
+                    v.env1 = 1.0f;
+                    v.env2 = 0.94f;
+                    v.env3 = 0.90f;
+                    v.env4 = 1.0f;
+                    v.decay1 = decayForMs(680.0f);
+                    v.decay2 = decayForMs(585.0f);
+                    v.decay3 = decayForMs(470.0f);
+                    v.decay4 = decayForMs(245.0f);
+                    v.panL = 0.707f;
+                    v.panR = 0.707f;
+                    v.stereoSpread = 0.58f;
+                    v.duration = 0.70f;
+                } else {
+                    int idx = std::max(0, std::min(6, static_cast<int>(std::lround(ev.pitchSeed))));
+                    float f = kCyberKruunRainbow7Hz[idx];
+                    v.param = f;
+                    v.inc1 = (f * 0.9954f) / sampleRate_;
+                    v.inc2 = (f * 1.0046f) / sampleRate_;
+                    v.amp = 0.72f;
+                    v.env1 = 1.0f;
+                    v.env2 = 0.92f;
+                    v.env3 = 0.78f;
+                    v.env4 = 1.0f;
+                    v.decay1 = decayForMs(345.0f);
+                    v.decay2 = decayForMs(255.0f);
+                    v.decay3 = decayForMs(190.0f);
+                    v.decay4 = decayForMs(70.0f);
+                    v.duration = 0.38f;
+                }
             } else if (ev.pitchSeed < 0.0f) {
                 v.param = -1.0f;
                 v.amp = 0.90f;
@@ -3176,6 +3655,38 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.50f;
                 v.duration = 0.38f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Sun Temple Bronze Gate Slam + Lydian golden gong ring
+                setFreq(698.456f, 1396.913f, 1975.533f, 2793.826f);
+                v.amp = 0.76f;
+                v.env1 = 1.0f;
+                v.env2 = 0.94f;
+                v.env3 = 0.88f;
+                v.env4 = 0.88f;
+                v.decay1 = decayForMs(205.0f);
+                v.decay2 = decayForMs(255.0f);
+                v.decay3 = decayForMs(335.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.50f;
+                v.duration = 0.38f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Arcade Shutter Slam + electric glitch-lock chime
+                setFreq(783.991f, 1567.982f, 2349.318f, 3135.963f);
+                v.amp = 0.76f;
+                v.env1 = 1.0f;
+                v.env2 = 0.94f;
+                v.env3 = 0.88f;
+                v.env4 = 0.88f;
+                v.decay1 = decayForMs(190.0f);
+                v.decay2 = decayForMs(245.0f);
+                v.decay3 = decayForMs(320.0f);
+                v.decay4 = decayForMs(230.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.50f;
+                v.duration = 0.36f;
             } else {
                 // Heavy metallic dual-door "ガシャッ!!" clang + metallic resonance ring
                 setFreq(412.0f, 1095.0f, 2480.0f, 4310.0f);
@@ -3311,6 +3822,110 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.60f;
                 v.duration = 0.86f;
+                break;
+            }
+            if (v.theme == 17 && ev.pitchSeed < -20.0f) {
+                // CYBER_KRUUN: Electric arcade glitch-funk blip arpeggio voice
+                float ckF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = (ckF * 0.9954f) / sampleRate_;
+                v.inc2 = (ckF * 1.0046f) / sampleRate_;
+                v.amp = 0.54f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(72.0f);
+                v.duration = 0.44f;
+                break;
+            }
+            if (v.theme == 17 && ev.pitchSeed < 0.0f) {
+                // CYBER_KRUUN: Arcade Kruun glitch power-up laser + breakbeat fill preamble
+                v.param = -1.0f;
+                v.amp = 0.96f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.92f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(1060.0f);
+                v.decay2 = decayForMs(1320.0f);
+                v.decay3 = decayForMs(960.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.74f;
+                break;
+            }
+            if (v.theme == 17) {
+                // CYBER_KRUUN: Electric Arcade Kruun Glitch-Funk Synthwave Fanfare chord!
+                float ckChordF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 391.995f;
+                const bool isCkPickup = (ev.impactSpeed < 2.0f);
+                v.param = ckChordF;
+                v.inc1 = (ckChordF * 0.9942f) / sampleRate_;
+                v.inc2 = (ckChordF * 0.9982f) / sampleRate_;
+                v.inc3 = (ckChordF * 1.0018f) / sampleRate_;
+                v.inc4 = (ckChordF * 1.0058f) / sampleRate_;
+                v.amp = isCkPickup ? 0.52f : 0.56f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.90f;
+                v.decay1 = decayForMs(isCkPickup ? 235.0f : 1500.0f);
+                v.decay2 = decayForMs(isCkPickup ? 115.0f : 370.0f);
+                v.decay3 = decayForMs(isCkPickup ? 175.0f : 1100.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = isCkPickup ? 0.160f : 0.88f;
+                break;
+            }
+            if (v.theme == 16 && ev.pitchSeed < -20.0f) {
+                // SOLAR_HYMN: Shimmering F-Lydian celestial harp arpeggio voice
+                float solF = -ev.pitchSeed;
+                v.param = ev.pitchSeed;
+                v.inc1 = (solF * 0.9958f) / sampleRate_;
+                v.inc2 = (solF * 1.0042f) / sampleRate_;
+                v.amp = 0.54f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.decay1 = decayForMs(450.0f);
+                v.decay2 = decayForMs(78.0f);
+                v.duration = 0.46f;
+                break;
+            }
+            if (v.theme == 16 && ev.pitchSeed < 0.0f) {
+                // SOLAR_HYMN: Festival Taiko roll + golden sun-gong ignition preamble
+                v.param = -1.0f;
+                v.amp = 0.96f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.92f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(1120.0f);
+                v.decay2 = decayForMs(1380.0f);
+                v.decay3 = decayForMs(980.0f);
+                v.decay4 = decayForMs(255.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.76f;
+                break;
+            }
+            if (v.theme == 16) {
+                // SOLAR_HYMN: Triumphant F-Lydian Golden Solar-Brass & Choir Fanfare chord!
+                float solChordF = (ev.pitchSeed > 20.0f) ? ev.pitchSeed : 349.228f;
+                const bool isSolPickup = (ev.impactSpeed < 2.0f);
+                v.param = solChordF;
+                v.inc1 = (solChordF * 0.9938f) / sampleRate_;
+                v.inc2 = (solChordF * 0.9980f) / sampleRate_;
+                v.inc3 = (solChordF * 1.0020f) / sampleRate_;
+                v.inc4 = (solChordF * 1.0062f) / sampleRate_;
+                v.amp = isSolPickup ? 0.52f : 0.56f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.90f;
+                v.decay1 = decayForMs(isSolPickup ? 240.0f : 1540.0f);
+                v.decay2 = decayForMs(isSolPickup ? 120.0f : 385.0f);
+                v.decay3 = decayForMs(isSolPickup ? 180.0f : 1140.0f);
+                v.stereoSpread = 0.60f;
+                v.duration = isSolPickup ? 0.165f : 0.88f;
                 break;
             }
             if (v.theme == 15 && ev.pitchSeed < -20.0f) {
@@ -3929,6 +4544,36 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.60f;
                 v.duration = 0.96f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Festival Taiko Solar Shockwave + 6-note F-Lydian celestial harp cascade + Golden Brass Drop!
+                v.amp = 0.80f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(1480.0f);
+                v.decay2 = decayForMs(1060.0f);
+                v.decay3 = decayForMs(1920.0f);
+                v.decay4 = decayForMs(450.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Arcade Shutter Slam + 6-note G-Dorian glitch-blip cascade + Vocoder Funk Drop!
+                v.amp = 0.80f;
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(1440.0f);
+                v.decay2 = decayForMs(1020.0f);
+                v.decay3 = decayForMs(1900.0f);
+                v.decay4 = decayForMs(440.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.60f;
+                v.duration = 0.96f;
             } else {
                 // Full Tokyo Parlor "ガシャァァン!! ドスン!!" pneumatic slam + gear-clank burst +
                 // rising turbine/siren sweep + wide noise crash + seismic cabinet thud + resonant gong shimmer!
@@ -4011,6 +4656,36 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.54f;
                 v.duration = 0.26f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Sun-Crystal Golden Halo Shatter!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;
+                v.env2 = 0.94f;
+                v.env3 = 0.88f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(218.0f);
+                v.decay2 = decayForMs(182.0f);
+                v.decay3 = decayForMs(128.0f);
+                v.decay4 = decayForMs(88.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.54f;
+                v.duration = 0.26f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Pixel-Grid Arcade Glass Shatter!
+                v.amp = 0.78f;
+                v.env1 = 1.0f;
+                v.env2 = 0.94f;
+                v.env3 = 0.88f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(215.0f);
+                v.decay2 = decayForMs(180.0f);
+                v.decay3 = decayForMs(125.0f);
+                v.decay4 = decayForMs(88.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.54f;
+                v.duration = 0.25f;
             } else {
                 // Dramatic screen-shatter crystalline burst on 擬似連 (Pseudo-continuation x2/x3!)
                 setFreq(2850.0f * pitchVar, 5400.0f * pitchVar, 8600.0f * pitchVar);
@@ -4179,6 +4854,42 @@ void AudioEngine::spawnIntoPool(
                 v.panR = 0.707f;
                 v.stereoSpread = 0.58f;
                 v.duration = 0.56f;
+            } else if (v.theme == 16) {
+                // SOLAR_HYMN: Radiant Solar Push Slam — festival taiko sub-drop + F-Lydian brass stab + 5-note harp!
+                v.amp = 0.80f;
+                v.inc2 = (349.228f * 0.9954f) / sampleRate_;  // F4 Lydian brass stab
+                v.inc3 = (440.000f * 1.0046f) / sampleRate_;  // A4 Lydian brass stab
+                v.inc4 = 493.883f / sampleRate_;              // B4 Lydian #4 brass stab
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(460.0f);
+                v.decay2 = decayForMs(920.0f);
+                v.decay3 = decayForMs(900.0f);
+                v.decay4 = decayForMs(240.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.56f;
+            } else if (v.theme == 17) {
+                // CYBER_KRUUN: Neon Arcade Push Slam — funky slap-sub drop + G-Dorian vocoder stab + 5-note blip!
+                v.amp = 0.80f;
+                v.inc2 = (391.995f * 0.9950f) / sampleRate_;  // G4 funk synth stab
+                v.inc3 = (466.164f * 1.0050f) / sampleRate_;  // Bb4 funk synth stab
+                v.inc4 = 659.255f / sampleRate_;              // E5 Dorian 6th funk stab
+                v.env1 = 1.0f;
+                v.env2 = 1.0f;
+                v.env3 = 0.96f;
+                v.env4 = 1.0f;
+                v.decay1 = decayForMs(420.0f);
+                v.decay2 = decayForMs(890.0f);
+                v.decay3 = decayForMs(860.0f);
+                v.decay4 = decayForMs(225.0f);
+                v.panL = 0.707f;
+                v.panR = 0.707f;
+                v.stereoSpread = 0.58f;
+                v.duration = 0.54f;
             } else {
                 // Heavy tactile PUSH button detonation slam + punchier chest sub-bass drop + prism chime glint
                 setFreq(68.0f, 440.0f, 2200.0f, 2637.02f);
@@ -4253,6 +4964,84 @@ void AudioEngine::spawnIntoPool(
             v.decay2 = decayForMs(18.0f);
             v.decay3 = decayForMs(10.0f);
             v.duration = 0.045f;
+            break;
+
+        case MaterialPair::BillAcceptWhir:
+            // Japanese CR sand bill-validator motorized roller intake ("ウィーーン…ガチャン・ピピッ!"):
+            // 280 ms DC stepper-motor whir + paper-feed sweep -> solenoid lock clack -> 1850 Hz -> 2480 Hz dual beep!
+            v.amp = 0.78f;
+            v.env1 = 1.0f;
+            v.env2 = 1.0f;
+            v.env3 = 1.0f;
+            v.env4 = 1.0f;
+            v.decay1 = decayForMs(1600.0f);
+            v.decay2 = decayForMs(1600.0f);
+            v.decay3 = decayForMs(1600.0f);
+            v.decay4 = decayForMs(1600.0f);
+            v.duration = 0.480f;
+            break;
+
+        case MaterialPair::IcCardSlide:
+            // CR sand IC card slot latch click + warm RFID chime (param >= 0.5 -> insert, < 0.5 -> eject)
+            v.param = (ev.pitchSeed >= 0.5f) ? 1.0f : 0.0f;
+            v.amp = 0.78f;
+            v.env1 = 1.0f;
+            v.env2 = 1.0f;
+            v.env3 = 1.0f;
+            v.env4 = 1.0f;
+            v.decay1 = decayForMs(1400.0f);
+            v.decay2 = decayForMs(1400.0f);
+            v.decay3 = decayForMs(1400.0f);
+            v.decay4 = decayForMs(1400.0f);
+            v.duration = 0.390f;
+            break;
+
+        case MaterialPair::BallTrayDispense:
+            // 520 ms metallic shower ("ジャラジャラジャラ!!") of 16 staggered steel-ball pings onto upper tray!
+            v.amp = 0.80f;
+            v.env1 = 1.0f;
+            v.env2 = 1.0f;
+            v.env3 = 1.0f;
+            v.env4 = 1.0f;
+            v.decay1 = decayForMs(1800.0f);
+            v.decay2 = decayForMs(1800.0f);
+            v.decay3 = decayForMs(1800.0f);
+            v.decay4 = decayForMs(1800.0f);
+            v.duration = 0.540f;
+            break;
+
+        case MaterialPair::StaffCallChime:
+            // Warm Japanese parlor seat call-lamp dual-tone marimba/bell chime ("ピン・ポーン♪", A5 -> F5 major third!)
+            v.amp = 0.76f;
+            v.env1 = 1.0f;
+            v.env2 = 1.0f;
+            v.env3 = 1.0f;
+            v.env4 = 1.0f;
+            v.decay1 = decayForMs(2400.0f);
+            v.decay2 = decayForMs(2400.0f);
+            v.decay3 = decayForMs(2400.0f);
+            v.decay4 = decayForMs(2400.0f);
+            v.panL = 0.707f;
+            v.panR = 0.707f;
+            v.duration = 0.920f;
+            break;
+
+        case MaterialPair::ReserveUpgrade:
+            // Electric lightning snap + dazzling ascending crystalline prism arpeggio ("キラーン!!") scaled by tier (0..1)!
+            v.param = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            v.amp = 0.82f + 0.08f * v.param;
+            v.env1 = 1.0f;
+            v.env2 = 1.0f;
+            v.env3 = 1.0f;
+            v.env4 = 1.0f;
+            v.decay1 = decayForMs(1600.0f);
+            v.decay2 = decayForMs(1600.0f);
+            v.decay3 = decayForMs(1600.0f);
+            v.decay4 = decayForMs(1600.0f);
+            v.panL = 0.707f;
+            v.panR = 0.707f;
+            v.stereoSpread = 0.58f;
+            v.duration = 0.680f;
             break;
     }
 }
@@ -5011,6 +5800,83 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 }
                 sampleL = (sub + sonarL * v.env2) * envScale * v.panL;
                 sampleR = (sub + sonarR * v.env2) * envScale * v.panR;
+            } else if (v.theme == 16) {
+                // Theme 16 (SOLAR_HYMN): Festival Taiko Solar Sub-Slam + Radiant F-Lydian Brass Blast + 6-note Harp!
+                float fDrop = 38.0f + 84.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau036_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                float solAtk = std::min(1.0f, v.elapsed / 0.0035f);
+                float sub = fastTanh(1.94f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * solAtk * 0.56f;
+                float brL = blepSaw(v.phase2, v.inc2) * 0.44f + fastSin(kTwoPi * v.phase2) * 0.34f;
+                float brR = blepSaw(v.phase3, v.inc3) * 0.44f + fastSin(kTwoPi * v.phase3) * 0.34f;
+                float brCut = 0.20f + 0.40f * v.env4;
+                v.lpState = flushDenormal(v.lpState + brCut * (((brL + brR) * 0.5f) - v.lpState));
+                float brSide = (brL - brR) * 0.5f;
+                float brassL = fastTanh((v.lpState + brSide) * 1.42f) * v.env2 * solAtk * 0.40f;
+                float brassR = fastTanh((v.lpState - brSide) * 1.42f) * v.env2 * solAtk * 0.40f;
+
+                float harpL = 0.0f;
+                float harpR = 0.0f;
+                for (int hIdx = 0; hIdx < 6; ++hIdx) {
+                    float tH = v.elapsed - (0.022f + static_cast<float>(hIdx) * 0.032f);
+                    if (tH >= 0.0f && tH < 0.380f) {
+                        float hAtk = std::min(1.0f, tH / 0.0022f);
+                        float hDec = 1.0f / (1.0f + tH * 9.0f);
+                        float hBr = 1.0f / (1.0f + tH * 22.0f);
+                        float fH = kSolarHarp6Hz[hIdx];
+                        float hSig = (fastSin(kTwoPi * fH * tH) * 0.62f +
+                                      fastSin(kTwoPi * (fH * 2.0f) * tH) * (0.24f * hBr + 0.08f) +
+                                      fastSin(kTwoPi * (fH * 3.0f) * tH) * (0.14f * hBr)) *
+                                     hAtk * hDec * hDec * 0.38f;
+                        float hPan = 0.16f + (static_cast<float>(hIdx) / 5.0f) * 0.68f;
+                        harpL += hSig * (1.0f - hPan) * 1.40f;
+                        harpR += hSig * hPan * 1.40f;
+                    }
+                }
+                sampleL = (sub + brassL + harpL * v.env3) * envScale * v.panL;
+                sampleR = (sub + brassR + harpR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 17) {
+                // Theme 17 (CYBER_KRUUN): Bouncy Slap-Sub Funk Drop + Vocoder Resonant Stab + 6-note Glitch Blip!
+                float fDrop = 40.0f + 92.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                float ckAtk = std::min(1.0f, v.elapsed / 0.003f);
+                float sub = fastTanh(1.90f * (fastSin(v.phase1) * 0.80f + fastSin(v.phase1 * 2.0f) * 0.26f)) *
+                            v.env1 * ckAtk * 0.54f;
+                float vocMod = 0.65f + 0.35f * fastSin(kTwoPi * 24.0f * v.elapsed);
+                float vL = (blepSaw(v.phase2, v.inc2) * 0.44f + fastSin(kTwoPi * v.phase2 * 2.0f) * 0.24f) * vocMod;
+                float vR = (blepSaw(v.phase3, v.inc3) * 0.44f + fastSin(kTwoPi * v.phase3 * 2.0f) * 0.24f) * vocMod;
+                float vCut = 0.24f + 0.42f * v.env4;
+                v.lpState = flushDenormal(v.lpState + vCut * (((vL + vR) * 0.5f) - v.lpState));
+                float vSide = (vL - vR) * 0.5f;
+                float stabL = fastTanh((v.lpState + vSide) * 1.40f) * v.env2 * ckAtk * 0.40f;
+                float stabR = fastTanh((v.lpState - vSide) * 1.40f) * v.env2 * ckAtk * 0.40f;
+
+                float blipL = 0.0f;
+                float blipR = 0.0f;
+                for (int kIdx = 0; kIdx < 6; ++kIdx) {
+                    float tK = v.elapsed - (0.018f + static_cast<float>(kIdx) * 0.030f);
+                    if (tK >= 0.0f && tK < 0.340f) {
+                        float kAtk = std::min(1.0f, tK / 0.002f);
+                        float kDec = 1.0f / (1.0f + tK * 10.5f);
+                        float kBr = 1.0f / (1.0f + tK * 24.0f);
+                        float fK = kCyberKruunBlip6Hz[kIdx];
+                        float kFm = (1.40f * kBr) * fastSin(kTwoPi * (fK * 2.0f) * tK);
+                        float kSig = (fastSin(kTwoPi * fK * tK + kFm) * 0.60f +
+                                      fastSin(kTwoPi * (fK * 3.0f) * tK) * (0.20f * kBr)) *
+                                     kAtk * kDec * kDec * 0.38f;
+                        float kPan = 0.16f + (static_cast<float>(kIdx) / 5.0f) * 0.68f;
+                        blipL += kSig * (1.0f - kPan) * 1.40f;
+                        blipR += kSig * kPan * 1.40f;
+                    }
+                }
+                sampleL = (sub + stabL + blipL * v.env3) * envScale * v.panL;
+                sampleR = (sub + stabR + blipR * v.env3) * envScale * v.panR;
             } else {
                 // Theme 0 (flagship): Massive 110->36Hz sub-drop + razor-sharp twin harmonic laser sweep (1200->3400Hz) + loud bright parlor chime ring!
                 float fSub = 36.0f + 74.0f * v.pitchEnv1;
@@ -5152,6 +6018,26 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float bodyL = (fastSin(v.phase1 + fmMod) * 0.64f + fastSin(v.phase2) * 0.24f + fastSin(v.phase3) * 0.12f) * v.env1;
                 float bodyR = (fastSin(v.phase1 - fmMod + 0.35f) * 0.64f + fastSin(v.phase2) * 0.24f - fastSin(v.phase3) * 0.12f) * v.env1;
                 float tail = hpSnap * v.env3 * 0.22f;
+                sampleL = fastTanh((bodyL + snap + tail) * 1.38f) * envScale * v.panL;
+                sampleR = fastTanh((bodyR + snap - tail * 0.85f) * 1.38f) * envScale * v.panR;
+            } else if (v.theme == 16 || v.theme == 17) {
+                // Theme 16 (SOLAR_HYMN) Solar Eclipse Gong Collapse / Theme 17 (CYBER_KRUUN) Arcade Glitch Power-Down
+                float fDrop = ((v.theme == 16) ? 38.0f : 36.0f) + ((v.theme == 16) ? 1358.0f : 1532.0f) * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau032_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fDrop * 2.0f) * dt);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fDrop * 3.0f) * dt);
+                float rawN = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.26f * (rawN - v.lpState));
+                float hpSnap = rawN - v.lpState;
+                float snapF = (v.theme == 16) ? 987.77f : 2349.32f;
+                float snap = (v.elapsed < 0.011f)
+                    ? (1.0f - v.elapsed / 0.011f) * (hpSnap * 0.56f + fastSin(kTwoPi * snapF * v.elapsed) * 0.40f)
+                    : 0.0f;
+                float fmMod = (1.42f * v.env4) * fastSin(v.phase2);
+                float bodyL = (fastSin(v.phase1 + fmMod) * 0.63f + fastSin(v.phase2) * 0.24f + fastSin(v.phase3) * 0.13f) * v.env1;
+                float bodyR = (fastSin(v.phase1 - fmMod + 0.35f) * 0.63f + fastSin(v.phase2) * 0.24f - fastSin(v.phase3) * 0.13f) * v.env1;
+                float tail = hpSnap * v.env3 * 0.21f;
                 sampleL = fastTanh((bodyL + snap + tail) * 1.38f) * envScale * v.panL;
                 sampleR = fastTanh((bodyR + snap - tail * 0.85f) * 1.38f) * envScale * v.panR;
             } else {
@@ -5377,6 +6263,106 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                     sampleL = fastTanh(noteL * 1.28f) * arpAtk * envScale * v.panL;
                     sampleR = fastTanh(noteR * 1.28f) * arpAtk * envScale * v.panR;
                 }
+            } else if (v.theme == 16) {
+                if (v.param < 0.0f) {
+                    // Theme 16 (SOLAR_HYMN): Radiant Twin Lydian Solar-Horn & Taiko Sub-Drop Upgrade Siren!
+                    float fSolar = 1046.50f;
+                    if (v.elapsed < 0.24f) {
+                        fSolar = 1046.50f + 1590.52f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dRainbowSiren1_);
+                    } else {
+                        if (v.subStage == 0) {
+                            v.subStage = 1;
+                            v.pitchEnv1 = 1.0f;
+                        }
+                        fSolar = 1396.91f + 2123.09f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = std::max(0.04076220f, v.pitchEnv1 * dRainbowSiren2_);
+                    }
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSolar * dt);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fSolar * 2.0f) * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fSolar * 1.5f) * dt);
+                    float sAtk = std::min(1.0f, v.elapsed / 0.004f);
+                    float taikoSub = (v.elapsed < 0.165f)
+                        ? fastTanh(1.94f * fastSin(kTwoPi * (38.0f + 80.0f / (1.0f + v.elapsed * 22.0f)) * v.elapsed)) *
+                          std::min(1.0f, v.elapsed / 0.003f) * (1.0f / (1.0f + v.elapsed * 14.0f)) * 0.46f
+                        : 0.0f;
+                    float fmSol = (1.50f * v.env4 + 0.28f) * fastSin(v.phase3);
+                    float rawN = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.30f * (rawN - v.lpState));
+                    float chimeTop = fastSin(kTwoPi * 2793.83f * v.elapsed) * v.env3 * 0.18f;
+                    float sigL = taikoSub + fastSin(v.phase1 + fmSol) * v.env1 * 0.50f +
+                                 fastSin(v.phase2 + 0.45f) * v.env2 * 0.28f + chimeTop + (rawN - v.lpState) * v.env3 * 0.16f;
+                    float sigR = taikoSub + fastSin(v.phase1 - fmSol + 0.45f) * v.env1 * 0.50f +
+                                 fastSin(v.phase2 - 0.45f) * v.env2 * 0.28f - chimeTop * 0.85f - (rawN - v.lpState) * v.env3 * 0.14f;
+                    sampleL = fastTanh(sigL * 1.32f) * sAtk * envScale * v.panL;
+                    sampleR = fastTanh(sigR * 1.32f) * sAtk * envScale * v.panR;
+                } else {
+                    v.phase1 = wrap01(v.phase1 + v.inc1);
+                    v.phase2 = wrap01(v.phase2 + v.inc2);
+                    float radL = kTwoPi * v.phase1;
+                    float radR = kTwoPi * v.phase2;
+                    float arpAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                    float noteL = (fastSin(radL) * v.env1 * 0.54f +
+                                   fastSin(radL * 2.0f) * v.env2 * 0.28f +
+                                   blepSaw(v.phase1, v.inc1) * v.env3 * 0.22f) * 0.52f;
+                    float noteR = (fastSin(radR) * v.env1 * 0.54f +
+                                   fastSin(radR * 2.0f) * v.env2 * 0.28f +
+                                   blepSaw(v.phase2, v.inc2) * v.env3 * 0.22f) * 0.52f;
+                    sampleL = fastTanh(noteL * 1.28f) * arpAtk * envScale * v.panL;
+                    sampleR = fastTanh(noteR * 1.28f) * arpAtk * envScale * v.panR;
+                }
+            } else if (v.theme == 17) {
+                if (v.param < 0.0f) {
+                    // Theme 17 (CYBER_KRUUN): Dual Electric Arcade Glitch-Funk Siren & Neon Sub-Pop!
+                    float fCk = 1174.66f;
+                    if (v.elapsed < 0.24f) {
+                        fCk = 1174.66f + 1625.34f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dRainbowSiren1_);
+                    } else {
+                        if (v.subStage == 0) {
+                            v.subStage = 1;
+                            v.pitchEnv1 = 1.0f;
+                        }
+                        fCk = 1567.98f + 2192.02f * (1.0f - v.pitchEnv1);
+                        v.pitchEnv1 = std::max(0.04076220f, v.pitchEnv1 * dRainbowSiren2_);
+                    }
+                    // Subtle arcade vibrato glitch wobble
+                    float ckWob = 1.0f + 0.018f * fastSin(kTwoPi * 34.0f * v.elapsed);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * (fCk * ckWob) * dt);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fCk * 2.0f) * dt);
+                    v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fCk * 1.5f) * dt);
+                    float sAtk = std::min(1.0f, v.elapsed / 0.0035f);
+                    float slapSub = (v.elapsed < 0.140f)
+                        ? fastTanh(1.90f * fastSin(kTwoPi * (40.0f + 86.0f / (1.0f + v.elapsed * 26.0f)) * v.elapsed)) *
+                          std::min(1.0f, v.elapsed / 0.003f) * (1.0f / (1.0f + v.elapsed * 15.0f)) * 0.44f
+                        : 0.0f;
+                    float fmCk = (1.65f * v.env4 + 0.30f) * fastSin(v.phase3);
+                    float rawN = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.34f * (rawN - v.lpState));
+                    float blipTop = fastSin(kTwoPi * 3135.96f * v.elapsed) * v.env3 * 0.18f;
+                    float sigL = slapSub + fastSin(v.phase1 + fmCk) * v.env1 * 0.50f +
+                                 fastSin(v.phase2 + 0.5f) * v.env2 * 0.28f + blipTop + (rawN - v.lpState) * v.env3 * 0.16f;
+                    float sigR = slapSub + fastSin(v.phase1 - fmCk + 0.45f) * v.env1 * 0.50f +
+                                 fastSin(v.phase2 - 0.5f) * v.env2 * 0.28f - blipTop * 0.85f - (rawN - v.lpState) * v.env3 * 0.14f;
+                    sampleL = fastTanh(sigL * 1.32f) * sAtk * envScale * v.panL;
+                    sampleR = fastTanh(sigR * 1.32f) * sAtk * envScale * v.panR;
+                } else {
+                    v.phase1 = wrap01(v.phase1 + v.inc1);
+                    v.phase2 = wrap01(v.phase2 + v.inc2);
+                    float radL = kTwoPi * v.phase1;
+                    float radR = kTwoPi * v.phase2;
+                    float arpAtk = std::min(1.0f, v.elapsed / 0.0022f);
+                    float fmL = 1.45f * v.env4 * fastSin(radL * 2.0f);
+                    float fmR = 1.45f * v.env4 * fastSin(radR * 2.0f);
+                    float noteL = (fastSin(radL + fmL) * v.env1 * 0.52f +
+                                   blepSaw(v.phase1, v.inc1) * v.env2 * 0.28f +
+                                   fastSin(radL * 2.0f) * v.env3 * 0.24f) * 0.50f;
+                    float noteR = (fastSin(radR - fmR) * v.env1 * 0.52f +
+                                   blepSaw(v.phase2, v.inc2) * v.env2 * 0.28f +
+                                   fastSin(radR * 2.0f) * v.env3 * 0.24f) * 0.50f;
+                    sampleL = fastTanh(noteL * 1.28f) * arpAtk * envScale * v.panL;
+                    sampleR = fastTanh(noteR * 1.28f) * arpAtk * envScale * v.panR;
+                }
             } else if (v.param < 0.0f) {
                 // Iconic rapid-fire triple ascending "キュイン・キュイン・キュイン!!" parlor siren +
                 // punchy sub hit + blinding noise riser sheen + shimmering metallic coin/ball payout cascade!
@@ -5520,9 +6506,9 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float grind = stoneGrind * slamEnv * 0.48f;
                 sampleL = (stoneThud + ringL + grind) * envScale * v.panL;
                 sampleR = (stoneThud + ringR - grind * 0.82f) * envScale * v.panR;
-            } else if (v.theme == 14 || v.theme == 15) {
-                // Themes 14 & 15 (PRISM_AURORA / ABYSSAL_TIDE): Crystal / Hydro Bulkhead Gate Slam + harmonic lock chime
-                float fBulk = ((v.theme == 14) ? 38.0f : 34.0f) + 70.0f * v.pitchEnv1;
+            } else if (v.theme == 14 || v.theme == 15 || v.theme == 16 || v.theme == 17) {
+                // Themes 14..17 (PRISM / ABYSSAL / SOLAR_HYMN / CYBER_KRUUN): Bespoke Bulkhead Gate Slam + harmonic lock chime
+                float fBulk = ((v.theme == 14 || v.theme == 17) ? 38.0f : 34.0f) + 70.0f * v.pitchEnv1;
                 v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau028_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fBulk * dt);
                 v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
@@ -5718,6 +6704,132 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
 
                 sampleL = fastTanh((sub + sirenL + airBurst + cascL + rainbowSheen) * 1.24f) * envScale * v.panL;
                 sampleR = fastTanh((sub + sirenR - airBurst * 0.85f + cascR - rainbowSheen * 0.85f) * 1.24f) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 17 && v.param < -20.0f) {
+                // Theme 17 (CYBER_KRUUN): Electric arcade glitch-funk blip arpeggio voice
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float radL = kTwoPi * v.phase1;
+                float radR = kTwoPi * v.phase2;
+                float cAtk = std::min(1.0f, v.elapsed / 0.0022f);
+                float fmL = 1.40f * v.env2 * fastSin(radL * 2.0f);
+                float fmR = 1.40f * v.env2 * fastSin(radR * 2.0f);
+                float sigL = fastTanh((fastSin(radL + fmL) * 0.50f + blepSaw(v.phase1, v.inc1) * (0.34f * v.env2 + 0.14f)) * 1.32f) *
+                             v.env1 * cAtk * envScale;
+                float sigR = fastTanh((fastSin(radR - fmR) * 0.50f + blepSaw(v.phase2, v.inc2) * (0.34f * v.env2 + 0.14f)) * 1.32f) *
+                             v.env1 * cAtk * envScale;
+                sampleL = sigL * v.panL;
+                sampleR = sigR * v.panR;
+                break;
+            }
+            if (v.theme == 17 && v.param < 0.0f) {
+                // Theme 17 (CYBER_KRUUN): Arcade Kruun power-up laser + breakbeat sub preamble
+                float fDrop = 36.0f + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau060_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                float cAtk = std::min(1.0f, v.elapsed / 0.0035f);
+                float sub = fastTanh(1.90f * (fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.22f)) *
+                            v.env1 * cAtk * 0.56f;
+                float swU = clampf(v.elapsed / 0.220f, 0.0f, 1.0f);
+                float fLaser = 420.0f + 2360.0f * swU * swU;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fLaser * dt);
+                float fmC = (1.55f * v.env4) * fastSin(v.phase2 * 2.0f);
+                float gate = 1.0f / (1.0f + v.elapsed * 7.5f);
+                float sigL = fastSin(v.phase2 + fmC) * v.env2 * gate * 0.38f;
+                float sigR = fastSin(v.phase2 - fmC + 0.45f) * v.env2 * gate * 0.38f;
+                sampleL = (sub + sigL) * envScale * v.panL;
+                sampleR = (sub + sigR) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 17) {
+                // Theme 17 (CYBER_KRUUN): Electric Arcade Kruun Glitch-Funk Synthwave Fanfare Chord!
+                float vibC = 1.0f + 0.0046f * fastSin(kTwoPi * 6.4f * v.elapsed);
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3 * vibC);
+                v.phase4 = wrap01(v.phase4 + v.inc4 * vibC);
+                float s1 = blepSaw(v.phase1, v.inc1);
+                float s2 = blepSaw(v.phase2, v.inc2);
+                float s3 = blepSaw(v.phase3, v.inc3);
+                float s4 = blepSaw(v.phase4, v.inc4);
+                float subWarm = fastSin(kTwoPi * v.phase1) * 0.24f;
+                float vocTop = (fastSin(kTwoPi * v.phase3 * 2.0f) * 0.20f +
+                                fastSin(kTwoPi * v.phase4 * 3.0f) * 0.14f) * v.env3;
+                float rawL = s1 * 0.34f + s2 * 0.26f + s3 * 0.20f + s4 * 0.16f + subWarm + vocTop;
+                float rawR = s4 * 0.34f + s3 * 0.26f + s2 * 0.20f + s1 * 0.16f + subWarm - vocTop * 0.82f;
+                float cut = 0.20f + 0.50f * v.env2;
+                v.lpState = flushDenormal(v.lpState + cut * (((rawL + rawR) * 0.5f) - v.lpState));
+                float side = (rawL - rawR) * 0.5f;
+                float atk = std::min(1.0f, v.elapsed / 0.009f);
+                sampleL = fastTanh((v.lpState + side * (0.48f + 0.40f * v.env2)) * 1.44f) * v.env1 * atk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - side * (0.48f + 0.40f * v.env2)) * 1.44f) * v.env1 * atk * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 16 && v.param < -20.0f) {
+                // Theme 16 (SOLAR_HYMN): Shimmering F-Lydian celestial harp arpeggio voice
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                float radL = kTwoPi * v.phase1;
+                float radR = kTwoPi * v.phase2;
+                float hAtk = std::min(1.0f, v.elapsed / 0.0025f);
+                float sigL = fastTanh((fastSin(radL) * 0.56f + fastSin(radL * 2.0f) * (0.24f * v.env2 + 0.06f) +
+                                       fastSin(radL * 3.0f) * (0.14f * v.env2) +
+                                       blepSaw(v.phase1, v.inc1) * (0.16f * v.env2)) * 1.28f) * v.env1 * hAtk * envScale;
+                float sigR = fastTanh((fastSin(radR) * 0.56f + fastSin(radR * 2.0f) * (0.24f * v.env2 + 0.06f) +
+                                       fastSin(radR * 3.0f) * (0.14f * v.env2) +
+                                       blepSaw(v.phase2, v.inc2) * (0.16f * v.env2)) * 1.28f) * v.env1 * hAtk * envScale;
+                sampleL = sigL * v.panL;
+                sampleR = sigR * v.panR;
+                break;
+            }
+            if (v.theme == 16 && v.param < 0.0f) {
+                // Theme 16 (SOLAR_HYMN): Festival Taiko roll + golden sun-gong ignition preamble
+                float fDrop = 38.0f + 82.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+                float sAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float taiko = fastTanh(1.94f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                              v.env1 * sAtk * 0.58f;
+                // Dual festival taiko roll hit at 110 ms + radiant golden sun-gong bloom
+                float taiko2 = 0.0f;
+                if (v.elapsed >= 0.110f && v.elapsed < 0.290f) {
+                    float tT2 = v.elapsed - 0.110f;
+                    taiko2 = fastSin(kTwoPi * (52.0f + 64.0f / (1.0f + tT2 * 28.0f)) * tT2) *
+                             std::min(1.0f, tT2 / 0.003f) * (1.0f / (1.0f + tT2 * 14.0f)) * 0.42f;
+                }
+                float swU = clampf(v.elapsed / 0.240f, 0.0f, 1.0f);
+                float fGong = 349.23f + 1626.30f * swU * swU;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * fGong * dt);
+                float gate = 1.0f / (1.0f + v.elapsed * 7.2f);
+                float sigL = fastSin(v.phase2) * v.env2 * gate * 0.38f;
+                float sigR = fastSin(v.phase2 + 0.48f) * v.env2 * gate * 0.38f;
+                sampleL = (taiko + taiko2 + sigL) * envScale * v.panL;
+                sampleR = (taiko + taiko2 + sigR) * envScale * v.panR;
+                break;
+            }
+            if (v.theme == 16) {
+                // Theme 16 (SOLAR_HYMN): Triumphant F-Lydian Golden Solar-Brass & Choir Fanfare Chord!
+                float vibS = 1.0f + 0.0040f * fastSin(kTwoPi * 5.4f * v.elapsed);
+                v.phase1 = wrap01(v.phase1 + v.inc1);
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3 * vibS);
+                v.phase4 = wrap01(v.phase4 + v.inc4 * vibS);
+                float s1 = blepSaw(v.phase1, v.inc1);
+                float s2 = blepSaw(v.phase2, v.inc2);
+                float s3 = blepSaw(v.phase3, v.inc3);
+                float s4 = blepSaw(v.phase4, v.inc4);
+                float hornCore = fastSin(kTwoPi * v.phase1) * 0.30f;
+                float choirHalo = (fastSin(kTwoPi * v.phase3 * 2.0f) * 0.18f +
+                                   fastSin(kTwoPi * v.phase4 * 3.0f) * 0.12f) * v.env3;
+                float rawL = s1 * 0.34f + s2 * 0.26f + s3 * 0.20f + s4 * 0.16f + hornCore + choirHalo;
+                float rawR = s4 * 0.34f + s3 * 0.26f + s2 * 0.20f + s1 * 0.16f + hornCore - choirHalo * 0.82f;
+                float cut = 0.17f + 0.48f * v.env2;
+                v.lpState = flushDenormal(v.lpState + cut * (((rawL + rawR) * 0.5f) - v.lpState));
+                float side = (rawL - rawR) * 0.5f;
+                float atk = std::min(1.0f, v.elapsed / 0.011f);
+                sampleL = fastTanh((v.lpState + side * (0.46f + 0.38f * v.env2)) * 1.44f) * v.env1 * atk * envScale * v.panL;
+                sampleR = fastTanh((v.lpState - side * (0.46f + 0.38f * v.env2)) * 1.44f) * v.env1 * atk * envScale * v.panR;
                 break;
             }
             if (v.theme == 15 && v.param < -20.0f) {
@@ -7186,6 +8298,115 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 }
                 sampleL = (sub + sonarL * v.env2 + dropL) * envScale * v.panL;
                 sampleR = (sub + sonarR * v.env2 + dropR) * envScale * v.panR;
+            } else if (v.theme == 16) {
+                // Theme 16 (SOLAR_HYMN): Festival Taiko Solar Shockwave + 6-note F-Lydian harp cascade + Golden Brass Drop!
+                float fSub = 36.0f + 80.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau065_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                float solAtk = std::min(1.0f, v.elapsed / 0.004f);
+                float sub = fastTanh(1.94f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * solAtk * 0.56f;
+
+                float harpL = 0.0f;
+                float harpR = 0.0f;
+                for (int hIdx = 0; hIdx < 6; ++hIdx) {
+                    float tH = v.elapsed - (0.042f + static_cast<float>(hIdx) * 0.036f);
+                    if (tH >= 0.0f && tH < 0.290f) {
+                        float hAtk = std::min(1.0f, tH / 0.0022f);
+                        float hDec = 1.0f / (1.0f + tH * 10.0f);
+                        float fH = kSolarHarp6Hz[hIdx];
+                        float hSig = (fastSin(kTwoPi * fH * tH) * 0.62f +
+                                      fastSin(kTwoPi * (fH * 2.0f) * tH) * 0.26f) * hAtk * hDec * hDec * 0.38f;
+                        float hPan = 0.16f + (static_cast<float>(hIdx) / 5.0f) * 0.68f;
+                        harpL += hSig * (1.0f - hPan) * 1.40f;
+                        harpR += hSig * hPan * 1.40f;
+                    }
+                }
+
+                float dropL = 0.0f;
+                float dropR = 0.0f;
+                if (v.elapsed >= 0.290f) {
+                    const bool isFLyd = (v.elapsed >= 0.430f);
+                    float tD = v.elapsed - (isFLyd ? 0.430f : 0.290f);
+                    float gate = std::min(1.0f, tD / 0.010f);
+                    if (!isFLyd && v.elapsed > 0.419f) {
+                        gate *= clampf((0.430f - v.elapsed) / 0.011f, 0.0f, 1.0f);
+                    }
+                    float f1 = isFLyd ? 349.228f : 391.995f;  // G -> F Lydian
+                    float f2 = isFLyd ? 440.000f : 493.883f;
+                    float f3 = isFLyd ? 493.883f : 587.330f;
+                    float i1 = (f1 * 0.9958f) * dt;
+                    float i2 = (f2 * 1.0042f) * dt;
+                    float i3 = f3 * dt;
+                    v.phase2 = wrap01(v.phase2 + i1);
+                    v.phase3 = wrap01(v.phase3 + i2);
+                    v.phase4 = wrap01(v.phase4 + i3);
+                    float s1 = blepSaw(v.phase2, i1);
+                    float s2 = blepSaw(v.phase3, i2);
+                    float s3 = blepSaw(v.phase4, i3);
+                    float mid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                    float side = (s1 - s2) * 0.32f;
+                    float gain = v.env3 * gate * (isFLyd ? 0.56f : 0.44f);
+                    dropL = fastTanh((mid + side) * 1.48f) * gain;
+                    dropR = fastTanh((mid - side) * 1.48f) * gain;
+                }
+                sampleL = (sub + harpL * v.env2 + dropL) * envScale * v.panL;
+                sampleR = (sub + harpR * v.env2 + dropR) * envScale * v.panR;
+            } else if (v.theme == 17) {
+                // Theme 17 (CYBER_KRUUN): Neon Arcade Shutter Slam + 6-note G-Dorian glitch-blip cascade + Vocoder Funk Drop!
+                float fSub = 38.0f + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau060_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+                float ckAtk = std::min(1.0f, v.elapsed / 0.0035f);
+                float sub = fastTanh(1.92f * (fastSin(v.phase1) * 0.82f + fastSin(v.phase1 * 2.0f) * 0.22f)) *
+                            v.env1 * ckAtk * 0.54f;
+
+                float blipL = 0.0f;
+                float blipR = 0.0f;
+                for (int kIdx = 0; kIdx < 6; ++kIdx) {
+                    float tK = v.elapsed - (0.038f + static_cast<float>(kIdx) * 0.034f);
+                    if (tK >= 0.0f && tK < 0.270f) {
+                        float kAtk = std::min(1.0f, tK / 0.002f);
+                        float kDec = 1.0f / (1.0f + tK * 11.0f);
+                        float fK = kCyberKruunBlip6Hz[kIdx];
+                        float kSig = (fastSin(kTwoPi * fK * tK) * 0.60f +
+                                      fastSin(kTwoPi * (fK * 2.0f) * tK) * 0.28f) * kAtk * kDec * kDec * 0.38f;
+                        float kPan = 0.16f + (static_cast<float>(kIdx) / 5.0f) * 0.68f;
+                        blipL += kSig * (1.0f - kPan) * 1.40f;
+                        blipR += kSig * kPan * 1.40f;
+                    }
+                }
+
+                float dropL = 0.0f;
+                float dropR = 0.0f;
+                if (v.elapsed >= 0.280f) {
+                    const bool isGMaj = (v.elapsed >= 0.420f);
+                    float tD = v.elapsed - (isGMaj ? 0.420f : 0.280f);
+                    float gate = std::min(1.0f, tD / 0.010f);
+                    if (!isGMaj && v.elapsed > 0.409f) {
+                        gate *= clampf((0.420f - v.elapsed) / 0.011f, 0.0f, 1.0f);
+                    }
+                    float f1 = isGMaj ? 391.995f : 349.228f;  // F9 -> Gmaj9
+                    float f2 = isGMaj ? 493.883f : 440.000f;
+                    float f3 = isGMaj ? 659.255f : 587.330f;
+                    float i1 = (f1 * 0.9954f) * dt;
+                    float i2 = (f2 * 1.0046f) * dt;
+                    float i3 = f3 * dt;
+                    v.phase2 = wrap01(v.phase2 + i1);
+                    v.phase3 = wrap01(v.phase3 + i2);
+                    v.phase4 = wrap01(v.phase4 + i3);
+                    float s1 = blepSaw(v.phase2, i1);
+                    float s2 = blepSaw(v.phase3, i2);
+                    float s3 = blepSaw(v.phase4, i3);
+                    float vocPulse = 0.80f + 0.20f * fastSin(kTwoPi * 20.0f * tD);
+                    float mid = (s1 * 0.36f + s2 * 0.34f + s3 * 0.30f) * vocPulse;
+                    float side = (s1 - s2) * 0.32f;
+                    float gain = v.env3 * gate * (isGMaj ? 0.56f : 0.44f);
+                    dropL = fastTanh((mid + side) * 1.48f) * gain;
+                    dropR = fastTanh((mid - side) * 1.48f) * gain;
+                }
+                sampleL = (sub + blipL * v.env2 + dropL) * envScale * v.panL;
+                sampleR = (sub + blipR * v.env2 + dropR) * envScale * v.panR;
             } else {
                 // Full Tokyo Parlor "ガシャァァン!! ドスン!!" Mechanical Yakumono Slam:
                 // 1. Seismic sub-bass cabinet thud (118 -> 28 Hz) + twin pneumatic slam!
@@ -7717,6 +8938,43 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 }
                 sampleL = (sub + stabL + sonarL * v.env3) * envScale * v.panL;
                 sampleR = (sub + stabR + sonarR * v.env3) * envScale * v.panR;
+            } else if (v.theme == 16 || v.theme == 17) {
+                // Theme 16 (SOLAR_HYMN) Taiko + F-Lydian Brass Push Slam / Theme 17 (CYBER_KRUUN) Slap-Sub + Vocoder Push Slam
+                float fPush = ((v.theme == 16) ? 38.0f : 40.0f) + 86.0f * v.pitchEnv1;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fPush * dt);
+                float pAtk = std::min(1.0f, v.elapsed / 0.003f);
+                float sub = fastTanh(1.92f * (fastSin(v.phase1) * 0.84f + fastSin(v.phase1 * 2.0f) * 0.20f)) *
+                            v.env1 * pAtk * 0.56f;
+                v.phase2 = wrap01(v.phase2 + v.inc2);
+                v.phase3 = wrap01(v.phase3 + v.inc3);
+                v.phase4 = wrap01(v.phase4 + v.inc4);
+                float s1 = blepSaw(v.phase2, v.inc2);
+                float s2 = blepSaw(v.phase3, v.inc3);
+                float s3 = blepSaw(v.phase4, v.inc4);
+                float rawMid = s1 * 0.36f + s2 * 0.34f + s3 * 0.30f;
+                float rawSide = (s1 - s2) * 0.32f;
+                v.lpState = flushDenormal(v.lpState + (0.20f + 0.48f * v.env4) * (rawMid - v.lpState));
+                float stabL = fastTanh((v.lpState + rawSide) * 1.48f) * v.env2 * pAtk * 0.44f;
+                float stabR = fastTanh((v.lpState - rawSide) * 1.48f) * v.env2 * pAtk * 0.44f;
+                const float* chTable = (v.theme == 16) ? kSolarHarp6Hz : kCyberKruunBlip6Hz;
+                float chL = 0.0f;
+                float chR = 0.0f;
+                for (int cIdx = 0; cIdx < 5; ++cIdx) {
+                    float tC = v.elapsed - (0.014f + static_cast<float>(cIdx) * 0.022f);
+                    if (tC >= 0.0f && tC < 0.280f) {
+                        float cAtk = std::min(1.0f, tC / 0.002f);
+                        float cDec = 1.0f / (1.0f + tC * 11.5f);
+                        float fC = chTable[cIdx + 1];
+                        float cSig = (fastSin(kTwoPi * fC * tC) * 0.64f + fastSin(kTwoPi * (fC * 2.0f) * tC) * 0.24f) *
+                                     cAtk * cDec * cDec * 0.32f;
+                        float cPan = 0.20f + (static_cast<float>(cIdx) / 4.0f) * 0.60f;
+                        chL += cSig * (1.0f - cPan) * 1.40f;
+                        chR += cSig * cPan * 1.40f;
+                    }
+                }
+                sampleL = (sub + stabL + chL * v.env3) * envScale * v.panL;
+                sampleR = (sub + stabR + chR * v.env3) * envScale * v.panR;
             } else {
                 // Punchier sub-bass drop + sparkling harmonic rainbow chime glint
                 float fDrop = 34.0f + 78.0f * v.pitchEnv1;
@@ -7733,6 +8991,333 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleL = sample * v.panL;
                 sampleR = sample * v.panR;
             }
+            break;
+        }
+
+        case MaterialPair::BillAcceptWhir: {
+            // Japanese CR sand bill-validator motorized roller intake ("ウィーーン…ガチャン・ピピッ!"):
+            // 0..280 ms: DC stepper-motor whir + filtered paper-feed friction sweep
+            // 268..314 ms: Solenoid roller lock/stacker clack ("ガチャン")
+            // 320..380 ms & 392..468 ms: Crisp dual-beep acceptance confirmation (1850 Hz -> 2480 Hz)
+            float tE = v.elapsed;
+            float sig = 0.0f;
+
+            // Stage 1: 280 ms DC stepper-motor whir + paper-feed friction
+            if (tE < 0.284f) {
+                float mAtk = std::min(1.0f, tE / 0.012f);
+                float mRel = (tE > 0.264f) ? clampf((0.284f - tE) / 0.020f, 0.0f, 1.0f) : 1.0f;
+                float spinUp = std::min(1.0f, tE / 0.036f);
+                float ripple = 1.0f + 0.035f * fastSin(kTwoPi * 42.0f * tE);
+                float fMotor = (128.0f + 34.0f * spinUp) * ripple;
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fMotor * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fMotor * 3.0f) * dt);
+                float motorHum = (fastSin(v.phase1) * 0.42f +
+                                  fastSin(v.phase1 * 2.0f) * 0.26f +
+                                  fastSin(v.phase2) * 0.16f +
+                                  fastSin(v.phase1 * 4.0f) * 0.10f) * 0.46f;
+
+                float rawPaper = fastNoise(v.noiseState);
+                float feedSweep = 0.18f + 0.28f * clampf(tE / 0.250f, 0.0f, 1.0f);
+                v.lpState = flushDenormal(v.lpState + feedSweep * (rawPaper - v.lpState));
+                float paperFeed = v.lpState * 0.36f;
+                sig += (motorHum + paperFeed) * mAtk * mRel;
+            }
+
+            // Stage 2: Mechanical stacker latch clack ("ガチャン") at 268 ms
+            if (tE >= 0.268f && tE < 0.318f) {
+                float tLk = tE - 0.268f;
+                float lkAtk = std::min(1.0f, tLk / 0.002f);
+                float lkRel = (tLk > 0.042f) ? clampf((0.050f - tLk) / 0.008f, 0.0f, 1.0f) : 1.0f;
+                float lkDec = 1.0f / (1.0f + tLk * 52.0f);
+                float rawLk = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.36f * (rawLk - v.lpState));
+                float lkNoise = v.lpState * (1.0f / (1.0f + tLk * 95.0f)) * 0.26f;
+                float clack = (fastSin(kTwoPi * 185.0f * tLk) * 0.44f +
+                               fastSin(kTwoPi * 1420.0f * tLk) * 0.26f + lkNoise) * lkAtk * lkRel * lkDec * lkDec * 0.56f;
+                sig += clack;
+            }
+
+            // Stage 3: Crisp dual-beep acceptance confirmation (1850 Hz -> 2480 Hz)
+            if (tE >= 0.320f && tE < 0.382f) {
+                float tB1 = tE - 0.320f;
+                float b1Atk = std::min(1.0f, tB1 / 0.003f);
+                float b1Rel = (tB1 > 0.052f) ? clampf((0.062f - tB1) / 0.010f, 0.0f, 1.0f) : 1.0f;
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * 1850.0f * dt);
+                sig += (fastSin(v.phase3) * 0.78f + fastSin(v.phase3 * 2.0f) * 0.16f) * b1Atk * b1Rel * 0.52f;
+            }
+            if (tE >= 0.392f && tE < 0.474f) {
+                float tB2 = tE - 0.392f;
+                float b2Atk = std::min(1.0f, tB2 / 0.003f);
+                float b2Rel = (tB2 > 0.068f) ? clampf((0.082f - tB2) / 0.014f, 0.0f, 1.0f) : 1.0f;
+                v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 2480.0f * dt);
+                sig += (fastSin(v.phase4) * 0.80f + fastSin(v.phase4 * 2.0f) * 0.18f) * b2Atk * b2Rel * 0.56f;
+            }
+
+            float shaped = fastTanh(sig * 1.18f) * envScale;
+            sampleL = shaped * v.panL;
+            sampleR = shaped * v.panR;
+            break;
+        }
+
+        case MaterialPair::IcCardSlide: {
+            // CR sand IC card slot latch click + warm RFID chime:
+            // v.param >= 0.5 -> inserted (ascending C6 -> G6 "ピロン♪")
+            // v.param <  0.5 -> ejected  (mechanical eject clack + descending E6 -> A5 return tone)
+            const bool isInserted = (v.param >= 0.5f);
+            float tE = v.elapsed;
+            float sig = 0.0f;
+
+            if (isInserted) {
+                // Card slide-in plastic brush (0..42 ms) + slot latch click at 30 ms
+                if (tE < 0.042f) {
+                    float slAtk = std::min(1.0f, tE / 0.004f);
+                    float slRel = (tE > 0.032f) ? clampf((0.042f - tE) / 0.010f, 0.0f, 1.0f) : 1.0f;
+                    float rawSl = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.32f * (rawSl - v.lpState));
+                    sig += v.lpState * slAtk * slRel * 0.28f;
+                }
+                if (tE >= 0.030f && tE < 0.072f) {
+                    float tCl = tE - 0.030f;
+                    float cAtk = std::min(1.0f, tCl / 0.0018f);
+                    float cRel = (tCl > 0.035f) ? clampf((0.042f - tCl) / 0.007f, 0.0f, 1.0f) : 1.0f;
+                    float cDec = 1.0f / (1.0f + tCl * 62.0f);
+                    sig += (fastSin(kTwoPi * 245.0f * tCl) * 0.48f +
+                            fastSin(kTwoPi * 2280.0f * tCl) * 0.30f) * cAtk * cRel * cDec * cDec * 0.52f;
+                }
+                // Warm RFID ascending two-note "ピロン♪" (C6 1046.50 Hz -> G6 1567.98 Hz)
+                if (tE >= 0.076f && tE < 0.230f) {
+                    float tN1 = tE - 0.076f;
+                    float n1Atk = std::min(1.0f, tN1 / 0.003f);
+                    float n1Rel = (tN1 > 0.138f) ? clampf((0.154f - tN1) / 0.016f, 0.0f, 1.0f) : 1.0f;
+                    float n1Dec = 1.0f / (1.0f + tN1 * 12.0f);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 1046.502f * dt);
+                    sig += (fastSin(v.phase1) * 0.72f + fastSin(v.phase1 * 2.0f) * 0.20f) * n1Atk * n1Rel * n1Dec * 0.52f;
+                }
+                if (tE >= 0.152f && tE < 0.386f) {
+                    float tN2 = tE - 0.152f;
+                    float n2Atk = std::min(1.0f, tN2 / 0.003f);
+                    float n2Rel = (tN2 > 0.214f) ? clampf((0.234f - tN2) / 0.020f, 0.0f, 1.0f) : 1.0f;
+                    float n2Dec = 1.0f / (1.0f + tN2 * 8.5f);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * 1567.982f * dt);
+                    sig += (fastSin(v.phase2) * 0.74f + fastSin(v.phase2 * 2.0f) * 0.22f) * n2Atk * n2Rel * n2Dec * 0.56f;
+                }
+            } else {
+                // Mechanical eject solenoid release clack (0 ms) + plastic spring stop (36 ms)
+                if (tE < 0.045f) {
+                    float eAtk = std::min(1.0f, tE / 0.002f);
+                    float eRel = (tE > 0.038f) ? clampf((0.045f - tE) / 0.007f, 0.0f, 1.0f) : 1.0f;
+                    float eDec = 1.0f / (1.0f + tE * 58.0f);
+                    float rawEj = fastNoise(v.noiseState);
+                    v.lpState = flushDenormal(v.lpState + 0.34f * (rawEj - v.lpState));
+                    sig += (fastSin(kTwoPi * 195.0f * tE) * 0.50f +
+                            fastSin(kTwoPi * 1740.0f * tE) * 0.28f +
+                            v.lpState * 0.26f) * eAtk * eRel * eDec * eDec * 0.58f;
+                }
+                if (tE >= 0.036f && tE < 0.078f) {
+                    float tSt = tE - 0.036f;
+                    float sAtk = std::min(1.0f, tSt / 0.002f);
+                    float sRel = (tSt > 0.035f) ? clampf((0.042f - tSt) / 0.007f, 0.0f, 1.0f) : 1.0f;
+                    float sDec = 1.0f / (1.0f + tSt * 64.0f);
+                    sig += (fastSin(kTwoPi * 310.0f * tSt) * 0.42f +
+                            fastSin(kTwoPi * 2650.0f * tSt) * 0.26f) * sAtk * sRel * sDec * sDec * 0.46f;
+                }
+                // Warm descending return chime (E6 1318.51 Hz -> A5 880.00 Hz)
+                if (tE >= 0.072f && tE < 0.224f) {
+                    float tR1 = tE - 0.072f;
+                    float r1Atk = std::min(1.0f, tR1 / 0.003f);
+                    float r1Rel = (tR1 > 0.136f) ? clampf((0.152f - tR1) / 0.016f, 0.0f, 1.0f) : 1.0f;
+                    float r1Dec = 1.0f / (1.0f + tR1 * 12.5f);
+                    v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 1318.510f * dt);
+                    sig += (fastSin(v.phase1) * 0.72f + fastSin(v.phase1 * 2.0f) * 0.20f) * r1Atk * r1Rel * r1Dec * 0.50f;
+                }
+                if (tE >= 0.148f && tE < 0.386f) {
+                    float tR2 = tE - 0.148f;
+                    float r2Atk = std::min(1.0f, tR2 / 0.003f);
+                    float r2Rel = (tR2 > 0.218f) ? clampf((0.238f - tR2) / 0.020f, 0.0f, 1.0f) : 1.0f;
+                    float r2Dec = 1.0f / (1.0f + tR2 * 8.5f);
+                    v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * 880.000f * dt);
+                    sig += (fastSin(v.phase2) * 0.74f + fastSin(v.phase2 * 2.0f) * 0.18f) * r2Atk * r2Rel * r2Dec * 0.54f;
+                }
+            }
+
+            float shaped = fastTanh(sig * 1.18f) * envScale;
+            sampleL = shaped * v.panL;
+            sampleR = shaped * v.panR;
+            break;
+        }
+
+        case MaterialPair::BallTrayDispense: {
+            // 520 ms metallic steel-ball dispense shower ("ジャラジャラジャラ!!") onto upper stainless tray!
+            float tE = v.elapsed;
+            float trayL = 0.0f;
+            float trayR = 0.0f;
+
+            // Stainless dispenser nozzle solenoid gate open clack (0..48 ms)
+            if (tE < 0.048f) {
+                float gAtk = std::min(1.0f, tE / 0.002f);
+                float gRel = (tE > 0.041f) ? clampf((0.048f - tE) / 0.007f, 0.0f, 1.0f) : 1.0f;
+                float gDec = 1.0f / (1.0f + tE * 54.0f);
+                float gateSig = (fastSin(kTwoPi * 165.0f * tE) * 0.44f +
+                                 fastSin(kTwoPi * 1180.0f * tE) * 0.28f) * gAtk * gRel * gDec * gDec * 0.46f;
+                trayL += gateSig;
+                trayR += gateSig;
+            }
+
+            // Subtle stainless-chute rolling ball-train rattle bed (20..485 ms)
+            if (tE >= 0.020f && tE < 0.485f) {
+                float rAtk = std::min(1.0f, (tE - 0.020f) / 0.025f);
+                float rRel = (tE > 0.420f) ? clampf((0.485f - tE) / 0.065f, 0.0f, 1.0f) : 1.0f;
+                float rawBed = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.38f * (rawBed - v.lpState));
+                float flutter = 0.62f + 0.38f * fastSin(kTwoPi * 38.0f * tE);
+                float chuteBed = v.lpState * flutter * rAtk * rRel * 0.16f;
+                trayL += chuteBed * 1.08f;
+                trayR += chuteBed * 0.92f;
+            }
+
+            // 16 rapid staggered steel-ball-on-stainless-tray pings ("ジャラジャラジャラ!!")
+            for (int bIdx = 0; bIdx < 16; ++bIdx) {
+                float tB = tE - kTrayDispenseTime[bIdx];
+                if (tB >= 0.0f && tB < 0.088f) {
+                    float bAtk = std::min(1.0f, tB / 0.0018f);
+                    float bRel = (tB > 0.080f) ? clampf((0.088f - tB) / 0.008f, 0.0f, 1.0f) : 1.0f;
+                    float bDec = 1.0f / (1.0f + tB * 34.0f);
+                    float bBright = 1.0f / (1.0f + tB * 64.0f);
+                    float fBall = kTrayDispenseHz[bIdx];
+                    float ping = (fastSin(kTwoPi * fBall * tB) * 0.56f +
+                                  fastSin(kTwoPi * (fBall * 1.54f) * tB) * (0.26f * bBright + 0.06f) +
+                                  fastSin(kTwoPi * (fBall * 2.08f) * tB) * (0.12f * bBright)) *
+                                 bAtk * bRel * bDec * bDec * 0.38f;
+                    // Slight stereo tray scatter while preserving overall left-center panning (x = -0.18f)
+                    float scatter = kTrayDispenseSpread[bIdx];
+                    trayL += ping * (1.0f - scatter);
+                    trayR += ping * (1.0f + scatter);
+                }
+            }
+
+            // Blend tray stereo width with left-center pan (ensuring crisp left bias & natural stainless tray bloom)
+            float panGainL = v.panL * 0.88f + 0.12f;
+            float panGainR = v.panR * 0.82f + 0.34f;
+            sampleL = fastTanh(trayL * 1.18f) * envScale * panGainL;
+            sampleR = fastTanh(trayR * 1.18f) * envScale * panGainR;
+            break;
+        }
+
+        case MaterialPair::StaffCallChime: {
+            // Authentic warm Japanese parlor seat call-lamp dual-tone marimba/bell chime ("ピン・ポーン♪"):
+            // Note 1 (0..420 ms): A5 (880.00 Hz) warm felt-mallet marimba/bell
+            // Note 2 (220..920 ms): F5 (698.46 Hz, warm major third down) with soft resonant stereo tail!
+            float tE = v.elapsed;
+            float chimeL = 0.0f;
+            float chimeR = 0.0f;
+
+            // Note 1: "ピン" (A5 880.00 Hz)
+            if (tE < 0.420f) {
+                float atk1 = std::min(1.0f, tE / 0.004f);
+                float rel1 = (tE > 0.396f) ? clampf((0.420f - tE) / 0.024f, 0.0f, 1.0f) : 1.0f;
+                float dec1 = 1.0f / (1.0f + tE * 7.8f);
+                float mallet1 = 1.0f / (1.0f + tE * 46.0f);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * 879.0f * dt);
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * 881.0f * dt);
+                float tone1L = (fastSin(v.phase1) * 0.72f +
+                                fastSin(v.phase1 * 2.0f) * (0.18f * dec1 + 0.04f) +
+                                fastSin(v.phase1 * 4.0f) * (0.10f * mallet1)) * atk1 * rel1 * dec1 * 0.56f;
+                float tone1R = (fastSin(v.phase2) * 0.72f +
+                                fastSin(v.phase2 * 2.0f) * (0.18f * dec1 + 0.04f) +
+                                fastSin(v.phase2 * 4.0f) * (0.10f * mallet1)) * atk1 * rel1 * dec1 * 0.56f;
+                chimeL += tone1L;
+                chimeR += tone1R;
+            }
+
+            // Note 2: "ポーン♪" (F5 698.456 Hz, major third down with warm resonant tail)
+            if (tE >= 0.220f) {
+                float t2 = tE - 0.220f;
+                float atk2 = std::min(1.0f, t2 / 0.0045f);
+                float dec2 = 1.0f / (1.0f + t2 * 3.8f);
+                float mallet2 = 1.0f / (1.0f + t2 * 40.0f);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * 697.55f * dt);
+                v.phase4 = wrapTwoPi(v.phase4 + kTwoPi * 699.36f * dt);
+                float tone2L = (fastSin(v.phase3) * 0.76f +
+                                fastSin(v.phase3 * 2.0f) * (0.18f * dec2 + 0.05f) +
+                                fastSin(v.phase3 * 4.0f) * (0.09f * mallet2)) * atk2 * dec2 * 0.62f;
+                float tone2R = (fastSin(v.phase4) * 0.76f +
+                                fastSin(v.phase4 * 2.0f) * (0.18f * dec2 + 0.05f) +
+                                fastSin(v.phase4 * 4.0f) * (0.09f * mallet2)) * atk2 * dec2 * 0.62f;
+                chimeL += tone2L;
+                chimeR += tone2R;
+            }
+
+            sampleL = fastTanh(chimeL * 1.15f) * envScale * v.panL;
+            sampleR = fastTanh(chimeR * 1.15f) * envScale * v.panR;
+            break;
+        }
+
+        case MaterialPair::ReserveUpgrade: {
+            // Electric lightning snap + dazzling ascending crystalline prism arpeggio ("キラーン!!")
+            // Pitch & harmonic brilliance scale upward with tier (v.param in 0.0..1.0: Green -> Red -> Gold/Rainbow)!
+            float tE = v.elapsed;
+            float tier = clampf(v.param, 0.0f, 1.0f);
+            float tierPitch = 1.0f + 0.335f * tier;
+
+            // Stage 1 (0..68 ms): Electric lightning snap ("バチッ!") + tactile sub pop
+            float snapL = 0.0f;
+            float snapR = 0.0f;
+            if (tE < 0.068f) {
+                float sAtk = std::min(1.0f, tE / 0.0025f);
+                float sRel = (tE > 0.060f) ? clampf((0.068f - tE) / 0.008f, 0.0f, 1.0f) : 1.0f;
+                float sDec = 1.0f / (1.0f + tE * 46.0f);
+                float fZap = (640.0f + 1680.0f * v.pitchEnv1) * tierPitch;
+                v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau025_);
+                v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fZap * dt);
+                float rawArc = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.34f * (rawArc - v.lpState));
+                float arcCrack = v.lpState * sDec * 0.32f;
+                float subPop = fastSin(kTwoPi * (48.0f + 68.0f * sDec) * tE) * sDec * 0.42f;
+                float zap = fastSin(v.phase1 + (0.85f * sDec) * fastSin(v.phase1 * 2.0f)) * sDec * 0.34f;
+                snapL = (subPop + zap + arcCrack) * sAtk * sRel;
+                snapR = (subPop + zap - arcCrack * 0.85f) * sAtk * sRel;
+            }
+
+            // Stage 2 (24..680 ms): 6-note dazzling ascending crystalline prism arpeggio ("キラーン!!")
+            float prismL = 0.0f;
+            float prismR = 0.0f;
+            for (int pIdx = 0; pIdx < 6; ++pIdx) {
+                float tP = tE - (0.024f + static_cast<float>(pIdx) * 0.028f);
+                if (tP >= 0.0f && tP < 0.480f) {
+                    float pAtk = std::min(1.0f, tP / 0.0028f);
+                    float pRel = (tP > 0.460f) ? clampf((0.480f - tP) / 0.020f, 0.0f, 1.0f) : 1.0f;
+                    float pDec = 1.0f / (1.0f + tP * 7.0f);
+                    float pBr = 1.0f / (1.0f + tP * 20.0f);
+                    float fP = kReservePrismArp6Hz[pIdx] * tierPitch;
+                    float fmP = ((0.72f + 0.30f * tier) * pBr) * fastSin(kTwoPi * (fP * 2.0f) * tP);
+                    float h3Amp = (fP < 2200.0f) ? ((0.08f + 0.07f * tier) * pBr) : 0.0f;
+                    float pSig = (fastSin(kTwoPi * fP * tP + fmP) * 0.62f +
+                                  fastSin(kTwoPi * (fP * 2.0f) * tP) * ((0.18f + 0.09f * tier) * pBr + 0.06f) +
+                                  fastSin(kTwoPi * (fP * 3.0f) * tP) * h3Amp) *
+                                 pAtk * pRel * pDec * pDec * 0.36f;
+                    float pPan = 0.16f + (static_cast<float>(pIdx) / 5.0f) * 0.68f;
+                    prismL += pSig * (1.0f - pPan) * 1.40f;
+                    prismR += pSig * pPan * 1.40f;
+                }
+            }
+
+            // Stage 3 (140..680 ms): Radiant high-tier crystalline shimmer halo
+            float haloL = 0.0f;
+            float haloR = 0.0f;
+            if (tE >= 0.140f) {
+                float tH = tE - 0.140f;
+                float hAtk = std::min(1.0f, tH / 0.018f);
+                float hDec = 1.0f / (1.0f + tH * 4.8f);
+                float fHalo = 1567.982f * tierPitch;
+                v.phase2 = wrapTwoPi(v.phase2 + kTwoPi * (fHalo * 0.997f) * dt);
+                v.phase3 = wrapTwoPi(v.phase3 + kTwoPi * (fHalo * 1.003f) * dt);
+                float hGain = (0.15f + 0.14f * tier) * hAtk * hDec;
+                haloL = (fastSin(v.phase2) * 0.72f + fastSin(v.phase2 * 1.5f) * 0.28f) * hGain;
+                haloR = (fastSin(v.phase3) * 0.72f + fastSin(v.phase3 * 1.5f) * 0.28f) * hGain;
+            }
+
+            sampleL = fastTanh((snapL + prismL + haloL) * 1.22f) * envScale * v.panL;
+            sampleR = fastTanh((snapR + prismR + haloR) * 1.22f) * envScale * v.panR;
             break;
         }
 
@@ -7866,14 +9451,17 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = fastTanh(((v.lpState - side) * v.env1 * 0.50f + doumPop + oudArpR * v.env2) * 1.32f) * vAtk * envScale * v.panR;
                 break;
             }
-            if ((v.theme == 14 || v.theme == 15) && v.pair == MaterialPair::GlassShatter) {
-                float fGrid = ((v.theme == 14) ? 440.0f : 370.0f) + 2780.0f * v.pitchEnv1;
+            if ((v.theme == 14 || v.theme == 15 || v.theme == 16 || v.theme == 17) && v.pair == MaterialPair::GlassShatter) {
+                float fGrid = ((v.theme == 14 || v.theme == 17) ? 440.0f : ((v.theme == 16) ? 392.0f : 370.0f)) + 2780.0f * v.pitchEnv1;
                 v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau030_);
                 v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fGrid * dt);
                 float gridDrop = fastSin(v.phase1 + (1.45f * v.env4) * fastSin(v.phase1 * 2.0f)) * v.env1 * 0.36f;
                 static constexpr float kPrismShardHz[4] = {2217.46f, 2959.96f, 3520.00f, 4434.92f};
                 static constexpr float kAbyssalShardHz[4] = {1661.22f, 2217.46f, 2637.02f, 3322.44f};
-                const float* sTable = (v.theme == 14) ? kPrismShardHz : kAbyssalShardHz;
+                static constexpr float kSolarShardHz[4] = {1975.53f, 2793.83f, 3520.00f, 4186.01f};
+                static constexpr float kCyberKruunShardHz[4] = {2349.32f, 3135.96f, 3951.07f, 4698.64f};
+                const float* sTable = (v.theme == 14) ? kPrismShardHz
+                    : ((v.theme == 15) ? kAbyssalShardHz : ((v.theme == 16) ? kSolarShardHz : kCyberKruunShardHz));
                 float shardL = 0.0f;
                 float shardR = 0.0f;
                 for (int sIdx = 0; sIdx < 4; ++sIdx) {
@@ -7895,7 +9483,7 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 sampleR = fastTanh((gridDrop + shardR * v.env2 - burst * 0.85f) * 1.32f) * envScale * v.panR;
                 break;
             }
-            if ((v.theme == 14 || v.theme == 15) && v.pair == MaterialPair::PocketVZone) {
+            if ((v.theme == 14 || v.theme == 15 || v.theme == 16 || v.theme == 17) && v.pair == MaterialPair::PocketVZone) {
                 v.phase1 = wrap01(v.phase1 + v.inc1);
                 v.phase2 = wrap01(v.phase2 + v.inc2);
                 float vAtk = std::min(1.0f, v.elapsed / 0.005f);
@@ -7905,7 +9493,10 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
                 float side = (sL - sR) * 0.5f;
                 static constexpr float kPrismVzHz[3] = {739.989f, 1108.731f, 1479.978f};
                 static constexpr float kAbyssalVzHz[3] = {554.365f, 830.609f, 1108.731f};
-                const float* vTable = (v.theme == 14) ? kPrismVzHz : kAbyssalVzHz;
+                static constexpr float kSolarVzHz[3] = {698.456f, 987.767f, 1396.913f};
+                static constexpr float kCyberKruunVzHz[3] = {783.991f, 1174.659f, 1567.982f};
+                const float* vTable = (v.theme == 14) ? kPrismVzHz
+                    : ((v.theme == 15) ? kAbyssalVzHz : ((v.theme == 16) ? kSolarVzHz : kCyberKruunVzHz));
                 float arpL = 0.0f;
                 float arpR = 0.0f;
                 for (int vIdx = 0; vIdx < 3; ++vIdx) {
@@ -10544,6 +12135,412 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
         }
         return;
     }
+
+    // ========================================================================
+    // Theme 16: SOLAR_HYMN (太陽聖歌 / 142-182 BPM Symphonic Solar-Trance & Taiko-Choir Brass)
+    // ========================================================================
+    if (theme == 16) {
+        if (mode == 0) {
+            // Mode 0: 142 BPM Golden Solar Sanctuary Groove (F Lydian: F -> G -> Am -> C/G)
+            if ((beatStep & 3) == 0 || beatStep == 6 || beatStep == 14) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 0.96f : 0.72f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.solarTaikoHitEnv = ((beatStep & 3) == 0) ? 0.92f : 0.62f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.64f : 0.34f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep == 14)) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.72f : 0.50f;
+                bgm_.snareDecay = bgm_.dSolarSnare;
+                bgm_.solarSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.74f : 0.48f;
+                bgm_.solarSnareBodyPitch = 0.94f;
+                bgm_.solarSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.48f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.28f : 0.18f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int32_t bassMidi = kSolarIdleBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.50f : 0.96f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 2) ? 0.92f : 0.70f;
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kSolarIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kSolarIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kSolarIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.84f : 0.66f;
+                bgm_.solarChoirBrightEnv = (beatStep == 0 || beatStep == 8) ? 0.90f : 0.72f;
+            }
+            int8_t leadMidi = kSolarIdleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.88f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.solarLeadBrightEnv = 0.90f;
+            }
+            if ((beatStep & 1) == 0 || (beatStep % 4 == 3)) {
+                bgm_.arpFreq = midiToHz(kSolarHarpArpMidi[halfBar][beatStep & 3]);
+                bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.62f : 0.48f;
+                bgm_.solarHarpBrightEnv = 0.94f;
+                bgm_.solarHarpPanStep = beatStep & 7;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 156 BPM Solar Eclipse Duel (Dm -> Bb -> C -> G Lydian lift)
+            const bool taikoKick = ((beatStep & 3) == 0) || (bar == 3 && ((beatStep & 1) == 0));
+            if (taikoKick) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 1.04f : 0.82f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.solarTaikoHitEnv = 1.0f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.82f : 0.46f;
+            }
+            const bool duelSnare = (beatStep == 4 || beatStep == 12) ||
+                                   (bar == 3 && (beatStep >= 8 && ((beatStep & 1) == 0 || beatStep >= 13)));
+            if (duelSnare) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.88f : 0.68f;
+                bgm_.snareDecay = bgm_.dSolarSnare;
+                bgm_.solarSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.90f : 0.66f;
+                bgm_.solarSnareBodyPitch = 1.0f;
+                bgm_.solarSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.58f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.34f : 0.24f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int32_t bassMidi = kSolarBattleBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.44f : 0.98f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.52f : 1.0f;
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kSolarBattleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kSolarBattleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kSolarBattleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.90f : 0.74f;
+                bgm_.solarChoirBrightEnv = 0.96f;
+            }
+            int8_t leadMidi = kSolarBattleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.98f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.solarLeadBrightEnv = 0.98f;
+            }
+            int32_t arpOct = (beatStep >= 8) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kSolarHarpArpMidi[halfBar][beatStep & 3] + arpOct);
+            bgm_.arpEnv = ((beatStep & 3) == 0 || (beatStep & 3) == 2) ? 0.74f : 0.60f;
+            bgm_.solarHarpBrightEnv = 1.0f;
+            bgm_.solarHarpPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 170 BPM Solar Emperor FEVER (F Lydian: F -> G -> Am -> C/G)
+            if ((beatStep & 3) == 0 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 1.06f : 0.86f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.solarTaikoHitEnv = 1.0f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.94f : 0.52f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.94f : 0.72f;
+                bgm_.snareDecay = bgm_.dSolarSnare;
+                bgm_.solarSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.94f : 0.70f;
+                bgm_.solarSnareBodyPitch = 1.0f;
+                bgm_.solarSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.64f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.36f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int32_t bassMidi = kSolarBonusBassMidi[halfBar] + ((beatStep % 4 == 2 || beatStep % 4 == 3) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.42f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.46f : 1.0f;
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kSolarIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kSolarIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kSolarIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.94f : 0.80f;
+                bgm_.solarChoirBrightEnv = 1.0f;
+            }
+            int8_t leadMidi = kSolarBonusLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.solarLeadBrightEnv = 1.0f;
+            }
+            bgm_.arpFreq = midiToHz(kSolarHarpArpMidi[halfBar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.70f : 0.58f;
+            bgm_.solarHarpBrightEnv = 1.0f;
+            bgm_.solarHarpPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 182 BPM SOLAR ZENITH RUSH (Blazing Festival Taiko & Symphonic Solar-Trance!)
+            if ((beatStep & 3) == 0 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.solarTaikoHitEnv = 1.0f;
+                bgm_.sidechainEnv = 0.98f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && (beatStep == 13 || beatStep == 14 || beatStep == 15))) {
+                bgm_.snareEnv = (beatStep == 4 || beatStep == 12) ? 0.96f : 0.76f;
+                bgm_.snareDecay = bgm_.dSolarSnare;
+                bgm_.solarSnareBodyEnv = (beatStep == 4 || beatStep == 12) ? 0.98f : 0.74f;
+                bgm_.solarSnareBodyPitch = 1.0f;
+                bgm_.solarSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.66f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.38f : 0.28f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int32_t bassMidi = kSolarRushBassMidi[halfBar] + ((beatStep & 1) ? 12 : 0);
+            bgm_.bassFreq = midiToHz(bassMidi);
+            bgm_.bassEnv = (beatStep % 4 == 0) ? 0.40f : 1.0f;
+            bgm_.bassFilterEnv = (beatStep % 4 == 0) ? 0.44f : 1.0f;
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kSolarIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kSolarIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kSolarIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.84f;
+                bgm_.solarChoirBrightEnv = 1.0f;
+            }
+            int8_t leadMidi = kSolarRushLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.solarLeadBrightEnv = 1.0f;
+            }
+            int32_t rushOct = (beatStep & 2) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kSolarHarpArpMidi[halfBar][beatStep & 3] + rushOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.74f : 0.60f;
+            bgm_.solarHarpBrightEnv = 1.0f;
+            bgm_.solarHarpPanStep = beatStep & 7;
+        }
+        return;
+    }
+
+    // ========================================================================
+    // Theme 17: CYBER_KRUUN (電脳クルーン / 132-168 BPM Futuristic Neon Glitch-Funk Synthwave)
+    // ========================================================================
+    if (theme == 17) {
+        if (mode == 0) {
+            // Mode 0: 132 BPM Neon Glitch-Funk Kruun Lounge (Gm9 -> C13 -> Ebmaj7 -> D7#9)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 10 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 10) ? 0.94f : 0.78f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 0) ? 0.58f : 0.34f;
+            }
+            if (beatStep == 4 || beatStep == 12 || beatStep == 7 || beatStep == 15) {
+                const bool mainSn = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = mainSn ? 0.76f : 0.36f;
+                bgm_.snareDecay = bgm_.dCyberKruunSnare;
+                bgm_.cyberKruunSnareBodyEnv = mainSn ? 0.78f : 0.34f;
+                bgm_.cyberKruunSnareBodyPitch = mainSn ? 1.0f : 0.74f;
+                bgm_.cyberKruunSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.52f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.30f : 0.22f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int8_t bassMidi = kCyberKruunIdleBassMidi[step64];
+            if (bassMidi > 0) {
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassAccent = (bassMidi >= 48);
+                bgm_.bassEnv = bgm_.bassAccent ? 0.98f : 0.88f;
+                bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.76f;
+                bgm_.cyberKruunBassSlapEnv = bgm_.bassAccent ? 1.0f : 0.62f;
+            }
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 10 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kCyberKruunIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kCyberKruunIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kCyberKruunIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 6) ? 0.84f : 0.68f;
+                bgm_.cyberKruunVocBrightEnv = 0.94f;
+                bgm_.cyberKruunVocFormantStep = (bgm_.cyberKruunVocFormantStep + 1) & 3;
+            }
+            int8_t leadMidi = kCyberKruunIdleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.86f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.cyberKruunLeadBrightEnv = 0.92f;
+            }
+            if ((beatStep & 1) == 0 || beatStep == 15) {
+                bgm_.arpFreq = midiToHz(kCyberKruunBlipArpMidi[halfBar][beatStep & 3]);
+                bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.58f : 0.44f;
+                bgm_.cyberKruunBlipBrightEnv = 0.94f;
+                bgm_.cyberKruunBlipPanStep = beatStep & 7;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 146 BPM Kruun Orbit Glitch-Funk Suspense (Gm9 -> Ebmaj7 -> F9 -> D7#9)
+            if (beatStep == 0 || beatStep == 3 || beatStep == 8 || beatStep == 10 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 1.02f : 0.82f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = (beatStep == 0 || beatStep == 8) ? 0.78f : 0.44f;
+            }
+            if (beatStep == 4 || beatStep == 12 || beatStep == 7 || beatStep == 15 || (bar == 3 && beatStep >= 13)) {
+                const bool mainSn = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = mainSn ? 0.90f : 0.58f;
+                bgm_.snareDecay = bgm_.dCyberKruunSnare;
+                bgm_.cyberKruunSnareBodyEnv = mainSn ? 0.92f : 0.56f;
+                bgm_.cyberKruunSnareBodyPitch = 1.0f;
+                bgm_.cyberKruunSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.60f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.36f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int8_t bassMidi = kCyberKruunBattleBassMidi[step64];
+            if (bassMidi > 0) {
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassAccent = (bassMidi >= 48);
+                bgm_.bassEnv = 0.98f;
+                bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.82f;
+                bgm_.cyberKruunBassSlapEnv = bgm_.bassAccent ? 1.0f : 0.70f;
+            }
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kCyberKruunIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kCyberKruunIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kCyberKruunIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.90f : 0.74f;
+                bgm_.cyberKruunVocBrightEnv = 0.98f;
+                bgm_.cyberKruunVocFormantStep = (bgm_.cyberKruunVocFormantStep + 1) & 3;
+            }
+            int8_t leadMidi = kCyberKruunBattleLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 0.96f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.cyberKruunLeadBrightEnv = 0.98f;
+            }
+            bgm_.arpFreq = midiToHz(kCyberKruunBlipArpMidi[halfBar][beatStep & 3] + ((beatStep >= 8) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.68f : 0.54f;
+            bgm_.cyberKruunBlipBrightEnv = 1.0f;
+            bgm_.cyberKruunBlipPanStep = beatStep & 7;
+        } else if (mode == 2) {
+            // Mode 2: 158 BPM Neon Glitch-Funk 16R FEVER
+            if ((beatStep & 3) == 0 || beatStep == 10 || (bar == 3 && beatStep == 14)) {
+                bgm_.kickEnv = ((beatStep & 3) == 0) ? 1.06f : 0.86f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = ((beatStep & 3) == 0) ? 0.88f : 0.48f;
+            }
+            if (beatStep == 4 || beatStep == 12 || beatStep == 7 || beatStep == 15 || (bar == 3 && beatStep == 14)) {
+                const bool mainSn = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = mainSn ? 0.96f : 0.64f;
+                bgm_.snareDecay = bgm_.dCyberKruunSnare;
+                bgm_.cyberKruunSnareBodyEnv = mainSn ? 0.96f : 0.64f;
+                bgm_.cyberKruunSnareBodyPitch = 1.0f;
+                bgm_.cyberKruunSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.64f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.38f : 0.26f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int8_t bassMidi = kCyberKruunBonusBassMidi[step64];
+            if (bassMidi > 0) {
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassAccent = (bassMidi >= 48);
+                bgm_.bassEnv = 1.0f;
+                bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.86f;
+                bgm_.cyberKruunBassSlapEnv = bgm_.bassAccent ? 1.0f : 0.74f;
+            }
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kCyberKruunIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kCyberKruunIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kCyberKruunIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.94f : 0.80f;
+                bgm_.cyberKruunVocBrightEnv = 1.0f;
+                bgm_.cyberKruunVocFormantStep = (bgm_.cyberKruunVocFormantStep + 1) & 3;
+            }
+            int8_t leadMidi = kCyberKruunBonusLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.02f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.cyberKruunLeadBrightEnv = 1.0f;
+            }
+            bgm_.arpFreq = midiToHz(kCyberKruunBlipArpMidi[halfBar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.70f : 0.56f;
+            bgm_.cyberKruunBlipBrightEnv = 1.0f;
+            bgm_.cyberKruunBlipPanStep = beatStep & 7;
+        } else if (mode == 3) {
+            // Mode 3: 168 BPM CYBER KRUUN OVERDRIVE RUSH
+            if ((beatStep & 3) == 0 || beatStep == 10 || (bar == 3 && (beatStep == 14 || beatStep == 15))) {
+                bgm_.kickEnv = 1.08f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.94f;
+            }
+            if (beatStep == 4 || beatStep == 12 || beatStep == 7 || beatStep == 15 || (bar == 3 && (beatStep == 13 || beatStep == 14))) {
+                const bool mainSn = (beatStep == 4 || beatStep == 12);
+                bgm_.snareEnv = mainSn ? 0.98f : 0.72f;
+                bgm_.snareDecay = bgm_.dCyberKruunSnare;
+                bgm_.cyberKruunSnareBodyEnv = mainSn ? 1.0f : 0.72f;
+                bgm_.cyberKruunSnareBodyPitch = 1.0f;
+                bgm_.cyberKruunSnareBodyPhase = 0.0f;
+            }
+            if (beatStep % 4 == 2) {
+                bgm_.hatEnv = 0.68f;
+                bgm_.hatDecay = bgm_.dHatOpenFast;
+            } else {
+                bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.40f : 0.28f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            int8_t bassMidi = kCyberKruunRushBassMidi[step64];
+            if (bassMidi > 0) {
+                bgm_.bassFreq = midiToHz(bassMidi);
+                bgm_.bassAccent = (bassMidi >= 48);
+                bgm_.bassEnv = 1.0f;
+                bgm_.bassFilterEnv = 1.0f;
+                bgm_.cyberKruunBassSlapEnv = bgm_.bassAccent ? 1.0f : 0.78f;
+            }
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kCyberKruunIdleChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kCyberKruunIdleChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kCyberKruunIdleChordMidi[halfBar][2]);
+                bgm_.padEnv = (beatStep == 0 || beatStep == 8) ? 0.96f : 0.82f;
+                bgm_.cyberKruunVocBrightEnv = 1.0f;
+                bgm_.cyberKruunVocFormantStep = (bgm_.cyberKruunVocFormantStep + 1) & 3;
+            }
+            int8_t leadMidi = kCyberKruunRushLeadMidi[step64];
+            if (leadMidi > 0) {
+                bgm_.leadFreq = midiToHz(leadMidi);
+                bgm_.leadEnv = 1.04f;
+                bgm_.leadAttackEnv = 1.0f;
+                bgm_.cyberKruunLeadBrightEnv = 1.0f;
+            }
+            int32_t rushOct = (beatStep & 2) ? 12 : 0;
+            bgm_.arpFreq = midiToHz(kCyberKruunBlipArpMidi[halfBar][beatStep & 3] + rushOct);
+            bgm_.arpEnv = ((beatStep & 3) == 2) ? 0.74f : 0.60f;
+            bgm_.cyberKruunBlipBrightEnv = 1.0f;
+            bgm_.cyberKruunBlipPanStep = beatStep & 7;
+        }
+        return;
+    }
 }
 
 void AudioEngine::triggerParlorHyperLayer(int32_t mode, int32_t theme, int32_t step) {
@@ -10591,7 +12588,7 @@ void AudioEngine::triggerParlorHyperLayer(int32_t mode, int32_t theme, int32_t s
         };
         setWallTriad(kSengokuWallMidi[bar][0], kSengokuWallMidi[bar][1], kSengokuWallMidi[bar][2]);
     } else {
-        // Themes 2, 6, 7, 9, 10, 11, 12, 13, 14, 15 (and Mode 1 of Themes 0..5) populate padFreq1/2/3 directly
+        // Themes 2, 6, 7, 9..17 (and Mode 1 of Themes 0..5) populate padFreq1/2/3 directly
         bgm_.wallFreq1 = (bgm_.padFreq1 > 80.0f) ? bgm_.padFreq1 : (bgm_.bassFreq * 4.0f);
         bgm_.wallFreq2 = (bgm_.padFreq2 > 80.0f) ? bgm_.padFreq2 : (bgm_.wallFreq1 * 1.25f);
         bgm_.wallFreq3 = (bgm_.padFreq3 > 80.0f) ? bgm_.padFreq3 : (bgm_.wallFreq1 * 1.4983f);
@@ -10698,7 +12695,7 @@ void AudioEngine::renderBgmSample(
         }
         bgm_.activeMode = isFreezeTarget ? targetMode : ((bgm_.pendingMode >= 0) ? bgm_.pendingMode : targetMode);
         bgm_.pendingMode = -1;
-        const bool idleSequenced = (bgm_.activeTheme >= 7 && bgm_.activeTheme <= 15);
+        const bool idleSequenced = (bgm_.activeTheme >= 7 && bgm_.activeTheme < kNumMachineThemes);
         if ((bgm_.activeMode >= 1 && bgm_.activeMode <= 3) || (bgm_.activeMode == 0 && idleSequenced)) {
             triggerBgmStep(bgm_.activeMode, bgm_.activeTheme, 0);
             triggerParlorHyperLayer(bgm_.activeMode, bgm_.activeTheme, 0);
@@ -11037,12 +13034,17 @@ void AudioEngine::renderBgmSample(
         bpm = kPrismIdleBpm;
     } else if (targetMode == 0 && theme == 15) {
         bpm = kAbyssalIdleBpm;
+    } else if (targetMode == 0 && theme == 16) {
+        bpm = kSolarIdleBpm;
+    } else if (targetMode == 0 && theme == 17) {
+        bpm = kCyberKruunIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
     // - Theme 5: 62/38 swung 8th division
     // - Theme 7: 56/44 swung 16th Tokyo acid-jazz funk pocket
     // - Theme 13: 60/40 swung 8th Egyptian Big-Band Swing pocket
+    // - Theme 17: 54/46 swung 16th neon glitch-funk arcade pocket
     float stepDuration = samplesPer16th;
     if (theme == 5) {
         const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
@@ -11053,6 +13055,9 @@ void AudioEngine::renderBgmSample(
     } else if (theme == 13) {
         const int32_t prevStep = (bgm_.stepIndex - 1) & 3;
         stepDuration = samplesPer16th * ((prevStep & 2) ? 0.80f : 1.20f);
+    } else if (theme == 17) {
+        const int32_t prevStep = (bgm_.stepIndex - 1) & 1;
+        stepDuration = samplesPer16th * (prevStep ? 0.92f : 1.08f);
     }
 
     bgm_.stepSamplePos += 1.0f;
@@ -11173,12 +13178,26 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dAbyssalKick;
             pitchDecay = bgm_.dAbyssalKickPitch;
             drive = 1.78f;
+        } else if (theme == 16) {
+            // SOLAR_HYMN: Pounding Festival Taiko Sub-Kick Hybrid!
+            baseKick = (targetMode == 0) ? 48.0f : 44.0f;
+            sweepKick = (targetMode == 0) ? 104.0f : 150.0f;
+            kickDecay = (targetMode == 0) ? bgm_.dSolarKickTaiko : bgm_.dSolarKick;
+            pitchDecay = bgm_.dSolarKickPitch;
+            drive = (targetMode == 0) ? 1.62f : 1.80f;
+        } else if (theme == 17) {
+            // CYBER_KRUUN: Punchy Tight Glitch-Funk Synthwave Kick!
+            baseKick = 46.0f;
+            sweepKick = (targetMode >= 2) ? 148.0f : 128.0f;
+            kickDecay = bgm_.dCyberKruunKick;
+            pitchDecay = bgm_.dCyberKruunKickPitch;
+            drive = 1.68f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;
         bgm_.kickPhase = wrapTwoPi(bgm_.kickPhase + kTwoPi * fKick * dt);
         float click = (bgm_.kickPitchEnv > 0.72f) ? (bgm_.kickPitchEnv - 0.72f) * 1.4f : 0.0f;
-        float clickAmt = (theme == 15) ? 0.48f : ((theme == 14) ? 0.52f : ((theme == 13) ? 0.18f : ((theme == 12) ? 0.54f : ((theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))))))))));
+        float clickAmt = (theme == 17) ? 0.46f : ((theme == 16) ? ((targetMode == 0) ? 0.28f : 0.48f) : ((theme == 15) ? 0.48f : ((theme == 14) ? 0.52f : ((theme == 13) ? 0.18f : ((theme == 12) ? 0.54f : ((theme == 11) ? ((targetMode == 0) ? 0.24f : 0.50f) : ((theme == 10) ? 0.44f : ((theme == 6) ? 0.56f : ((theme == 2 || theme == 4) ? 0.52f : ((theme == 3 || theme == 5) ? 0.14f : ((theme == 7) ? 0.36f : ((theme == 8) ? 0.24f : 0.35f))))))))))));
         if (theme == 8) {
             float taikoHit = 0.0f;
             if (bgm_.sengokuTaikoHitEnv > 0.001f) {
@@ -11206,6 +13225,18 @@ void AudioEngine::renderBgmSample(
             }
             float dragonBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.20f;
             kick = fastTanh(drive * (dragonBody + click * clickAmt + imperialHit)) * bgm_.kickEnv * 0.58f;
+        } else if (theme == 16) {
+            float solarHit = 0.0f;
+            if (bgm_.solarTaikoHitEnv > 0.001f) {
+                float rawSolTaiko = fastNoise(bgm_.noiseState);
+                bgm_.solarTaikoHitLp = flushDenormal(bgm_.solarTaikoHitLp + 0.18f * (rawSolTaiko - bgm_.solarTaikoHitLp));
+                solarHit = bgm_.solarTaikoHitLp * bgm_.solarTaikoHitEnv * 0.40f;
+                bgm_.solarTaikoHitEnv *= bgm_.dSolarTaikoHit;
+            } else {
+                bgm_.solarTaikoHitEnv = 0.0f;
+            }
+            float solarBody = fastSin(bgm_.kickPhase) * 0.84f + fastSin(bgm_.kickPhase * 2.0f) * 0.20f;
+            kick = fastTanh(drive * (solarBody + click * clickAmt + solarHit)) * bgm_.kickEnv * 0.58f;
         } else {
             kick = fastTanh(drive * (fastSin(bgm_.kickPhase) + click * clickAmt)) * bgm_.kickEnv * 0.56f;
         }
@@ -11215,10 +13246,15 @@ void AudioEngine::renderBgmSample(
         bgm_.kickEnv = 0.0f;
         bgm_.sengokuTaikoHitEnv = 0.0f;
         bgm_.dragonTaikoHitEnv = 0.0f;
+        bgm_.solarTaikoHitEnv = 0.0f;
     }
 
-    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM, Stellar Trance, Valkyrie & Prism Euro-Dance)
-    float sidechainDepth = (theme == 15)
+    // Sidechain pump factor (deepest on Neon Cyber, Raijin Hyper-EDM, Stellar Trance, Valkyrie, Prism & Solar-Trance)
+    float sidechainDepth = (theme == 17)
+        ? ((targetMode >= 2) ? 0.36f : 0.24f)
+        : ((theme == 16)
+            ? ((targetMode >= 2) ? 0.54f : 0.36f)
+            : ((theme == 15)
         ? ((targetMode >= 2) ? 0.52f : 0.36f)
         : ((theme == 14)
             ? ((targetMode >= 2) ? 0.56f : 0.38f)
@@ -11232,12 +13268,12 @@ void AudioEngine::renderBgmSample(
                     ? ((targetMode >= 2) ? 0.56f : 0.36f)
                     : ((theme == 9)
                         ? ((targetMode >= 2) ? 0.50f : 0.18f)
-                        : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))))))))));
+                        : ((theme == 6 || theme == 8) ? 0.34f : ((theme == 4) ? 0.62f : ((theme == 5) ? 0.16f : ((theme == 3 || theme == 7) ? 0.22f : 0.42f))))))))))));
     float pump = 1.0f - sidechainDepth * bgm_.sidechainEnv;
-    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2) || theme == 12 || theme == 14 || theme == 15) ? bgm_.dSidechainTight : bgm_.dSidechain;
+    bgm_.sidechainEnv *= (theme == 4 || theme == 6 || (theme == 9 && targetMode >= 2) || (theme == 10 && targetMode >= 2) || (theme == 11 && targetMode >= 2) || theme == 12 || theme == 14 || theme == 15 || theme == 16 || theme == 17) ? bgm_.dSidechainTight : bgm_.dSidechain;
     if (bgm_.sidechainEnv < 1e-5f) bgm_.sidechainEnv = 0.0f;
 
-    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Raijin / Dragon / Valkyrie / Pharaoh / Prism / Abyssal Kits
+    // 2. Crisp Hi-Hat / Tropical Shaker / Brushed & Funk Jazz Ride / Shime-Daiko / Themes 10..17 Kits
     float percL = 0.0f;
     float percR = 0.0f;
     const bool sengokuPercActive = (theme == 8 && (bgm_.sengokuShimeEnv > 0.001f || bgm_.sengokuRimEnv > 0.001f));
@@ -11246,6 +13282,8 @@ void AudioEngine::renderBgmSample(
     const bool valkyriePercActive = (theme == 12 && bgm_.valkyrieSnareBodyEnv > 0.001f);
     const bool prismPercActive = (theme == 14 && bgm_.prismSnareBodyEnv > 0.001f);
     const bool abyssalPercActive = (theme == 15 && bgm_.abyssalSnareBodyEnv > 0.001f);
+    const bool solarPercActive = (theme == 16 && bgm_.solarSnareBodyEnv > 0.001f);
+    const bool cyberKruunPercActive = (theme == 17 && bgm_.cyberKruunSnareBodyEnv > 0.001f);
     const bool pharaohPercActive = (theme == 13 && (bgm_.pharaohDarbukaEnv > 0.001f ||
                                                     bgm_.pharaohSnareToneEnv > 0.001f ||
                                                     bgm_.pharaohRimEnv > 0.001f ||
@@ -11253,9 +13291,9 @@ void AudioEngine::renderBgmSample(
     if (bgm_.hatEnv > 0.001f || bgm_.snareEnv > 0.001f ||
         (theme == 7 && (bgm_.funkRideEnv > 0.001f || bgm_.funkSnareToneEnv > 0.001f)) ||
         sengokuPercActive || raijinPercActive || dragonPercActive || valkyriePercActive ||
-        prismPercActive || abyssalPercActive || pharaohPercActive) {
+        prismPercActive || abyssalPercActive || solarPercActive || cyberKruunPercActive || pharaohPercActive) {
         float n = fastNoise(bgm_.noiseState);
-        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : ((theme == 13) ? 0.28f : ((theme == 12 || theme == 14) ? 0.42f : 0.32f)));
+        float hatCoeff = (theme == 3) ? 0.22f : ((theme == 5 || theme == 7) ? 0.26f : ((theme == 13) ? 0.28f : ((theme == 12 || theme == 14 || theme == 17) ? 0.42f : 0.32f)));
         bgm_.hatLp = flushDenormal(bgm_.hatLp + hatCoeff * (n - bgm_.hatLp));
         float hpHat = n - bgm_.hatLp;
         float hatGain = (theme == 3) ? 0.28f : ((theme == 5) ? 0.30f : ((theme == 7 || theme == 8 || theme == 11 || theme == 13) ? 0.22f : 0.24f));
@@ -11269,6 +13307,12 @@ void AudioEngine::renderBgmSample(
             bgm_.valkyrieHatHpLp = flushDenormal(bgm_.valkyrieHatHpLp + 0.36f * (rawMetalHat - bgm_.valkyrieHatHpLp));
             float crispHpMetal = rawMetalHat - bgm_.valkyrieHatHpLp;
             hat = crispHpMetal * bgm_.hatEnv * 0.26f;
+        } else if (theme == 17 && bgm_.hatEnv > 0.001f) {
+            // CYBER_KRUUN: Crisp breakbeat metallic arcade hi-hat
+            bgm_.cyberKruunHatPhase1 = wrapTwoPi(bgm_.cyberKruunHatPhase1 + kTwoPi * 5840.0f * dt);
+            bgm_.cyberKruunHatPhase2 = wrapTwoPi(bgm_.cyberKruunHatPhase2 + kTwoPi * 8760.0f * dt);
+            float ckHat = hpHat * 0.72f + (fastSin(bgm_.cyberKruunHatPhase1) * 0.18f + fastSin(bgm_.cyberKruunHatPhase2) * 0.14f);
+            hat = ckHat * bgm_.hatEnv * 0.26f;
         }
         bgm_.hatEnv *= bgm_.hatDecay;
 
@@ -11435,6 +13479,43 @@ void AudioEngine::renderBgmSample(
             raijinCrackL = fastTanh((bgm_.abyssalBreakLpL - bgm_.hatLp * 0.34f) * 1.46f) * bgm_.snareEnv * 0.24f;
             raijinCrackR = fastTanh((bgm_.abyssalBreakLpR - bgm_.hatLp * 0.34f) * 1.46f) * bgm_.snareEnv * 0.24f;
             snare = fastTanh((snare * 0.88f + aBody) * 1.50f);
+        } else if (theme == 16) {
+            // SOLAR_HYMN: Crisp Festival Shime-Snare & Stereo Solar Clap!
+            float sBody = 0.0f;
+            if (bgm_.solarSnareBodyEnv > 0.001f) {
+                float fSBody = 202.0f + 136.0f * bgm_.solarSnareBodyPitch;
+                bgm_.solarSnareBodyPhase = wrapTwoPi(bgm_.solarSnareBodyPhase + kTwoPi * fSBody * dt);
+                sBody = (fastSin(bgm_.solarSnareBodyPhase) * 0.80f +
+                         fastSin(bgm_.solarSnareBodyPhase * 2.0f) * 0.20f) * bgm_.solarSnareBodyEnv * 0.32f;
+                bgm_.solarSnareBodyEnv *= bgm_.dSolarSnareBody;
+                bgm_.solarSnareBodyPitch *= bgm_.dSolarSnareBodyPitch;
+            } else {
+                bgm_.solarSnareBodyEnv = 0.0f;
+            }
+            float nSolR = fastNoise(bgm_.noiseState);
+            bgm_.solarClapLpL = flushDenormal(bgm_.solarClapLpL + 0.34f * (n - bgm_.solarClapLpL));
+            bgm_.solarClapLpR = flushDenormal(bgm_.solarClapLpR + 0.34f * (nSolR - bgm_.solarClapLpR));
+            raijinCrackL = fastTanh((bgm_.solarClapLpL - bgm_.hatLp * 0.30f) * 1.42f) * bgm_.snareEnv * 0.22f;
+            raijinCrackR = fastTanh((bgm_.solarClapLpR - bgm_.hatLp * 0.30f) * 1.42f) * bgm_.snareEnv * 0.22f;
+            snare = fastTanh((snare * 0.86f + sBody) * 1.48f);
+        } else if (theme == 17) {
+            // CYBER_KRUUN: Tight Glitch-Funk Breakbeat Snare!
+            float ckBody = 0.0f;
+            if (bgm_.cyberKruunSnareBodyEnv > 0.001f) {
+                float fCkBody = 212.0f + 152.0f * bgm_.cyberKruunSnareBodyPitch;
+                bgm_.cyberKruunSnareBodyPhase = wrapTwoPi(bgm_.cyberKruunSnareBodyPhase + kTwoPi * fCkBody * dt);
+                ckBody = fastSin(bgm_.cyberKruunSnareBodyPhase) * bgm_.cyberKruunSnareBodyEnv * 0.32f;
+                bgm_.cyberKruunSnareBodyEnv *= bgm_.dCyberKruunSnareBody;
+                bgm_.cyberKruunSnareBodyPitch *= bgm_.dCyberKruunSnareBodyPitch;
+            } else {
+                bgm_.cyberKruunSnareBodyEnv = 0.0f;
+            }
+            float nCkR = fastNoise(bgm_.noiseState);
+            bgm_.cyberKruunBreakLpL = flushDenormal(bgm_.cyberKruunBreakLpL + 0.36f * (n - bgm_.cyberKruunBreakLpL));
+            bgm_.cyberKruunBreakLpR = flushDenormal(bgm_.cyberKruunBreakLpR + 0.36f * (nCkR - bgm_.cyberKruunBreakLpR));
+            raijinCrackL = fastTanh((bgm_.cyberKruunBreakLpL - bgm_.hatLp * 0.32f) * 1.44f) * bgm_.snareEnv * 0.22f;
+            raijinCrackR = fastTanh((bgm_.cyberKruunBreakLpR - bgm_.hatLp * 0.32f) * 1.44f) * bgm_.snareEnv * 0.22f;
+            snare = fastTanh((snare * 0.86f + ckBody) * 1.46f);
         }
         bgm_.snareEnv *= bgm_.snareDecay;
 
@@ -11511,6 +13592,8 @@ void AudioEngine::renderBgmSample(
         bgm_.pharaohRideEnv = 0.0f;
         bgm_.prismSnareBodyEnv = 0.0f;
         bgm_.abyssalSnareBodyEnv = 0.0f;
+        bgm_.solarSnareBodyEnv = 0.0f;
+        bgm_.cyberKruunSnareBodyEnv = 0.0f;
     }
 
     // 3. Theme-Tailored Bass Synth
@@ -11727,6 +13810,37 @@ void AudioEngine::renderBgmSample(
             bassSide = (saw - sawReeseR) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.11f;
             bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dAbyssalReeseFast : bgm_.dAbyssalReese;
             bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+        } else if (theme == 16) {
+            // SOLAR_HYMN: Radiant Symphonic Solar-Trance Octave Bass
+            float incSol2 = (bgm_.bassFreq * 1.0046f) * dt;
+            bgm_.solarBassOctPhase = wrap01(bgm_.solarBassOctPhase + incSol2);
+            float sawSol2 = blepSaw(bgm_.solarBassOctPhase, incSol2);
+            float rawSolBass = sub * 0.48f + (saw + sawSol2) * 0.36f;
+            float cutSol = 0.10f + ((targetMode >= 2) ? 0.42f : 0.32f) * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + cutSol * (rawSolBass - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.54f) * bgm_.bassEnv * pump * 0.50f;
+            bassSide = (saw - sawSol2) * bgm_.bassFilterEnv * bgm_.bassEnv * pump * 0.09f;
+            bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dSolarBassFast : bgm_.dSolarBass;
+            bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+        } else if (theme == 17) {
+            // CYBER_KRUUN: Bouncy Slap-Synth Funk Bassline (punchy fundamental + resonant FM/harmonic slap pop!)
+            float incCkOct = (bgm_.bassFreq * 2.0f) * dt;
+            bgm_.cyberKruunBassOctPhase = wrap01(bgm_.cyberKruunBassOctPhase + incCkOct);
+            float h2 = fastSin(bgm_.bassSubPhase * 2.0f);
+            float h3 = fastSin(bgm_.bassSubPhase * 3.0f);
+            float slapE = bgm_.cyberKruunBassSlapEnv;
+            float popBoost = bgm_.bassAccent ? 1.30f : 0.88f;
+            float slapHarm = (h2 * 0.32f + h3 * 0.24f) * (0.28f + 0.72f * slapE) * popBoost;
+            float synthSnap = (saw * 0.40f + blepSaw(bgm_.cyberKruunBassOctPhase, incCkOct) * 0.24f) * slapE;
+            float rawCkBass = sub * 0.58f + slapHarm + synthSnap;
+            float cutCk = 0.10f + (bgm_.bassAccent ? 0.44f : 0.28f) * bgm_.bassFilterEnv;
+            bgm_.bassLp = flushDenormal(bgm_.bassLp + cutCk * (rawCkBass - bgm_.bassLp));
+            bass = fastTanh(bgm_.bassLp * 1.44f) * bgm_.bassEnv * pump * 0.54f;
+            bassSide = (saw - blepSaw(bgm_.cyberKruunBassOctPhase, incCkOct)) * slapE * bgm_.bassEnv * 0.07f;
+            bgm_.bassEnv *= (targetMode >= 2) ? bgm_.dCyberKruunBassFast : bgm_.dCyberKruunBass;
+            bgm_.bassFilterEnv *= bgm_.dBassFiltTight;
+            bgm_.cyberKruunBassSlapEnv *= bgm_.dCyberKruunBassSlap;
+            if (bgm_.cyberKruunBassSlapEnv < 1e-4f) bgm_.cyberKruunBassSlapEnv = 0.0f;
         } else {
             float rawBass = saw * 0.65f + sub * 0.45f;
             float cutoff = (targetMode == 3)
@@ -11748,7 +13862,76 @@ void AudioEngine::renderBgmSample(
                             ((theme == 1 || theme == 5 || theme == 6) && targetMode == 1) ||
                             theme >= 7);
     if (bgm_.leadEnv > 0.001f && allowLead) {
-        if (theme == 15) {
+        if (theme == 17) {
+            // CYBER_KRUUN: Electric Arcade Glitch-Funk Lead (detuned synthwave saws + crisp FM arcade bite!)
+            bgm_.cyberKruunLeadVibPhase = wrapTwoPi(bgm_.cyberKruunLeadVibPhase + kTwoPi * 6.4f * dt);
+            float vibOnset = 1.0f - 0.78f * bgm_.leadAttackEnv;
+            float fLeadC = bgm_.leadFreq * (1.0f + (0.0068f * vibOnset) * fastSin(bgm_.cyberKruunLeadVibPhase));
+            float incCL = (fLeadC * 0.9946f) * dt;
+            float incCC = fLeadC * dt;
+            float incCR = (fLeadC * 1.0054f) * dt;
+            float incCSub = (fLeadC * 0.5f) * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incCL);
+            bgm_.cyberKruunLeadPhaseC = wrap01(bgm_.cyberKruunLeadPhaseC + incCC);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incCR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incCSub);
+            float radC = kTwoPi * bgm_.cyberKruunLeadPhaseC;
+            float fmArcade = fastSin(radC + (1.20f * bgm_.cyberKruunLeadBrightEnv) * fastSin(radC * 2.0f)) * 0.34f;
+            float sL = blepSaw(bgm_.leadPhaseL, incCL);
+            float sC = blepSaw(bgm_.cyberKruunLeadPhaseC, incCC);
+            float sR = blepSaw(bgm_.leadPhaseR, incCR);
+            float sSub = blepSaw(bgm_.leadPhaseSub, incCSub) * 0.22f;
+            float rawL = sL * 0.36f + sC * 0.26f + sR * 0.14f + fmArcade + sSub;
+            float rawR = sR * 0.36f + sC * 0.26f + sL * 0.14f + fmArcade + sSub;
+            float cut = 0.22f + 0.38f * bgm_.cyberKruunLeadBrightEnv;
+            bgm_.leadLpL = flushDenormal(bgm_.leadLpL + cut * (rawL - bgm_.leadLpL));
+            bgm_.leadLpR = flushDenormal(bgm_.leadLpR + cut * (rawR - bgm_.leadLpR));
+            float gain = bgm_.leadEnv * ((targetMode == 0) ? 0.36f : (0.38f + 0.08f * pump));
+            leadL = fastTanh(bgm_.leadLpL * 1.40f) * gain;
+            leadR = fastTanh(bgm_.leadLpR * 1.40f) * gain;
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dCyberKruunLeadFast : bgm_.dCyberKruunLead;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+            bgm_.cyberKruunLeadBrightEnv *= bgm_.dCyberKruunLeadBright;
+            if (bgm_.cyberKruunLeadBrightEnv < 1e-4f) bgm_.cyberKruunLeadBrightEnv = 0.0f;
+        } else if (theme == 16) {
+            // SOLAR_HYMN: Majestic Lydian Golden Brass-Choir SVF Lead!
+            bgm_.solarLeadVibPhase = wrapTwoPi(bgm_.solarLeadVibPhase + kTwoPi * 5.4f * dt);
+            float vibOnset = 1.0f - 0.78f * bgm_.leadAttackEnv;
+            float fLeadS = bgm_.leadFreq * (1.0f + (0.0056f * vibOnset) * fastSin(bgm_.solarLeadVibPhase));
+            float incSL = (fLeadS * 0.9946f) * dt;
+            float incSC = fLeadS * dt;
+            float incSR = (fLeadS * 1.0054f) * dt;
+            float incSSub = (fLeadS * 0.5f) * dt;
+            bgm_.leadPhaseL = wrap01(bgm_.leadPhaseL + incSL);
+            bgm_.solarLeadPhaseC = wrap01(bgm_.solarLeadPhaseC + incSC);
+            bgm_.leadPhaseR = wrap01(bgm_.leadPhaseR + incSR);
+            bgm_.leadPhaseSub = wrap01(bgm_.leadPhaseSub + incSSub);
+            float sL = blepSaw(bgm_.leadPhaseL, incSL);
+            float sC = blepSaw(bgm_.solarLeadPhaseC, incSC);
+            float sR = blepSaw(bgm_.leadPhaseR, incSR);
+            float sSub = fastSin(kTwoPi * bgm_.leadPhaseSub) * 0.28f;
+            float rawL = sL * 0.42f + sC * 0.34f + sR * 0.16f + sSub;
+            float rawR = sR * 0.42f + sC * 0.34f + sL * 0.16f + sSub;
+            // Warm golden horn formant Chamberlin SVF
+            float brHz = 1120.0f + 1280.0f * bgm_.solarLeadBrightEnv;
+            float svfF = clampf(kTwoPi * brHz * dt, 0.05f, 0.44f);
+            constexpr float qSol = 0.66f;
+            float hpL = rawL - bgm_.solarBrassSvfLpL - qSol * bgm_.solarBrassSvfBpL;
+            bgm_.solarBrassSvfBpL = flushDenormal(bgm_.solarBrassSvfBpL + svfF * hpL);
+            bgm_.solarBrassSvfLpL = flushDenormal(bgm_.solarBrassSvfLpL + svfF * bgm_.solarBrassSvfBpL);
+            float hpR = rawR - bgm_.solarBrassSvfLpR - qSol * bgm_.solarBrassSvfBpR;
+            bgm_.solarBrassSvfBpR = flushDenormal(bgm_.solarBrassSvfBpR + svfF * hpR);
+            bgm_.solarBrassSvfLpR = flushDenormal(bgm_.solarBrassSvfLpR + svfF * bgm_.solarBrassSvfBpR);
+            float brassL = bgm_.solarBrassSvfLpL * 0.66f + bgm_.solarBrassSvfBpL * 0.44f;
+            float brassR = bgm_.solarBrassSvfLpR * 0.66f + bgm_.solarBrassSvfBpR * 0.44f;
+            float gain = bgm_.leadEnv * ((targetMode == 0) ? 0.38f : (0.40f + 0.08f * pump));
+            leadL = fastTanh(brassL * 1.44f) * gain;
+            leadR = fastTanh(brassR * 1.44f) * gain;
+            bgm_.leadEnv *= (targetMode == 3) ? bgm_.dSolarLeadFast : bgm_.dSolarLead;
+            bgm_.leadAttackEnv *= bgm_.dLeadAttack;
+            bgm_.solarLeadBrightEnv *= bgm_.dSolarLeadBright;
+            if (bgm_.solarLeadBrightEnv < 1e-4f) bgm_.solarLeadBrightEnv = 0.0f;
+        } else if (theme == 15) {
             // ABYSSAL_TIDE: Soaring Deep-Sea Melodic DnB String-Synth & Bioluminescent Lead
             bgm_.abyssalLeadVibPhase = wrapTwoPi(bgm_.abyssalLeadVibPhase + kTwoPi * 5.6f * dt);
             float vibOnset = 1.0f - 0.76f * bgm_.leadAttackEnv;
@@ -12280,7 +14463,70 @@ void AudioEngine::renderBgmSample(
     float padR = 0.0f;
     const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme >= 9);
     if (allowPad && bgm_.padEnv > 0.001f) {
-        if (theme == 15) {
+        if (theme == 17) {
+            // CYBER_KRUUN: Vocoder-like Resonant Filter Chord Stabs (cycling vowel formants via Chamberlin SVF!)
+            float i1L = (bgm_.padFreq1 * 0.9954f) * dt;
+            float i1R = (bgm_.padFreq1 * 1.0046f) * dt;
+            float i2L = (bgm_.padFreq2 * 0.9956f) * dt;
+            float i2R = (bgm_.padFreq2 * 1.0044f) * dt;
+            float i3L = (bgm_.padFreq3 * 0.9958f) * dt;
+            float i3R = (bgm_.padFreq3 * 1.0042f) * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1L);
+            bgm_.cyberKruunVocPhase1R = wrap01(bgm_.cyberKruunVocPhase1R + i1R);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2L);
+            bgm_.cyberKruunVocPhase2R = wrap01(bgm_.cyberKruunVocPhase2R + i2R);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3L);
+            bgm_.cyberKruunVocPhase3R = wrap01(bgm_.cyberKruunVocPhase3R + i3R);
+            float stL = blepSaw(bgm_.padPhase1, i1L) * 0.36f + blepSaw(bgm_.padPhase2, i2L) * 0.34f + blepSaw(bgm_.padPhase3, i3L) * 0.30f;
+            float stR = blepSaw(bgm_.cyberKruunVocPhase1R, i1R) * 0.36f + blepSaw(bgm_.cyberKruunVocPhase2R, i2R) * 0.34f + blepSaw(bgm_.cyberKruunVocPhase3R, i3R) * 0.30f;
+            static constexpr float kVocFormantHz[4] = {740.0f, 1180.0f, 1520.0f, 960.0f};
+            float vocHz = kVocFormantHz[bgm_.cyberKruunVocFormantStep & 3] + 820.0f * bgm_.cyberKruunVocBrightEnv;
+            float svfFV = clampf(kTwoPi * vocHz * dt, 0.05f, 0.44f);
+            constexpr float qVoc = 0.46f;
+            float hpVL = stL - bgm_.cyberKruunVocSvfLpL - qVoc * bgm_.cyberKruunVocSvfBpL;
+            bgm_.cyberKruunVocSvfBpL = flushDenormal(bgm_.cyberKruunVocSvfBpL + svfFV * hpVL);
+            bgm_.cyberKruunVocSvfLpL = flushDenormal(bgm_.cyberKruunVocSvfLpL + svfFV * bgm_.cyberKruunVocSvfBpL);
+            float hpVR = stR - bgm_.cyberKruunVocSvfLpR - qVoc * bgm_.cyberKruunVocSvfBpR;
+            bgm_.cyberKruunVocSvfBpR = flushDenormal(bgm_.cyberKruunVocSvfBpR + svfFV * hpVR);
+            bgm_.cyberKruunVocSvfLpR = flushDenormal(bgm_.cyberKruunVocSvfLpR + svfFV * bgm_.cyberKruunVocSvfBpR);
+            float vocL = bgm_.cyberKruunVocSvfBpL * 0.62f + bgm_.cyberKruunVocSvfLpL * 0.46f;
+            float vocR = bgm_.cyberKruunVocSvfBpR * 0.62f + bgm_.cyberKruunVocSvfLpR * 0.46f;
+            float gain = bgm_.padEnv * (0.72f + 0.28f * pump) * ((targetMode == 0) ? 0.34f : 0.38f);
+            padL = fastTanh(vocL * 1.40f) * gain;
+            padR = fastTanh(vocR * 1.40f) * gain;
+            bgm_.padEnv *= (targetMode >= 2) ? bgm_.dCyberKruunVocShort : bgm_.dCyberKruunVoc;
+            bgm_.cyberKruunVocBrightEnv *= bgm_.dCyberKruunVocBright;
+            if (bgm_.padEnv < 1e-4f) bgm_.padEnv = 0.0f;
+            if (bgm_.cyberKruunVocBrightEnv < 1e-4f) bgm_.cyberKruunVocBrightEnv = 0.0f;
+        } else if (theme == 16) {
+            // SOLAR_HYMN: Majestic Lydian Golden Brass & Solar Choir Chord Pads!
+            float i1L = (bgm_.padFreq1 * 0.9956f) * dt;
+            float i1R = (bgm_.padFreq1 * 1.0044f) * dt;
+            float i2L = (bgm_.padFreq2 * 0.9958f) * dt;
+            float i2R = (bgm_.padFreq2 * 1.0042f) * dt;
+            float i3L = (bgm_.padFreq3 * 0.9960f) * dt;
+            float i3R = (bgm_.padFreq3 * 1.0040f) * dt;
+            bgm_.padPhase1 = wrap01(bgm_.padPhase1 + i1L);
+            bgm_.solarChoirPhase1R = wrap01(bgm_.solarChoirPhase1R + i1R);
+            bgm_.padPhase2 = wrap01(bgm_.padPhase2 + i2L);
+            bgm_.solarChoirPhase2R = wrap01(bgm_.solarChoirPhase2R + i2R);
+            bgm_.padPhase3 = wrap01(bgm_.padPhase3 + i3L);
+            bgm_.solarChoirPhase3R = wrap01(bgm_.solarChoirPhase3R + i3R);
+            float stL = blepSaw(bgm_.padPhase1, i1L) * 0.34f + blepSaw(bgm_.padPhase2, i2L) * 0.32f +
+                        blepSaw(bgm_.padPhase3, i3L) * 0.28f + fastSin(kTwoPi * bgm_.padPhase1) * 0.16f;
+            float stR = blepSaw(bgm_.solarChoirPhase1R, i1R) * 0.34f + blepSaw(bgm_.solarChoirPhase2R, i2R) * 0.32f +
+                        blepSaw(bgm_.solarChoirPhase3R, i3R) * 0.28f + fastSin(kTwoPi * bgm_.solarChoirPhase1R) * 0.16f;
+            float cut = 0.14f + 0.42f * bgm_.solarChoirBrightEnv;
+            bgm_.padLpL = flushDenormal(bgm_.padLpL + cut * (stL - bgm_.padLpL));
+            bgm_.padLpR = flushDenormal(bgm_.padLpR + cut * (stR - bgm_.padLpR));
+            float gain = bgm_.padEnv * (0.66f + 0.34f * pump) * ((targetMode == 0) ? 0.32f : 0.36f);
+            padL = fastTanh(bgm_.padLpL * 1.38f) * gain;
+            padR = fastTanh(bgm_.padLpR * 1.38f) * gain;
+            bgm_.padEnv *= (targetMode >= 2) ? bgm_.dSolarChoirShort : bgm_.dSolarChoir;
+            bgm_.solarChoirBrightEnv *= bgm_.dSolarChoirBright;
+            if (bgm_.padEnv < 1e-4f) bgm_.padEnv = 0.0f;
+            if (bgm_.solarChoirBrightEnv < 1e-4f) bgm_.solarChoirBrightEnv = 0.0f;
+        } else if (theme == 15) {
             // ABYSSAL_TIDE: Soaring Stereo String-Synth Pads
             float i1L = (bgm_.padFreq1 * 0.9958f) * dt;
             float i1R = (bgm_.padFreq1 * 1.0042f) * dt;
@@ -12553,7 +14799,49 @@ void AudioEngine::renderBgmSample(
     // 6. Sparkling 16th-Note Arpeggio / Vibraphone / Theme 8 Shamisen / Theme 9 Harp / Theme 10 Electric Arp / Theme 11 Koto / Theme 12 Arp / Theme 13 Oud / Theme 14 Prism FM Bell / Theme 15 Sonar Bell
     float arpL = 0.0f;
     float arpR = 0.0f;
-    if (theme == 15 && bgm_.arpEnv > 0.001f) {
+    if (theme == 17 && bgm_.arpEnv > 0.001f) {
+        // CYBER_KRUUN: Electric Arcade Glitch-Funk Blip Arpeggios
+        float incK = bgm_.arpFreq * dt;
+        bgm_.cyberKruunBlipPhase = wrap01(bgm_.cyberKruunBlipPhase + incK);
+        float radK = kTwoPi * bgm_.cyberKruunBlipPhase;
+        float brK = bgm_.cyberKruunBlipBrightEnv;
+        float fmK = (1.15f * brK) * fastSin(radK * 2.0f);
+        float rawK = fastSin(radK + fmK) * 0.56f +
+                     fastSin(radK * 3.0f) * (0.16f * brK) +
+                     blepSaw(bgm_.cyberKruunBlipPhase, incK) * (0.26f * brK);
+        float cutK = 0.22f + 0.44f * brK;
+        bgm_.cyberKruunBlipLpL = flushDenormal(bgm_.cyberKruunBlipLpL + cutK * (rawK - bgm_.cyberKruunBlipLpL));
+        bgm_.cyberKruunBlipLpR = flushDenormal(bgm_.cyberKruunBlipLpR + (cutK * 0.90f) * (rawK - bgm_.cyberKruunBlipLpR));
+        float kPan = 0.20f + (static_cast<float>(bgm_.cyberKruunBlipPanStep & 7) / 7.0f) * 0.60f;
+        float gainK = bgm_.arpEnv * (0.76f + 0.24f * pump) * ((targetMode == 0) ? 0.30f : 0.34f);
+        arpL = fastTanh(bgm_.cyberKruunBlipLpL * 1.26f) * (1.0f - kPan) * 1.40f * gainK;
+        arpR = fastTanh(bgm_.cyberKruunBlipLpR * 1.26f) * kPan * 1.40f * gainK;
+        bgm_.arpEnv *= (targetMode >= 2) ? bgm_.dCyberKruunBlipFast : bgm_.dCyberKruunBlip;
+        bgm_.cyberKruunBlipBrightEnv *= bgm_.dCyberKruunBlipBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.cyberKruunBlipBrightEnv < 1e-4f) bgm_.cyberKruunBlipBrightEnv = 0.0f;
+    } else if (theme == 16 && bgm_.arpEnv > 0.001f) {
+        // SOLAR_HYMN: Shimmering 16th Celestial Harp Arpeggios
+        float incH = bgm_.arpFreq * dt;
+        bgm_.solarHarpPhase = wrap01(bgm_.solarHarpPhase + incH);
+        float radH = kTwoPi * bgm_.solarHarpPhase;
+        float brH = bgm_.solarHarpBrightEnv;
+        float rawH = fastSin(radH) * 0.62f +
+                     fastSin(radH * 2.0f) * (0.24f + 0.14f * brH) +
+                     fastSin(radH * 3.0f) * (0.14f * brH) +
+                     blepSaw(bgm_.solarHarpPhase, incH) * (0.14f * brH);
+        float cutH = 0.18f + 0.42f * brH;
+        bgm_.solarHarpLpL = flushDenormal(bgm_.solarHarpLpL + cutH * (rawH - bgm_.solarHarpLpL));
+        bgm_.solarHarpLpR = flushDenormal(bgm_.solarHarpLpR + (cutH * 0.92f) * (rawH - bgm_.solarHarpLpR));
+        float hPan = 0.18f + (static_cast<float>(bgm_.solarHarpPanStep & 7) / 7.0f) * 0.64f;
+        float gainH = bgm_.arpEnv * (0.74f + 0.26f * pump) * ((targetMode == 0) ? 0.34f : 0.36f);
+        arpL = fastTanh(bgm_.solarHarpLpL * 1.24f) * (1.0f - hPan) * 1.40f * gainH;
+        arpR = fastTanh(bgm_.solarHarpLpR * 1.24f) * hPan * 1.40f * gainH;
+        bgm_.arpEnv *= (targetMode >= 2) ? bgm_.dSolarHarpFast : bgm_.dSolarHarp;
+        bgm_.solarHarpBrightEnv *= bgm_.dSolarHarpBright;
+        if (bgm_.arpEnv < 1e-4f) bgm_.arpEnv = 0.0f;
+        if (bgm_.solarHarpBrightEnv < 1e-4f) bgm_.solarHarpBrightEnv = 0.0f;
+    } else if (theme == 15 && bgm_.arpEnv > 0.001f) {
         // ABYSSAL_TIDE: Bioluminescent Sonar Bell Lead/Arp
         float incS = bgm_.arpFreq * dt;
         bgm_.abyssalSonarPhase = wrap01(bgm_.abyssalSonarPhase + incS);
@@ -12887,7 +15175,7 @@ void AudioEngine::renderBgmSample(
             float wallPump = 1.0f - 0.62f * bgm_.sidechainEnv;
             float wallLevel = (targetMode == 3) ? 0.36f : ((targetMode == 2) ? 0.34f : 0.29f);
             // Respect acoustic/cultural genres subtly so every theme's lead stays unmistakably distinct
-            if (theme == 3 || theme == 5 || theme == 7 || theme == 8 || theme == 9 || theme == 13) {
+            if (theme == 3 || theme == 5 || theme == 7 || theme == 8 || theme == 9 || theme == 13 || theme == 17) {
                 wallLevel *= 0.84f;
             }
             float wGain = bgm_.wallEnv * wallPump * wallLevel;
@@ -13284,6 +15572,80 @@ void AudioEngine::renderAudioFrames(float* out, int32_t numFrames) {
                             eNote.x = eMajDnbPan[i];
                             eNote.impactSpeed = 3.0f;
                             spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, eNote, eDelay);
+                        }
+                    } else if (activeMachineTheme == 16) {
+                        // SOLAR_HYMN: Festival Taiko + Sun Gong (1) + 5-note F-Lydian Celestial Harp Sweep (5) +
+                        // G -> F-Lydian Solar Choir-Brass Stadium Fanfare (2+4 = 12 voices total!)
+                        CollisionEvent solarIntro = ev;
+                        solarIntro.pitchSeed = -1.0f;
+                        solarIntro.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, solarIntro, 0);
+
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent harpNote = ev;
+                            harpNote.pitchSeed = -kSolarFanfare5Hz[i];
+                            harpNote.x = -0.14f + (static_cast<float>(i) / 4.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.060f + static_cast<float>(i) * 0.045f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, harpNote, dFrames);
+                        }
+
+                        const float gPickupHz[2] = {391.995f, 493.883f};  // G4, B4
+                        const float gPickupPan[2] = {-0.08f, +0.08f};
+                        int32_t gDelay = static_cast<int32_t>(sampleRate_ * 0.280f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent pNote = ev;
+                            pNote.pitchSeed = gPickupHz[i];
+                            pNote.x = gPickupPan[i];
+                            pNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, pNote, gDelay);
+                        }
+
+                        const float fLydSolarHz[4] = {349.228f, 440.000f, 523.251f, 698.456f};  // F4, A4, C5, F5
+                        const float fLydSolarPan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t fDelay = static_cast<int32_t>(sampleRate_ * 0.410f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent fNote = ev;
+                            fNote.pitchSeed = fLydSolarHz[i];
+                            fNote.x = fLydSolarPan[i];
+                            fNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, fNote, fDelay);
+                        }
+                    } else if (activeMachineTheme == 17) {
+                        // CYBER_KRUUN: Arcade Kruun Glitch Laser Intro (1) + 5-note G-Dorian Blip Sweep (5) +
+                        // F -> G-Major9 Electric Arcade Kruun Funk Fanfare (2+4 = 12 voices total!)
+                        CollisionEvent ckIntro = ev;
+                        ckIntro.pitchSeed = -1.0f;
+                        ckIntro.x = 0.0f;
+                        spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, ckIntro, 0);
+
+                        for (int i = 0; i < 5; ++i) {
+                            CollisionEvent blipNote = ev;
+                            blipNote.pitchSeed = -kCyberKruunFanfare5Hz[i];
+                            blipNote.x = -0.14f + (static_cast<float>(i) / 4.0f) * 0.28f;
+                            int32_t dFrames = static_cast<int32_t>(sampleRate_ * (0.058f + static_cast<float>(i) * 0.044f));
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, blipNote, dFrames);
+                        }
+
+                        const float fPickupHz[2] = {349.228f, 523.251f};  // F4, C5
+                        const float fPickupPan[2] = {-0.08f, +0.08f};
+                        int32_t fDelay = static_cast<int32_t>(sampleRate_ * 0.275f);
+                        for (int i = 0; i < 2; ++i) {
+                            CollisionEvent pNote = ev;
+                            pNote.pitchSeed = fPickupHz[i];
+                            pNote.x = fPickupPan[i];
+                            pNote.impactSpeed = 1.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, pNote, fDelay);
+                        }
+
+                        const float gMajFunkHz[4] = {391.995f, 493.883f, 587.330f, 783.991f};  // G4, B4, D5, G5
+                        const float gMajFunkPan[4] = {-0.11f, -0.04f, +0.04f, +0.11f};
+                        int32_t gDelay = static_cast<int32_t>(sampleRate_ * 0.400f);
+                        for (int i = 0; i < 4; ++i) {
+                            CollisionEvent gNote = ev;
+                            gNote.pitchSeed = gMajFunkHz[i];
+                            gNote.x = gMajFunkPan[i];
+                            gNote.impactSpeed = 3.0f;
+                            spawnIntoPool(signatureVoices_.data(), kSignatureVoices, nextSignatureIdx_, gNote, gDelay);
                         }
                     } else {
                         // Explosive Parlor Jackpot Ignition (0 ms): pneumatic crash + sub-slam +

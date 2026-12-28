@@ -36,25 +36,27 @@ enum class MachineTheme : int32_t {
     ValkyrieTrance = 12,
     PharaohSwing = 13,
     PrismEuro = 14,
-    AbyssalWave = 15
+    AbyssalWave = 15,
+    SolarHymn = 16,
+    CyberKruun = 17
 };
 
 enum class SignatureFx : uint8_t {
     LeftShootWarning = 26
 };
 
-// Low-latency procedural pachinko sound & real-time 16-theme BGM synthesizer:
+// Low-latency procedural pachinko sound & real-time 18-theme BGM synthesizer:
 // - 3-tier lock-free voice banks (zero dynamic allocations on audio thread):
 //   * 28 collision voices (spatialized brass pins, steel clacks, glass taps, rails, windmills)
 //   * 14 scoring/kinetic voices (solenoid, Heso, Denchu, Through-Gate zip, Attacker combo ladder,
-//     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps)
+//     Kruun chimes, Reach ticks, Push mash charge ticks, Nail Lab hammer taps, CR sand bill intake,
+//     IC card slot latch/RFID chimes, upper tray steel-ball dispense shower, parlor staff call chime)
 //   * 24 dedicated Signature FX voices (NEVER stolen by pins/balls: theme-specific Saki-bare
-//     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Shutter Slam "ガシャッ!!",
-//     Detuned Supersaw / Big-Band / Sengoku / Celestial Cathedral / Raijin Zeus / Dragon-Phoenix
-//     Millennium Symphony / Valkyrie Eurobeat-Trance / Pharaoh Hijaz Big-Band Swing /
-//     Prism Aurora Euro-Dance / Abyssal Tide Melodic DnB Fanfare,
-//     Gimmick Crash, Glass Shatter, Push Slam, V-Zone)
-// - Real-time lock-free step-sequenced 16-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
+//     alerts, Blackout "プチュン…", Rainbow Upgrade "キュインキュイン!!", Reserve Upgrade "キラーン!!",
+//     Shutter Slam "ガシャッ!!", Fanfare across all 18 original VZone themes including SolarHymn
+//     Lydian Taiko-Choir Brass & CyberKruun Neon Glitch-Funk Synthwave, Gimmick Crash, Glass Shatter,
+//     Push Slam, V-Zone)
+// - Real-time lock-free step-sequenced 18-theme BGM synth (IDLE / SP_BATTLE / BONUS / RUSH /
 //   3ms SILENCE_FREEZE) with decoupled machineTheme (SFX) vs bgmTheme (Jukebox override),
 //   independent BGM/SFX volume mixers, click-free theme crossfade, automatic FX ducking,
 //   clean zombie-free master mute, DC blocking, denormal protection, and soft clipping.
@@ -149,7 +151,7 @@ public:
     bool isBgmMuted() const { return bgmMuted_.load(std::memory_order_relaxed); }
     void setMachineTheme(int32_t themeIndex);
     int32_t machineTheme() const { return machineTheme_.load(std::memory_order_relaxed); }
-    // -1 = follow machineTheme_, 0..15 = explicit Jukebox BGM override (never alters machine SFX)
+    // -1 = follow machineTheme_, 0..17 = explicit Jukebox BGM override (never alters machine SFX)
     void setBgmTheme(int32_t themeIndex);
     int32_t bgmTheme() const { return bgmTheme_.load(std::memory_order_relaxed); }
     // Independent lock-free volume mixers clamped to [0.0, 1.5]
@@ -560,6 +562,64 @@ private:
         float abyssalSonarLpR = 0.0f;
         int32_t abyssalSonarPanStep = 0;
 
+        // Theme 16 (SOLAR_HYMN) 142-182 BPM Radiant Symphonic Solar-Trance / Taiko-Choir Brass state:
+        // Majestic F-Lydian golden brass SVF lead, pounding festival taiko sub-kicks,
+        // wide solar choir-brass chord pads & shimmering 16th celestial harp arpeggios
+        float solarTaikoHitEnv = 0.0f;
+        float solarTaikoHitLp = 0.0f;
+        float solarSnareBodyPhase = 0.0f;
+        float solarSnareBodyEnv = 0.0f;
+        float solarSnareBodyPitch = 0.0f;
+        float solarClapLpL = 0.0f;
+        float solarClapLpR = 0.0f;
+        float solarBassOctPhase = 0.0f;
+        float solarLeadPhaseC = 0.0f;
+        float solarLeadVibPhase = 0.0f;
+        float solarLeadBrightEnv = 0.0f;
+        float solarBrassSvfLpL = 0.0f;
+        float solarBrassSvfBpL = 0.0f;
+        float solarBrassSvfLpR = 0.0f;
+        float solarBrassSvfBpR = 0.0f;
+        float solarChoirPhase1R = 0.0f;
+        float solarChoirPhase2R = 0.0f;
+        float solarChoirPhase3R = 0.0f;
+        float solarChoirBrightEnv = 0.0f;
+        float solarHarpPhase = 0.0f;
+        float solarHarpBrightEnv = 0.0f;
+        float solarHarpLpL = 0.0f;
+        float solarHarpLpR = 0.0f;
+        int32_t solarHarpPanStep = 0;
+
+        // Theme 17 (CYBER_KRUUN) 132-168 BPM Futuristic Neon Glitch-Funk Synthwave state:
+        // Bouncy slap-synth bassline, vocoder-like resonant filter stabs, crisp breakbeat hats,
+        // and electric arcade Kruun glitch-funk lead & blip arpeggios
+        float cyberKruunSnareBodyPhase = 0.0f;
+        float cyberKruunSnareBodyEnv = 0.0f;
+        float cyberKruunSnareBodyPitch = 0.0f;
+        float cyberKruunHatPhase1 = 0.0f;
+        float cyberKruunHatPhase2 = 0.0f;
+        float cyberKruunBreakLpL = 0.0f;
+        float cyberKruunBreakLpR = 0.0f;
+        float cyberKruunBassOctPhase = 0.0f;
+        float cyberKruunBassSlapEnv = 0.0f;
+        float cyberKruunLeadPhaseC = 0.0f;
+        float cyberKruunLeadVibPhase = 0.0f;
+        float cyberKruunLeadBrightEnv = 0.0f;
+        float cyberKruunVocPhase1R = 0.0f;
+        float cyberKruunVocPhase2R = 0.0f;
+        float cyberKruunVocPhase3R = 0.0f;
+        float cyberKruunVocBrightEnv = 0.0f;
+        float cyberKruunVocSvfLpL = 0.0f;
+        float cyberKruunVocSvfBpL = 0.0f;
+        float cyberKruunVocSvfLpR = 0.0f;
+        float cyberKruunVocSvfBpR = 0.0f;
+        int32_t cyberKruunVocFormantStep = 0;
+        float cyberKruunBlipPhase = 0.0f;
+        float cyberKruunBlipBrightEnv = 0.0f;
+        float cyberKruunBlipLpL = 0.0f;
+        float cyberKruunBlipLpR = 0.0f;
+        int32_t cyberKruunBlipPanStep = 0;
+
         // Cached per-sample decay multipliers (updated once per sample rate; zero std::exp in hot loop)
         float cachedSampleRate = 0.0f;
         float dIdleChime = 0.9999f;
@@ -754,6 +814,41 @@ private:
         float dAbyssalSonar = 0.9997f;
         float dAbyssalSonarFast = 0.9996f;
         float dAbyssalSonarBright = 0.9992f;
+        float dSolarKick = 0.9997f;
+        float dSolarKickTaiko = 0.9998f;
+        float dSolarKickPitch = 0.9984f;
+        float dSolarTaikoHit = 0.9980f;
+        float dSolarSnare = 0.9996f;
+        float dSolarSnareBody = 0.9992f;
+        float dSolarSnareBodyPitch = 0.9982f;
+        float dSolarBass = 0.9997f;
+        float dSolarBassFast = 0.9996f;
+        float dSolarLead = 0.9999f;
+        float dSolarLeadFast = 0.9998f;
+        float dSolarLeadBright = 0.9994f;
+        float dSolarChoir = 0.9999f;
+        float dSolarChoirShort = 0.9997f;
+        float dSolarChoirBright = 0.9993f;
+        float dSolarHarp = 0.9997f;
+        float dSolarHarpFast = 0.9996f;
+        float dSolarHarpBright = 0.9992f;
+        float dCyberKruunKick = 0.9997f;
+        float dCyberKruunKickPitch = 0.9983f;
+        float dCyberKruunSnare = 0.9996f;
+        float dCyberKruunSnareBody = 0.9992f;
+        float dCyberKruunSnareBodyPitch = 0.9982f;
+        float dCyberKruunBass = 0.9998f;
+        float dCyberKruunBassFast = 0.9997f;
+        float dCyberKruunBassSlap = 0.9988f;
+        float dCyberKruunLead = 0.9998f;
+        float dCyberKruunLeadFast = 0.9997f;
+        float dCyberKruunLeadBright = 0.9992f;
+        float dCyberKruunVoc = 0.9998f;
+        float dCyberKruunVocShort = 0.9996f;
+        float dCyberKruunVocBright = 0.9992f;
+        float dCyberKruunBlip = 0.9996f;
+        float dCyberKruunBlipFast = 0.9995f;
+        float dCyberKruunBlipBright = 0.9991f;
 
         void resetSequence();
     };

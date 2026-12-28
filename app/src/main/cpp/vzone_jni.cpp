@@ -24,7 +24,12 @@ constexpr jint kFxPushMash = 11;
 constexpr jint kFxThroughZip = 12;
 constexpr jint kFxAttackerCombo = 13;
 constexpr jint kFxLeftShootWarning = 14;
-constexpr jint kMaxMachineTheme = 15;
+constexpr jint kFxBillAcceptWhir = 15;
+constexpr jint kFxIcCardSlide = 16;
+constexpr jint kFxBallTrayDispense = 17;
+constexpr jint kFxStaffCallChime = 18;
+constexpr jint kFxReserveUpgrade = 19;
+constexpr jint kMaxMachineTheme = 17;
 
 struct NativeEngineState {
     std::mutex mutex;
@@ -168,6 +173,28 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
         case kFxLeftShootWarning:
             ev.pair = vzone::MaterialPair::LeftShootWarning;
             ev.pitchSeed = 0.0f;
+            break;
+        case kFxBillAcceptWhir:
+            ev.pair = vzone::MaterialPair::BillAcceptWhir;
+            ev.x = -0.31f;  // Left CR sand unit bill validator
+            break;
+        case kFxIcCardSlide:
+            ev.pair = vzone::MaterialPair::IcCardSlide;
+            ev.x = -0.31f;  // Left CR sand unit IC card slot
+            ev.pitchSeed = (param >= 0.5f) ? 1.0f : 0.0f;
+            break;
+        case kFxBallTrayDispense:
+            ev.pair = vzone::MaterialPair::BallTrayDispense;
+            ev.x = -0.18f;  // Slightly left-center stainless dispense nozzle -> upper ball tray
+            break;
+        case kFxStaffCallChime:
+            ev.pair = vzone::MaterialPair::StaffCallChime;
+            ev.x = 0.0f;
+            break;
+        case kFxReserveUpgrade:
+            ev.pair = vzone::MaterialPair::ReserveUpgrade;
+            ev.x = 0.0f;
+            ev.pitchSeed = std::max(0.0f, std::min(1.0f, param));
             break;
         default: return;
     }
