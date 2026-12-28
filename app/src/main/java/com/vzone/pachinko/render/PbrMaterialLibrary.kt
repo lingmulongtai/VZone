@@ -82,6 +82,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val parlorAcrylicPartition: MaterialInstance
     val parlorNeighborCabinet: MaterialInstance
     val parlorNeighborLed: MaterialInstance
+    val parlorDolubakoCrate: MaterialInstance
+    val parlorDolubakoBalls: MaterialInstance
+    val parlorCallBeacon: MaterialInstance
+    val trajectoryBead: MaterialInstance
     val sparkShard: MaterialInstance
     val sideInterlockClaw: MaterialInstance
     val rotatingHaloGear: MaterialInstance
@@ -704,6 +708,45 @@ class PbrMaterialLibrary(private val engine: Engine) {
             setParameter("emissiveColor", 0.94f, 0.72f, 0.42f, 1.30f)
         }
 
+        // 11ag. Physical Stackable Dolubako Translucent Ruby-Amber Polycarbonate Ball Crate (玉箱 / ドル箱)
+        parlorDolubakoCrate = clearAcrylicMaterial.createInstance().apply {
+            setParameter("tintColor", 0.92f, 0.24f, 0.12f)
+            setParameter("opacity", 0.48f)
+        }
+
+        // 11ah. Gleaming Liquid-Mirror SUJ2 Chrome Steel Dolubako Ball Mound (matches chromeBall optics)
+        parlorDolubakoBalls = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.96f, 0.975f, 1.0f)
+            setParameter("metallic", 1.0f)
+            setParameter("roughness", 0.045f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 0.60f)
+            setParameter("clearCoatRoughness", 0.02f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+
+        // 11ai. Physical 3D Overhead Seat Data-Lamp Call Beacon Turret Dome (sleek cool cyan-white idle glow)
+        parlorCallBeacon = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.72f, 0.90f, 1.0f)
+            setParameter("metallic", 0.18f)
+            setParameter("roughness", 0.06f)
+            setParameter("reflectance", 1.0f)
+            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoatRoughness", 0.02f)
+            setParameter("emissiveColor", 0.62f, 0.88f, 1.0f, 0.55f)
+        }
+
+        // 11aj. Luminous Crisp 3D Launch Trajectory Guide Bead with HDR Emissive
+        trajectoryBead = pbrMaterial.createInstance().apply {
+            setParameter("baseColor", 0.32f, 0.92f, 1.0f)
+            setParameter("metallic", 0.12f)
+            setParameter("roughness", 0.08f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 1.0f)
+            setParameter("clearCoatRoughness", 0.02f)
+            setParameter("emissiveColor", 0.28f, 0.90f, 1.0f, 2.60f)
+        }
+
         // 12. Laminated clearcoat acrylic & brushed-foil playfield backplate (セル盤面)
         boardPlate = boardTexturedMaterial.createInstance().apply {
             setParameter("roughness", 0.34f)
@@ -1292,6 +1335,77 @@ class PbrMaterialLibrary(private val engine: Engine) {
         }
     }
 
+    /**
+     * Drives the physical 3D overhead seat data-lamp call beacon dome:
+     * rainbow spectrum surge on Zenkaiten, urgent crimson-amber siren on staff call,
+     * celebratory champagne-gold pulse during FEVER, or sleek cool cyan-white idle glow.
+     */
+    fun setOverheadCallBeacon(
+        staffCallActive: Boolean,
+        feverActive: Boolean,
+        zenkaitenActive: Boolean,
+        timeSec: Float
+    ) {
+        when {
+            zenkaitenActive -> {
+                val ang = timeSec * 11.5f
+                val r = 0.55f + 0.45f * kotlin.math.cos(ang)
+                val g = 0.55f + 0.45f * kotlin.math.cos(ang + 2.094f)
+                val b = 0.55f + 0.45f * kotlin.math.cos(ang + 4.188f)
+                val strobe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 22.0f)
+                parlorCallBeacon.setParameter("baseColor", r, g, b)
+                parlorCallBeacon.setParameter("emissiveColor", r, g, b, 5.2f + 3.2f * strobe)
+            }
+            staffCallActive -> {
+                val strobe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 18.0f)
+                val r = 1.0f
+                val g = 0.16f + 0.52f * strobe
+                val b = 0.06f
+                parlorCallBeacon.setParameter("baseColor", r, g, b)
+                parlorCallBeacon.setParameter("emissiveColor", r, g, b, 3.8f + 4.4f * strobe)
+            }
+            feverActive -> {
+                val pulse = 0.5f + 0.5f * kotlin.math.sin(timeSec * 9.5f)
+                val r = 1.0f
+                val g = 0.72f + 0.22f * pulse
+                val b = 0.18f + 0.24f * (1f - pulse)
+                parlorCallBeacon.setParameter("baseColor", r, g, b)
+                parlorCallBeacon.setParameter("emissiveColor", r, g, b, 2.8f + 2.6f * pulse)
+            }
+            else -> {
+                val breathe = 0.5f + 0.5f * kotlin.math.sin(timeSec * 1.8f)
+                parlorCallBeacon.setParameter("baseColor", 0.72f, 0.90f, 1.0f)
+                parlorCallBeacon.setParameter("emissiveColor", 0.62f, 0.88f, 1.0f, 0.42f + 0.24f * breathe)
+            }
+        }
+    }
+
+    /**
+     * Switches physical Dolubako crate polycarbonate tint between classic Japanese ruby-crimson
+     * (tiers 0..3) and luxurious VIP 24K royal amber-gold (tier >= 4).
+     */
+    fun setDolubakoCrateStyle(tier: Int) {
+        if (tier >= 4) {
+            parlorDolubakoCrate.setParameter("tintColor", 0.98f, 0.74f, 0.18f)
+            parlorDolubakoCrate.setParameter("opacity", 0.50f)
+        } else {
+            parlorDolubakoCrate.setParameter("tintColor", 0.92f, 0.24f, 0.12f)
+            parlorDolubakoCrate.setParameter("opacity", 0.48f)
+        }
+    }
+
+    /**
+     * Sets color and HDR emissive intensity for the 3D launch trajectory arc guide beads.
+     */
+    fun setTrajectoryBeadColor(r: Float, g: Float, b: Float, intensity: Float) {
+        val cr = r.coerceIn(0f, 1f)
+        val cg = g.coerceIn(0f, 1f)
+        val cb = b.coerceIn(0f, 1f)
+        val ci = intensity.coerceIn(0f, 12f)
+        trajectoryBead.setParameter("baseColor", cr, cg, cb)
+        trajectoryBead.setParameter("emissiveColor", cr, cg, cb, ci)
+    }
+
     fun destroy() {
         val instances = listOf(
             chromeBall, brassPin, brassInochiPin, steelRail, innerRail,
@@ -1306,6 +1420,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             parlorIslandFrame, parlorWalnutCounter, parlorSandChassis, parlorSandLed,
             parlorBanknote, parlorIcCard, parlorBeverageCan, parlorAcrylicPartition,
             parlorNeighborCabinet, parlorNeighborLed,
+            parlorDolubakoCrate, parlorDolubakoBalls, parlorCallBeacon, trajectoryBead,
             sparkShard,
             sideInterlockClaw, rotatingHaloGear, patoBeaconDome, patoReflectorVane,
             boardPlate, lcdScreen, frontGlass, ledStrips

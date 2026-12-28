@@ -4036,6 +4036,259 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 9r. Cosmic Leviathan PUSH Cap (Machine #19 — VZone Original):
+    //     Shared 36-flute CNC knurled outer watch bezel, sculpted 8-point orbital
+    //     bezel ridge with crossing celestial armillary rings, and a beveled
+    //     celestial compass-star centerpiece peaking at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildCosmicLeviathanPushCapMesh(engine: Engine): MeshData =
+        buildCosmicLeviathanPushCapRaw().upload(engine)
+
+    internal fun buildCosmicLeviathanPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed celestial compass chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Outer Celestial Astrolabe Ring & Inner Compass Degree Ring
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0334f,
+            width = 0.0018f,
+            low = 0.0146f,
+            high = 0.0218f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0268f,
+            width = 0.0014f,
+            low = 0.0152f,
+            high = 0.0222f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 8-Point Orbital Bezel Ridge Lugs & Astrolabe Star Studs (every 45 deg)
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 2 == 0
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0260f, s * 0.0260f), if (isCardinal) 0.0022f else 0.0016f, 1.00f),
+                    CabCut(V2(c * 0.0342f, s * 0.0342f), if (isCardinal) 0.0025f else 0.0019f, 0.96f),
+                    CabCut(V2(c * 0.0418f, s * 0.0418f), if (isCardinal) 0.0022f else 0.0016f, 0.84f)
+                ),
+                low = 0.0114f,
+                high = if (isCardinal) 0.0196f else 0.0180f,
+                bevel = 0.42f
+            )
+            if (isCardinal) {
+                diamondGem(
+                    cx = c * 0.0334f,
+                    cy = s * 0.0334f,
+                    cz = 0.0216f,
+                    rx = 0.0023f,
+                    ry = 0.0023f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0013f,
+                    uBase = i / 8f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0334f, s * 0.0334f, 0f),
+                    r = 0.0019f,
+                    low = 0.0180f,
+                    high = 0.0224f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // 8-Point Sculpted Celestial Compass-Star Needles (4 long cardinal + 4 shorter intercardinal)
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isCardinal = i % 2 == 0
+            facetedCrystalPlume(
+                root = V2(c * 0.0118f, s * 0.0118f),
+                tip = V2(c * (if (isCardinal) 0.0312f else 0.0252f), s * (if (isCardinal) 0.0312f else 0.0252f)),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = if (isCardinal) 0.0030f else 0.0021f,
+                zBack = 0.0146f,
+                zEdge = 0.0188f,
+                zCrown = if (isCardinal) 0.0218f else 0.0208f,
+                zRidge = if (isCardinal) 0.0234f else 0.0220f,
+                steps = 5
+            )
+        }
+
+        // Sculpted Omega Horseshoe Orbital Collar Framing the Central Star Crystal
+        boss(V3.ZERO, r = 0.0156f, low = 0.0142f, high = 0.0190f, sides = 16, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0158f,
+            width = 0.0015f,
+            low = 0.0154f,
+            high = 0.0220f,
+            fromDeg = -50f,
+            toDeg = 230f,
+            segments = 28
+        )
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0096f, -0.0124f), 0.0015f, 0.96f),
+                    CabCut(V2(sign * 0.0176f, -0.0124f), 0.0015f, 1.00f)
+                ),
+                low = 0.0154f,
+                high = 0.0220f,
+                bevel = 0.40f
+            )
+        }
+
+        // Central Faceted Celestial Compass-Star Crystal Core peaking at EXACT z = +0.02480m!
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0138f,
+            rDiagonal = 0.0108f,
+            rValley = 0.0068f,
+            zBase = 0.0168f,
+            zGirdle = 0.0196f,
+            zCrown1 = 0.0220f,
+            zCrown2 = 0.0235f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 9s. Midnight Casino PUSH Cap (Machine #20 — VZone Original):
+    //     Shared 36-flute CNC knurled outer watch bezel, beveled VIP casino-chip
+    //     ring with 12 distinct edge-spot notch bars, and a central raised
+    //     ruby-diamond facet peaking crisply at EXACT z = +0.02480m!
+    //     (x/y in [-0.04981, +0.04981], z in [0.00000, +0.02480] — exact 1e-5 m parity)
+    // -------------------------------------------------------------------------
+
+    fun buildMidnightCasinoPushCapMesh(engine: Engine): MeshData =
+        buildMidnightCasinoPushCapRaw().upload(engine)
+
+    internal fun buildMidnightCasinoPushCapRaw(): RawMesh = rawMesh {
+        // Exact 36-flute CNC knurled outer watch bezel + recessed VIP plaque chamber
+        pushCapKnurledBase(recessR = 0.0352f, recessZ = 0.0142f, outerRimZ = 0.0154f)
+
+        // Outer VIP Chip Rim Ring & Inner Roulette Medallion Bezel Ring
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0018f,
+            low = 0.0146f,
+            high = 0.0212f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0236f,
+            width = 0.0015f,
+            low = 0.0152f,
+            high = 0.0220f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+
+        // 12 Sculpted VIP Casino-Chip Edge-Spot Notches / Inlay Bars (every 30 deg)
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            val isStripe = i % 2 == 0
+            // Crisp radial casino-chip edge-spot inlay lug bridging outer bezel & medallion ring
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0248f, s * 0.0248f), if (isStripe) 0.0028f else 0.0018f, 1.00f),
+                    CabCut(V2(c * 0.0342f, s * 0.0342f), if (isStripe) 0.0032f else 0.0020f, 0.96f),
+                    CabCut(V2(c * 0.0416f, s * 0.0416f), if (isStripe) 0.0029f else 0.0019f, 0.84f)
+                ),
+                low = 0.0114f,
+                high = if (isStripe) 0.0218f else 0.0188f,
+                bevel = 0.36f
+            )
+            // Recessed casino-chip dot inlay inside each primary edge-spot bar
+            if (isStripe) {
+                boss(
+                    V3(c * 0.0295f, s * 0.0295f, 0f),
+                    r = 0.0018f,
+                    low = 0.0190f,
+                    high = 0.0226f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // 4 Cardinal Micro-Diamond Suit Pips nestled inside the VIP medallion ring
+        for (i in 0 until 4) {
+            val a = (i * 90.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            diamondGem(
+                cx = c * 0.0198f,
+                cy = s * 0.0198f,
+                cz = 0.0208f,
+                rx = 0.0019f,
+                ry = 0.0023f,
+                depthFront = 0.0018f,
+                depthBack = 0.0012f,
+                uBase = i / 4f
+            )
+        }
+
+        // Raised Octagonal Velvet-Gold Medallion Plinth & Sculpted Royal Spade Backing Collar
+        boss(V3.ZERO, r = 0.0168f, low = 0.0144f, high = 0.0194f, sides = 8, bevel = 0.24f)
+        val miniSpade = listOf(
+            V2(-0.0036f, -0.0132f),
+            V2(0.0036f, -0.0132f),
+            V2(0.0018f, -0.0076f),
+            V2(0.0078f, -0.0086f),
+            V2(0.0118f, -0.0044f),
+            V2(0.0110f, 0.0012f),
+            V2(0.0064f, 0.0086f),
+            V2(0.0000f, 0.0156f),
+            V2(-0.0064f, 0.0086f),
+            V2(-0.0110f, 0.0012f),
+            V2(-0.0118f, -0.0044f),
+            V2(-0.0078f, -0.0086f),
+            V2(-0.0018f, -0.0076f)
+        )
+        extrudeBeveledPoly(miniSpade, zBack = 0.0176f, zFront = 0.0216f, bevelXY = 0.0005f, bevelZ = 0.0008f)
+
+        // Hero Raised Faceted Ruby-Diamond Centerpiece peaking cleanly at EXACT z = +0.02480m!
+        royalDiamondFacet(
+            cx = 0f,
+            cy = 0.0008f,
+            rx = 0.0098f,
+            ry = 0.0132f,
+            zBase = 0.0190f,
+            zGirdle = 0.0212f,
+            zStep1 = 0.0232f,
+            zTable = 0.0244f,
+            zPeak = 0.0248f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 10. VZone Rotary Handle Base & Sculpted V-Spoke Knob
     // -------------------------------------------------------------------------
 
@@ -10629,6 +10882,482 @@ object GraphicaCabinetMeshes {
     }
 
     // -------------------------------------------------------------------------
+    // 21f9. Machine Gimmick #19: Cosmic Leviathan (VZone Original)
+    //       Sculpted celestial astrolabe ring + sweeping twin cosmic sea-serpent
+    //       fin-wings + central faceted Omega star crystal!
+    //       Exact envelope parity:
+    //       x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildCosmicLeviathanGimmickMesh(engine: Engine): MeshData =
+        buildCosmicLeviathanGimmickRaw().upload(engine)
+
+    internal fun buildCosmicLeviathanGimmickRaw(): RawMesh = rawMesh {
+        // 21f9-a. Celestial Astrolabe Ring & Twin Crossing Elliptical Armillary Arcs
+        boss(V3.ZERO, r = 0.0222f, low = 0.0142f, high = 0.0196f, sides = 24, bevel = 0.24f)
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0324f,
+            width = 0.0020f,
+            low = 0.0146f,
+            high = 0.0226f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        // Twin crossed tilted elliptical orbital astrolabe rings (±26 deg)
+        for (tiltDeg in floatArrayOf(-26f, 26f)) {
+            val tilt = tiltDeg * PI / 180.0
+            val ct = cos(tilt).toFloat()
+            val st = sin(tilt).toFloat()
+            val segs = 40
+            val ellipsePath = List(segs + 1) { i ->
+                val step = if (i == segs) 0 else i
+                val ang = 2.0 * PI * step / segs
+                val ex = cos(ang).toFloat() * 0.0332f
+                val ey = sin(ang).toFloat() * 0.0168f
+                CabCut(V2(ex * ct - ey * st, ex * st + ey * ct), 0.0014f, 0.96f)
+            }
+            sweep(ellipsePath, low = 0.0156f, high = 0.0222f, bevel = 0.40f, closed = true)
+        }
+
+        // 8 Astrolabe Degree-Tick Bridges & Alternating Celestial Diamond Markers
+        for (i in 0 until 8) {
+            val a = (i * 45.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0204f, s * 0.0204f), 0.0013f, 0.92f),
+                    CabCut(V2(c * 0.0324f, s * 0.0324f), 0.0016f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0220f,
+                bevel = 0.40f
+            )
+            if (i % 2 == 0) {
+                diamondGem(
+                    cx = c * 0.0324f,
+                    cy = s * 0.0324f,
+                    cz = 0.0222f,
+                    rx = 0.0022f,
+                    ry = 0.0022f,
+                    depthFront = 0.0018f,
+                    depthBack = 0.0013f,
+                    uBase = i / 8f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0324f, s * 0.0324f, 0f),
+                    r = 0.0018f,
+                    low = 0.0180f,
+                    high = 0.0230f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Zenith (+Y) & Nadir (-Y) Celestial Meridian Needle Spires peaking at EXACT y = ±0.0432m!
+        for (ySign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(0f, ySign * 0.0250f),
+                tip = V2(0f, ySign * 0.0432f),
+                archSign = 1f,
+                archAmt = 0f,
+                maxHalfW = 0.0044f,
+                zBack = 0.0146f,
+                zEdge = 0.0196f,
+                zCrown = 0.0232f,
+                zRidge = 0.0250f,
+                steps = 6
+            )
+            // Twin crescent astral cheek horns flanking zenith & nadir spires
+            for (xSign in listOf(-1f, 1f)) {
+                facetedCrystalPlume(
+                    root = V2(xSign * 0.0095f, ySign * 0.0290f),
+                    tip = V2(xSign * 0.0245f, ySign * 0.0398f),
+                    archSign = xSign * ySign,
+                    archAmt = 0.0014f,
+                    maxHalfW = 0.0024f,
+                    zBack = 0.0146f,
+                    zEdge = 0.0190f,
+                    zCrown = 0.0222f,
+                    zRidge = 0.0238f,
+                    steps = 5
+                )
+            }
+        }
+
+        // 21f9-b. Sweeping Twin Cosmic Sea-Serpent Fin-Wings (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            // Hydrodynamic armored leviathan shoulder mantle
+            val finMantle = listOf(
+                V2(sign * 0.0255f, 0.0195f),
+                V2(sign * 0.0485f, 0.0240f),
+                V2(sign * 0.0600f, 0.0105f),
+                V2(sign * 0.0560f, -0.0125f),
+                V2(sign * 0.0430f, -0.0215f),
+                V2(sign * 0.0255f, -0.0185f)
+            )
+            extrudeBeveledPoly(finMantle, zBack = 0.0142f, zFront = 0.0216f, bevelXY = 0.0011f, bevelZ = 0.0015f)
+
+            // HERO Sinuous Cosmic Sea-Serpent Dorsal Spine Horn arching to EXACT x = ±0.0868m!
+            imperialDragonHorn(
+                pts = arrayOf(
+                    V2(sign * 0.0250f, 0.0175f),
+                    V2(sign * 0.0385f, 0.0245f),
+                    V2(sign * 0.0545f, 0.0265f),
+                    V2(sign * 0.0705f, 0.0215f),
+                    V2(sign * 0.0815f, 0.0155f),
+                    V2(sign * 0.0868f, 0.0105f)
+                ),
+                rootHalfW = 0.0042f,
+                zBack = 0.0144f,
+                zEdge = 0.0200f,
+                zCrown = 0.0238f,
+                zRidge = 0.0254f,
+                knuckleCount = 3
+            )
+
+            // 4 Sweeping Cosmic Sea-Serpent Fin-Wing Plumes fanning beneath the dorsal spine
+            facetedCrystalPlume(
+                root = V2(sign * 0.0280f, 0.0210f),
+                tip = V2(sign * 0.0735f, 0.0365f),
+                archSign = sign,
+                archAmt = 0.0022f,
+                maxHalfW = 0.0033f,
+                zBack = 0.0146f,
+                zEdge = 0.0192f,
+                zCrown = 0.0226f,
+                zRidge = 0.0242f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0300f, 0.0055f),
+                tip = V2(sign * 0.0835f, -0.0020f),
+                archSign = sign,
+                archAmt = 0.0024f,
+                maxHalfW = 0.0040f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0232f,
+                zRidge = 0.0248f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0285f, -0.0085f),
+                tip = V2(sign * 0.0730f, -0.0195f),
+                archSign = -sign,
+                archAmt = 0.0020f,
+                maxHalfW = 0.0036f,
+                zBack = 0.0144f,
+                zEdge = 0.0192f,
+                zCrown = 0.0226f,
+                zRidge = 0.0242f,
+                steps = 6
+            )
+            facetedCrystalPlume(
+                root = V2(sign * 0.0245f, -0.0175f),
+                tip = V2(sign * 0.0565f, -0.0325f),
+                archSign = -sign,
+                archAmt = 0.0016f,
+                maxHalfW = 0.0030f,
+                zBack = 0.0142f,
+                zEdge = 0.0186f,
+                zCrown = 0.0218f,
+                zRidge = 0.0234f,
+                steps = 5
+            )
+
+            // Twin Celestial Fin-Shoulder Star Jewels
+            diamondGem(
+                cx = sign * 0.0465f,
+                cy = 0.0040f,
+                cz = 0.0232f,
+                rx = 0.0032f,
+                ry = 0.0028f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.35f
+            )
+            diamondGem(
+                cx = sign * 0.0425f,
+                cy = -0.0105f,
+                cz = 0.0226f,
+                rx = 0.0024f,
+                ry = 0.0022f,
+                depthFront = 0.0018f,
+                depthBack = 0.0012f,
+                uBase = 0.65f
+            )
+        }
+
+        // 21f9-c. Central Sculpted Omega Collar & Faceted Omega Star Crystal peaking at EXACT z = +0.0260m!
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0184f,
+            width = 0.0017f,
+            low = 0.0168f,
+            high = 0.0238f,
+            fromDeg = -50f,
+            toDeg = 230f,
+            segments = 32
+        )
+        for (sign in listOf(-1f, 1f)) {
+            sweep(
+                listOf(
+                    CabCut(V2(sign * 0.0110f, -0.0142f), 0.0018f, 0.96f),
+                    CabCut(V2(sign * 0.0212f, -0.0142f), 0.0018f, 1.00f)
+                ),
+                low = 0.0168f,
+                high = 0.0238f,
+                bevel = 0.42f
+            )
+        }
+        starSapphireBoss(
+            cx = 0f,
+            cy = 0f,
+            rCardinal = 0.0162f,
+            rDiagonal = 0.0128f,
+            rValley = 0.0076f,
+            zBase = 0.0180f,
+            zGirdle = 0.0208f,
+            zCrown1 = 0.0232f,
+            zCrown2 = 0.0248f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // 21f10. Machine Gimmick #20: Midnight Casino (VZone Original)
+    //        Sculpted luxury 24K roulette crown ring with 12 radial frets +
+    //        Art-Deco VIP chandelier wings + royal faceted diamond/spade emblem
+    //        centerpiece!
+    //        Exact envelope parity:
+    //        x in [-0.0868, +0.0868], y in [-0.0432, +0.0432], z in [0.0142, 0.0260]
+    // -------------------------------------------------------------------------
+
+    fun buildMidnightCasinoGimmickMesh(engine: Engine): MeshData =
+        buildMidnightCasinoGimmickRaw().upload(engine)
+
+    internal fun buildMidnightCasinoGimmickRaw(): RawMesh = rawMesh {
+        // 21f10-a. Luxury 24K Roulette Wheel Crown Ring with 12 Radial Frets
+        boss(V3.ZERO, r = 0.0234f, low = 0.0142f, high = 0.0192f, sides = 24, bevel = 0.24f)
+        // Outer roulette ball-track rim & inner pocket bezel collar
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0338f,
+            width = 0.0022f,
+            low = 0.0144f,
+            high = 0.0230f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 48
+        )
+        arc(
+            center = V2(0f, 0f),
+            radius = 0.0242f,
+            width = 0.0016f,
+            low = 0.0154f,
+            high = 0.0226f,
+            fromDeg = 0f,
+            toDeg = 360f,
+            segments = 36
+        )
+
+        // 12 Crisp Radial Roulette Pocket Frets + Alternating Canoe Ball Deflectors & Turret Rivets
+        for (i in 0 until 12) {
+            val a = (i * 30.0) * PI / 180.0
+            val c = cos(a).toFloat()
+            val s = sin(a).toFloat()
+            sweep(
+                listOf(
+                    CabCut(V2(c * 0.0236f, s * 0.0236f), 0.0014f, 0.94f),
+                    CabCut(V2(c * 0.0340f, s * 0.0340f), 0.0017f, 1.00f)
+                ),
+                low = 0.0156f,
+                high = 0.0228f,
+                bevel = 0.42f
+            )
+            if (i % 2 == 0) {
+                diamondGem(
+                    cx = c * 0.0338f,
+                    cy = s * 0.0338f,
+                    cz = 0.0224f,
+                    rx = 0.0022f,
+                    ry = 0.0022f,
+                    depthFront = 0.0019f,
+                    depthBack = 0.0013f,
+                    uBase = i / 12f
+                )
+            } else {
+                boss(
+                    V3(c * 0.0338f, s * 0.0338f, 0f),
+                    r = 0.0018f,
+                    low = 0.0184f,
+                    high = 0.0234f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // Top 3-Prong Royal Crown Finial peaking at EXACT y = +0.0432m
+        facetedCrystalPlume(
+            root = V2(0f, 0.0295f),
+            tip = V2(0f, 0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0044f,
+            zBack = 0.0148f,
+            zEdge = 0.0198f,
+            zCrown = 0.0234f,
+            zRidge = 0.0250f,
+            steps = 5
+        )
+        for (xSign in listOf(-1f, 1f)) {
+            facetedCrystalPlume(
+                root = V2(xSign * 0.0095f, 0.0298f),
+                tip = V2(xSign * 0.0188f, 0.0405f),
+                archSign = xSign,
+                archAmt = 0.0008f,
+                maxHalfW = 0.0028f,
+                zBack = 0.0148f,
+                zEdge = 0.0192f,
+                zCrown = 0.0224f,
+                zRidge = 0.0240f,
+                steps = 5
+            )
+        }
+        // Bottom Inverted Royal Diamond-Drop Finial peaking at EXACT y = -0.0432m
+        facetedCrystalPlume(
+            root = V2(0f, -0.0295f),
+            tip = V2(0f, -0.0432f),
+            archSign = 1f,
+            archAmt = 0f,
+            maxHalfW = 0.0042f,
+            zBack = 0.0148f,
+            zEdge = 0.0196f,
+            zCrown = 0.0232f,
+            zRidge = 0.0248f,
+            steps = 5
+        )
+
+        // 21f10-b. Flanking Luxury Art-Deco VIP Casino Plaque Wings (EXACT x in [-0.0868, +0.0868]!)
+        for (sign in listOf(-1f, 1f)) {
+            val vipPlaque = listOf(
+                V2(sign * 0.0280f, 0.0210f),
+                V2(sign * 0.0520f, 0.0245f),
+                V2(sign * 0.0640f, 0.0120f),
+                V2(sign * 0.0640f, -0.0120f),
+                V2(sign * 0.0520f, -0.0245f),
+                V2(sign * 0.0280f, -0.0210f)
+            )
+            extrudeBeveledPoly(vipPlaque, zBack = 0.0142f, zFront = 0.0214f, bevelXY = 0.0012f, bevelZ = 0.0015f)
+
+            // 3 Tiered Art-Deco Grand-Chandelier VIP Fan Wings per side
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0305f, 0.0165f),
+                tip = V2(sign * 0.0785f, 0.0315f),
+                archSign = sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0038f,
+                tipHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+            // HERO Equatorial VIP Wing Spear reaching EXACT x = ±0.0868m!
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0325f, 0.0000f),
+                tip = V2(sign * 0.0868f, 0.0000f),
+                archSign = 1f,
+                archAmt = 0f,
+                rootHalfW = 0.0044f,
+                tipHalfW = 0.0050f,
+                zBack = 0.0144f,
+                zEdge = 0.0200f,
+                zCrown = 0.0236f,
+                zRidge = 0.0252f,
+                steps = 6
+            )
+            artDecoFeatherBlade(
+                root = V2(sign * 0.0305f, -0.0165f),
+                tip = V2(sign * 0.0785f, -0.0315f),
+                archSign = -sign,
+                archAmt = 0.0012f,
+                rootHalfW = 0.0038f,
+                tipHalfW = 0.0044f,
+                zBack = 0.0144f,
+                zEdge = 0.0196f,
+                zCrown = 0.0230f,
+                zRidge = 0.0246f,
+                steps = 5
+            )
+
+            // Raised Art-Deco Roulette Chevron Trim & Inlaid Suit Diamond Gem on Each Wing Shoulder
+            diamondGem(
+                cx = sign * 0.0490f,
+                cy = 0.0000f,
+                cz = 0.0234f,
+                rx = 0.0034f,
+                ry = 0.0044f,
+                depthFront = 0.0020f,
+                depthBack = 0.0014f,
+                uBase = 0.50f
+            )
+            for (ySign in listOf(-1f, 1f)) {
+                boss(
+                    V3(sign * 0.0465f, ySign * 0.0128f, 0f),
+                    r = 0.0026f,
+                    low = 0.0198f,
+                    high = 0.0236f,
+                    sides = 8,
+                    bevel = 0.30f
+                )
+            }
+        }
+
+        // 21f10-c. Royal Sculpted Spade Backing Emblem + Faceted Ruby-Diamond Centerpiece (EXACT z = +0.0260m!)
+        val royalSpade = listOf(
+            V2(-0.0052f, -0.0175f),
+            V2(0.0052f, -0.0175f),
+            V2(0.0024f, -0.0100f),
+            V2(0.0048f, -0.0114f),
+            V2(0.0102f, -0.0116f),
+            V2(0.0148f, -0.0068f),
+            V2(0.0142f, -0.0002f),
+            V2(0.0092f, 0.0082f),
+            V2(0.0044f, 0.0142f),
+            V2(0.0000f, 0.0205f),
+            V2(-0.0044f, 0.0142f),
+            V2(-0.0092f, 0.0082f),
+            V2(-0.0142f, -0.0002f),
+            V2(-0.0148f, -0.0068f),
+            V2(-0.0102f, -0.0116f),
+            V2(-0.0048f, -0.0114f),
+            V2(-0.0024f, -0.0100f)
+        )
+        extrudeBeveledPoly(royalSpade, zBack = 0.0176f, zFront = 0.0234f, bevelXY = 0.0006f, bevelZ = 0.0010f)
+
+        royalDiamondFacet(
+            cx = 0f,
+            cy = 0.0010f,
+            rx = 0.0108f,
+            ry = 0.0142f,
+            zBase = 0.0202f,
+            zGirdle = 0.0226f,
+            zStep1 = 0.0246f,
+            zTable = 0.0256f,
+            zPeak = 0.0260f
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // 21g. Multi-Material Articulated Kinetic Crystal Wing / Lightning-Feather Half
     //      Anchored cleanly at pivot (0, 0, 0), extending outward to +X when isRight = true:
     //      x in [0.008, 0.084], y in [-0.022, +0.028], z in [0.0175, 0.0268]
@@ -12538,6 +13267,338 @@ object GraphicaCabinetMeshes {
         beveledBox(-1.050f, 1.050f, -0.476f, -0.468f, 0.168f, 0.184f, bevel = 0.0014f)
         beveledBox(-1.050f, 1.050f, -0.776f, -0.766f, 0.104f, 0.114f, bevel = 0.0014f)
     }
+
+    // -------------------------------------------------------------------------
+    // 30. Physical 3D Stackable Dolubako (玉箱 / ドル箱) — Local Origin (0,0,0),
+    //     Bottom Flush at y = 0.0f, Interlocks Cleanly when Stacked at dy = 0.084m!
+    //     Crate:      x in [-0.105, +0.105], y in [0.000, +0.088], z in [-0.069, +0.069]
+    //     Ball Mound: x in [-0.088, +0.088], y in [0.042, +0.104], z in [-0.054, +0.054]
+    // -------------------------------------------------------------------------
+
+    fun buildParlorDolubakoCrateMesh(engine: Engine): MeshData =
+        buildParlorDolubakoCrateRaw().upload(engine)
+
+    internal fun buildParlorDolubakoCrateRaw(): RawMesh = rawMesh {
+        // 30a. Sculpted watertight hollow tapered polycarbonate basket with:
+        //      - Recessed bottom stacking foot skirt (y in [0.000, 0.0074]) nesting cleanly at dy = 0.084m
+        //      - Tapered rectangular translucent basket wall (hollow cavity clears 0.088 x 0.054 ball mound!)
+        //      - Flared structural top lip rim (y in [0.078, 0.088], x in [-0.105, +0.105], z in [-0.069, +0.069])
+        roundedRectProfileY(
+            stations = listOf(
+                RoundedRectYStation(y = 0.0000f, hx = 0.0878f, hz = 0.0538f, cr = 0.0080f),
+                RoundedRectYStation(y = 0.0012f, hx = 0.0890f, hz = 0.0550f, cr = 0.0086f),
+                RoundedRectYStation(y = 0.0056f, hx = 0.0894f, hz = 0.0554f, cr = 0.0086f),
+                RoundedRectYStation(y = 0.0074f, hx = 0.0940f, hz = 0.0586f, cr = 0.0100f),
+                RoundedRectYStation(y = 0.0420f, hx = 0.0972f, hz = 0.0615f, cr = 0.0105f),
+                RoundedRectYStation(y = 0.0764f, hx = 0.1000f, hz = 0.0640f, cr = 0.0110f),
+                RoundedRectYStation(y = 0.0786f, hx = 0.1048f, hz = 0.0688f, cr = 0.0120f),
+                RoundedRectYStation(y = 0.0864f, hx = 0.1050f, hz = 0.0690f, cr = 0.0120f),
+                RoundedRectYStation(y = 0.0880f, hx = 0.1036f, hz = 0.0676f, cr = 0.0114f),
+                RoundedRectYStation(y = 0.0880f, hx = 0.0964f, hz = 0.0606f, cr = 0.0096f),
+                RoundedRectYStation(y = 0.0862f, hx = 0.0950f, hz = 0.0592f, cr = 0.0094f),
+                RoundedRectYStation(y = 0.0420f, hx = 0.0924f, hz = 0.0570f, cr = 0.0088f),
+                RoundedRectYStation(y = 0.0120f, hx = 0.0894f, hz = 0.0544f, cr = 0.0080f),
+                RoundedRectYStation(y = 0.0098f, hx = 0.0858f, hz = 0.0512f, cr = 0.0072f)
+            ),
+            cornerSegs = 4,
+            smoothWalls = false
+        )
+
+        // 30b. Molded ergonomic side carry handle bars on left & right ends (open finger grip under flared lip)
+        for (side in listOf(-1f, 1f)) {
+            val xIn = side * 0.0962f
+            val xOut = side * 0.1044f
+            // Twin side handle gusset brackets anchored into tapered end wall
+            for (zSign in listOf(-1f, 1f)) {
+                beveledBox(
+                    x0 = min(xIn, xOut),
+                    x1 = max(xIn, xOut),
+                    y0 = 0.0558f,
+                    y1 = 0.0772f,
+                    z0 = zSign * 0.0325f - 0.0040f,
+                    z1 = zSign * 0.0325f + 0.0040f,
+                    bevel = 0.0012f
+                )
+            }
+            // Ergonomic horizontal grab bar spanning between gussets (clear finger slot at y in [0.065, 0.077])
+            val xBarIn = side * 0.0992f
+            val xBarOut = side * 0.1046f
+            beveledBox(
+                x0 = min(xBarIn, xBarOut),
+                x1 = max(xBarIn, xBarOut),
+                y0 = 0.0562f,
+                y1 = 0.0648f,
+                z0 = -0.0355f,
+                z1 = 0.0355f,
+                bevel = 0.0016f
+            )
+            // Subtle end-wall lower vertical reinforcement ribs beneath handle gussets
+            for (zSign in listOf(-1f, 1f)) {
+                val ribZ = zSign * 0.0325f
+                val xBotIn = side * 0.0934f
+                val xBotOut = side * 0.0968f
+                val xTopIn = side * 0.0972f
+                val xTopOut = side * 0.1008f
+                loftY(
+                    listOf(
+                        YSection(0.0110f, min(xBotIn, xBotOut), max(xBotIn, xBotOut), ribZ - 0.0022f, ribZ + 0.0022f, 0.0007f),
+                        YSection(0.0545f, min(xTopIn, xTopOut), max(xTopIn, xTopOut), ribZ - 0.0022f, ribZ + 0.0022f, 0.0007f)
+                    )
+                )
+            }
+        }
+
+        // 30c. Subtle molded vertical structural stiffening ribs along front (+Z) & back (-Z) tapered walls
+        val ribXs = floatArrayOf(-0.072f, -0.048f, -0.024f, 0.000f, 0.024f, 0.048f, 0.072f)
+        for (zSide in listOf(-1f, 1f)) {
+            for (rx in ribXs) {
+                val zBotIn = zSide * 0.0580f
+                val zBotOut = zSide * 0.0616f
+                val zTopIn = zSide * 0.0628f
+                val zTopOut = zSide * 0.0664f
+                loftY(
+                    listOf(
+                        YSection(0.0110f, rx - 0.0022f, rx + 0.0022f, min(zBotIn, zBotOut), max(zBotIn, zBotOut), 0.0007f),
+                        YSection(0.0762f, rx - 0.0022f, rx + 0.0022f, min(zTopIn, zTopOut), max(zTopIn, zTopOut), 0.0007f)
+                    )
+                )
+            }
+        }
+    }
+
+    fun buildParlorDolubakoBallMoundMesh(engine: Engine): MeshData =
+        buildParlorDolubakoBallMoundRaw().upload(engine)
+
+    internal fun buildParlorDolubakoBallMoundRaw(): RawMesh = rawMesh {
+        // 30d. Smooth watertight curved chrome ball-bed pillow filling the Dolubako interior
+        //      x in [-0.088, +0.088], y in [0.042, +0.0958], z in [-0.054, +0.054]
+        roundedRectProfileY(
+            stations = listOf(
+                RoundedRectYStation(y = 0.0420f, hx = 0.0868f, hz = 0.0528f, cr = 0.0080f),
+                RoundedRectYStation(y = 0.0442f, hx = 0.0880f, hz = 0.0540f, cr = 0.0085f),
+                RoundedRectYStation(y = 0.0680f, hx = 0.0872f, hz = 0.0532f, cr = 0.0085f),
+                RoundedRectYStation(y = 0.0785f, hx = 0.0805f, hz = 0.0472f, cr = 0.0095f),
+                RoundedRectYStation(y = 0.0865f, hx = 0.0665f, hz = 0.0372f, cr = 0.0105f),
+                RoundedRectYStation(y = 0.0920f, hx = 0.0440f, hz = 0.0235f, cr = 0.0090f),
+                RoundedRectYStation(y = 0.0950f, hx = 0.0210f, hz = 0.0105f, cr = 0.0045f)
+            ),
+            cornerSegs = 4,
+            topCapY = 0.0958f,
+            smoothWalls = true
+        )
+
+        // 30e. 39 Gleaming Faceted Chrome Pachinko Balls (10x6 UV spheres, r = 0.0086m) packed
+        //      cheek-to-cheek across the top dome mound so IBL flashes across every stacked box!
+        //      Center hero ball peaks at EXACT y = 0.1040m!
+        val ballR = 0.0086f
+        fun placeMoundBall(bx: Float, bz: Float) {
+            val nx = bx / 0.084f
+            val nz = bz / 0.050f
+            val r2 = (nx * nx + nz * nz).coerceAtMost(1.05f)
+            val cy = 0.0954f - 0.0165f * r2
+            uvSphere(cx = bx, cy = cy, cz = bz, radius = ballR, lonSegs = 10, latSegs = 6)
+        }
+
+        // Center spine row (9 balls along z = 0)
+        for (i in -4..4) {
+            placeMoundBall(i * 0.0186f, 0.0000f)
+        }
+        // Inner staggered flanking rows (2 x 8 = 16 balls along z = ±0.0172m)
+        for (zSign in listOf(-1f, 1f)) {
+            for (k in 0 until 8) {
+                val bx = (-3.5f + k) * 0.0186f
+                placeMoundBall(bx, zSign * 0.0172f)
+            }
+        }
+        // Outer staggered flanking rows (2 x 7 = 14 balls along z = ±0.0342m)
+        for (zSign in listOf(-1f, 1f)) {
+            for (i in -3..3) {
+                placeMoundBall(i * 0.0186f, zSign * 0.0342f)
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 31. Deep Tokyo Parlor Hall Architecture & Physical 3D Overhead Seat Data
+    //     Lamp Console (台間データランプ実体3D) + 20-Flute Overhead Call Dome
+    //     Strictly clear of center cabinet (all verts y > 0.588m) & cameras!
+    // -------------------------------------------------------------------------
+
+    fun buildParlorHallDepthMesh(engine: Engine): MeshData =
+        buildParlorHallDepthRaw().upload(engine)
+
+    internal fun buildParlorHallDepthRaw(): RawMesh = rawMesh {
+        // 31a. Overhead Parlor Ceiling Louver Slats & Architectural Coffer Cross-Beams
+        //      x in [-1.42, +1.42], y in [0.855, 0.922], z in [-0.12, +0.58]
+        // Twin full-span longitudinal ceiling spine girders (rear & front fascia)
+        beveledBox(-1.420f, 1.420f, 0.858f, 0.922f, -0.120f, -0.068f, bevel = 0.0032f)
+        beveledBox(-1.420f, 1.420f, 0.858f, 0.922f, 0.528f, 0.580f, bevel = 0.0032f)
+        // Central longitudinal coffer tie-beam separating rear & front ceiling light bays
+        beveledBox(-1.418f, 1.418f, 0.878f, 0.921f, 0.210f, 0.254f, bevel = 0.0028f)
+
+        // 5 Transverse architectural coffer cross-beams framing all 3 seat bays + aisle ends
+        for (bx in floatArrayOf(-1.400f, -0.710f, 0.000f, 0.660f, 1.400f)) {
+            beveledBox(bx - 0.019f, bx + 0.019f, 0.855f, 0.919f, -0.114f, 0.574f, bevel = 0.0026f)
+        }
+
+        // 10 Sculpted parallel ceiling louver slats (rear & front banks, sitting cleanly below light panels y >= 0.894!)
+        val louverZs = floatArrayOf(
+            -0.036f, 0.012f, 0.060f, 0.108f, 0.156f,
+            0.296f, 0.344f, 0.392f, 0.440f, 0.488f
+        )
+        for (lz in louverZs) {
+            beveledBox(-1.376f, 1.376f, 0.860f, 0.890f, lz - 0.0075f, lz + 0.0075f, bevel = 0.0018f)
+        }
+
+        // 31b. Physical 3D Overhead Seat Data Lamp Unit mounted flush above center machine:
+        //      x in [-0.172, +0.172], y in [0.592, 0.706], z in [0.070, 0.112]
+        //      plus central top chrome beacon collar y in [0.698, 0.712]!
+        // Angled glossy gunmetal main counter housing (downward-tilted player-readable front fascia)
+        val centerCounterYZ = listOf(
+            V2(0.5920f, 0.0700f),
+            V2(0.5920f, 0.0940f),
+            V2(0.6060f, 0.0975f),
+            V2(0.6920f, 0.1030f),
+            V2(0.7040f, 0.1010f),
+            V2(0.7040f, 0.0700f)
+        )
+        extrudeBeveledPolyX(centerCounterYZ, xMin = -0.136f, xMax = 0.136f, bevelYZ = 0.0018f, bevelX = 0.0022f)
+
+        // Recessed 7-segment meter visor hood (upper anti-glare brow projecting cleanly to z = 0.1120m!)
+        beveledBox(-0.132f, 0.132f, 0.684f, 0.706f, 0.082f, 0.1120f, bevel = 0.0020f)
+        // Left & right stepped visor hood cheeks
+        beveledBox(-0.132f, -0.116f, 0.606f, 0.686f, 0.083f, 0.1095f, bevel = 0.0016f)
+        beveledBox(0.116f, 0.132f, 0.606f, 0.686f, 0.083f, 0.1095f, bevel = 0.0016f)
+        // Lower angled meter chin sill + 3 recessed tactile mini-menu buttons
+        beveledBox(-0.130f, 0.130f, 0.594f, 0.614f, 0.080f, 0.1055f, bevel = 0.0018f)
+        for (mx in floatArrayOf(-0.044f, 0.000f, 0.044f)) {
+            beveledBox(mx - 0.011f, mx + 0.011f, 0.598f, 0.608f, 0.1035f, 0.1085f, bevel = 0.0010f)
+        }
+        // Vertical 7-segment display mullions dividing BB / RB / Spin readout bays
+        for (mx in floatArrayOf(-0.042f, 0.042f)) {
+            beveledBox(mx - 0.0038f, mx + 0.0038f, 0.613f, 0.685f, 0.095f, 0.1045f, bevel = 0.0009f)
+        }
+
+        // Twin flanking call-indicator wing pods spanning exact x in [-0.172, -0.132] & [+0.132, +0.172]
+        for (side in listOf(-1f, 1f)) {
+            val xInner = side * 0.133f
+            val xOuter = side * 0.172f
+            val lo = min(xInner, xOuter)
+            val hi = max(xInner, xOuter)
+            if (side > 0f) {
+                loftX(
+                    listOf(
+                        CabXSection(lo, 0.598f, 0.698f, 0.072f, 0.1075f, 0.0022f),
+                        CabXSection(hi, 0.610f, 0.688f, 0.074f, 0.1030f, 0.0022f)
+                    )
+                )
+            } else {
+                loftX(
+                    listOf(
+                        CabXSection(lo, 0.610f, 0.688f, 0.074f, 0.1030f, 0.0022f),
+                        CabXSection(hi, 0.598f, 0.698f, 0.072f, 0.1075f, 0.0022f)
+                    )
+                )
+            }
+        }
+
+        // Central top turned chrome beacon collar (y in [0.698, 0.712], centered at cx=0, cz=0.092)
+        latheY(
+            segments = 36,
+            center = V3(0f, 0f, 0.092f),
+            rings = listOf(
+                CabRing(0.0000f, 0.6980f, 0f, -1f),
+                CabRing(0.0252f, 0.6980f, 0f, -1f),
+                CabRing(0.0260f, 0.6996f, 1f, 0f),
+                CabRing(0.0260f, 0.7086f, 1f, 0f),
+                CabRing(0.0250f, 0.7112f, 0.65f, 0.76f),
+                CabRing(0.0242f, 0.7120f, 0f, 1f),
+                CabRing(0.0230f, 0.7106f, -0.71f, 0.71f),
+                CabRing(0.0226f, 0.7062f, -1f, 0f),
+                CabRing(0.0000f, 0.7062f, 0f, 1f)
+            )
+        )
+        // Rear collar anchor lug tying the beacon turret cleanly to header canopy
+        beveledBox(-0.024f, 0.024f, 0.6985f, 0.7075f, 0.0715f, 0.0915f, bevel = 0.0014f)
+
+        // 31c. Flanking Neighbor Overhead Data-Lamp Silhouettes at x = -0.685 and x = +0.635
+        //      (y in [0.596, 0.694], z in [0.070, 0.102])
+        for (nx in floatArrayOf(-0.685f, 0.635f)) {
+            val neighborYZ = listOf(
+                V2(0.5960f, 0.0700f),
+                V2(0.5960f, 0.0910f),
+                V2(0.6840f, 0.0975f),
+                V2(0.6930f, 0.0960f),
+                V2(0.6930f, 0.0700f)
+            )
+            extrudeBeveledPolyX(neighborYZ, xMin = nx - 0.146f, xMax = nx + 0.146f, bevelYZ = 0.0018f, bevelX = 0.0022f)
+            // Neighbor upper visor brow & lower sill
+            beveledBox(nx - 0.144f, nx + 0.144f, 0.678f, 0.694f, 0.080f, 0.1020f, bevel = 0.0018f)
+            beveledBox(nx - 0.142f, nx + 0.142f, 0.5965f, 0.610f, 0.078f, 0.0990f, bevel = 0.0016f)
+            // Neighbor flanking call pods
+            for (side in listOf(-1f, 1f)) {
+                val p0 = nx + side * 0.144f
+                val p1 = nx + side * 0.168f
+                beveledBox(min(p0, p1), max(p0, p1), 0.602f, 0.688f, 0.072f, 0.0995f, bevel = 0.0018f)
+            }
+        }
+    }
+
+    fun buildParlorHallDepthLedMesh(engine: Engine): MeshData =
+        buildParlorHallDepthLedRaw().upload(engine)
+
+    internal fun buildParlorHallDepthLedRaw(): RawMesh = rawMesh {
+        // 31d. Glowing Recessed Warm-White/Cool-Cyan Overhead Ceiling Light-Panel Strips
+        //      (y in [0.892, 0.918], z in [0.08, 0.52]) — nestled above louvers & between cross-beams!
+        val bayRanges = arrayOf(
+            -1.350f to -0.750f,
+            -0.655f to -0.055f,
+            0.055f to 0.605f,
+            0.715f to 1.350f
+        )
+        for ((x0, x1) in bayRanges) {
+            // Rear ceiling light-panel strip
+            beveledBox(x0, x1, 0.896f, 0.918f, 0.080f, 0.188f, bevel = 0.0020f)
+            // Front ceiling light-panel strip
+            beveledBox(x0, x1, 0.892f, 0.916f, 0.300f, 0.520f, bevel = 0.0020f)
+        }
+
+        // 31e. Glowing Digital Accent Strips on Center 3D Overhead Seat Data-Lamp Visor
+        // 3 recessed 7-segment meter readout bars (BB / RB / Total Spins)
+        beveledBox(-0.108f, -0.052f, 0.634f, 0.664f, 0.0985f, 0.1050f, bevel = 0.0012f)
+        beveledBox(-0.032f, 0.032f, 0.632f, 0.666f, 0.0985f, 0.1055f, bevel = 0.0012f)
+        beveledBox(0.052f, 0.108f, 0.634f, 0.664f, 0.0985f, 0.1050f, bevel = 0.0012f)
+        // Upper visor crown digital accent strip
+        beveledBox(-0.124f, 0.124f, 0.690f, 0.698f, 0.1065f, 0.1120f, bevel = 0.0010f)
+        // Twin flanking vertical call-pod lens glow bars
+        beveledBox(-0.164f, -0.145f, 0.616f, 0.682f, 0.1025f, 0.1085f, bevel = 0.0012f)
+        beveledBox(0.145f, 0.164f, 0.616f, 0.682f, 0.1025f, 0.1085f, bevel = 0.0012f)
+
+        // Neighbor overhead data-lamp subtle glowing readout bars at x = -0.685 & +0.635
+        for (nx in floatArrayOf(-0.685f, 0.635f)) {
+            beveledBox(nx - 0.118f, nx + 0.118f, 0.632f, 0.660f, 0.0950f, 0.1010f, bevel = 0.0012f)
+            beveledBox(nx - 0.130f, nx + 0.130f, 0.681f, 0.689f, 0.0975f, 0.1025f, bevel = 0.0010f)
+        }
+    }
+
+    fun buildParlorOverheadCallDomeMesh(engine: Engine): MeshData =
+        buildParlorOverheadCallDomeRaw().upload(engine)
+
+    internal fun buildParlorOverheadCallDomeRaw(): RawMesh = rawMesh {
+        // 31f. Sculpted 20-Flute Translucent Call-Beacon Turret Dome mounted cleanly atop
+        //      the 3D Overhead Seat Data Lamp: cx = 0f, y in [0.706, 0.744], cz = 0.092f, r ≈ 0.024m!
+        flutedPatoDomeY(
+            segments = 80,
+            flutes = 20,
+            rBase = 0.0230f,
+            yBase = 0.7060f,
+            yCylTop = 0.7275f,
+            yApex = 0.7440f,
+            fluteAmp = 0.0010f,
+            cx = 0.0f,
+            cz = 0.0920f
+        )
+    }
 }
 
 // =============================================================================
@@ -12644,6 +13705,12 @@ private data class YSection(
     val zMin: Float,
     val zMax: Float,
     val bevel: Float
+)
+private data class RoundedRectYStation(
+    val y: Float,
+    val hx: Float,
+    val hz: Float,
+    val cr: Float
 )
 private data class Quat4(val x: Float, val y: Float, val z: Float, val w: Float)
 
@@ -15508,7 +16575,9 @@ private class CabinetMeshBuilder {
         yBase: Float,
         yCylTop: Float,
         yApex: Float,
-        fluteAmp: Float
+        fluteAmp: Float,
+        cx: Float = 0f,
+        cz: Float = 0f
     ) {
         data class DomeStation(val r: Float, val y: Float, val fluteScale: Float)
 
@@ -15543,13 +16612,13 @@ private class CabinetMeshBuilder {
         val grid = Array(ringCount) { row ->
             val st = stations[row]
             if (st.r == 0f) {
-                arrayOf(V3(0f, st.y, 0f))
+                arrayOf(V3(cx, st.y, cz))
             } else {
                 Array(segments + 1) { i ->
                     val wrap = i % segments
                     val ang = 2.0 * PI * wrap / segments
                     val rad = st.r + fluteAmp * st.fluteScale * cos(flutes * ang).toFloat()
-                    V3(sin(ang).toFloat() * rad, st.y, cos(ang).toFloat() * rad)
+                    V3(cx + sin(ang).toFloat() * rad, st.y, cz + cos(ang).toFloat() * rad)
                 }
             }
         }
@@ -15579,7 +16648,7 @@ private class CabinetMeshBuilder {
                     } else pCurr
                     val tRow = pAbove - pBelow
                     val rawN = tTheta.cross(tRow)
-                    val n = if (rawN.length() > 1e-10f) rawN.unit() else V3(pCurr.x, 0f, pCurr.z).unit()
+                    val n = if (rawN.length() > 1e-10f) rawN.unit() else V3(pCurr.x - cx, 0f, pCurr.z - cz).unit()
                     vertex(pCurr, n, i.toFloat() / segments, v)
                 }
             }
@@ -15597,6 +16666,172 @@ private class CabinetMeshBuilder {
                 }
             }
             previous = start
+        }
+    }
+
+    /**
+     * Watertight lofted rounded-rectangle profile stacked along Y (supports both hollow open-top
+     * basket walls via folded outer->rim->inner->floor profiles and convex dome pillows).
+     */
+    fun roundedRectProfileY(
+        stations: List<RoundedRectYStation>,
+        cornerSegs: Int = 4,
+        botCapY: Float = stations.first().y,
+        topCapY: Float = stations.last().y,
+        smoothWalls: Boolean = false
+    ) {
+        require(stations.size >= 2 && cornerSegs >= 1)
+        val n = 4 * (cornerSegs + 1)
+        val rings = Array(stations.size) { row ->
+            val st = stations[row]
+            val cr = minOf(st.cr, st.hx * 0.48f, st.hz * 0.48f).coerceAtLeast(1e-4f)
+            val ix = st.hx - cr
+            val iz = st.hz - cr
+            val pts = Array(n) { V3.ZERO }
+            var idx = 0
+            // 4 rounded corners in +theta (Z->X) order so (+theta) x (+Y) = outward!
+            val corners = arrayOf(
+                Triple(ix, iz, 0.0),
+                Triple(ix, -iz, PI * 0.5),
+                Triple(-ix, -iz, PI),
+                Triple(-ix, iz, PI * 1.5)
+            )
+            for ((cx, cz, startAng) in corners) {
+                for (s in 0..cornerSegs) {
+                    val ang = startAng + (PI * 0.5) * s / cornerSegs
+                    pts[idx++] = V3(cx + sin(ang).toFloat() * cr, st.y, cz + cos(ang).toFloat() * cr)
+                }
+            }
+            pts
+        }
+
+        if (smoothWalls) {
+            val rows = rings.size
+            val normAcc = Array(rows) { Array(n) { V3.ZERO } }
+            for (r in 0 until rows - 1) {
+                val r0 = rings[r]
+                val r1 = rings[r + 1]
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    val p00 = r0[i]
+                    val p01 = r0[j]
+                    val p11 = r1[j]
+                    val p10 = r1[i]
+                    val n1 = (p01 - p00).cross(p11 - p00)
+                    val n2 = (p11 - p00).cross(p10 - p00)
+                    normAcc[r][i] = normAcc[r][i] + n1 + n2
+                    normAcc[r][j] = normAcc[r][j] + n1
+                    normAcc[r + 1][j] = normAcc[r + 1][j] + n1 + n2
+                    normAcc[r + 1][i] = normAcc[r + 1][i] + n2
+                }
+            }
+            val gridIdx = Array(rows) { IntArray(n + 1) }
+            for (r in 0 until rows) {
+                val v = r.toFloat() / (rows - 1)
+                for (i in 0..n) {
+                    val w = i % n
+                    gridIdx[r][i] = vertex(rings[r][w], normAcc[r][w].unit(), i.toFloat() / n, v)
+                }
+            }
+            for (r in 0 until rows - 1) {
+                for (i in 0 until n) {
+                    quad(gridIdx[r][i], gridIdx[r][i + 1], gridIdx[r + 1][i + 1], gridIdx[r + 1][i])
+                }
+            }
+        } else {
+            for (r in 0 until rings.lastIndex) {
+                val r0 = rings[r]
+                val r1 = rings[r + 1]
+                val v0 = r.toFloat() / rings.lastIndex
+                val v1 = (r + 1).toFloat() / rings.lastIndex
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    facetQuad(r0[i], r0[j], r1[j], r1[i], i.toFloat() / n, v0, (i + 1).toFloat() / n, v1)
+                }
+            }
+        }
+
+        // Bottom closed cap (-Y outward) & top/inner-floor closed cap (+Y outward)
+        val pBot = V3(0f, botCapY, 0f)
+        val pTop = V3(0f, topCapY, 0f)
+        val firstRing = rings.first()
+        val lastRing = rings.last()
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            facetTri(pBot, firstRing[j], firstRing[i], 0.5f, 0.0f)
+            facetTri(lastRing[i], lastRing[j], pTop, 0.5f, 1.0f)
+        }
+    }
+
+    /** Watertight smooth UV sphere centered at `(cx, cy, cz)` revolved via [latheY]. */
+    fun uvSphere(
+        cx: Float,
+        cy: Float,
+        cz: Float,
+        radius: Float,
+        lonSegs: Int = 10,
+        latSegs: Int = 6
+    ) {
+        require(lonSegs >= 6 && latSegs >= 4)
+        val rings = buildList {
+            add(CabRing(0f, -radius, 0f, -1f))
+            for (k in 1 until latSegs) {
+                val phi = -PI * 0.5 + PI * k / latSegs
+                val c = cos(phi).toFloat()
+                val s = sin(phi).toFloat()
+                add(CabRing(radius * c, radius * s, c, s))
+            }
+            add(CabRing(0f, radius, 0f, 1f))
+        }
+        latheY(segments = lonSegs, rings = rings, center = V3(cx, cy, cz))
+    }
+
+    /**
+     * Watertight 8-point royal playing-card ruby-diamond jewel with crisp faceted girdle,
+     * stepped crown bevels, and sharp radiant apex peaking cleanly at [zPeak].
+     */
+    fun royalDiamondFacet(
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        zBase: Float,
+        zGirdle: Float,
+        zStep1: Float,
+        zTable: Float,
+        zPeak: Float
+    ) {
+        fun ring(scale: Float, z: Float): Array<V3> {
+            val a = rx * scale
+            val b = ry * scale
+            val sx = a * 0.52f
+            val sy = b * 0.52f
+            return arrayOf(
+                V3(cx + a, cy, z),
+                V3(cx + sx, cy + sy, z),
+                V3(cx, cy + b, z),
+                V3(cx - sx, cy + sy, z),
+                V3(cx - a, cy, z),
+                V3(cx - sx, cy - sy, z),
+                V3(cx, cy - b, z),
+                V3(cx + sx, cy - sy, z)
+            )
+        }
+        val r0 = ring(0.94f, zBase)
+        val r1 = ring(1.00f, zGirdle)
+        val r2 = ring(0.72f, zStep1)
+        val r3 = ring(0.38f, zTable)
+        val pBot = V3(cx, cy, zBase)
+        val pTop = V3(cx, cy, zPeak)
+        for (i in 0 until 8) {
+            val j = (i + 1) % 8
+            val u0 = i / 8f
+            val u1 = (i + 1) / 8f
+            facetTri(r0[j], r0[i], pBot, 0.5f, 0.0f)
+            facetQuad(r0[i], r0[j], r1[j], r1[i], u0, 0.1f, u1, 0.35f)
+            facetQuad(r1[i], r1[j], r2[j], r2[i], u0, 0.35f, u1, 0.70f)
+            facetQuad(r2[i], r2[j], r3[j], r3[i], u0, 0.70f, u1, 0.92f)
+            facetTri(r3[i], r3[j], pTop, 0.5f, 1.0f)
         }
     }
 

@@ -243,7 +243,9 @@ class GraphicaCabinetMeshesTest {
             "PrismAuroraGimmick" to GraphicaCabinetMeshes.buildPrismAuroraGimmickRaw(),
             "AbyssalTideGimmick" to GraphicaCabinetMeshes.buildAbyssalTideGimmickRaw(),
             "SolarEmperorGimmick" to GraphicaCabinetMeshes.buildSolarEmperorGimmickRaw(),
-            "CyberKruunGimmick" to GraphicaCabinetMeshes.buildCyberKruunGimmickRaw()
+            "CyberKruunGimmick" to GraphicaCabinetMeshes.buildCyberKruunGimmickRaw(),
+            "CosmicLeviathanGimmick" to GraphicaCabinetMeshes.buildCosmicLeviathanGimmickRaw(),
+            "MidnightCasinoGimmick" to GraphicaCabinetMeshes.buildMidnightCasinoGimmickRaw()
         )
         for ((name, raw) in gimmicks) {
             val stats = auditRawMesh(name, raw)
@@ -370,6 +372,8 @@ class GraphicaCabinetMeshesTest {
         val abyssalTide = auditRawMesh("AbyssalTidePushCap", GraphicaCabinetMeshes.buildAbyssalTidePushCapRaw())
         val solarEmperor = auditRawMesh("SolarEmperorPushCap", GraphicaCabinetMeshes.buildSolarEmperorPushCapRaw())
         val cyberKruun = auditRawMesh("CyberKruunPushCap", GraphicaCabinetMeshes.buildCyberKruunPushCapRaw())
+        val cosmicLeviathan = auditRawMesh("CosmicLeviathanPushCap", GraphicaCabinetMeshes.buildCosmicLeviathanPushCapRaw())
+        val midnightCasino = auditRawMesh("MidnightCasinoPushCap", GraphicaCabinetMeshes.buildMidnightCasinoPushCapRaw())
 
         assertWatertightSolid("GaroPushCap", garo)
         assertWatertightSolid("HanemonoPushCap", hanemono)
@@ -385,8 +389,10 @@ class GraphicaCabinetMeshesTest {
         assertWatertightSolid("AbyssalTidePushCap", abyssalTide)
         assertWatertightSolid("SolarEmperorPushCap", solarEmperor)
         assertWatertightSolid("CyberKruunPushCap", cyberKruun)
+        assertWatertightSolid("CosmicLeviathanPushCap", cosmicLeviathan)
+        assertWatertightSolid("MidnightCasinoPushCap", midnightCasino)
 
-        // Exact outer diameter & height match across all 18 machine PUSH caps (1e-5 m parity)
+        // Exact outer diameter & height match across all 20 machine PUSH caps (1e-5 m parity)
         for ((name, cap) in listOf(
             "HaouPushCap" to haou,
             "LupinPushCap" to lupin,
@@ -399,7 +405,9 @@ class GraphicaCabinetMeshesTest {
             "PrismAuroraPushCap" to prismAurora,
             "AbyssalTidePushCap" to abyssalTide,
             "SolarEmperorPushCap" to solarEmperor,
-            "CyberKruunPushCap" to cyberKruun
+            "CyberKruunPushCap" to cyberKruun,
+            "CosmicLeviathanPushCap" to cosmicLeviathan,
+            "MidnightCasinoPushCap" to midnightCasino
         )) {
             assertEquals("$name minX vs Garo", garo.minX, cap.minX, 1e-5f)
             assertEquals("$name maxX vs Garo", garo.maxX, cap.maxX, 1e-5f)
@@ -1979,5 +1987,161 @@ class GraphicaCabinetMeshesTest {
         assertTrue("Neighbor cabinets + hall surround spans full island width <= -1.12..+1.12", neighbors.minX <= -1.12f && neighbors.maxX >= 1.12f)
         assertTrue("Neighbor cabinets + hall grounds floor <= -0.78 and canopy >= 0.72", neighbors.minY <= -0.78f && neighbors.maxY >= 0.72f)
         assertTrue("Neighbor LEDs span flanking machines & counter cove", neighborLeds.minX <= -0.90f && neighborLeds.maxX >= 0.90f)
+    }
+
+    @Test
+    fun cosmicLeviathanAndMidnightCasinoGimmicksAreWatertightWithinStrictBounds() {
+        val leviRaw = GraphicaCabinetMeshes.buildCosmicLeviathanGimmickRaw()
+        val levi = auditRawMesh("CosmicLeviathanGimmick", leviRaw)
+        assertWatertightSolid("CosmicLeviathanGimmick", levi)
+
+        assertEquals("CosmicLeviathanGimmick minX", -0.0868f, levi.minX, 1e-5f)
+        assertEquals("CosmicLeviathanGimmick maxX", 0.0868f, levi.maxX, 1e-5f)
+        assertEquals("CosmicLeviathanGimmick minY", -0.0432f, levi.minY, 1e-5f)
+        assertEquals("CosmicLeviathanGimmick maxY", 0.0432f, levi.maxY, 1e-5f)
+        assertEquals("CosmicLeviathanGimmick minZ", 0.0142f, levi.minZ, 1e-5f)
+        assertEquals("CosmicLeviathanGimmick maxZ", 0.0260f, levi.maxZ, 1e-5f)
+        assertTrue("CosmicLeviathan wings must be symmetric in X", abs(levi.minX + levi.maxX) < 1e-5f)
+        assertTrue("CosmicLeviathan spires must be symmetric in Y", abs(levi.minY + levi.maxY) < 1e-5f)
+
+        val casinoRaw = GraphicaCabinetMeshes.buildMidnightCasinoGimmickRaw()
+        val casino = auditRawMesh("MidnightCasinoGimmick", casinoRaw)
+        assertWatertightSolid("MidnightCasinoGimmick", casino)
+
+        assertEquals("MidnightCasinoGimmick minX", -0.0868f, casino.minX, 1e-5f)
+        assertEquals("MidnightCasinoGimmick maxX", 0.0868f, casino.maxX, 1e-5f)
+        assertEquals("MidnightCasinoGimmick minY", -0.0432f, casino.minY, 1e-5f)
+        assertEquals("MidnightCasinoGimmick maxY", 0.0432f, casino.maxY, 1e-5f)
+        assertEquals("MidnightCasinoGimmick minZ", 0.0142f, casino.minZ, 1e-5f)
+        assertEquals("MidnightCasinoGimmick maxZ", 0.0260f, casino.maxZ, 1e-5f)
+        assertTrue("MidnightCasino wings must be symmetric in X", abs(casino.minX + casino.maxX) < 1e-5f)
+        assertTrue("MidnightCasino crown & drop must be symmetric in Y", abs(casino.minY + casino.maxY) < 1e-5f)
+    }
+
+    @Test
+    fun parlorDolubakoCrateAndBallMoundAreWatertightWithHollowInteriorAndCleanStacking() {
+        val crateRaw = GraphicaCabinetMeshes.buildParlorDolubakoCrateRaw()
+        val crate = auditRawMesh("ParlorDolubakoCrate", crateRaw)
+        assertWatertightSolid("ParlorDolubakoCrate", crate)
+
+        // Exact outer footprint centered at (0,0,0) with bottom flush at y = 0.0f
+        assertEquals("ParlorDolubakoCrate minX", -0.1050f, crate.minX, 1e-4f)
+        assertEquals("ParlorDolubakoCrate maxX", 0.1050f, crate.maxX, 1e-4f)
+        assertEquals("ParlorDolubakoCrate minY", 0.0000f, crate.minY, 1e-5f)
+        assertEquals("ParlorDolubakoCrate maxY", 0.0880f, crate.maxY, 1e-4f)
+        assertEquals("ParlorDolubakoCrate minZ", -0.0690f, crate.minZ, 1e-4f)
+        assertEquals("ParlorDolubakoCrate maxZ", 0.0690f, crate.maxZ, 1e-4f)
+
+        // Verify genuinely hollow interior (no crate vertex inside |x| < 0.088 && |z| < 0.054 && y > 0.013)
+        // AND verify recessed bottom stacking foot skirt fits cleanly inside upper rim at dy = 0.084m!
+        var maxFootX = 0f
+        var maxFootZ = 0f
+        val cv = crateRaw.vertices
+        for (i in 0 until crateRaw.vertexCount) {
+            val b = i * 9
+            val px = cv[b]; val py = cv[b + 1]; val pz = cv[b + 2]
+            if (py > 0.013f) {
+                assertTrue(
+                    "Dolubako crate vertex ($px,$py,$pz) intrudes into hollow ball interior",
+                    !(abs(px) < 0.0885f && abs(pz) < 0.0545f)
+                )
+            }
+            if (py <= 0.0058f) {
+                maxFootX = max(maxFootX, abs(px))
+                maxFootZ = max(maxFootZ, abs(pz))
+            }
+        }
+        assertTrue("Bottom stacking foot X ($maxFootX) must nest inside upper inner lip (0.095m)", maxFootX <= 0.090f)
+        assertTrue("Bottom stacking foot Z ($maxFootZ) must nest inside upper inner lip (0.059m)", maxFootZ <= 0.056f)
+
+        val moundRaw = GraphicaCabinetMeshes.buildParlorDolubakoBallMoundRaw()
+        val mound = auditRawMesh("ParlorDolubakoBallMound", moundRaw)
+        assertWatertightSolid("ParlorDolubakoBallMound", mound)
+
+        assertEquals("ParlorDolubakoBallMound minX", -0.0880f, mound.minX, 1e-4f)
+        assertEquals("ParlorDolubakoBallMound maxX", 0.0880f, mound.maxX, 1e-4f)
+        assertEquals("ParlorDolubakoBallMound minY", 0.0420f, mound.minY, 1e-4f)
+        assertEquals("ParlorDolubakoBallMound maxY", 0.1040f, mound.maxY, 1e-4f)
+        assertEquals("ParlorDolubakoBallMound minZ", -0.0540f, mound.minZ, 1e-4f)
+        assertEquals("ParlorDolubakoBallMound maxZ", 0.0540f, mound.maxZ, 1e-4f)
+    }
+
+    @Test
+    fun parlorHallDepthAndOverheadDataLampMeshesAreWatertightAndStrictlyClearCabinet() {
+        val hallRaw = GraphicaCabinetMeshes.buildParlorHallDepthRaw()
+        val hall = auditRawMesh("ParlorHallDepth", hallRaw)
+        assertWatertightSolid("ParlorHallDepth", hall)
+
+        val hallLedRaw = GraphicaCabinetMeshes.buildParlorHallDepthLedRaw()
+        val hallLed = auditRawMesh("ParlorHallDepthLed", hallLedRaw)
+        assertWatertightSolid("ParlorHallDepthLed", hallLed)
+
+        val domeRaw = GraphicaCabinetMeshes.buildParlorOverheadCallDomeRaw()
+        val dome = auditRawMesh("ParlorOverheadCallDome", domeRaw)
+        assertWatertightSolid("ParlorOverheadCallDome", dome)
+
+        // 1. Strict clearance from main cabinet (every vertex obeys y > 0.588 or |x| > 1.12 or z < -0.075)
+        for ((label, raw) in listOf("ParlorHallDepth" to hallRaw, "ParlorHallDepthLed" to hallLedRaw, "ParlorOverheadCallDome" to domeRaw)) {
+            val v = raw.vertices
+            for (i in 0 until raw.vertexCount) {
+                val b = i * 9
+                val px = v[b]; val py = v[b + 1]; val pz = v[b + 2]
+                assertTrue(
+                    "$label vertex ($px,$py,$pz) clips main cabinet zone",
+                    py > 0.588f || abs(px) > 1.12f || pz < -0.075f
+                )
+            }
+        }
+
+        // 2. Verify ceiling louvers & coffer cross-beams envelope
+        assertEquals("ParlorHallDepth minX", -1.420f, hall.minX, 1e-4f)
+        assertEquals("ParlorHallDepth maxX", 1.420f, hall.maxX, 1e-4f)
+        assertEquals("ParlorHallDepth minY", 0.592f, hall.minY, 1e-4f)
+        assertEquals("ParlorHallDepth maxY", 0.922f, hall.maxY, 1e-4f)
+        assertEquals("ParlorHallDepth minZ", -0.120f, hall.minZ, 1e-4f)
+        assertEquals("ParlorHallDepth maxZ", 0.580f, hall.maxZ, 1e-4f)
+
+        // Verify center 3D overhead data lamp housing (x in [-0.172,+0.172], y in [0.592,0.706], z in [0.070,0.112])
+        // and central top chrome beacon collar (y in [0.698, 0.712], centered at cz = 0.092, rOuter = 0.0260m)
+        var lampMinX = Float.POSITIVE_INFINITY
+        var lampMaxX = Float.NEGATIVE_INFINITY
+        var lampMinY = Float.POSITIVE_INFINITY
+        var lampMaxY = Float.NEGATIVE_INFINITY
+        var housingMinZ = Float.POSITIVE_INFINITY
+        var housingMaxZ = Float.NEGATIVE_INFINITY
+        var collarMaxR = 0f
+        val hv = hallRaw.vertices
+        for (i in 0 until hallRaw.vertexCount) {
+            val b = i * 9
+            val px = hv[b]; val py = hv[b + 1]; val pz = hv[b + 2]
+            if (abs(px) <= 0.20f && py < 0.75f) {
+                lampMinX = min(lampMinX, px); lampMaxX = max(lampMaxX, px)
+                lampMinY = min(lampMinY, py); lampMaxY = max(lampMaxY, py)
+                if (py < 0.698f || abs(px) > 0.030f) {
+                    housingMinZ = min(housingMinZ, pz)
+                    housingMaxZ = max(housingMaxZ, pz)
+                } else if (py > 0.7076f) {
+                    collarMaxR = max(collarMaxR, sqrt(px * px + (pz - 0.092f) * (pz - 0.092f)))
+                }
+            }
+        }
+        assertEquals("Overhead DataLamp minX", -0.172f, lampMinX, 1e-4f)
+        assertEquals("Overhead DataLamp maxX", 0.172f, lampMaxX, 1e-4f)
+        assertEquals("Overhead DataLamp minY", 0.592f, lampMinY, 1e-4f)
+        assertEquals("Overhead DataLamp maxY (beacon collar)", 0.712f, lampMaxY, 1e-4f)
+        assertEquals("Overhead DataLamp housing minZ", 0.070f, housingMinZ, 1e-4f)
+        assertEquals("Overhead DataLamp housing maxZ", 0.112f, housingMaxZ, 1e-4f)
+        assertEquals("Overhead DataLamp beacon collar outer radius", 0.0260f, collarMaxR, 1e-4f)
+
+        // 3. Verify recessed ceiling light-panel strips & data-lamp LED strips
+        assertTrue("ParlorHallDepthLed ceiling strips reach y <= 0.918", hallLed.maxY in 0.916f..0.9185f)
+        assertTrue("ParlorHallDepthLed ceiling strips reach z <= 0.520", hallLed.maxZ in 0.519f..0.521f)
+
+        // 4. Verify 20-flute translucent call-beacon turret dome atop the center 3D overhead data lamp
+        assertEquals("ParlorOverheadCallDome minY", 0.7060f, dome.minY, 1e-5f)
+        assertEquals("ParlorOverheadCallDome maxY", 0.7440f, dome.maxY, 1e-5f)
+        assertTrue("ParlorOverheadCallDome symmetric in X", abs(dome.minX + dome.maxX) < 1e-5f)
+        assertEquals("ParlorOverheadCallDome outer flute crest radius", 0.0240f, dome.maxX, 1e-4f)
+        assertEquals("ParlorOverheadCallDome center Z", 0.0920f, (dome.minZ + dome.maxZ) * 0.5f, 1e-5f)
     }
 }
