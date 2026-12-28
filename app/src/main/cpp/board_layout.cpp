@@ -113,8 +113,8 @@ void addDigipachiOuterFrameAndRightHighway(BoardLayout& board) {
     }
 
     // Lower collector gutter walls -> Center Out (0.0, 0.056)
-    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
-    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.24f, 0.12f, RailKind::GutterWall);
+    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.18f, 0.14f, RailKind::GutterWall);
     addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
 
     // Top pitched arch roof of Center LCD Frame + solid Right Divider Wall
@@ -158,7 +158,7 @@ void addDigipachiOuterFrameAndRightHighway(BoardLayout& board) {
     board.pockets.push_back({0.148f, 0.352f, 0.0120f, 0.0360f, 0.352f, 0, PocketKind::ThroughGate});
     board.pockets.push_back({0.144f, 0.228f, 0.0145f, 0.0175f, 0.236f, 2, PocketKind::RightDenchu});
     board.pockets.push_back({0.126f, 0.142f, 0.0250f, 0.0270f, 0.150f, 15, PocketKind::RightAttacker});
-    board.pockets.push_back({0.0f, 0.056f, 0.0165f, 0.0190f, 0.064f, 0, PocketKind::Out});
+    board.pockets.push_back({0.0f, 0.056f, 0.0195f, 0.0220f, 0.072f, 0, PocketKind::Out});
 
     // Dedicated Right-Shooting Highway guide pins
     addPin(board.pins, 0.122f, 0.330f, PinGroup::RightRoute, 0.016f);
@@ -228,9 +228,9 @@ BoardLayout createStandardVZoneBoard() {
     // 3. LOWER COLLECTOR GUTTER WALLS (底面アウト誘導レール) -> Center Out (0.0, 0.056)
     // -------------------------------------------------------------------------
     // Bottom-left sloped collector rail (steep ~15 deg, wide clearance under LeftSide pocket)
-    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.24f, 0.12f, RailKind::GutterWall);
     // Bottom-right sloped collector rail from (+0.182, 0.145) -> (+0.022, 0.058)
-    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.18f, 0.14f, RailKind::GutterWall);
     // Safety floor below Center Out
     addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
 
@@ -348,8 +348,8 @@ BoardLayout createStandardVZoneBoard() {
     board.pockets.push_back({0.144f, 0.228f, 0.0145f, 0.0175f, 0.236f, 2, PocketKind::RightDenchu});
     // Station 3 — GIANT 58 mm Motorized Right Attacker (大アタッカー, open via setAttackerOpen)
     board.pockets.push_back({0.126f, 0.142f, 0.0250f, 0.0270f, 0.150f, 15, PocketKind::RightAttacker});
-    // Center Out Pocket (アウト口)
-    board.pockets.push_back({0.0f, 0.056f, 0.0165f, 0.0190f, 0.064f, 0, PocketKind::Out});
+    // Center Out Pocket (アウト口: full 44mm collector funnel mouth catches fast gutter rollers cleanly!)
+    board.pockets.push_back({0.0f, 0.056f, 0.0195f, 0.0220f, 0.072f, 0, PocketKind::Out});
 
     // -------------------------------------------------------------------------
     // 8. ASYMMETRIC MODERN JAPANESE BRASS PIN ARRAY (真鍮釘配列)
