@@ -498,7 +498,7 @@ constexpr int8_t kHaouArpMidi[4][4] = {
 };
 
 // ============================================================================
-// Theme 7: LUPIN_FUNK (Tokyo-Parlor Lupin Acid-Jazz / Funk Horn Big-Band Heist)
+// Theme 7: LUPIN_FUNK (Tokyo-Parlor Phantom Acid-Jazz / Funk Horn Big-Band Heist)
 // ============================================================================
 // D minor / D Dorian jazz-funk: 138 BPM Normal / 148 BPM Reach / 158 BPM FEVER & GOLD RUSH
 // Half-bar Rhodes electric piano jazz voicings [halfBar][3]
@@ -583,7 +583,7 @@ constexpr int8_t kLupinBattleHarmMidi[64] = {
     79,  0,  0, 81,  0,  0, 85,  0,  0,  0, 85,  0, 79,  0, 79,  0
 };
 
-// Mode 2 (158 BPM FEVER Big-Band): Iconic syncopated Lupin acid-jazz horn shout melody
+// Mode 2 (158 BPM FEVER Big-Band): Iconic syncopated Phantom acid-jazz horn shout melody
 constexpr int8_t kLupinBonusBassMidi[64] = {
     38,  0, 50,  0, 38,  0, 41, 43, 45,  0, 50,  0, 48,  0, 45, 43,
     43,  0, 55,  0, 43,  0, 47, 45, 43,  0, 55,  0, 50,  0, 47, 45,
@@ -8665,7 +8665,7 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
     }
 
     // ========================================================================
-    // Theme 7: LUPIN_FUNK (Tokyo-Parlor Lupin Acid-Jazz / Funk Horn Big-Band)
+    // Theme 7: LUPIN_FUNK (Tokyo-Parlor Phantom Acid-Jazz / Funk Horn Big-Band)
     // ========================================================================
     if (theme == 7) {
         const int8_t* bassTbl = kLupinIdleBassMidi;
@@ -8744,7 +8744,7 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
             bgm_.bassFilterEnv = bgm_.bassAccent ? 1.0f : 0.68f;
         }
 
-        // 5. Iconic Lupin brass horn section stabs (syncopated minor-7th / sharp-9th horn riffs!)
+        // 5. Iconic Phantom brass horn section stabs (syncopated minor-7th / sharp-9th horn riffs!)
         int8_t leadMidi = leadTbl[step64];
         if (leadMidi > 0) {
             bgm_.leadFreq = midiToHz(leadMidi);
@@ -11741,7 +11741,7 @@ void AudioEngine::renderBgmSample(
         bgm_.bassEnv = 0.0f;
     }
 
-    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Eva/Hanemono/Haou Battle leads, and Themes 7..15 all modes)
+    // 4. Theme-Distinct Lead Synth (Modes 2 & 3, plus Theme 1/5/6 Battle leads, and Themes 7..15 all modes)
     float leadL = 0.0f;
     float leadR = 0.0f;
     const bool allowLead = (targetMode == 2 || targetMode == 3 ||
@@ -12152,7 +12152,7 @@ void AudioEngine::renderBgmSample(
             bgm_.leadEnv *= bgm_.dLeadMarimba;
             bgm_.leadAttackEnv *= bgm_.dLeadAttack;
         } else if (theme == 1) {
-            // Eva Impact: Soaring Brass-Fifth Heroic Horn Lead!
+            // Theme 1 (Valkyrie Impact): Soaring Brass-Fifth Heroic Horn Lead!
             float incL = (bgm_.leadFreq * 0.9950f) * dt;
             float incR = (bgm_.leadFreq * 1.0050f) * dt;
             float incSub = (bgm_.leadFreq * 0.5f) * dt;
@@ -12275,7 +12275,7 @@ void AudioEngine::renderBgmSample(
         bgm_.leadEnv = 0.0f;
     }
 
-    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Lupin Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass / Valkyrie / Pharaoh / Prism / Abyssal Pads
+    // 5. Tension String / Orchestral / Gothic Choir / Vintage Jazz Organ Pad / Phantom Rhodes / Stellar Choir / Raijin Storm / Dragon Imperial Brass / Valkyrie / Pharaoh / Prism / Abyssal Pads
     float padL = 0.0f;
     float padR = 0.0f;
     const bool allowPad = (targetMode == 1 || theme == 2 || theme == 6 || theme == 7 || theme >= 9);
