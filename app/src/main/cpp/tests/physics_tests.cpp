@@ -1092,9 +1092,465 @@ void testPlasticGuideChutesAndMultiPowerRapidFire() {
     std::cout << "[PASS] testPlasticGuideChutesAndMultiPowerRapidFire\n";
 }
 
+void testAll6BoardModesDistinctGeometryAndRightShoot() {
+    // 1. Verify mode classification helpers
+    assert(isDigipachiMode(kBoardModeDigipachi) && !isHanemonoMode(kBoardModeDigipachi));
+    assert(!isDigipachiMode(kBoardModeHanemono) && isHanemonoMode(kBoardModeHanemono));
+    assert(isDigipachiMode(kBoardModeOceanWide) && !isHanemonoMode(kBoardModeOceanWide));
+    assert(isDigipachiMode(kBoardModeCyberSlalom) && !isHanemonoMode(kBoardModeCyberSlalom));
+    assert(isDigipachiMode(kBoardModeGoldMiniKruun) && !isHanemonoMode(kBoardModeGoldMiniKruun));
+    assert(!isDigipachiMode(kBoardModeHanemonoRoulette) && isHanemonoMode(kBoardModeHanemonoRoulette));
+
+    // 2. Snapshot geometry fingerprints across all 6 modes and verify every pair is genuinely distinct
+    struct ModeFingerprint {
+        size_t pinCount = 0;
+        size_t railCount = 0;
+        size_t windmillCount = 0;
+        size_t pocketCount = 0;
+        double pinCoordHash = 0.0;
+    };
+    ModeFingerprint fp[kBoardModeCount];
+
+    for (int32_t m = 0; m < kBoardModeCount; ++m) {
+        PhysicsWorld w(5000ULL + static_cast<uint64_t>(m));
+        w.setBoardMode(m);
+        assert(w.boardMode() == m);
+        const auto& b = w.board();
+        fp[m].pinCount = b.pins.size();
+        fp[m].railCount = b.rails.size();
+        fp[m].windmillCount = b.windmills.size();
+        fp[m].pocketCount = b.pockets.size();
+        double h = 0.0;
+        for (size_t i = 0; i < b.pins.size(); ++i) {
+            h += static_cast<double>(b.pins[i].x) * (13.0 + static_cast<double>(i) * 0.37) +
+                 static_cast<double>(b.pins[i].y) * (29.0 + static_cast<double>(i) * 0.71);
+        }
+        fp[m].pinCoordHash = h;
+        assert(fp[m].pinCount >= 35 && fp[m].railCount >= 90 && fp[m].windmillCount >= 2);
+        std::cout << "  [Mode " << m << "] pins=" << fp[m].pinCount
+                  << " rails=" << fp[m].railCount
+                  << " mills=" << fp[m].windmillCount
+                  << " pockets=" << fp[m].pocketCount << "\n";
+
+        // Mode-specific architectural checks
+        if (m == kBoardModeOceanWide) {
+            assert(b.windmills.size() == 3);
+            assert(std::abs(b.windmills[0].radius - 0.0170f) < 1e-5f);
+            assert(std::abs(b.windmills[2].radius - 0.0170f) < 1e-5f);
+            int leftSidePockets = 0;
+            for (const auto& pk : b.pockets) {
+                if (pk.kind == PocketKind::LeftSide) ++leftSidePockets;
+            }
+            assert(leftSidePockets == 2 && "Mode 2 OceanWide must have 2 LeftSide bonus pockets");
+        } else if (m == kBoardModeCyberSlalom) {
+            assert(b.windmills.size() == 3);
+            assert(std::abs(b.windmills[2].x - (-0.044f)) < 1e-5f &&
+                   std::abs(b.windmills[2].y - 0.186f) < 1e-5f &&
+                   std::abs(b.windmills[2].radius - 0.0135f) < 1e-5f);
+            int highElasticBumpers = 0;
+            for (const auto& r : b.rails) {
+                if (r.kind == RailKind::YakumonoAcrylic && r.restitution >= 0.50f && r.halfThickness >= 0.0023f) {
+                    ++highElasticBumpers;
+                }
+            }
+            assert(highElasticBumpers == 2 && "Mode 3 CyberSlalom must have twin high-elasticity slalom bumper bars");
+        } else if (m == kBoardModeGoldMiniKruun) {
+            assert(std::abs(b.kruun.centerX - 0.0f) < 1e-5f && std::abs(b.kruun.centerY - 0.194f) < 1e-5f);
+            assert(std::abs(b.kruun.dishRadius - 0.028f) < 1e-5f);
+        } else if (m == kBoardModeHanemonoRoulette) {
+            assert(std::abs(b.vGate.pivotX - 0.0f) < 1e-5f && std::abs(b.vGate.pivotY - 0.332f) < 1e-5f);
+            assert(std::abs(b.vGate.armLength - 0.020f) < 1e-5f && std::abs(b.vGate.angularFreq - 2.6f) < 1e-5f);
+            assert(std::abs(b.kruun.centerY - 0.254f) < 1e-5f && std::abs(b.kruun.dishRadius - 0.042f) < 1e-5f);
+            int leftPins = 0, rightPins = 0;
+            for (const auto& p : b.pins) {
+                if (p.x < -1e-4f) ++leftPins;
+                else if (p.x > 1e-4f) ++rightPins;
+            }
+            assert(leftPins > 20 && leftPins == rightPins && "Mode 5 Roulette Hanemono pins must be strictly symmetric");
+        }
+    }
+
+    for (int i = 0; i < kBoardModeCount; ++i) {
+        for (int j = i + 1; j < kBoardModeCount; ++j) {
+            bool distinct = (fp[i].pinCount != fp[j].pinCount) ||
+                            (fp[i].railCount != fp[j].railCount) ||
+                            (fp[i].windmillCount != fp[j].windmillCount) ||
+                            (std::abs(fp[i].pinCoordHash - fp[j].pinCoordHash) > 0.05);
+            assert(distinct && "Every pair of board modes must have genuinely distinct physical geometry");
+        }
+    }
+
+    // 3. Verify 100% Right-Shoot reliability (leftDrops == 0, timeouts == 0) at p = 0.92 across ALL 4 Digipachi modes
+    //    AND verify clean left-shoot (p = 0.50) across all 4 Digipachi modes (0 timeouts, 0 LCD crossings)!
+    const int32_t digipachiModes[4] = {
+        kBoardModeDigipachi, kBoardModeOceanWide, kBoardModeCyberSlalom, kBoardModeGoldMiniKruun
+    };
+    for (int32_t m : digipachiModes) {
+        // Right-shoot 60 continuous balls at p = 0.92 with Attacker open
+        {
+            PhysicsWorld w(60000ULL + static_cast<uint64_t>(m) * 77ULL);
+            w.setBoardMode(m);
+            w.setAttackerOpen(true);
+            w.setHandleState(0.92f, true);
+
+            int leftDrops = 0;
+            std::vector<bool> sawLeft(512, false);
+            auto checkLeft = [&]() {
+                for (const auto& b : w.balls()) {
+                    if (!b.active || !b.exitedLauncher) continue;
+                    bool onLeft = (b.pos.y < 0.415f) &&
+                        ((b.pos.x < 0.080f && b.pos.y > 0.160f) || (b.pos.x < -0.025f && b.pos.y > 0.080f));
+                    if (onLeft && b.id < sawLeft.size() && !sawLeft[b.id]) {
+                        sawLeft[b.id] = true;
+                        ++leftDrops;
+                    }
+                }
+            };
+
+            int guard = 480 * 80;
+            while (w.telemetry().ballsFired < 60 && guard-- > 0) {
+                w.stepFixed(constants::kSubstepDt);
+                checkLeft();
+            }
+            assert(w.telemetry().ballsFired == 60);
+            w.setHandleState(0.92f, false);
+            for (int step = 0; step < 480 * 16; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                checkLeft();
+                if (w.telemetry().activeBalls == 0) break;
+            }
+            auto t = w.telemetry();
+            std::cout << "  [RightShoot Mode " << m << " p=0.92] leftDrops=" << leftDrops
+                      << " thr=" << t.throughHits << " atk=" << t.attackerHits
+                      << " rDrop=" << t.rightHighwayDrops << " to=" << t.timeoutCount << "\n";
+            assert(leftDrops == 0 && "All 4 Digipachi modes must have ZERO left drops at p=0.92");
+            assert(t.activeBalls == 0 && t.timeoutCount == 0);
+            assert(t.rightHighwayDrops == 60 && t.throughHits >= 58 && t.attackerHits >= 54);
+        }
+
+        // Left-shoot 48 single balls at p = 0.50: 0 timeouts, 0 LCD interior crossings, 0 false right-highway drops
+        {
+            int timeouts = 0;
+            int lcdHits = 0;
+            int falseRight = 0;
+            int hesoTotal = 0;
+            int sideTotal = 0;
+            int kruunTotal = 0;
+            for (int s = 1; s <= 48; ++s) {
+                PhysicsWorld w(70000ULL + static_cast<uint64_t>(m) * 997ULL + static_cast<uint64_t>(s) * 1315423911ULL);
+                w.setBoardMode(m);
+                assert(w.fireBall(0.50f));
+                for (int step = 0; step < 480 * 16; ++step) {
+                    w.stepFixed(constants::kSubstepDt);
+                    const auto& b = w.balls()[0];
+                    if (!b.active) break;
+                    // Strict sealed LCD core above any warp chute ceiling (x in [-0.042, +0.080], y in [0.252, 0.415])
+                    if (b.pos.x > -0.042f && b.pos.x < 0.080f && b.pos.y > 0.252f && b.pos.y < 0.415f) {
+                        ++lcdHits;
+                    }
+                }
+                auto t = w.telemetry();
+                if (t.activeBalls != 0) {
+                    const auto& b = w.balls()[0];
+                    std::cerr << "ACTIVE BALL on Mode " << m << " seed=" << s
+                              << " pos=(" << b.pos.x << "," << b.pos.y << "," << b.pos.z << ")"
+                              << " vel=(" << b.vel.x << "," << b.vel.y << ")"
+                              << " inKruun=" << b.inKruun << " age=" << b.age << std::endl;
+                }
+                timeouts += t.timeoutCount;
+                falseRight += t.rightHighwayDrops;
+                hesoTotal += t.hesoHits;
+                sideTotal += t.sideHits;
+                kruunTotal += t.kruunCount;
+                assert(t.activeBalls == 0);
+            }
+            std::cout << "  [LeftShoot  Mode " << m << " p=0.50] heso=" << hesoTotal
+                      << " side=" << sideTotal << " kruun=" << kruunTotal
+                      << " lcd=" << lcdHits << " falseR=" << falseRight << " to=" << timeouts << "\n";
+            assert(timeouts == 0 && "Zero timeouts during left-shoot across all 4 Digipachi modes");
+            assert(lcdHits == 0 && "Zero LCD interior crossings across all 4 Digipachi modes");
+            assert(falseRight == 0 && "Zero false right-highway triggers during left-shoot");
+        }
+    }
+
+    // 4. Verify 3rd windmill rotates on Mode 2 & Mode 3 and reports via thirdWindmillAngle telemetry
+    {
+        PhysicsWorld w2(60200ULL);
+        w2.setBoardMode(kBoardModeOceanWide);
+        float initAngle = w2.telemetry().thirdWindmillAngle;
+        w2.spawnBallAt({-0.092f, 0.232f, constants::kBallRadius}, {-0.05f, -0.85f, 0.0f}, true);
+        for (int step = 0; step < 180; ++step) w2.stepFixed(constants::kSubstepDt);
+        assert(std::abs(w2.telemetry().thirdWindmillAngle - initAngle) > 0.08f &&
+               "Mode 2 3rd Ocean Windmill must spin and report thirdWindmillAngle");
+
+        PhysicsWorld w3(60300ULL);
+        w3.setBoardMode(kBoardModeCyberSlalom);
+        float initAngle3 = w3.telemetry().thirdWindmillAngle;
+        w3.spawnBallAt({-0.052f, 0.214f, constants::kBallRadius}, {0.04f, -0.85f, 0.0f}, true);
+        for (int step = 0; step < 180; ++step) w3.stepFixed(constants::kSubstepDt);
+        assert(std::abs(w3.telemetry().thirdWindmillAngle - initAngle3) > 0.12f &&
+               "Mode 3 Central Low-Inertia Speed-Diverter Spinner must spin briskly and report thirdWindmillAngle");
+    }
+
+    std::cout << "[PASS] testAll6BoardModesDistinctGeometryAndRightShoot\n";
+}
+
+void testMode4MiniKruunAndMode5RouletteVWheel() {
+    // 1. Mode 4 (Gold Mini-Kruun): warp balls enter 56mm Mini-Kruun, swirl cleanly, and drop onto Heso!
+    {
+        PhysicsWorld w(40404ULL);
+        w.setBoardMode(kBoardModeGoldMiniKruun);
+
+        int kruunEnterEvents = 0;
+        int kruunDropEvents = 0;
+        w.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::KruunEnter) ++kruunEnterEvents;
+            if (ev.pair == MaterialPair::KruunStageDrop) ++kruunDropEvents;
+        });
+
+        float peakOrbital = 0.0f;
+        for (int i = 0; i < 24; ++i) {
+            float vx = 0.34f + static_cast<float>(i % 6) * 0.045f;
+            float vy = -0.08f - static_cast<float>(i % 4) * 0.03f;
+            int idx = w.spawnBallAt({-0.084f, 0.268f, constants::kBallRadius}, {vx, vy, 0.0f}, true);
+            assert(idx >= 0);
+            for (int step = 0; step < 480 * 7; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                auto fc = w.drainFrameCounts();
+                peakOrbital = std::max(peakOrbital, fc.maxKruunOrbitalSpeed);
+                if (w.telemetry().activeBalls == 0) break;
+            }
+        }
+
+        auto t = w.telemetry();
+        std::cout << "  [Mode 4 Mini-Kruun 24-warp] kruun=" << t.kruunCount
+                  << " drops=" << kruunDropEvents << " heso=" << t.hesoHits
+                  << " peakOrbital=" << peakOrbital << " to=" << t.timeoutCount << "\n";
+        assert(t.kruunCount >= 22 && "Mode 4 warp balls must reliably enter the 56mm Mini-Kruun");
+        assert(kruunEnterEvents == t.kruunCount && kruunDropEvents == t.kruunCount);
+        assert(peakOrbital > 0.35f && "Mini-Kruun balls must visibly swirl tangentially");
+        assert(t.hesoHits >= 4 && "Mini-Kruun front center hole must drop balls dead-center onto Heso");
+        assert(t.activeBalls == 0 && t.timeoutCount == 0 && "Zero stalls or timeouts in Mode 4 Mini-Kruun");
+    }
+
+    // 2. Mode 5 (Hanemono Roulette): verify continuous rouletteWheelAngle rotation, active V-blade
+    //    oscillation, and 6-pocket Roulette V-Zone / Out resolution with zero stalls!
+    {
+        PhysicsWorld w(50505ULL);
+        w.setBoardMode(kBoardModeHanemonoRoulette);
+        assert(std::abs(w.telemetry().rouletteWheelAngle) < 1e-6f);
+
+        // Advance 1.0 s to verify rouletteWheelAngle (~1.55 rad/s), then continue to 2.5 s for full V-blade cycle (T=2.42s)
+        float maxGate = 0.0f;
+        float minGate = 0.0f;
+        float angleAfter1s = 0.0f;
+        for (int step = 0; step < 480 * 3; ++step) {
+            w.stepFixed(constants::kSubstepDt);
+            if (step == 479) {
+                angleAfter1s = w.telemetry().rouletteWheelAngle;
+            }
+            maxGate = std::max(maxGate, w.telemetry().gateAngle);
+            minGate = std::min(minGate, w.telemetry().gateAngle);
+        }
+        assert(std::abs(angleAfter1s - 1.55f) < 0.02f && "Mode 5 rouletteWheelAngle must advance at 1.55 rad/s");
+        assert(maxGate > 0.55f && minGate < -0.55f && "Mode 5 V-diverter blade must actively oscillate");
+
+        // Open wings and drop 42 balls across varied phases & entry sides
+        w.setAttackerOpen(true);
+        for (int step = 0; step < 60; ++step) w.stepFixed(constants::kSubstepDt);
+        assert(w.telemetry().wingOpenAngle > 0.60f);
+
+        int vZoneSounds = 0;
+        int kruunEnters = 0;
+        int outDrops = 0;
+        w.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::PocketVZone) ++vZoneSounds;
+            if (ev.pair == MaterialPair::KruunEnter) ++kruunEnters;
+            if (ev.pair == MaterialPair::KruunStageDrop) ++outDrops;
+        });
+
+        int64_t creditsBefore = w.telemetry().credits;
+        float peakOrbital = 0.0f;
+        for (int i = 0; i < 42; ++i) {
+            // Stagger wheel phase between drops so balls sample the full 360 deg rotating 6-pocket ring
+            for (int pad = 0; pad < 25 + (i % 7) * 19; ++pad) w.stepFixed(constants::kSubstepDt);
+
+            float sideSign = (i % 2 == 0) ? -1.0f : 1.0f;
+            float xOff = 0.078f + static_cast<float>(i % 5) * 0.0030f;
+            float vxIn = -sideSign * (0.05f + static_cast<float>(i % 3) * 0.04f);
+            float vyDown = -0.34f - static_cast<float>(i % 4) * 0.07f;
+            int idx = w.spawnBallAt({sideSign * xOff, 0.408f, constants::kBallRadius}, {vxIn, vyDown, 0.0f}, true);
+            assert(idx >= 0);
+
+            for (int step = 0; step < 480 * 7; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                auto fc = w.drainFrameCounts();
+                peakOrbital = std::max(peakOrbital, fc.maxKruunOrbitalSpeed);
+                if (w.telemetry().activeBalls == 0) break;
+            }
+        }
+
+        auto t = w.telemetry();
+        std::cout << "  [Mode 5 Roulette 6-Pocket 42-drop] kruun=" << t.kruunCount
+                  << " vZone=" << t.vZoneHits << " outDrops=" << outDrops
+                  << " peakOrbital=" << peakOrbital << " wheelAngle=" << t.rouletteWheelAngle
+                  << " to=" << t.timeoutCount << "\n";
+        assert(t.kruunCount >= 32 && "Open wings + V-blade must deliver >= 32/42 balls into spinning Roulette Wheel");
+        assert(kruunEnters == t.kruunCount);
+        assert(peakOrbital > 0.40f && "Balls must visibly swirl on the spinning 6-pocket Roulette Wheel");
+        assert(t.vZoneHits > 0 && vZoneSounds == t.vZoneHits && "Rotating pocket 0 must trigger physical V-Zone Jackpot");
+        assert(outDrops > 0 && "Rotating pockets 1..5 must cleanly eject via Out-drain chute");
+        assert(t.vZoneHits + outDrops == t.kruunCount && "Every Roulette ball must cleanly resolve into V-Zone or Out");
+        assert(t.credits == creditsBefore + t.vZoneHits * 15 && "Mode 5 Roulette V-Zone must pay +15 credits per hit");
+        assert(t.activeBalls == 0 && t.timeoutCount == 0 && "Zero stalls or timeouts in Mode 5 Roulette Wheel");
+
+        // Live-fire continuous stream on Mode 5: 0 stalls, 0 timeouts!
+        PhysicsWorld live5(50599ULL);
+        live5.setBoardMode(kBoardModeHanemonoRoulette);
+        live5.setHandleState(0.58f, true);
+        for (int step = 0; step < 480 * 15; ++step) live5.stepFixed(constants::kSubstepDt);
+        live5.setHandleState(0.58f, false);
+        for (int step = 0; step < 480 * 26; ++step) {
+            live5.stepFixed(constants::kSubstepDt);
+            if (live5.telemetry().activeBalls == 0) break;
+        }
+        assert(live5.telemetry().ballsFired >= 18);
+        assert(live5.telemetry().activeBalls == 0 && live5.telemetry().timeoutCount == 0);
+    }
+
+    std::cout << "[PASS] testMode4MiniKruunAndMode5RouletteVWheel\n";
+}
+
+void testRealisticBrassPinDampingAndStageWobble() {
+    // 1. Verify realistic velocity-dependent brass pin damping (energy ratio < 0.56, zero superball bounce)
+    auto measureHeadOnPinBounce = [](float incomingVy) {
+        PhysicsWorld w(9001ULL);
+        const BrassPin& targetPin = w.board().pins.front();  // Isolated crown Ten pin (0.0, 0.484)
+        // Spawn ball 12 mm directly above target pin moving straight downward onto pin shaft
+        int idx = w.spawnBallAt(
+            {targetPin.x, targetPin.y + 0.012f, constants::kBallRadius},
+            {0.0f, -incomingVy, 0.0f},
+            true
+        );
+        assert(idx >= 0);
+
+        float preImpactSpeed = 0.0f;
+        float postImpactSpeed = 0.0f;
+        bool sawHit = false;
+        w.setEventCallback([&](const CollisionEvent& ev) {
+            if (ev.pair == MaterialPair::SteelBrassPin && !sawHit) {
+                sawHit = true;
+                preImpactSpeed = ev.impactSpeed;
+            }
+        });
+
+        for (int step = 0; step < 30; ++step) {
+            w.stepFixed(constants::kSubstepDt);
+            if (sawHit) {
+                postImpactSpeed = length(w.balls()[idx].vel);
+                break;
+            }
+        }
+        assert(sawHit && preImpactSpeed > 0.25f);
+        return std::pair<float, float>{preImpactSpeed, postImpactSpeed};
+    };
+
+    auto [preLow, postLow] = measureHeadOnPinBounce(0.60f);
+    auto [preHigh, postHigh] = measureHeadOnPinBounce(2.20f);
+    float speedRatioLow = postLow / preLow;
+    float speedRatioHigh = postHigh / preHigh;
+    float energyRatioLow = speedRatioLow * speedRatioLow;
+    float energyRatioHigh = speedRatioHigh * speedRatioHigh;
+
+    std::cout << "  [BrassPin Damping] low(v=" << preLow << "): vRatio=" << speedRatioLow
+              << " E_ratio=" << energyRatioLow
+              << " | high(v=" << preHigh << "): vRatio=" << speedRatioHigh
+              << " E_ratio=" << energyRatioHigh << "\n";
+
+    assert(speedRatioLow >= 0.32f && speedRatioLow <= 0.48f &&
+           "Low/medium-speed brass pin rebound must stay softly damped (no rubber superball)");
+    assert(speedRatioHigh >= 0.40f && speedRatioHigh <= 0.54f &&
+           "High-speed brass pin rebound must stay crisp yet damped (< 0.56)");
+    assert(energyRatioLow < 0.56f && energyRatioHigh < 0.56f &&
+           "Brass pin collision energy ratio must stay strictly < 0.56");
+    assert(speedRatioHigh > speedRatioLow + 0.015f &&
+           "Higher-speed brass pin impact must exhibit slightly crisper effective restitution than low-speed rattle");
+
+    // 2. Verify subtle 3D Z-axis pin-head micro-flutter lifts balls naturally while NEVER breaching Z glass bounds
+    {
+        constexpr float kMinZ = constants::kBoardFaceZ + constants::kBallRadius;
+        constexpr float kMaxZ = constants::kFrontGlassZ - constants::kBallRadius;
+        int liftedBalls = 0;
+        float maxVzSeen = 0.0f;
+        for (int trial = 0; trial < 16; ++trial) {
+            PhysicsWorld w(9100ULL + static_cast<uint64_t>(trial));
+            const BrassPin& targetPin = w.board().pins.front();
+            // Advance ball ID deterministically across trials
+            for (int skip = 0; skip < trial; ++skip) {
+                int tmp = w.spawnBallAt({-0.15f, 0.12f, kMinZ}, {0.0f, -0.5f, 0.0f}, true);
+                if (tmp >= 0) w.stepFixed(constants::kSubstepDt);
+            }
+            int idx = w.spawnBallAt(
+                {targetPin.x + 0.0022f, targetPin.y + 0.012f, kMinZ},
+                {0.0f, -1.75f, 0.0f},
+                true
+            );
+            assert(idx >= 0);
+            float peakVz = 0.0f;
+            for (int step = 0; step < 35; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                const auto& b = w.balls()[idx];
+                if (!b.active) break;
+                assert(b.pos.z >= kMinZ - 1e-5f && b.pos.z <= kMaxZ + 1e-5f);
+                peakVz = std::max(peakVz, b.vel.z);
+            }
+            if (peakVz > 0.015f) ++liftedBalls;
+            maxVzSeen = std::max(maxVzSeen, peakVz);
+        }
+        std::cout << "  [3D Z-Flutter] lifted=" << liftedBalls << "/16 peakVz=" << maxVzSeen << "\n";
+        assert(liftedBalls >= 4 && "3D Z-axis pin micro-flutter must lift a natural share of high-speed hits slightly toward glass");
+    }
+
+    // 3. Verify Mode 0 curved stage damped wobble rocks warp balls gently and drops reliably into Heso!
+    {
+        int totalWarp = 12;
+        int hesoCount = 0;
+        int wobbledCount = 0;
+        int timeouts = 0;
+        for (int i = 0; i < totalWarp; ++i) {
+            PhysicsWorld w(9500ULL + static_cast<uint64_t>(i));
+            float vx = 0.28f + static_cast<float>(i) * 0.025f;
+            int idx = w.spawnBallAt({-0.084f, 0.268f, constants::kBallRadius}, {vx, -0.10f, 0.0f}, true);
+            assert(idx >= 0);
+            int stageSteps = 0;
+            for (int step = 0; step < 480 * 6; ++step) {
+                w.stepFixed(constants::kSubstepDt);
+                const auto& b = w.balls()[idx];
+                if (!b.active) break;
+                if (std::abs(b.pos.x) < 0.072f && b.pos.y >= 0.198f && b.pos.y <= 0.222f) {
+                    ++stageSteps;
+                }
+            }
+            if (stageSteps >= 60) ++wobbledCount;  // >= 0.125s rolling smoothly on stage trough
+            auto t = w.telemetry();
+            hesoCount += t.hesoHits;
+            timeouts += t.timeoutCount;
+            assert(t.activeBalls == 0);
+        }
+        std::cout << "  [Mode 0 Stage Wobble] wobbled=" << wobbledCount << "/" << totalWarp
+                  << " heso=" << hesoCount << "/" << totalWarp << " to=" << timeouts << "\n";
+        assert(wobbledCount == totalWarp && "Every warp ball must visibly roll along Mode 0 curved stage");
+        assert(hesoCount >= 8 && "Mode 0 stage damped wobble must drop >= 8/12 warp balls cleanly into Heso");
+        assert(timeouts == 0 && "Zero timeouts on Mode 0 curved stage");
+    }
+
+    std::cout << "[PASS] testRealisticBrassPinDampingAndStageWobble\n";
+}
+
 }  // namespace
 
 int main() {
+    std::cout << std::unitbuf;
     testRealWorldConstants();
     testResetBitExactDeterminism();
     testCcdPreventsPinAndBallTunneling();
@@ -1109,6 +1565,9 @@ int main() {
     testContinuousRightShootZeroLeftBounce();
     testCredits64BitAndAutoRefillToggle();
     testPlasticGuideChutesAndMultiPowerRapidFire();
-    std::cout << "All 14 VZone C++20 physics tests (Digipachi + Hanemono + 3D Pin Head + RightShoot + PlasticGuides + 64-bit Credits) passed!\n";
+    testAll6BoardModesDistinctGeometryAndRightShoot();
+    testMode4MiniKruunAndMode5RouletteVWheel();
+    testRealisticBrassPinDampingAndStageWobble();
+    std::cout << "All 17 VZone C++20 physics tests (6 Playfield Modes + Realistic Brass Pin Physics + Stage Wobble + Mini-Kruun + 6-Pocket Roulette + RightShoot) passed!\n";
     return 0;
 }

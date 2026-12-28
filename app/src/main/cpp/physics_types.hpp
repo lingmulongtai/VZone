@@ -77,6 +77,26 @@ constexpr int kMaxActiveBalls = 64;
 constexpr int kMaxCollisionEvents = 256;
 }  // namespace constants
 
+constexpr int32_t kBoardModeDigipachi = 0;         // Flagship Asymmetric Stage + Left Warp + 2 Windmills + Right Highway
+constexpr int32_t kBoardModeHanemono = 1;          // Classic Hanemono 64 deg Wings + 88mm 3-Hole Kruun Physical V-Zone
+constexpr int32_t kBoardModeOceanWide = 2;         // Wide Open Long Michi + Large Twin Windmills + High Warp + 2 Left Side Pockets
+constexpr int32_t kBoardModeCyberSlalom = 3;       // Angled Cyber Slalom Bumper Bars + Central Diverter Spinner + Diamond Lattice
+constexpr int32_t kBoardModeGoldMiniKruun = 4;     // Permanent 56mm Mini 3-Hole Kruun Saucer + Vertical Cascading Nail Towers
+constexpr int32_t kBoardModeHanemonoRoulette = 5;  // Mechanical Wings + Oscillating V-Diverter Blade + Spinning 6-Pocket Roulette V-Wheel
+constexpr int32_t kBoardModeCount = 6;
+
+inline constexpr bool isDigipachiMode(int32_t mode) {
+    return mode == kBoardModeDigipachi ||
+           mode == kBoardModeOceanWide ||
+           mode == kBoardModeCyberSlalom ||
+           mode == kBoardModeGoldMiniKruun;
+}
+
+inline constexpr bool isHanemonoMode(int32_t mode) {
+    return mode == kBoardModeHanemono ||
+           mode == kBoardModeHanemonoRoulette;
+}
+
 enum class PinGroup : uint8_t {
     Bukkomi = 0,
     Michi = 1,
@@ -326,6 +346,8 @@ struct TelemetrySnapshot {
     float denchuGlow = 0.0f;
     float attackerGlow = 0.0f;
     float wingOpenAngle = 0.0f;
+    float thirdWindmillAngle = 0.0f;
+    float rouletteWheelAngle = 0.0f;
 };
 
 }  // namespace vzone

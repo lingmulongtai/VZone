@@ -28,6 +28,7 @@ public:
     void setAttackerOpen(bool open);
     bool isAttackerOpen() const { return attackerOpen_; }
     float wingOpenAngle() const { return wingOpenAngle_; }
+    float rouletteWheelAngle() const { return rouletteWheelAngle_; }
     int32_t wingCyclesRemaining() const { return wingCyclesRemaining_; }
     bool fireBall(float powerOverride = -1.0f);
     int spawnBallAt(Vec3 pos, Vec3 vel, bool exitedLauncher = true);
@@ -58,11 +59,15 @@ public:
 private:
     void advanceBallWithCcd(Ball& ball, float dt);
     void integrateBallSubstep(Ball& ball, float dt);
+    void applyCurvedStageAssist(Ball& ball, float dt);
     void updateHanemonoWings(float dt);
     void resolveHanemonoWings(Ball& ball);
     void checkHanemonoKruunEntry(Ball& ball, float dt);
+    void checkMiniKruunEntry(Ball& ball, float dt);
     void applyKruunPhysics(Ball& ball, float dt);
+    void applyMiniKruunPhysics(Ball& ball, float dt);
     void applyHanemonoKruunPhysics(Ball& ball, float dt);
+    void applyHanemonoRoulettePhysics(Ball& ball, float dt);
     void resolveBoardAndGlass(Ball& ball);
     void resolveRails(Ball& ball);
     void resolvePins(Ball& ball);
@@ -97,7 +102,7 @@ private:
     float launchCooldown_ = 0.0f;
     float handlePower_ = 0.50f;
     bool shooting_ = false;
-    int32_t boardMode_ = 0;  // 0 = Digipachi, 1 = Hanemono
+    int32_t boardMode_ = kBoardModeDigipachi;  // 0=Digipachi, 1=Hanemono, 2=OceanWide, 3=CyberSlalom, 4=GoldMiniKruun, 5=HanemonoRoulette
     bool denchuOpen_ = false;
     bool attackerOpen_ = false;
     float wingOpenAngle_ = 0.0f;
@@ -106,6 +111,7 @@ private:
     float wingAngularVel_ = 0.0f;
     float wingPulsePhase_ = 0.0f;
     int32_t wingCyclesRemaining_ = 0;
+    float rouletteWheelAngle_ = 0.0f;
     uint32_t nextBallId_ = 1;
 
     int64_t credits_ = 250;

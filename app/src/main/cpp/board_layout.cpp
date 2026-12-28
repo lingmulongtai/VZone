@@ -76,6 +76,106 @@ void addPinPair(std::vector<BrassPin>& pins, float absX, float y, PinGroup group
     addPin(pins, +absX, y, group, tiltZ);
 }
 
+void addDigipachiOuterFrameAndRightHighway(BoardLayout& board) {
+    const float cx = board.domeCenter.x;
+    const float cy = board.domeCenter.y;
+    const float rOut = board.outerDomeRadius;
+    const float rIn = board.innerDomeRadius;
+
+    // Outer steel rail & right-highway outer boundary
+    addSegment(board.rails, -rOut, 0.045f, -rIn, 0.045f, 0.0018f, 0.30f, 0.20f, RailKind::OuterSteel);
+    addSegment(board.rails, -rOut, 0.045f, -rOut, cy, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
+    addArc(board.rails, cx, cy, rOut, 180.0f, 0.0f, 52, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
+
+    addSegment(board.rails, rOut, cy, 0.197f, 0.285f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.197f, 0.285f, 0.193f, 0.220f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.193f, 0.220f, 0.182f, 0.145f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+
+    // Inner steel launch rail + one-way flap at 132 deg
+    addSegment(board.rails, -rIn, 0.045f, -rIn, cy, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
+    addArc(board.rails, cx, cy, rIn, 180.0f, 132.0f, 22, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
+    {
+        float aTip = 132.0f * constants::kPi / 180.0f;
+        float tx = cx + rIn * std::cos(aTip);
+        float ty = cy + rIn * std::sin(aTip);
+        RailSegment flap;
+        flap.ax = tx;
+        flap.ay = ty;
+        flap.bx = tx + 0.006f;
+        flap.by = ty - 0.011f;
+        flap.halfThickness = 0.0015f;
+        flap.restitution = 0.25f;
+        flap.friction = 0.30f;
+        flap.kind = RailKind::OneWayFlap;
+        flap.blockNormalX = 0.878f;
+        flap.blockNormalY = 0.479f;
+        board.rails.push_back(flap);
+    }
+
+    // Lower collector gutter walls -> Center Out (0.0, 0.056)
+    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, 0.182f, 0.145f, 0.022f, 0.058f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
+
+    // Top pitched arch roof of Center LCD Frame + solid Right Divider Wall
+    addSegment(board.rails, -0.088f, 0.422f, 0.0f, 0.438f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.438f, 0.088f, 0.422f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.088f, 0.422f, 0.088f, 0.195f, 0.0018f, 0.16f, 0.055f, RailKind::YakumonoAcrylic);
+
+    // Upper-Right Curved Polycarbonate Intake Hood (1:1 with plastic_guides::kDigipachiRightIntakeHood)
+    for (int i = 0; i < 6; ++i) {
+        const Vec2& p0 = plastic_guides::kDigipachiRightIntakeHood[i];
+        const Vec2& p1 = plastic_guides::kDigipachiRightIntakeHood[i + 1];
+        addSegment(board.rails, p0.x, p0.y, p1.x, p1.y, 0.0016f, 0.15f, 0.045f, RailKind::YakumonoAcrylic);
+    }
+
+    // Enclosed Right-Highway molded polycarbonate side chute wings
+    addSegment(board.rails, 0.088f, 0.396f, 0.119f, 0.358f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.119f, 0.358f, 0.088f, 0.334f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.195f, 0.264f, 0.163f, 0.236f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.163f, 0.236f, 0.193f, 0.220f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.088f, 0.264f, 0.123f, 0.236f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.123f, 0.236f, 0.088f, 0.218f, 0.0016f, 0.16f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.088f, 0.195f, 0.101f, 0.154f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.191f, 0.200f, 0.153f, 0.162f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.153f, 0.162f, 0.182f, 0.145f, 0.0016f, 0.15f, 0.050f, RailKind::YakumonoAcrylic);
+
+    // Center Heso pocket cup housing at (0.0, 0.132)
+    addSegment(board.rails, -0.0142f, 0.140f, -0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0142f, 0.140f, 0.0142f, 0.122f, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.0142f, 0.122f, 0.0142f, 0.122f, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
+
+    // Parked V-Gate indicator at Right Denchu hub
+    board.vGate.pivotX = 0.144f;
+    board.vGate.pivotY = 0.232f;
+    board.vGate.armLength = 0.012f;
+    board.vGate.halfThickness = 0.0016f;
+    board.vGate.angularFreq = 2.0f;
+    board.vGate.maxAngle = 0.55f;
+
+    // Shared Digipachi pockets (LeftSide pocket(s) added per layout!)
+    board.pockets.push_back({0.0f, 0.132f, 0.0110f, 0.0125f, 0.140f, 3, PocketKind::Heso});
+    board.pockets.push_back({0.148f, 0.352f, 0.0120f, 0.0360f, 0.352f, 0, PocketKind::ThroughGate});
+    board.pockets.push_back({0.144f, 0.228f, 0.0145f, 0.0175f, 0.236f, 2, PocketKind::RightDenchu});
+    board.pockets.push_back({0.126f, 0.142f, 0.0250f, 0.0270f, 0.150f, 15, PocketKind::RightAttacker});
+    board.pockets.push_back({0.0f, 0.056f, 0.0165f, 0.0190f, 0.064f, 0, PocketKind::Out});
+
+    // Dedicated Right-Shooting Highway guide pins
+    addPin(board.pins, 0.122f, 0.330f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.158f, 0.326f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.138f, 0.302f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.116f, 0.284f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.144f, 0.272f, PinGroup::RightRoute, 0.016f);
+    addPin(board.pins, 0.112f, 0.200f, PinGroup::RightRoute, 0.015f);
+    addPin(board.pins, 0.160f, 0.204f, PinGroup::RightRoute, 0.015f);
+}
+
+void addPocketCup(std::vector<RailSegment>& rails, float cx, float cy, float halfW = 0.0115f, float topDy = 0.0075f, float botDy = 0.0080f) {
+    addSegment(rails, cx - halfW, cy + topDy, cx - halfW, cy - botDy, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(rails, cx + halfW, cy + topDy, cx + halfW, cy - botDy, 0.0016f, 0.26f, 0.14f, RailKind::YakumonoAcrylic);
+    addSegment(rails, cx - halfW, cy - botDy, cx + halfW, cy - botDy, 0.0016f, 0.20f, 0.20f, RailKind::YakumonoAcrylic);
+}
+
 }  // namespace
 
 BoardLayout createStandardVZoneBoard() {
@@ -264,9 +364,9 @@ BoardLayout createStandardVZoneBoard() {
     addPin(board.pins, 0.0f, 0.456f, PinGroup::Ten, 0.016f);
     addPinPair(board.pins, 0.032f, 0.450f, PinGroup::Ten, 0.015f);
 
-    // B. ブッコミ釘 (Upper-left Bukkomi cluster, x in [-0.172, -0.105], y in [0.365, 0.440])
-    //    Plus two upper-left bukkomi gate pins catching the p=0.50 exit arc cleanly
-    addPin(board.pins, -0.106f, 0.458f, PinGroup::Bukkomi, 0.020f);
+    // B. ブッコミ釘 (Upper-left Bukkomi cluster, x in [-0.172, -0.102], y in [0.365, 0.456])
+    //    Top-right Bukkomi pin clears the 132-deg one-way flap tip (-0.1177, 0.4613) by >= 16.5 mm!
+    addPin(board.pins, -0.102f, 0.456f, PinGroup::Bukkomi, 0.020f);
     addPin(board.pins, -0.128f, 0.448f, PinGroup::Bukkomi, 0.020f);
     addPin(board.pins, -0.106f, 0.436f, PinGroup::Bukkomi, 0.020f);
     addPin(board.pins, -0.132f, 0.428f, PinGroup::Bukkomi, 0.020f);
@@ -561,6 +661,485 @@ BoardLayout BoardLayout::createHanemonoLayout() {
     addPinPair(board.pins, 0.0078f, 0.156f, PinGroup::Inochi, 0.020f);
 
     return board;
+}
+
+// =============================================================================
+// Mode 2: BOARD_MODE_OCEAN_WIDE
+// Wide open long stadium-arch Michi + Twin Large 34mm Windmills + High Warp
+// + Extra-Wide Flat-Curved Ocean Stage + 2 Left Side Bonus Pockets
+// =============================================================================
+BoardLayout BoardLayout::createOceanWideLayout() {
+    BoardLayout board;
+    addDigipachiOuterFrameAndRightHighway(board);
+
+    // 1. Sealed Center LCD Left Wall + Higher Curved Left Warp (y = 0.305..0.332)
+    addSegment(board.rails, -0.088f, 0.422f, -0.088f, 0.332f, 0.0018f, 0.32f, 0.07f, RailKind::YakumonoAcrylic);
+    // High Warp ceiling chute + horizontal LCD bottom bezel (seals LCD cleanly at y >= 0.240)
+    addSegment(board.rails, -0.088f, 0.332f, -0.062f, 0.308f, 0.0016f, 0.22f, 0.045f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.062f, 0.308f, -0.056f, 0.240f, 0.0016f, 0.22f, 0.045f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.056f, 0.240f, 0.088f, 0.240f, 0.0016f, 0.22f, 0.050f, RailKind::YakumonoAcrylic);
+    // High Warp floor curving smoothly onto extra-wide Ocean Stage (-0.080, 0.218)
+    addSegment(board.rails, -0.088f, 0.305f, -0.084f, 0.285f, 0.0016f, 0.20f, 0.040f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.084f, 0.285f, -0.080f, 0.218f, 0.0016f, 0.20f, 0.040f, RailKind::YakumonoAcrylic);
+
+    // Extra-Wide Flat-Curved Ocean Stage: x in [-0.080, +0.080], y = 0.218 -> 0.204
+    addSegment(board.rails, -0.080f, 0.218f, -0.046f, 0.210f, 0.0016f, 0.18f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.046f, 0.210f, -0.011f, 0.204f, 0.0016f, 0.18f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.011f, 0.204f, -0.011f, 0.192f, 0.0016f, 0.16f, 0.075f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.011f, 0.204f, 0.011f, 0.192f, 0.0016f, 0.16f, 0.075f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.011f, 0.204f, 0.046f, 0.210f, 0.0016f, 0.18f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.046f, 0.210f, 0.080f, 0.218f, 0.0016f, 0.18f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.080f, 0.218f, 0.088f, 0.222f, 0.0016f, 0.18f, 0.050f, RailKind::YakumonoAcrylic);
+
+    // 2. Two Left Side Bonus Pockets: (-0.152, 0.162) & (-0.118, 0.112)
+    addPocketCup(board.rails, -0.152f, 0.162f, 0.0110f, 0.0070f, 0.0080f);
+    addPocketCup(board.rails, -0.118f, 0.112f, 0.0110f, 0.0070f, 0.0080f);
+    board.pockets.push_back({-0.152f, 0.162f, 0.0092f, 0.0102f, 0.169f, 4, PocketKind::LeftSide});
+    board.pockets.push_back({-0.118f, 0.112f, 0.0092f, 0.0102f, 0.119f, 4, PocketKind::LeftSide});
+
+    // 3. Three Windmills: Large 34mm Upper Ocean Mill + Right Spinner + Large 34mm Lower Ocean Mill
+    Windmill upperOceanMill;
+    upperOceanMill.x = -0.146f;
+    upperOceanMill.y = 0.258f;
+    upperOceanMill.radius = 0.0170f;
+    upperOceanMill.hubRadius = 0.0036f;
+    upperOceanMill.angle = 0.18f;
+    upperOceanMill.inertia = 2.0e-6f;
+    board.windmills.push_back(upperOceanMill);
+
+    Windmill rightSpinner;
+    rightSpinner.x = 0.168f;
+    rightSpinner.y = 0.275f;
+    rightSpinner.radius = 0.0115f;
+    rightSpinner.hubRadius = 0.0028f;
+    rightSpinner.angle = -0.25f;
+    board.windmills.push_back(rightSpinner);
+
+    Windmill lowerOceanMill;
+    lowerOceanMill.x = -0.104f;
+    lowerOceanMill.y = 0.206f;
+    lowerOceanMill.radius = 0.0170f;
+    lowerOceanMill.hubRadius = 0.0036f;
+    lowerOceanMill.angle = -0.40f;
+    lowerOceanMill.inertia = 2.0e-6f;
+    board.windmills.push_back(lowerOceanMill);
+
+    // 4. Ocean-Wide Brass Pin Array (open airy Bukkomi wave + 11-pin Stadium Arch Michi)
+    // A. Open Arch Ten Crown
+    addPin(board.pins, 0.0f, 0.486f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.028f, 0.476f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.054f, 0.464f, PinGroup::Ten, 0.016f);
+    addPinPair(board.pins, 0.018f, 0.454f, PinGroup::Ten, 0.015f);
+
+    // B. Airy Flowing Upper-Left Bukkomi Wave (>= 18 mm clearance from 132-deg flap tip)
+    addPin(board.pins, -0.101f, 0.454f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.132f, 0.444f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.156f, 0.426f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.108f, 0.420f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.134f, 0.406f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.160f, 0.388f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.112f, 0.372f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.142f, 0.360f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.164f, 0.338f, PinGroup::Bukkomi, 0.016f);
+
+    // C. High-Warp & Twin-Windmill Yori Guide Pins
+    addPin(board.pins, -0.114f, 0.326f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.142f, 0.314f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.166f, 0.296f, PinGroup::Scatter, 0.015f);
+    addPin(board.pins, -0.114f, 0.284f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.168f, 0.228f, PinGroup::Scatter, 0.015f);
+    addPin(board.pins, -0.134f, 0.224f, PinGroup::Yori, 0.015f);
+
+    // D. Sweeping Wide 11-Pin Stadium Arch Michi Runway (x = -0.156..-0.022, y = 0.194..0.154)
+    addPin(board.pins, -0.156f, 0.194f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.137f, 0.188f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.118f, 0.178f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.098f, 0.172f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.079f, 0.168f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.060f, 0.164f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.041f, 0.159f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.022f, 0.154f, PinGroup::Michi, 0.015f);
+    // Lower stadium-arch companion trio (11 Michi pins total)
+    addPin(board.pins, -0.088f, 0.146f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.060f, 0.138f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.034f, 0.132f, PinGroup::Michi, 0.014f);
+
+    // E. Right-of-Heso Guard Nails & Wide Inochi Pair
+    addPin(board.pins, 0.028f, 0.162f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.050f, 0.170f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.068f, 0.178f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.046f, 0.130f, PinGroup::Scatter, 0.012f);
+    addPinPair(board.pins, 0.0075f, 0.156f, PinGroup::Inochi, 0.020f);
+
+    return board;
+}
+
+// =============================================================================
+// Mode 3: BOARD_MODE_CYBER_SLALOM
+// Twin Angled High-Elasticity Slalom Bumper Bars + Central Low-Inertia
+// Speed-Diverter Spinner + Sparse Geometric Diamond-Lattice Pin Clusters
+// =============================================================================
+BoardLayout BoardLayout::createCyberSlalomLayout() {
+    BoardLayout board;
+    addDigipachiOuterFrameAndRightHighway(board);
+
+    // 1. Sealed Center LCD Box + Sleek Right Cyber Under-Deflector (no curved stage)
+    addSegment(board.rails, -0.088f, 0.422f, -0.088f, 0.234f, 0.0018f, 0.34f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.088f, 0.234f, 0.088f, 0.234f, 0.0016f, 0.28f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.024f, 0.208f, 0.088f, 0.234f, 0.0016f, 0.36f, 0.045f, RailKind::YakumonoAcrylic);
+
+    // 2. Twin Angled High-Elasticity Cyber Slalom Bumper Bars (restitution = 0.52, halfThickness = 0.0024)
+    addSegment(board.rails, -0.162f, 0.376f, -0.124f, 0.348f, 0.0024f, 0.52f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.112f, 0.312f, -0.152f, 0.284f, 0.0024f, 0.52f, 0.05f, RailKind::YakumonoAcrylic);
+
+    // 3. Left Side Pocket at (-0.134, 0.116)
+    addPocketCup(board.rails, -0.134f, 0.116f, 0.0110f, 0.0075f, 0.0080f);
+    board.pockets.push_back({-0.134f, 0.116f, 0.0094f, 0.0104f, 0.124f, 4, PocketKind::LeftSide});
+
+    // 4. Three Windmills: Left Cyber Mill + Right Spinner + 3rd Central Speed-Diverter Spinner
+    Windmill leftMill;
+    leftMill.x = -0.144f;
+    leftMill.y = 0.228f;
+    leftMill.radius = 0.0140f;
+    leftMill.hubRadius = 0.0032f;
+    leftMill.angle = 0.30f;
+    board.windmills.push_back(leftMill);
+
+    Windmill rightSpinner;
+    rightSpinner.x = 0.168f;
+    rightSpinner.y = 0.275f;
+    rightSpinner.radius = 0.0115f;
+    rightSpinner.hubRadius = 0.0028f;
+    rightSpinner.angle = -0.25f;
+    board.windmills.push_back(rightSpinner);
+
+    Windmill centralDiverter;
+    centralDiverter.x = -0.044f;
+    centralDiverter.y = 0.186f;
+    centralDiverter.radius = 0.0135f;
+    centralDiverter.hubRadius = 0.0030f;
+    centralDiverter.bladeCount = 6;
+    centralDiverter.angle = 0.15f;
+    centralDiverter.inertia = 1.1e-6f;
+    centralDiverter.damping = 2.5f;
+    board.windmills.push_back(centralDiverter);
+
+    // 5. Sparse Geometric Diamond-Lattice Cyber Pin Clusters
+    // A. Crown Diamond Ten Cluster
+    addPin(board.pins, 0.0f, 0.486f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.024f, 0.470f, PinGroup::Ten, 0.018f);
+    addPin(board.pins, 0.0f, 0.454f, PinGroup::Ten, 0.016f);
+    addPinPair(board.pins, 0.048f, 0.462f, PinGroup::Ten, 0.016f);
+
+    // B. Upper-Left Bukkomi Diamond Lattice
+    addPin(board.pins, -0.128f, 0.448f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.106f, 0.432f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.150f, 0.432f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.128f, 0.412f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.106f, 0.398f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.152f, 0.402f, PinGroup::Bukkomi, 0.016f);
+
+    // C. Mid-Corridor Slalom Deflection Nodes
+    addPin(board.pins, -0.104f, 0.354f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.158f, 0.330f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.134f, 0.318f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.106f, 0.258f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.166f, 0.256f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.114f, 0.220f, PinGroup::Yori, 0.015f);
+
+    // D. Lower Geometric Diamond Lattice + Approach Chevron feeding Central Diverter & Heso
+    addPin(board.pins, -0.114f, 0.184f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.094f, 0.168f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.114f, 0.152f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.136f, 0.168f, PinGroup::Michi, 0.015f);
+    addPin(board.pins, -0.064f, 0.146f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.042f, 0.138f, PinGroup::Michi, 0.014f);
+    addPin(board.pins, -0.022f, 0.150f, PinGroup::Michi, 0.014f);
+
+    // E. Right-of-Heso Cyber Diamond & Inochi Pair
+    addPin(board.pins, 0.024f, 0.162f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.046f, 0.176f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.066f, 0.162f, PinGroup::YakumonoGuard, 0.015f);
+    addPin(board.pins, 0.046f, 0.144f, PinGroup::Scatter, 0.013f);
+    addPinPair(board.pins, 0.0074f, 0.156f, PinGroup::Inochi, 0.020f);
+
+    return board;
+}
+
+// =============================================================================
+// Mode 4: BOARD_MODE_GOLD_MINIKRUUN
+// Permanent 56mm Physical Mini 3-Hole Kruun Saucer right below Center LCD
+// + Golden Left Warp Chute + Twin Vertical Cascading Nail Towers
+// =============================================================================
+BoardLayout BoardLayout::createGoldMiniKruunLayout() {
+    BoardLayout board;
+    addDigipachiOuterFrameAndRightHighway(board);
+
+    // 1. Sealed Center LCD Left Wall + Golden Left Warp (y = 0.256..0.282) -> Mini-Kruun (0.0, 0.194)
+    addSegment(board.rails, -0.088f, 0.422f, -0.088f, 0.282f, 0.0018f, 0.34f, 0.07f, RailKind::YakumonoAcrylic);
+    // Warp ceiling + sealed LCD bottom bezel (y = 0.236)
+    addSegment(board.rails, -0.088f, 0.282f, -0.046f, 0.236f, 0.0016f, 0.22f, 0.045f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.046f, 0.236f, 0.088f, 0.236f, 0.0016f, 0.22f, 0.050f, RailKind::YakumonoAcrylic);
+    // Curved golden warp floor chute feeding smoothly into Mini-Kruun outer saucer rim
+    addSegment(board.rails, -0.088f, 0.256f, -0.062f, 0.220f, 0.0016f, 0.20f, 0.040f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.062f, 0.220f, -0.028f, 0.208f, 0.0016f, 0.18f, 0.040f, RailKind::YakumonoAcrylic);
+    // Right golden temple collar flanking Mini-Kruun
+    addSegment(board.rails, 0.028f, 0.208f, 0.064f, 0.220f, 0.0016f, 0.20f, 0.050f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.064f, 0.220f, 0.088f, 0.224f, 0.0016f, 0.20f, 0.050f, RailKind::YakumonoAcrylic);
+
+    // 2. Live Physical 56mm Mini 3-Hole Kruun Saucer at (0.0, 0.194)
+    board.kruun.centerX = 0.0f;
+    board.kruun.centerY = 0.194f;
+    board.kruun.dishRadius = 0.028f;
+    board.kruun.centerBossRadius = 0.0040f;
+    board.kruun.vHole = {0.0f, 0.178f};
+    board.kruun.vHoleRadius = 0.0080f;
+    board.kruun.leftDrainHole = {-0.015f, 0.200f};
+    board.kruun.rightDrainHole = {+0.015f, 0.200f};
+    board.kruun.drainHoleRadius = 0.0068f;
+    board.kruun.leftStageExit = {-0.036f, 0.172f};
+    board.kruun.rightStageExit = {+0.036f, 0.172f};
+
+    // 3. Temple Left Side Pocket nestled between the Twin Vertical Cascading Nail Towers
+    addPocketCup(board.rails, -0.120f, 0.118f, 0.0110f, 0.0070f, 0.0080f);
+    board.pockets.push_back({-0.120f, 0.118f, 0.0094f, 0.0104f, 0.125f, 4, PocketKind::LeftSide});
+
+    // 4. Windmills: Left Temple Mill (-0.120, 0.244) + Right Guide Spinner (+0.168, 0.275)
+    Windmill leftMill;
+    leftMill.x = -0.120f;
+    leftMill.y = 0.244f;
+    leftMill.radius = 0.0145f;
+    leftMill.hubRadius = 0.0032f;
+    leftMill.angle = 0.22f;
+    board.windmills.push_back(leftMill);
+
+    Windmill rightSpinner;
+    rightSpinner.x = 0.168f;
+    rightSpinner.y = 0.275f;
+    rightSpinner.radius = 0.0115f;
+    rightSpinner.hubRadius = 0.0028f;
+    rightSpinner.angle = -0.25f;
+    board.windmills.push_back(rightSpinner);
+
+    // 5. Golden Temple Brass Pin Array (Pyramid Ten + Twin Vertical Cascading Nail Towers)
+    // A. Temple Pyramid Ten Crown
+    addPin(board.pins, 0.0f, 0.486f, PinGroup::Ten, 0.020f);
+    addPinPair(board.pins, 0.022f, 0.474f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.044f, 0.462f, PinGroup::Ten, 0.018f);
+    addPin(board.pins, 0.0f, 0.456f, PinGroup::Ten, 0.016f);
+    addPinPair(board.pins, 0.030f, 0.450f, PinGroup::Ten, 0.015f);
+
+    // B. Upper-Left Temple Bukkomi Cluster (>= 18 mm clearance from 132-deg flap tip)
+    addPin(board.pins, -0.101f, 0.454f, PinGroup::Bukkomi, 0.019f);
+    addPin(board.pins, -0.134f, 0.446f, PinGroup::Bukkomi, 0.019f);
+    addPin(board.pins, -0.108f, 0.432f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.138f, 0.422f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.160f, 0.404f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.116f, 0.398f, PinGroup::Bukkomi, 0.018f);
+    addPin(board.pins, -0.144f, 0.382f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.166f, 0.364f, PinGroup::Bukkomi, 0.016f);
+    addPin(board.pins, -0.114f, 0.362f, PinGroup::Bukkomi, 0.016f);
+
+    // C. Warp & Windmill Yori Approach
+    addPin(board.pins, -0.156f, 0.336f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.128f, 0.328f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.104f, 0.318f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.160f, 0.298f, PinGroup::Scatter, 0.016f);
+    addPin(board.pins, -0.134f, 0.290f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.108f, 0.288f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.158f, 0.258f, PinGroup::Yori, 0.016f);
+    addPin(board.pins, -0.158f, 0.232f, PinGroup::Yori, 0.015f);
+    addPin(board.pins, -0.096f, 0.228f, PinGroup::Yori, 0.015f);
+
+    // D. Twin Vertical Cascading Nail Towers (2 vertical zig-zag columns of 6 pins each)
+    for (int row = 0; row < 6; ++row) {
+        float y = 0.206f - static_cast<float>(row) * 0.018f;
+        float xOuter = (row % 2 == 0) ? -0.162f : -0.148f;
+        float xInner = (row % 2 == 0) ? -0.092f : -0.078f;
+        addPin(board.pins, xOuter, y, PinGroup::Michi, 0.015f);
+        addPin(board.pins, xInner, y, PinGroup::Michi, 0.015f);
+    }
+
+    // E. Flanking Lower Stage Nails beneath Mini-Kruun outer exits (±0.036, 0.172) & Inochi Pair
+    addPinPair(board.pins, 0.042f, 0.154f, PinGroup::YakumonoGuard, 0.015f);
+    addPinPair(board.pins, 0.062f, 0.144f, PinGroup::YakumonoGuard, 0.014f);
+    addPinPair(board.pins, 0.046f, 0.122f, PinGroup::Scatter, 0.012f);
+    addPinPair(board.pins, 0.0074f, 0.156f, PinGroup::Inochi, 0.020f);
+
+    return board;
+}
+
+// =============================================================================
+// Mode 5: BOARD_MODE_HANEMONO_ROULETTE
+// Next-Gen Hanemono: 64 deg Mechanical Wings + ACTIVE Oscillating V-Diverter
+// Blade + Live Spinning 6-Pocket Mechanical Roulette Wheel (1 V-Zone + 5 Out)
+// =============================================================================
+BoardLayout BoardLayout::createHanemonoRouletteLayout() {
+    BoardLayout board;
+    const float cx = board.domeCenter.x;
+    const float cy = board.domeCenter.y;
+    const float rOut = board.outerDomeRadius;
+    const float rIn = board.innerDomeRadius;
+
+    // 1. Symmetric Outer/Inner Steel Rails + One-Way Flap + Bottom Collector Gutter
+    addSegment(board.rails, -rOut, 0.045f, -rIn, 0.045f, 0.0018f, 0.30f, 0.20f, RailKind::OuterSteel);
+    addSegment(board.rails, -rOut, 0.045f, -rOut, cy, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
+    addArc(board.rails, cx, cy, rOut, 180.0f, 0.0f, 52, 0.0016f, 0.40f, 0.030f, RailKind::OuterSteel);
+
+    addSegment(board.rails, rOut, cy, 0.197f, 0.285f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.197f, 0.285f, 0.193f, 0.220f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+    addSegment(board.rails, 0.193f, 0.220f, 0.182f, 0.100f, 0.0018f, 0.32f, 0.08f, RailKind::OuterSteel);
+
+    addSegment(board.rails, -rIn, 0.045f, -rIn, cy, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
+    addArc(board.rails, cx, cy, rIn, 180.0f, 132.0f, 22, 0.0016f, 0.34f, 0.030f, RailKind::InnerSteel);
+    {
+        float aTip = 132.0f * constants::kPi / 180.0f;
+        float tx = cx + rIn * std::cos(aTip);
+        float ty = cy + rIn * std::sin(aTip);
+        RailSegment flap;
+        flap.ax = tx;
+        flap.ay = ty;
+        flap.bx = tx + 0.006f;
+        flap.by = ty - 0.011f;
+        flap.halfThickness = 0.0015f;
+        flap.restitution = 0.25f;
+        flap.friction = 0.30f;
+        flap.kind = RailKind::OneWayFlap;
+        flap.blockNormalX = 0.878f;
+        flap.blockNormalY = 0.479f;
+        board.rails.push_back(flap);
+    }
+
+    addSegment(board.rails, -rIn, 0.100f, -0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, 0.182f, 0.100f, 0.022f, 0.056f, 0.0020f, 0.28f, 0.10f, RailKind::GutterWall);
+    addSegment(board.rails, -0.028f, 0.032f, 0.028f, 0.032f, 0.0020f, 0.20f, 0.20f, RailKind::GutterWall);
+
+    // 2. Mechanical Wing Chamber + Wide V-Blade Diverter Funnel + Roulette Housing
+    board.leftWingPivot = {-0.068f, 0.372f};
+    board.rightWingPivot = {0.068f, 0.372f};
+    board.wingBladeLength = 0.036f;
+    board.wingHalfThickness = 0.0020f;
+
+    addSegment(board.rails, -0.060f, 0.412f, 0.0f, 0.430f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.430f, 0.060f, 0.412f, 0.0018f, 0.24f, 0.06f, RailKind::YakumonoAcrylic);
+
+    addSegment(board.rails, -0.068f, 0.372f, -0.068f, 0.194f, 0.0018f, 0.22f, 0.07f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.068f, 0.372f, 0.068f, 0.194f, 0.0018f, 0.22f, 0.07f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, -0.068f, 0.194f, 0.0f, 0.202f, 0.0018f, 0.22f, 0.08f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.0f, 0.202f, 0.068f, 0.194f, 0.0018f, 0.22f, 0.08f, RailKind::YakumonoAcrylic);
+
+    // Wide upper funnel chute leaving > 20 mm clearance around oscillating V-diverter blade
+    addSegment(board.rails, -0.065f, 0.365f, -0.034f, 0.304f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+    addSegment(board.rails, 0.065f, 0.365f, 0.034f, 0.304f, 0.0016f, 0.18f, 0.05f, RailKind::YakumonoAcrylic);
+
+    // Upper-right polycarbonate shoulder hood
+    for (int i = 0; i < 4; ++i) {
+        const Vec2& p0 = plastic_guides::kHanemonoRightShoulderHood[i];
+        const Vec2& p1 = plastic_guides::kHanemonoRightShoulderHood[i + 1];
+        addSegment(board.rails, p0.x, p0.y, p1.x, p1.y, 0.0016f, 0.16f, 0.05f, RailKind::YakumonoAcrylic);
+    }
+
+    // 3. ACTIVE Oscillating Upper V-Diverter Blade at (0.0, 0.332)
+    board.vGate.pivotX = 0.0f;
+    board.vGate.pivotY = 0.332f;
+    board.vGate.armLength = 0.020f;
+    board.vGate.halfThickness = 0.0020f;
+    board.vGate.angularFreq = 2.6f;
+    board.vGate.maxAngle = 0.68f;
+
+    // 4. Live Spinning 6-Pocket Mechanical Roulette Wheel at (0.0, 0.254), R = 0.042 m
+    board.kruun.centerX = 0.0f;
+    board.kruun.centerY = 0.254f;
+    board.kruun.dishRadius = 0.042f;
+    board.kruun.centerBossRadius = 0.0050f;
+    board.kruun.vHole = {0.024f, 0.254f};  // Dynamic angle = rouletteWheelAngle_ on r = 0.024 m ring
+    board.kruun.vHoleRadius = 0.0088f;
+    board.kruun.leftDrainHole = {-0.024f, 0.254f};
+    board.kruun.rightDrainHole = {0.012f, 0.275f};
+    board.kruun.drainHoleRadius = 0.0076f;
+    board.kruun.leftStageExit = {-0.016f, 0.088f};
+    board.kruun.rightStageExit = {+0.016f, 0.088f};
+
+    // 5. Pocket Cups & Symmetric Hanemono Chuckers
+    addPocketCup(board.rails, 0.0f, 0.132f, 0.0146f, 0.0080f, 0.0100f);
+    addPocketCup(board.rails, -0.132f, 0.128f, 0.0120f, 0.0080f, 0.0100f);
+    addPocketCup(board.rails, +0.132f, 0.128f, 0.0120f, 0.0080f, 0.0100f);
+
+    board.pockets.push_back({0.0f, 0.132f, 0.0115f, 0.0130f, 0.140f, 5, PocketKind::Heso});
+    board.pockets.push_back({-0.132f, 0.128f, 0.0100f, 0.0110f, 0.136f, 5, PocketKind::LeftSide});
+    board.pockets.push_back({+0.132f, 0.128f, 0.0100f, 0.0110f, 0.136f, 5, PocketKind::RightSide});
+    board.pockets.push_back({0.0f, 0.056f, 0.0165f, 0.0190f, 0.064f, 0, PocketKind::Out});
+
+    // 6. Larger Symmetric Twin Windmills at (±0.144, 0.242), r = 0.0155 m
+    Windmill leftMill;
+    leftMill.x = -0.144f;
+    leftMill.y = 0.242f;
+    leftMill.radius = 0.0155f;
+    leftMill.hubRadius = 0.0034f;
+    leftMill.angle = 0.35f;
+    board.windmills.push_back(leftMill);
+
+    Windmill rightMill;
+    rightMill.x = 0.144f;
+    rightMill.y = 0.242f;
+    rightMill.radius = 0.0155f;
+    rightMill.hubRadius = 0.0034f;
+    rightMill.angle = -0.35f;
+    board.windmills.push_back(rightMill);
+
+    // 7. Distinct Symmetric Roulette-Hanemono Brass Nail Array (all spacings >= 16.5 mm)
+    // A. Crown Ten Chevron
+    addPin(board.pins, 0.0f, 0.486f, PinGroup::Ten, 0.020f);
+    addPinPair(board.pins, 0.028f, 0.474f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.056f, 0.462f, PinGroup::Ten, 0.018f);
+    addPinPair(board.pins, 0.020f, 0.452f, PinGroup::Ten, 0.016f);
+
+    // B. Symmetric Upper Bukkomi Gate
+    addPinPair(board.pins, 0.094f, 0.454f, PinGroup::Bukkomi, 0.020f);
+    addPinPair(board.pins, 0.122f, 0.442f, PinGroup::Bukkomi, 0.020f);
+    addPinPair(board.pins, 0.148f, 0.422f, PinGroup::Bukkomi, 0.018f);
+    addPinPair(board.pins, 0.106f, 0.420f, PinGroup::Bukkomi, 0.018f);
+
+    // C. Wing-Feeder Shoulder Chevrons (clear of 36mm wing sweep around ±0.068, 0.372)
+    addPinPair(board.pins, 0.128f, 0.396f, PinGroup::Yori, 0.018f);
+    addPinPair(board.pins, 0.156f, 0.380f, PinGroup::Yori, 0.018f);
+    addPinPair(board.pins, 0.124f, 0.360f, PinGroup::Yori, 0.016f);
+    addPinPair(board.pins, 0.156f, 0.346f, PinGroup::Yori, 0.016f);
+    addPinPair(board.pins, 0.096f, 0.340f, PinGroup::Yori, 0.016f);
+    addPinPair(board.pins, 0.136f, 0.320f, PinGroup::Scatter, 0.016f);
+    addPinPair(board.pins, 0.102f, 0.306f, PinGroup::Scatter, 0.016f);
+    addPinPair(board.pins, 0.160f, 0.296f, PinGroup::Scatter, 0.015f);
+    addPinPair(board.pins, 0.118f, 0.280f, PinGroup::Yori, 0.015f);
+    addPinPair(board.pins, 0.096f, 0.252f, PinGroup::Scatter, 0.015f);
+    addPinPair(board.pins, 0.102f, 0.220f, PinGroup::Scatter, 0.015f);
+
+    // D. Sweeping Fan Michi Rails guiding cleanly to Twin 2-Chuckers & Center 1-Chucker
+    addPinPair(board.pins, 0.158f, 0.194f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.132f, 0.186f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.104f, 0.178f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.078f, 0.172f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.054f, 0.164f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.030f, 0.158f, PinGroup::Michi, 0.015f);
+    addPinPair(board.pins, 0.088f, 0.146f, PinGroup::Michi, 0.014f);
+    addPinPair(board.pins, 0.056f, 0.134f, PinGroup::Michi, 0.014f);
+    addPinPair(board.pins, 0.036f, 0.116f, PinGroup::Scatter, 0.012f);
+
+    // E. Center 1-Chucker Inochi Pair
+    addPinPair(board.pins, 0.0078f, 0.156f, PinGroup::Inochi, 0.020f);
+
+    return board;
+}
+
+BoardLayout BoardLayout::createForMode(int32_t mode) {
+    switch (mode) {
+        case kBoardModeHanemono:         return createHanemonoLayout();
+        case kBoardModeOceanWide:        return createOceanWideLayout();
+        case kBoardModeCyberSlalom:      return createCyberSlalomLayout();
+        case kBoardModeGoldMiniKruun:    return createGoldMiniKruunLayout();
+        case kBoardModeHanemonoRoulette: return createHanemonoRouletteLayout();
+        case kBoardModeDigipachi:
+        default:                         return createFlagshipLayout();
+    }
 }
 
 }  // namespace vzone

@@ -84,13 +84,15 @@ data class SimulationTelemetry(
     val wingOpenAngle: Float = 0f,
     val frameRightHighwayDrops: Int = 0,
     val rightHighwayDrops: Int = 0,
-    val creditsLong: Long = 250L
+    val creditsLong: Long = 250L,
+    val thirdWindmillAngle: Float = 0f,
+    val rouletteWheelAngle: Float = 0f
 )
 
 class VZoneNative : AutoCloseable {
     private val lock = Any()
     private var handle: Long = nativeCreate()
-    private val telemetryBuffer = FloatArray(37)
+    private val telemetryBuffer = FloatArray(39)
 
     fun startAudio(): Boolean = synchronized(lock) {
         if (handle != 0L) nativeStartAudio(handle) else false
@@ -321,7 +323,9 @@ class VZoneNative : AutoCloseable {
             wingOpenAngle = telemetryBuffer[34],
             frameRightHighwayDrops = telemetryBuffer[35].toInt(),
             rightHighwayDrops = telemetryBuffer[36].toInt(),
-            creditsLong = exactCredits
+            creditsLong = exactCredits,
+            thirdWindmillAngle = telemetryBuffer[37],
+            rouletteWheelAngle = telemetryBuffer[38]
         )
         return active to telemetry
     }
@@ -439,6 +443,10 @@ class VZoneNative : AutoCloseable {
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1
+        const val BOARD_MODE_OCEAN_WIDE = 2
+        const val BOARD_MODE_CYBER_SLALOM = 3
+        const val BOARD_MODE_GOLD_MINIKRUUN = 4
+        const val BOARD_MODE_HANEMONO_ROULETTE = 5
 
         init {
             System.loadLibrary("vzone_native")

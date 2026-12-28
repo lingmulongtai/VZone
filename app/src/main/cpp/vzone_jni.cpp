@@ -370,7 +370,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 
 // Steps physics and populates:
 // - ballTransformsOut: [x,y,z,qx,qy,qz,qw]*activeCount (zero heap allocation!)
-// - telemetryOut (35 floats legacy, 37 floats extended):
+// - telemetryOut (35 floats legacy, 37/39 floats extended):
 //   [0..13]: credits, ballsFired, activeBalls, hesoHits, vZoneHits, sideHits, outCount,
 //            handlePower, lastLaunchSpeed, gateAngle, leftMillAngle, rightMillAngle, vZoneGlow, hesoGlow
 //   [14..20]: frameLaunchCount, frameHesoCount, frameVZoneCount, frameSideCount,
@@ -380,6 +380,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeSetNailLabOffsets(
 //             denchuHits, attackerHits, throughHits
 //   [34]: wingOpenAngle
 //   [35..36] (optional when array len >= 37): frameRightHighwayDrops, rightHighwayDrops
+//   [37..38] (optional when array len >= 39): thirdWindmillAngle, rouletteWheelAngle
 JNIEXPORT jint JNICALL
 Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
     JNIEnv* env,
@@ -414,7 +415,7 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         env->SetFloatArrayRegion(ballTransformsOut, 0, activeCount * 7, state->ballScratch.data());
     }
 
-    float t[37] = {
+    float t[39] = {
         static_cast<float>(snap.credits),
         static_cast<float>(snap.ballsFired),
         static_cast<float>(snap.activeBalls),
@@ -451,9 +452,11 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeStepAndRead(
         static_cast<float>(snap.throughHits),
         snap.wingOpenAngle,
         static_cast<float>(counts.rightHighwayDrops),
-        static_cast<float>(snap.rightHighwayDrops)
+        static_cast<float>(snap.rightHighwayDrops),
+        snap.thirdWindmillAngle,
+        snap.rouletteWheelAngle
     };
-    jsize writeLen = (telemetryLen >= 37) ? 37 : 35;
+    jsize writeLen = (telemetryLen >= 39) ? 39 : ((telemetryLen >= 37) ? 37 : 35);
     env->SetFloatArrayRegion(telemetryOut, 0, writeLen, t);
     return activeCount;
 }

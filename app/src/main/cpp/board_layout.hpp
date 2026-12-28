@@ -49,6 +49,11 @@ struct BoardLayout {
 
     static BoardLayout createFlagshipLayout();
     static BoardLayout createHanemonoLayout();
+    static BoardLayout createOceanWideLayout();
+    static BoardLayout createCyberSlalomLayout();
+    static BoardLayout createGoldMiniKruunLayout();
+    static BoardLayout createHanemonoRouletteLayout();
+    static BoardLayout createForMode(int32_t mode);
 };
 
 BoardLayout createStandardVZoneBoard();
