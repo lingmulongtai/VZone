@@ -34,7 +34,13 @@ constexpr jint kFxReserveUpgrade = 19;
 constexpr jint kFxZenkaitenFanfare = 20;
 constexpr jint kFxStepUpChime = 21;
 constexpr jint kFxBumperKick = 22;
-constexpr jint kMaxMachineTheme = vzone::kMachineThemeGoldTowerDestiny;
+constexpr jint kFxTelemetryNodePing = 23;
+constexpr jint kFxTelemetryDoublingPulse = 24;
+constexpr jint kFxTelemetryStaticBurst = 25;
+constexpr jint kFxTelemetryConduitWhoosh = 26;
+constexpr jint kFxTelemetryRushSlam = 27;
+constexpr jint kFxTelemetryBridgeSync = 28;
+constexpr jint kMaxMachineTheme = vzone::kMachineThemeTelemetryProtocol;
 
 struct NativeEngineState {
     std::mutex mutex;
@@ -243,6 +249,30 @@ Java_com_vzone_pachinko_nativebridge_VZoneNative_nativeTriggerFx(
         case kFxBumperKick:
             state->audio->triggerBumperKick(0.0f, param);
             return;
+        case kFxTelemetryNodePing:
+            ev.pair = vzone::MaterialPair::TelemetryNodePing;
+            ev.x = 0.0f;
+            break;
+        case kFxTelemetryDoublingPulse:
+            ev.pair = vzone::MaterialPair::TelemetryDoublingPulse;
+            ev.x = 0.0f;
+            break;
+        case kFxTelemetryStaticBurst:
+            ev.pair = vzone::MaterialPair::TelemetryStaticBurst;
+            ev.x = 0.0f;
+            break;
+        case kFxTelemetryConduitWhoosh:
+            ev.pair = vzone::MaterialPair::TelemetryConduitWhoosh;
+            ev.x = 0.0f;
+            break;
+        case kFxTelemetryRushSlam:
+            ev.pair = vzone::MaterialPair::TelemetryRushSlam;
+            ev.x = 0.0f;
+            break;
+        case kFxTelemetryBridgeSync:
+            ev.pair = vzone::MaterialPair::TelemetryBridgeSync;
+            ev.x = 0.0f;
+            break;
         default: return;
     }
     state->audio->enqueueEvent(ev);

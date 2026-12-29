@@ -64,7 +64,8 @@ constexpr float kThemeBpm[kNumMachineThemes][3] = {
     {154.0f, 168.0f, 180.0f},  // 18: COSMIC_LEVIATHAN (星海交響; Idle=146, Rift Duel=154, Starlight Fever=168, Leviathan Rush=180)
     {144.0f, 156.0f, 168.0f},  // 19: MIDNIGHT_CASINO (深夜カジノ; Idle=132, Roulette Duel=144, VIP Fever=156, Royal Swing Rush=168)
     {156.0f, 168.0f, 180.0f},  // 20: CHRONOS_OVERDRIVE (電脳クロノス交響; Idle=148, Paradox Duel=156, Resonance Fever=168, Chronos Rush=180)
-    {150.0f, 164.0f, 176.0f}   // 21: GOLD_TOWER_DESTINY (運命オーケストラ; Idle=138, Tower Fate Duel=150, Coronation Fever=164, Destiny Rush=176)
+    {150.0f, 164.0f, 176.0f},  // 21: GOLD_TOWER_DESTINY (運命オーケストラ; Idle=138, Tower Fate Duel=150, Coronation Fever=164, Destiny Rush=176)
+    {138.0f, 144.0f, 156.0f}   // 22: TELEMETRY_PROTOCOL (IDM Microsound / Wireframe Telemetry; Idle=128, Node Dive=138, Conduit=144, Horizon RUSH=156)
 };
 
 constexpr float kLupinIdleBpm = 138.0f;
@@ -82,6 +83,7 @@ constexpr float kCosmicIdleBpm = 146.0f;
 constexpr float kCasinoIdleBpm = 132.0f;
 constexpr float kChronosIdleBpm = 148.0f;
 constexpr float kDestinyIdleBpm = 138.0f;
+constexpr float kTelemetryIdleBpm = 128.0f;
 
 // Idle ambient pad chords [theme][3] in Hz
 constexpr float kIdlePadHz[kNumMachineThemes][3] = {
@@ -106,7 +108,8 @@ constexpr float kIdlePadHz[kNumMachineThemes][3] = {
     {233.082f, 329.628f, 440.000f},  // 18: Bbmaj7#11 (Bb3, E4, A4) — Cosmic Leviathan starlight symphony
     {261.626f, 311.127f, 466.164f},  // 19: Cm7 (C4, Eb4, Bb4) — Midnight Casino Tokyo VIP lounge
     {220.000f, 261.626f, 329.628f},  // 20: Am (A3, C4, E4) — Chronos Overdrive emerald clockwork hall
-    {195.998f, 233.082f, 293.665f}   // 21: Gm (G3, Bb3, D4) — Gold Tower Destiny concert stage
+    {195.998f, 233.082f, 293.665f},  // 21: Gm (G3, Bb3, D4) — Gold Tower Destiny concert stage
+    {220.000f, 329.628f, 440.000f}   // 22: A5 pure harmonic drone — Telemetry Protocol IDM grid
 };
 
 // Idle parlor chime scales [theme][6] in Hz
@@ -132,11 +135,12 @@ constexpr float kIdleChimeHz[kNumMachineThemes][6] = {
     { 932.328f, 1046.502f, 1174.659f, 1318.510f, 1396.913f, 1760.000f},  // 18: Bb Lydian-minor celestial crystal chime
     {1046.502f, 1174.659f, 1244.508f, 1567.982f, 1760.000f, 2093.005f},  // 19: Cm/Eb VIP casino roulette bell
     { 880.000f,  987.767f, 1046.502f, 1318.510f, 1661.219f, 1760.000f},  // 20: A harmonic minor emerald clockwork chime
-    { 783.991f,  932.328f, 1046.502f, 1174.659f, 1396.913f, 1567.982f}   // 21: G minor / Bb major golden tower bell
+    { 783.991f,  932.328f, 1046.502f, 1174.659f, 1396.913f, 1567.982f},  // 21: G minor / Bb major golden tower bell
+    { 880.000f, 1318.510f, 1760.000f, 2217.461f, 2637.020f, 3520.000f}   // 22: Pure sine microsound telemetry harmonic pings
 };
 
 constexpr float kIdleChimeInterval[kNumMachineThemes] = {
-    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f, 1.818f, 1.714f, 1.791f, 1.690f, 1.818f, 1.644f, 1.818f, 1.622f, 1.739f
+    2.2f, 2.5f, 2.8f, 1.7f, 1.5f, 1.95f, 2.195f, 1.739f, 1.667f, 1.765f, 1.690f, 1.667f, 1.429f, 1.818f, 1.714f, 1.791f, 1.690f, 1.818f, 1.644f, 1.818f, 1.622f, 1.739f, 1.400f
 };
 
 // ============================================================================
@@ -6716,6 +6720,117 @@ void AudioEngine::spawnIntoPool(
             v.duration = 0.240f;
             break;
         }
+
+        case MaterialPair::TelemetryNodePing: {
+            // Razor-clean pure-sine sonar node lock ping rising in pitch as remaining distance -> 0.00!
+            float p = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            float f1 = 740.0f + p * 1860.0f;
+            v.param = p;
+            v.inc1 = kTwoPi * f1 / sampleRate_;
+            v.inc2 = kTwoPi * (f1 * 2.0f) / sampleRate_;
+            v.inc3 = kTwoPi * (f1 * 3.0f) / sampleRate_;
+            v.amp = 0.84f;
+            v.env1 = 1.0f;
+            v.env2 = 0.62f;
+            v.env3 = 0.45f;
+            v.decay1 = decayForMs(135.0f);
+            v.decay2 = decayForMs(68.0f);
+            v.decay3 = decayForMs(24.0f);
+            v.duration = 0.180f;
+            break;
+        }
+
+        case MaterialPair::TelemetryDoublingPulse: {
+            // Deep 52 Hz sub-bass thump + crisp harmonic metallic doubling click (1 -> 2 -> 4 -> 8 -> 16!)
+            float p = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            float fHarm = 440.0f + p * 1320.0f;
+            v.param = p;
+            v.inc1 = kTwoPi * 52.0f / sampleRate_;
+            v.inc2 = kTwoPi * fHarm / sampleRate_;
+            v.inc3 = kTwoPi * (fHarm * 1.4983f) / sampleRate_;
+            v.amp = 0.94f;
+            v.env1 = 1.0f;
+            v.env2 = 0.88f;
+            v.env3 = 0.70f;
+            v.decay1 = decayForMs(240.0f);
+            v.decay2 = decayForMs(140.0f);
+            v.decay3 = decayForMs(75.0f);
+            v.duration = 0.300f;
+            break;
+        }
+
+        case MaterialPair::TelemetryStaticBurst: {
+            // Controlled microsound databend static burst: filtered white-noise grid + high-freq data modem tone
+            float p = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            v.param = p;
+            v.inc1 = kTwoPi * (1620.0f + p * 2180.0f) / sampleRate_;
+            v.inc2 = kTwoPi * (48.0f + p * 24.0f) / sampleRate_;
+            v.inc3 = kTwoPi * (3240.0f + p * 1440.0f) / sampleRate_;
+            v.amp = 0.90f;
+            v.env1 = 1.0f;
+            v.env2 = 0.92f;
+            v.env3 = 0.82f;
+            v.decay1 = decayForMs(260.0f);
+            v.decay2 = decayForMs(210.0f);
+            v.decay3 = decayForMs(150.0f);
+            v.duration = 0.280f;
+            break;
+        }
+
+        case MaterialPair::TelemetryConduitWhoosh: {
+            // First-person portal depth dive: stereo descending sub-sweep + resonant harmonic ring
+            float p = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            v.param = p;
+            v.inc2 = kTwoPi * (520.0f + p * 680.0f) / sampleRate_;
+            v.inc3 = kTwoPi * (780.0f + p * 1020.0f) / sampleRate_;
+            v.amp = 0.90f;
+            v.env1 = 1.0f;
+            v.env2 = 0.86f;
+            v.env3 = 0.72f;
+            v.decay1 = decayForMs(420.0f);
+            v.decay2 = decayForMs(340.0f);
+            v.decay3 = decayForMs(260.0f);
+            v.duration = 0.460f;
+            break;
+        }
+
+        case MaterialPair::TelemetryRushSlam: {
+            // Massive 42 Hz sub-impact + glitch crystalline chord lock ("R U S H" Event Horizon entry!)
+            v.inc1 = kTwoPi * 42.0f / sampleRate_;
+            v.inc2 = kTwoPi * 880.0f / sampleRate_;
+            v.inc3 = kTwoPi * 1318.51f / sampleRate_;
+            v.inc4 = kTwoPi * 1760.0f / sampleRate_;
+            v.amp = 0.96f;
+            v.env1 = 1.0f;
+            v.env2 = 0.92f;
+            v.env3 = 0.88f;
+            v.env4 = 0.84f;
+            v.decay1 = decayForMs(560.0f);
+            v.decay2 = decayForMs(680.0f);
+            v.decay3 = decayForMs(620.0f);
+            v.decay4 = decayForMs(480.0f);
+            v.duration = 0.780f;
+            break;
+        }
+
+        case MaterialPair::TelemetryBridgeSync: {
+            // Rising chromatic micro-click + crystalline glass ping for Bridge Sync 01/15 -> 15/15
+            float p = clampf(ev.pitchSeed, 0.0f, 1.0f);
+            float fBase = 587.33f * (1.0f + p * 1.50f);
+            v.param = p;
+            v.inc1 = kTwoPi * fBase / sampleRate_;
+            v.inc2 = kTwoPi * (fBase * 1.5f) / sampleRate_;
+            v.inc3 = kTwoPi * 96.0f / sampleRate_;
+            v.amp = 0.86f;
+            v.env1 = 1.0f;
+            v.env2 = 0.76f;
+            v.env3 = 0.78f;
+            v.decay1 = decayForMs(125.0f);
+            v.decay2 = decayForMs(85.0f);
+            v.decay3 = decayForMs(62.0f);
+            v.duration = 0.165f;
+            break;
+        }
     }
 }
 
@@ -12078,6 +12193,121 @@ void AudioEngine::renderVoiceSample(Voice& v, float dt, float& outL, float& outR
             break;
         }
 
+        case MaterialPair::TelemetryNodePing: {
+            // Pure sine sonar ping + ultra-tight micro-click transient (zero std::exp!)
+            v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            float atk = std::min(1.0f, v.elapsed / 0.0020f);
+            float rel = (rem < 0.014f) ? clampf(rem / 0.014f, 0.0f, 1.0f) : 1.0f;
+            float ping = fastSin(v.phase1) * v.env1 * 0.56f +
+                         fastSin(v.phase2) * v.env2 * 0.22f +
+                         fastSin(v.phase3) * v.env3 * 0.14f;
+            float mono = fastTanh(ping * 1.18f) * atk * rel * envScale;
+            sampleL = mono * v.panL;
+            sampleR = mono * v.panR;
+            break;
+        }
+
+        case MaterialPair::TelemetryDoublingPulse: {
+            // Punchy sub-bass doubling hit + stereo harmonic bell echo (1->2->4->8->16)
+            float fSub = 46.0f + 74.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau025_);
+            v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSub * dt);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            float atk = std::min(1.0f, v.elapsed / 0.0022f);
+            float rel = (rem < 0.018f) ? clampf(rem / 0.018f, 0.0f, 1.0f) : 1.0f;
+            float sub = fastTanh(1.75f * fastSin(v.phase1)) * v.env1 * 0.56f;
+            float chimeL = (fastSin(v.phase2) * v.env2 * 0.34f + fastSin(v.phase3) * v.env3 * 0.16f);
+            float chimeR = (fastSin(v.phase2 + 0.45f) * v.env2 * 0.30f + fastSin(v.phase3 + 0.72f) * v.env3 * 0.20f);
+            sampleL = fastTanh((sub + chimeL) * 1.16f) * atk * rel * envScale * v.panL;
+            sampleR = fastTanh((sub + chimeR) * 1.16f) * atk * rel * envScale * v.panR;
+            break;
+        }
+
+        case MaterialPair::TelemetryStaticBurst: {
+            // Band-shaped microsound databend static burst + gated modem carrier (smooth delta-safe!)
+            v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            float atk = std::min(1.0f, v.elapsed / 0.0030f);
+            float rel = (rem < 0.022f) ? clampf(rem / 0.022f, 0.0f, 1.0f) : 1.0f;
+            float rawN = fastNoise(v.noiseState);
+            v.lpState = flushDenormal(v.lpState + 0.24f * (rawN - v.lpState));
+            float rawN2 = fastNoise(v.noiseState);
+            float bandR = flushDenormal(v.lpState * 0.72f + rawN2 * 0.28f);
+            // Smooth 22 Hz data-gate chop (zero hard discontinuity!)
+            float gate = 0.55f + 0.45f * fastSin(kTwoPi * 22.0f * v.elapsed);
+            float sub = fastSin(v.phase2) * v.env2 * 0.32f;
+            float modem = (fastSin(v.phase1) * 0.22f + fastSin(v.phase3) * 0.10f) * v.env3 * gate;
+            float sigL = (v.lpState * 0.54f * v.env1 * gate) + sub + modem;
+            float sigR = (bandR * 0.54f * v.env1 * gate) + sub - modem * 0.85f;
+            sampleL = fastTanh(sigL * 1.24f) * atk * rel * envScale * v.panL;
+            sampleR = fastTanh(sigR * 1.24f) * atk * rel * envScale * v.panR;
+            break;
+        }
+
+        case MaterialPair::TelemetryConduitWhoosh: {
+            // High-speed 1st-person wireframe tunnel depth drop (descending sub + stereo resonant shimmer)
+            float fSweep = 58.0f + 340.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau060_);
+            v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fSweep * dt);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            float atk = std::min(1.0f, v.elapsed / 0.0040f);
+            float rel = (rem < 0.032f) ? clampf(rem / 0.032f, 0.0f, 1.0f) : 1.0f;
+            float rawW = fastNoise(v.noiseState);
+            v.lpState = flushDenormal(v.lpState + 0.14f * (rawW - v.lpState));
+            float subSweep = fastSin(v.phase1) * v.env1 * 0.48f;
+            float air = v.lpState * v.env2 * 0.34f;
+            float ringL = fastSin(v.phase2) * v.env2 * 0.24f + fastSin(v.phase3) * v.env3 * 0.14f;
+            float ringR = fastSin(v.phase2 + 0.90f) * v.env2 * 0.24f + fastSin(v.phase3 - 0.80f) * v.env3 * 0.14f;
+            sampleL = fastTanh((subSweep + air + ringL) * 1.18f) * atk * rel * envScale * v.panL;
+            sampleR = fastTanh((subSweep - air * 0.7f + ringR) * 1.18f) * atk * rel * envScale * v.panR;
+            break;
+        }
+
+        case MaterialPair::TelemetryRushSlam: {
+            // Massive sub-drop + wide stereo crystalline triad lock ("R U S H" Event Horizon detonation!)
+            float fDrop = 40.0f + 135.0f * v.pitchEnv1;
+            v.pitchEnv1 = flushDenormal(v.pitchEnv1 * dTau042_);
+            v.phase1 = wrapTwoPi(v.phase1 + kTwoPi * fDrop * dt);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            v.phase4 = wrapTwoPi(v.phase4 + v.inc4);
+            float atk = std::min(1.0f, v.elapsed / 0.0025f);
+            float rel = (rem < 0.045f) ? clampf(rem / 0.045f, 0.0f, 1.0f) : 1.0f;
+            float sub = fastTanh(1.85f * fastSin(v.phase1)) * v.env1 * 0.56f;
+            float burst = 0.0f;
+            if (v.elapsed < 0.095f) {
+                float uB = 1.0f - (v.elapsed / 0.095f);
+                float rn = fastNoise(v.noiseState);
+                v.lpState = flushDenormal(v.lpState + 0.22f * (rn - v.lpState));
+                burst = v.lpState * uB * uB * 0.34f;
+            }
+            float chordL = fastSin(v.phase2) * v.env2 * 0.28f + fastSin(v.phase3) * v.env3 * 0.22f + fastSin(v.phase4) * v.env4 * 0.14f;
+            float chordR = fastSin(v.phase2 + 0.52f) * v.env2 * 0.28f + fastSin(v.phase3 - 0.65f) * v.env3 * 0.22f + fastSin(v.phase4 + 0.92f) * v.env4 * 0.14f;
+            sampleL = fastTanh((sub + burst + chordL) * 1.18f) * atk * rel * envScale * v.panL;
+            sampleR = fastTanh((sub - burst * 0.8f + chordR) * 1.18f) * atk * rel * envScale * v.panR;
+            break;
+        }
+
+        case MaterialPair::TelemetryBridgeSync: {
+            // Tight syncopated bass tick + rising pure-sine crystalline bridge lock (01/15 -> 15/15)
+            v.phase1 = wrapTwoPi(v.phase1 + v.inc1);
+            v.phase2 = wrapTwoPi(v.phase2 + v.inc2);
+            v.phase3 = wrapTwoPi(v.phase3 + v.inc3);
+            float atk = std::min(1.0f, v.elapsed / 0.0018f);
+            float rel = (rem < 0.014f) ? clampf(rem / 0.014f, 0.0f, 1.0f) : 1.0f;
+            float tick = fastSin(v.phase3) * v.env3 * 0.30f;
+            float tone = fastSin(v.phase1) * v.env1 * 0.46f + fastSin(v.phase2) * v.env2 * 0.24f;
+            float mono = fastTanh((tick + tone) * 1.16f) * atk * rel * envScale;
+            sampleL = mono * v.panL;
+            sampleR = mono * v.panR;
+            break;
+        }
+
         default: {
             if (v.theme == 12 && v.pair == MaterialPair::GlassShatter) {
                 // Theme 12 (VALKYRIE_TRANCE): Energy-Shield Plasma Barrier Shatter! (zero std::exp, zero wrap clicks!)
@@ -16174,10 +16404,136 @@ void AudioEngine::triggerBgmStep(int32_t mode, int32_t theme, int32_t step) {
         }
         return;
     }
+
+    // ========================================================================
+    // Theme 22: TELEMETRY_PROTOCOL (128-156 BPM Minimal IDM / Microsound Grid)
+    //           Dry sub-bass pulse + precision sine telemetry pings + tight clicks
+    // ========================================================================
+    if (theme == 22) {
+        static constexpr int8_t kTelBassMidi[8] = {33, 33, 36, 36, 40, 40, 38, 35};  // A1, C2, E2, D2, B1
+        static constexpr int8_t kTelChordMidi[8][3] = {
+            {57, 64, 69},  // A5
+            {57, 64, 72},  // Am
+            {60, 67, 72},  // C5
+            {60, 67, 74},  // Csus2
+            {64, 71, 76},  // E5
+            {64, 71, 79},  // Em
+            {62, 69, 74},  // D5
+            {59, 66, 71}   // B5
+        };
+        static constexpr int8_t kTelArpMidi[4][4] = {
+            {69, 76, 81, 88},  // A4, E5, A5, E6
+            {72, 79, 84, 91},  // C5, G5, C6, G6
+            {76, 83, 88, 95},  // E5, B5, E6, B6
+            {74, 81, 86, 93}   // D5, A5, D6, A6
+        };
+        const int32_t rootMidi = kTelBassMidi[halfBar];
+
+        if (mode == 0) {
+            // Mode 0: 128 BPM Precision Telemetry Grid (clean dry sub-kick + micro-clicks + sparse sine pings)
+            if (beatStep == 0 || beatStep == 6 || beatStep == 8 || beatStep == 14) {
+                bgm_.kickEnv = (beatStep == 0 || beatStep == 8) ? 0.94f : 0.72f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.36f;
+            }
+            if (beatStep == 4 || beatStep == 12) {
+                bgm_.snareEnv = 0.56f;
+                bgm_.snareDecay = bgm_.dHatTight;
+            }
+            if ((beatStep & 1) == 1) {
+                bgm_.hatEnv = ((beatStep & 3) == 3) ? 0.34f : 0.22f;
+                bgm_.hatDecay = bgm_.dHatTight;
+            }
+            if (beatStep == 0 || beatStep == 8 || beatStep == 12) {
+                bgm_.bassFreq = midiToHz(rootMidi);
+                bgm_.bassEnv = 0.90f;
+                bgm_.bassFilterEnv = 0.58f;
+            }
+            if (beatStep == 0 || beatStep == 8) {
+                bgm_.padFreq1 = midiToHz(kTelChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kTelChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kTelChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.72f;
+            }
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 10 || beatStep == 14) {
+                bgm_.arpFreq = midiToHz(kTelArpMidi[bar][beatStep & 3]);
+                bgm_.arpEnv = 0.68f;
+            }
+            if (beatStep == 0 || beatStep == 10) {
+                bgm_.leadFreq = midiToHz(kTelArpMidi[bar][(step64 >> 2) & 3]);
+                bgm_.leadEnv = 0.66f;
+                bgm_.leadAttackEnv = 1.0f;
+            }
+        } else if (mode == 1) {
+            // Mode 1: 138 BPM Node Dive Reach (accelerating telemetry sonar arpeggio + urgent offbeat clicks)
+            if ((beatStep & 3) == 0 || beatStep == 10 || (bar == 3 && (beatStep & 1) == 0)) {
+                bgm_.kickEnv = 0.98f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = 0.52f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (bar == 3 && beatStep >= 12)) {
+                bgm_.snareEnv = 0.76f;
+                bgm_.snareDecay = bgm_.dHatTight;
+            }
+            bgm_.hatEnv = ((beatStep & 1) == 1) ? 0.44f : 0.24f;
+            bgm_.hatDecay = bgm_.dHatTight;
+            bgm_.bassFreq = midiToHz(rootMidi + ((beatStep & 2) ? 12 : 0));
+            bgm_.bassEnv = 0.96f;
+            bgm_.bassFilterEnv = 0.84f;
+            if ((beatStep & 3) == 0) {
+                bgm_.padFreq1 = midiToHz(kTelChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kTelChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kTelChordMidi[halfBar][2]);
+                bgm_.padEnv = 0.84f;
+            }
+            bgm_.arpFreq = midiToHz(kTelArpMidi[bar][beatStep & 3] + ((bar >= 2) ? 12 : 0));
+            bgm_.arpEnv = 0.82f;
+            if ((beatStep & 1) == 0) {
+                bgm_.leadFreq = midiToHz(kTelArpMidi[bar][(beatStep >> 1) & 3]);
+                bgm_.leadEnv = 0.84f;
+                bgm_.leadAttackEnv = 1.0f;
+            }
+        } else {
+            // Mode 2 (144 BPM Conduit Flight) & Mode 3 (156 BPM Event Horizon RUSH):
+            // Driving minimal glitch-techno sub-kick + crystalline phase-locked IDM arpeggio!
+            const bool isRush = (mode == 3);
+            if ((beatStep & 3) == 0 || (isRush && beatStep == 14)) {
+                bgm_.kickEnv = isRush ? 1.08f : 1.02f;
+                bgm_.kickPitchEnv = 1.0f;
+                bgm_.kickPhase = 0.0f;
+                bgm_.sidechainEnv = isRush ? 0.72f : 0.62f;
+            }
+            if (beatStep == 4 || beatStep == 12 || (isRush && (beatStep == 7 || beatStep == 15))) {
+                bgm_.snareEnv = isRush ? 0.92f : 0.82f;
+                bgm_.snareDecay = bgm_.dHatOpenFast;
+            }
+            bgm_.hatEnv = ((beatStep & 3) == 2) ? 0.56f : 0.34f;
+            bgm_.hatDecay = ((beatStep & 3) == 2) ? bgm_.dHatOpenFast : bgm_.dHatTight;
+            bgm_.bassFreq = midiToHz(rootMidi + ((beatStep & 1) ? 12 : 0));
+            bgm_.bassEnv = 1.02f;
+            bgm_.bassFilterEnv = 0.96f;
+            if (beatStep == 0 || beatStep == 3 || beatStep == 6 || beatStep == 8 || beatStep == 11 || beatStep == 14) {
+                bgm_.padFreq1 = midiToHz(kTelChordMidi[halfBar][0]);
+                bgm_.padFreq2 = midiToHz(kTelChordMidi[halfBar][1]);
+                bgm_.padFreq3 = midiToHz(kTelChordMidi[halfBar][2]);
+                bgm_.padEnv = isRush ? 0.96f : 0.90f;
+            }
+            bgm_.arpFreq = midiToHz(kTelArpMidi[bar][beatStep & 3] + ((beatStep & 4) ? 12 : 0));
+            bgm_.arpEnv = isRush ? 0.92f : 0.86f;
+            if ((beatStep & 1) == 0 || (isRush && (beatStep % 3 == 0))) {
+                bgm_.leadFreq = midiToHz(kTelArpMidi[bar][(step64 + bar) & 3] + (isRush ? 12 : 0));
+                bgm_.leadEnv = isRush ? 1.02f : 0.94f;
+                bgm_.leadAttackEnv = 1.0f;
+            }
+        }
+        return;
+    }
 }
 
 void AudioEngine::triggerParlorHyperLayer(int32_t mode, int32_t theme, int32_t step) {
-    if (mode < 1 || mode > 3) return;
+    if (mode < 1 || mode > 3 || theme == 22) return;
     const int32_t bar = (step >> 4) & 3;
     const int32_t halfBar = (step >> 3) & 7;
     const int32_t beatStep = step & 15;
@@ -16679,6 +17035,8 @@ void AudioEngine::renderBgmSample(
         bpm = kChronosIdleBpm;
     } else if (targetMode == 0 && theme == 21) {
         bpm = kDestinyIdleBpm;
+    } else if (targetMode == 0 && theme == 22) {
+        bpm = kTelemetryIdleBpm;
     }
     const float samplesPer16th = (sampleRate_ * 60.0f) / (bpm * 4.0f);
     // Authentic swing grooves preserving exact mean BPM:
@@ -16865,6 +17223,13 @@ void AudioEngine::renderBgmSample(
             kickDecay = bgm_.dDestinyKick;
             pitchDecay = bgm_.dDestinyKickPitch;
             drive = (targetMode >= 2) ? 1.74f : 1.58f;
+        } else if (theme == 22) {
+            // TELEMETRY_PROTOCOL: Tight Sub-46 Hz Minimal Techno / IDM Sine Kick!
+            baseKick = 42.0f;
+            sweepKick = (targetMode >= 2) ? 140.0f : 112.0f;
+            kickDecay = bgm_.dKickTight;
+            pitchDecay = bgm_.dKickPitchTight;
+            drive = 1.68f;
         }
 
         float fKick = baseKick + sweepKick * bgm_.kickPitchEnv;

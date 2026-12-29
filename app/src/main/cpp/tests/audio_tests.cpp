@@ -200,10 +200,10 @@ void testAll22ThemesAnd4BgmModes() {
         }
     }
 
-    VZONE_CHECK(comboCount == 88);
+    VZONE_CHECK(comboCount == kNumThemes * kNumModes);
     VZONE_CHECK(modeMinRms[2] >= 0.08f && modeMinRms[3] >= 0.08f);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAll22ThemesAnd4BgmModes (" << comboCount << "/88 combos"
+              << "[PASS] testAll23ThemesAnd4BgmModes (" << comboCount << "/" << (kNumThemes * kNumModes) << " combos"
               << ", maxPeak=" << globalMaxPeak
               << ", IDLE=[" << modeMinRms[0] << ".." << modeMaxRms[0] << "]"
               << ", REACH=[" << modeMinRms[1] << ".." << modeMaxRms[1] << "]"
@@ -307,9 +307,9 @@ void testAllSignatureFxAcrossAll22Themes() {
         VZONE_CHECK(mutedWarn.peak == 0.0f);
     }
 
-    VZONE_CHECK(comboCount == 220);
+    VZONE_CHECK(comboCount == kMachineThemeCount * 10);
     std::cout << std::fixed << std::setprecision(5)
-              << "[PASS] testAllSignatureFxAcrossAll22Themes (" << comboCount << "/220 combos"
+              << "[PASS] testAllSignatureFxAcrossAll23Themes (" << comboCount << "/" << (kMachineThemeCount * 10) << " combos"
               << ", maxPeak=" << globalMaxPeak
               << ", minRms=" << globalMinRms << ")\n";
 }
@@ -385,11 +385,11 @@ void testDecoupledMachineSfxVsBgmThemeAndVolumeMixers() {
     VZONE_CHECK(engine->start());
     engine->setParlorAmbienceEnabled(false);
     engine->setMachineTheme(99);
-    VZONE_CHECK(engine->machineTheme() == kMachineThemeGoldTowerDestiny);
+    VZONE_CHECK(engine->machineTheme() == kMachineThemeTelemetryProtocol);
     engine->setMachineTheme(-3);
     VZONE_CHECK(engine->machineTheme() == 0);
     engine->setBgmTheme(99);
-    VZONE_CHECK(engine->bgmTheme() == kMachineThemeGoldTowerDestiny);
+    VZONE_CHECK(engine->bgmTheme() == kMachineThemeTelemetryProtocol);
     engine->setBgmTheme(-5);
     VZONE_CHECK(engine->bgmTheme() == -1);
     engine->setMachineTheme(kMachineThemeGoldTowerDestiny);
@@ -1210,6 +1210,85 @@ void testStepUpChime4TiersAndBumperKick() {
               << ", maxTail=" << maxTailPeak << ")\n";
 }
 
+void testTelemetryMicrosoundIdmAndGlitchSfx() {
+    auto makeCleanTelemetryEngine = []() {
+        auto eng = std::make_shared<AudioEngine>();
+        VZONE_CHECK(eng->start());
+        eng->setMachineTheme(kMachineThemeTelemetryProtocol);
+        eng->setBgmTheme(kMachineThemeTelemetryProtocol);
+        eng->setBgmMuted(true);
+        eng->setParlorAmbienceEnabled(false);
+        eng->setMuted(false);
+        eng->setSfxVolume(1.0f);
+        eng->setBgmVolume(1.0f);
+        return eng;
+    };
+
+    struct TelFxCase {
+        MaterialPair pair;
+        const char* name;
+        float param;
+        int32_t activeFrames;
+        int32_t tailFrames;
+    };
+    const TelFxCase cases[6] = {
+        {MaterialPair::TelemetryNodePing,      "NodePing",      0.80f, (kSampleRate * 18) / 100, (kSampleRate * 12) / 100},
+        {MaterialPair::TelemetryDoublingPulse, "DoublingPulse", 0.75f, (kSampleRate * 30) / 100, (kSampleRate * 15) / 100},
+        {MaterialPair::TelemetryStaticBurst,   "StaticBurst",   0.90f, (kSampleRate * 28) / 100, (kSampleRate * 15) / 100},
+        {MaterialPair::TelemetryConduitWhoosh, "ConduitWhoosh", 0.60f, (kSampleRate * 46) / 100, (kSampleRate * 18) / 100},
+        {MaterialPair::TelemetryRushSlam,      "RushSlam",      1.00f, (kSampleRate * 78) / 100, (kSampleRate * 20) / 100},
+        {MaterialPair::TelemetryBridgeSync,    "BridgeSync",    0.85f, (kSampleRate * 17) / 100, (kSampleRate * 12) / 100}
+    };
+
+    float worstPeak = 0.0f;
+    float worstDelta = 0.0f;
+    float worstDc = 0.0f;
+    float minRms = 1e9f;
+    for (const auto& c : cases) {
+        auto eng = makeCleanTelemetryEngine();
+        eng->enqueueEvent(makeFxEvent(c.pair, c.param));
+        const RenderStats act = renderAndMeasure(*eng, c.activeFrames);
+        const RenderStats tail = renderAndMeasure(*eng, c.tailFrames);
+        const float rms = act.rms();
+        if (act.nonFinite != 0 || tail.nonFinite != 0 || act.peak >= kPeakCeiling ||
+            rms < 0.02f || act.maxSampleDelta >= 0.35f || act.maxAbsDcOffset() >= 0.005f || tail.peak >= 1e-4f) {
+            std::cerr << "[FAIL] TelemetryFX " << c.name
+                      << " peak=" << act.peak << " rms=" << rms
+                      << " delta=" << act.maxSampleDelta << " dc=" << act.maxAbsDcOffset()
+                      << " tail=" << tail.peak << "\n";
+        }
+        VZONE_CHECK(act.nonFinite == 0 && tail.nonFinite == 0);
+        VZONE_CHECK(act.peak < kPeakCeiling);
+        VZONE_CHECK(rms >= 0.02f);
+        VZONE_CHECK(act.maxSampleDelta < 0.35f);
+        VZONE_CHECK(act.maxAbsDcOffset() < 0.005f);
+        VZONE_CHECK(tail.peak < 1e-4f);
+        worstPeak = std::max(worstPeak, act.peak);
+        worstDelta = std::max(worstDelta, act.maxSampleDelta);
+        worstDc = std::max(worstDc, act.maxAbsDcOffset());
+        minRms = std::min(minRms, rms);
+    }
+
+    // Stress test: Horizon RUSH (mode 3) + simultaneous StaticBurst + RushSlam at 1.5x gain
+    {
+        auto sEng = makeCleanTelemetryEngine();
+        sEng->setBgmMode(3);
+        sEng->setBgmMuted(false);
+        sEng->setBgmVolume(1.5f);
+        sEng->setSfxVolume(1.5f);
+        sEng->enqueueEvent(makeFxEvent(MaterialPair::TelemetryStaticBurst, 1.0f));
+        sEng->enqueueEvent(makeFxEvent(MaterialPair::TelemetryRushSlam, 1.0f));
+        const RenderStats st = renderAndMeasure(*sEng, kSampleRate);
+        VZONE_CHECK(st.nonFinite == 0 && st.peak < kPeakCeiling && st.maxAbsDcOffset() < 0.005f);
+        worstPeak = std::max(worstPeak, st.peak);
+    }
+
+    std::cout << std::fixed << std::setprecision(5)
+              << "[PASS] testTelemetryMicrosoundIdmAndGlitchSfx (6/6 SFX + RUSH stress"
+              << ", minRms=" << minRms << ", maxPeak=" << worstPeak
+              << ", maxDelta=" << worstDelta << ", maxDc=" << worstDc << ")\n";
+}
+
 }  // namespace
 
 int main() {
@@ -1225,6 +1304,7 @@ int main() {
     testZenkaitenFanfareSymphonicArc();
     testParlorAmbienceToggleAndSilenceFreeze();
     testStepUpChime4TiersAndBumperKick();
-    std::cout << "ALL 12/12 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
+    testTelemetryMicrosoundIdmAndGlitchSfx();
+    std::cout << "ALL 13/13 VZONE HOST AUDIO & LIFECYCLE REGRESSION TESTS PASSED!\n";
     return 0;
 }

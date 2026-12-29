@@ -273,7 +273,13 @@ enum class MaterialPair : uint8_t {
     ReserveUpgrade = 31,
     ZenkaitenFanfare = 32,
     StepUpChime = 33,
-    BumperKick = 34
+    BumperKick = 34,
+    TelemetryNodePing = 35,
+    TelemetryDoublingPulse = 36,
+    TelemetryStaticBurst = 37,
+    TelemetryConduitWhoosh = 38,
+    TelemetryRushSlam = 39,
+    TelemetryBridgeSync = 40
 };
 
 inline bool isSignatureFxPair(MaterialPair pair) {
@@ -288,7 +294,11 @@ inline bool isSignatureFxPair(MaterialPair pair) {
            pair == MaterialPair::ShutterSlam ||
            pair == MaterialPair::LeftShootWarning ||
            pair == MaterialPair::ReserveUpgrade ||
-           pair == MaterialPair::ZenkaitenFanfare;
+           pair == MaterialPair::ZenkaitenFanfare ||
+           pair == MaterialPair::TelemetryDoublingPulse ||
+           pair == MaterialPair::TelemetryStaticBurst ||
+           pair == MaterialPair::TelemetryConduitWhoosh ||
+           pair == MaterialPair::TelemetryRushSlam;
 }
 
 inline bool isPriorityAudioPair(MaterialPair pair) {
@@ -308,7 +318,9 @@ inline bool isPriorityAudioPair(MaterialPair pair) {
            pair == MaterialPair::BallTrayDispense ||
            pair == MaterialPair::StaffCallChime ||
            pair == MaterialPair::StepUpChime ||
-           pair == MaterialPair::BumperKick;
+           pair == MaterialPair::BumperKick ||
+           pair == MaterialPair::TelemetryNodePing ||
+           pair == MaterialPair::TelemetryBridgeSync;
 }
 
 struct CollisionEvent {

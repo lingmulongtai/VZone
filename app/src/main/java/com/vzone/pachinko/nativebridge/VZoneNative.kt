@@ -118,12 +118,12 @@ class VZoneNative : AutoCloseable {
     }
 
     fun setMachineTheme(themeIndex: Int) = synchronized(lock) {
-        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_GOLD_TOWER_DESTINY))
+        if (handle != 0L) nativeSetMachineTheme(handle, themeIndex.coerceIn(0, MACHINE_THEME_TELEMETRY_PROTOCOL))
     }
 
     fun setBgmTheme(themeIndex: Int) = synchronized(lock) {
         if (handle != 0L) {
-            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_GOLD_TOWER_DESTINY)
+            val safe = if (themeIndex < 0) BGM_THEME_FOLLOW_MACHINE else themeIndex.coerceIn(0, MACHINE_THEME_TELEMETRY_PROTOCOL)
             nativeSetBgmTheme(handle, safe)
         }
     }
@@ -242,6 +242,30 @@ class VZoneNative : AutoCloseable {
             val safe = if (intensity.isFinite()) intensity.coerceIn(0.5f, 5.0f) else 2.5f
             nativeTriggerFx(handle, FX_BUMPER_KICK, safe)
         }
+    }
+
+    fun triggerTelemetryNodePingAudio(progress: Float) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_NODE_PING, progress.coerceIn(0f, 1f))
+    }
+
+    fun triggerTelemetryDoublingAudio(stepNorm: Float) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_DOUBLING_PULSE, stepNorm.coerceIn(0f, 1f))
+    }
+
+    fun triggerTelemetryStaticAudio(intensity: Float = 0.8f) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_STATIC_BURST, intensity.coerceIn(0f, 1f))
+    }
+
+    fun triggerTelemetryConduitAudio(depthNorm: Float = 0.5f) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_CONDUIT_WHOOSH, depthNorm.coerceIn(0f, 1f))
+    }
+
+    fun triggerTelemetryRushSlamAudio() = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_RUSH_SLAM, 1f)
+    }
+
+    fun triggerTelemetryBridgeSyncAudio(stepNorm: Float) = synchronized(lock) {
+        if (handle != 0L) nativeTriggerFx(handle, FX_TELEMETRY_BRIDGE_SYNC, stepNorm.coerceIn(0f, 1f))
     }
 
     fun setBoardMode(mode: Int) = synchronized(lock) {
@@ -430,6 +454,12 @@ class VZoneNative : AutoCloseable {
         const val FX_ZENKAITEN_FANFARE = 20
         const val FX_STEP_UP_CHIME = 21
         const val FX_BUMPER_KICK = 22
+        const val FX_TELEMETRY_NODE_PING = 23
+        const val FX_TELEMETRY_DOUBLING_PULSE = 24
+        const val FX_TELEMETRY_STATIC_BURST = 25
+        const val FX_TELEMETRY_CONDUIT_WHOOSH = 26
+        const val FX_TELEMETRY_RUSH_SLAM = 27
+        const val FX_TELEMETRY_BRIDGE_SYNC = 28
 
         const val BGM_MODE_IDLE = 0
         const val BGM_MODE_SP_BATTLE = 1
@@ -461,6 +491,7 @@ class VZoneNative : AutoCloseable {
         const val MACHINE_THEME_MIDNIGHT_CASINO = 19
         const val MACHINE_THEME_CHRONOS_OVERDRIVE = 20
         const val MACHINE_THEME_GOLD_TOWER_DESTINY = 21
+        const val MACHINE_THEME_TELEMETRY_PROTOCOL = 22
 
         const val BOARD_MODE_DIGIPACHI = 0
         const val BOARD_MODE_HANEMONO = 1

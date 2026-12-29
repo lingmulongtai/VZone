@@ -42,12 +42,14 @@ enum class MachineTheme : int32_t {
     CosmicLeviathan = 18,
     MidnightCasino = 19,
     ChronosOverdrive = 20,
-    GoldTowerDestiny = 21
+    GoldTowerDestiny = 21,
+    TelemetryProtocol = 22
 };
 
 constexpr int32_t kMachineThemeChronosOverdrive = 20;
 constexpr int32_t kMachineThemeGoldTowerDestiny = 21;
-constexpr int32_t kMachineThemeCount = 22;
+constexpr int32_t kMachineThemeTelemetryProtocol = 22;
+constexpr int32_t kMachineThemeCount = 23;
 
 enum class SignatureFx : uint8_t {
     LeftShootWarning = 26
