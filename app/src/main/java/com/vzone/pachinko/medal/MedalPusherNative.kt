@@ -120,6 +120,9 @@ class MedalPusherNative : AutoCloseable {
         const val KIND_CANDY_BLUE_25 = 2
         const val KIND_CANDY_RED_50 = 3
 
+        fun decodeKind(packedKindFloat: Float): Int = packedKindFloat.toInt() and 0x03
+        fun decodeVariant(packedKindFloat: Float): Int = (packedKindFloat.toInt() ushr 2) and 0x03
+
         init {
             System.loadLibrary("vzone_native")
         }

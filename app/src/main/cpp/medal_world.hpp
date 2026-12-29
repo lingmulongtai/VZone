@@ -143,6 +143,7 @@ struct MedalBody {
     Quat orient{};
     Vec3 angVel{};
     MedalKind kind = MedalKind::Silver1;
+    uint8_t visualVariant = 0;  // 0..3 persistent per-coin mint design & circulation patina tier
     bool active = false;
     bool passedChecker = false;
     bool isTowerMember = false;
@@ -330,6 +331,7 @@ private:
     int32_t pendingHopperRedRolls_ = 0;
     float hopperTimer_ = 0.0f;
     bool hopperSideToggle_ = false;
+    uint32_t spawnSeq_ = 0;
 };
 
 }  // namespace vzone

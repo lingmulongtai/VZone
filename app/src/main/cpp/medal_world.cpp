@@ -345,6 +345,7 @@ void MedalWorld::reset() {
     pendingHopperRedRolls_ = 0;
     hopperTimer_ = 0.0f;
     hopperSideToggle_ = false;
+    spawnSeq_ = 0;
 
     seedInitialField();
 }
@@ -638,6 +639,10 @@ int MedalWorld::spawnBody(MedalKind kind, Vec3 pos, Vec3 vel, Quat orient, bool 
     b.orient = normalize(orient);
     b.angVel = {};
     b.kind = kind;
+    // Zero-RNG deterministic hash assigns 1 of 4 persistent mint-design/wear tiers per coin
+    // without touching std::mt19937 state (preserves bit-exact physics across libc++/libstdc++/MSVC!)
+    uint32_t h = (spawnSeq_++ * 2654435761u) ^ (static_cast<uint32_t>(slot) * 2246822519u);
+    b.visualVariant = static_cast<uint8_t>((h >> 24) & 3u);
     b.active = true;
     b.passedChecker = false;
     b.isTowerMember = isTower;
@@ -663,25 +668,27 @@ bool MedalWorld::dropMedal(float aimNorm) {
     float aim = clampf(aimNorm, -1.0f, 1.0f);
 
     if (aim <= -0.62f) {
-        // Left angled clear acrylic chute
+        // Left angled clear acrylic chute: spawn cleanly near entry mouth so player watches coin glide down chute!
         float alongFrac = clampf((-aim - 0.62f) / 0.38f, 0.0f, 1.0f);
-        Vec3 spawnPos = leftChute_.start + leftChute_.dir * (0.014f + 0.008f * alongFrac)
-                      + leftChute_.normal * (kSilverHalfThick + 0.0025f)
-                      + leftChute_.side * randUniform(-0.0020f, 0.0020f);
-        Vec3 spawnVel = leftChute_.dir * (0.34f + 0.14f * alongFrac);
+        Vec3 spawnPos = leftChute_.start + leftChute_.dir * (0.008f + 0.008f * alongFrac)
+                      + leftChute_.normal * (kSilverHalfThick + 0.0022f)
+                      + leftChute_.side * randUniform(-0.0018f, 0.0018f);
+        Vec3 spawnVel = leftChute_.dir * (0.38f + 0.14f * alongFrac);
         Quat alignChute = quatFromTwoVectors({0.0f, 1.0f, 0.0f}, leftChute_.normal);
         Quat spin = quatFromAxisAngle(leftChute_.normal, randUniform(0.0f, 2.0f * constants::kPi));
-        spawnBody(MedalKind::Silver1, spawnPos, spawnVel, normalize(quatMul(spin, alignChute)), false);
+        int slot = spawnBody(MedalKind::Silver1, spawnPos, spawnVel, normalize(quatMul(spin, alignChute)), false);
+        bodies_[slot].angVel = leftChute_.normal * randUniform(-5.0f, 5.0f);
     } else if (aim >= +0.62f) {
-        // Right angled clear acrylic chute
+        // Right angled clear acrylic chute: spawn cleanly near entry mouth so player watches coin glide down chute!
         float alongFrac = clampf((aim - 0.62f) / 0.38f, 0.0f, 1.0f);
-        Vec3 spawnPos = rightChute_.start + rightChute_.dir * (0.014f + 0.008f * alongFrac)
-                      + rightChute_.normal * (kSilverHalfThick + 0.0025f)
-                      + rightChute_.side * randUniform(-0.0020f, 0.0020f);
-        Vec3 spawnVel = rightChute_.dir * (0.34f + 0.14f * alongFrac);
+        Vec3 spawnPos = rightChute_.start + rightChute_.dir * (0.008f + 0.008f * alongFrac)
+                      + rightChute_.normal * (kSilverHalfThick + 0.0022f)
+                      + rightChute_.side * randUniform(-0.0018f, 0.0018f);
+        Vec3 spawnVel = rightChute_.dir * (0.38f + 0.14f * alongFrac);
         Quat alignChute = quatFromTwoVectors({0.0f, 1.0f, 0.0f}, rightChute_.normal);
         Quat spin = quatFromAxisAngle(rightChute_.normal, randUniform(0.0f, 2.0f * constants::kPi));
-        spawnBody(MedalKind::Silver1, spawnPos, spawnVel, normalize(quatMul(spin, alignChute)), false);
+        int slot = spawnBody(MedalKind::Silver1, spawnPos, spawnVel, normalize(quatMul(spin, alignChute)), false);
+        bodies_[slot].angVel = rightChute_.normal * randUniform(-5.0f, 5.0f);
     } else {
         // Direct top-center backboard drop toward brass guide pegs & START checker
         float aimX = clampf(aim * 0.175f + randUniform(-0.0018f, 0.0018f), -0.175f, +0.175f);
@@ -2157,7 +2164,9 @@ int MedalWorld::readBodies(float* outBuffer, int maxBodies) const {
         dst[4] = b.orient.y;
         dst[5] = b.orient.z;
         dst[6] = b.orient.w;
-        dst[7] = static_cast<float>(static_cast<uint8_t>(b.kind));
+        // Pack kind (low 2 bits) + persistent visualVariant (bits 2..3) for 4-design/patina individuality!
+        uint8_t packedKind = static_cast<uint8_t>((static_cast<uint8_t>(b.kind) & 3u) | ((b.visualVariant & 3u) << 2));
+        dst[7] = static_cast<float>(packedKind);
         ++written;
     }
     return written;

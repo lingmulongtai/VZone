@@ -39,10 +39,21 @@ void testInitialSeededFieldAndTowerStability() {
     assert(t0.activeBodies >= 240 && t0.activeBodies <= MedalWorld::MAX_MEDALS);
     assert(t0.towerRemainingCount == 84);
 
-    // Count seeded candy rolls & gold medals
+    // Count seeded candy rolls, gold medals, and packed 4-variant silver individuality IDs
     int blueRolls = 0;
     int redRolls = 0;
     int goldCoins = 0;
+    int variantHist[4] = {0, 0, 0, 0};
+    std::vector<float> initBuf(static_cast<size_t>(MedalWorld::MAX_MEDALS) * MedalWorld::kFloatsPerBody, 0.0f);
+    int nInit = world.readBodies(initBuf.data(), MedalWorld::MAX_MEDALS);
+    for (int i = 0; i < nInit; ++i) {
+        int packed = static_cast<int>(initBuf[static_cast<size_t>(i) * MedalWorld::kFloatsPerBody + 7] + 0.5f);
+        int kind = packed & 3;
+        int variant = (packed >> 2) & 3;
+        if (kind == 0) {
+            ++variantHist[variant];
+        }
+    }
     for (const auto& b : world.bodies()) {
         if (!b.active) continue;
         if (b.kind == MedalKind::CandyRollBlue25) ++blueRolls;
@@ -50,6 +61,8 @@ void testInitialSeededFieldAndTowerStability() {
         if (b.kind == MedalKind::Gold10) ++goldCoins;
     }
     assert(blueRolls == 1 && redRolls == 1 && goldCoins >= 8);
+    assert(variantHist[0] >= 35 && variantHist[1] >= 35 && variantHist[2] >= 35 && variantHist[3] >= 35 &&
+           "All 4 silver coin mint/patina variants must be well-distributed across the playfield");
 
     // 5.0s idle settle (>1.3 complete pusher reciprocation cycles with zero drops!)
     for (int f = 0; f < 300; ++f) {
