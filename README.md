@@ -28,6 +28,20 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
+## 実装済み機能（v3.6.0 — 4種ミント刻印＆4段階経年コイン個性 × 非対称ホールHDRI＆DSLRマクロDoF × 背板12本真鍮釘＆3D 7セグLED × パチンコ全釘キャストシャドウ＆外周止めネジ）
+
+- [x] **柱1：4種ミント刻印＆4段階経年・パティナ個性の銀貨群（`medal_world.cpp` / `MedalTextureGenerator` / `MedalPusherMaterials` / `MedalPusherRenderer`）**:
+  - `MedalBody` へ RNG 非消費の決定的 4 バリアント ID（`visualVariant ∈ 0..3`、`readBodies` 下位ビットパック）を永続付与し、クロスプラットフォームの物理決定論を維持したまま最大 360 枚のコインへ個性を付与。
+  - 銀貨テクスチャを **1024×1024 2×2 の 4 デザイン刻印アトラス**（① 5 芒星＋月桂樹・② 八角 V 盾紋章・③ 3 連ロイヤル王冠＆ロープ縁・④ 12 条コンパスローズ＆`VZ` 刻印）へ拡張し、4 段階の流通経年マテリアル（新貨クール銀・サテン流通銀・ウォームニッケル・シャンパン経年ピューター）と 24K 金 `10`/`V10` を実写混在表示。
+- [x] **柱2：非対称ホール光学 HDRI × DSLR マクロ被写界深度＆口径食（`ProceduralIblBuilder` / `MedalPusherRenderer` / `PachinkoSceneRenderer`）**:
+  - メダルコーナー・パチンコ島双方の HDRI へ **5000K 天井蛍光灯トラファー＋3400K 温色ハロゲンスポット＋非対称スチール支柱＆隣台マーキーボケ** を組み込み、曲面金属・銀貨・鋼球の環境反射に実店舗の複雑さを付与。
+  - Filament `1.82.0` 物理露出（`f/4.0, 1/2000s, ISO 100`・EV100 等価）と **`View.DepthOfFieldOptions`** を `エッジ超接写` カメラへ導入し、手前エッジの刻印コイン群をシャープに捉えつつ上段プッシャーとバックボードを実写マクロレンズのように滑らかにボカす光学表現と口径食（`VignetteOptions`）を実装。
+- [x] **柱3：メダル筐体の物理クラフト深化（`MedalMeshes` / `MedalPusherMaterials` / `MedalPusherRenderer` / `medal_world.cpp`）**:
+  - C++20 `MedalWorld::pegs_` と 1:1 同期する **旋盤削り出し真鍮背板ガイド釘 12 本**（完全水密）、払出トレー直上でリアルタイムに `MEDAL / 777 / WIN` が発光連動する **実体 3D 黒ガラス 7 セグ LED パネル**、左右投入時に物理的に `-3.5 mm` 押し込まれる **スプリング式 3D `投入` ボタン**、シュート入口からの自然な滑走・スピン射出を実装。
+- [x] **柱4：パチンコ盤面の立体化（全真鍮釘キャストシャドウ・外周止めネジ 8 本・強化ガラス光学）（`ProceduralMeshes` / `PbrMaterialLibrary` / `PachinkoSceneRenderer`）**:
+  - 主キーライト（`-0.24, -0.52, -0.82`）に完全整合する **解析的指向性真鍮釘キャストシャドウ**（軸＋丸頭の 9.2 mm ソフトペナンブラ影＋根元木穴 AO、釘ラボ調整とも 1:1 連動）を全 50〜70 本の真鍮釘へ搭載し、2D 印刷盤面の平面感を打破。
+  - 円形ガラス枠クラウン（`r = 0.2172 m`）へ **CNC クローム外周止めネジ 8 本**（完全水密）を締結し、前面強化ガラスへ温色ハロゲン反射帯と極微細拭き筋散乱を追加、鋼球接地影とカメラ口径食を強化。
+
 ## 実装済み機能（v3.5.1 — 実写光学 HDRI 刷新 × 表裏2面刻印・白銅サテン銀貨＆高密度積層 × マイクロサーフェス筐体・前面ガラス光学）
 
 - [x] **メダル落とし実写光学＆表裏2面ミント刻印コイン刷新（`MedalTextureGenerator` / `MedalMeshes` / `MedalPusherMaterials` / `ProceduralIblBuilder` / `medal_world.cpp`）**:
