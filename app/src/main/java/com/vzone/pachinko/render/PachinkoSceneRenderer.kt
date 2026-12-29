@@ -179,6 +179,7 @@ class PachinkoSceneRenderer(
 
     private lateinit var pinMesh: MeshData
     private lateinit var pinSocketAoMesh: MeshData
+    private lateinit var pinCastShadowMesh: MeshData
     private lateinit var pinRingMesh: MeshData
     private lateinit var hesoCupMesh: MeshData
     private lateinit var sideCupMesh: MeshData
@@ -189,6 +190,7 @@ class PachinkoSceneRenderer(
 
     private val pinEntities = mutableListOf<Int>()
     private val pinSocketAoEntities = mutableListOf<Int>()
+    private val pinCastShadowEntities = mutableListOf<Int>()
     private val pinGroups = mutableListOf<Int>()
     private val pinHighlightEntities = mutableListOf<Int>()
     private val pinHighlightInScene = mutableListOf<Boolean>()
@@ -525,6 +527,15 @@ class PachinkoSceneRenderer(
         smoothBloomStrength = 0.15f
         lastAppliedBloomStrength = 0.15f
 
+        // 6. Subtle natural DSLR optical lens vignette grounding dark parlor hall framing
+        view.vignetteOptions = View.VignetteOptions().apply {
+            enabled = true
+            midPoint = 0.78f
+            roundness = 0.65f
+            feather = 0.72f
+            color = floatArrayOf(0.008f, 0.010f, 0.018f, 0.22f)
+        }
+
         envHandle = ProceduralIblBuilder.buildParlorEnvironment(engine)
         scene.indirectLight = envHandle.indirectLight
         scene.skybox = envHandle.skybox
@@ -783,6 +794,7 @@ class PachinkoSceneRenderer(
         boardLayoutEntities.clear()
         pinEntities.clear()
         pinSocketAoEntities.clear()
+        pinCastShadowEntities.clear()
         pinGroups.clear()
 
         for (i in pinHighlightEntities.indices) {
@@ -1087,6 +1099,16 @@ class PachinkoSceneRenderer(
             )
             engine.transformManager.setTransform(engine.transformManager.getInstance(aoEntity), tempMat)
             pinSocketAoEntities.add(aoEntity)
+
+            val castShadowEntity = addLayoutRenderable(
+                pinCastShadowMesh,
+                materials.pinCastShadow,
+                castShadows = false,
+                receiveShadows = false,
+                priority = 5
+            )
+            engine.transformManager.setTransform(engine.transformManager.getInstance(castShadowEntity), tempMat)
+            pinCastShadowEntities.add(castShadowEntity)
 
             val ringEntity = em.create()
             RenderableManager.Builder(1)
@@ -1432,6 +1454,9 @@ class PachinkoSceneRenderer(
             tm.setTransform(tm.getInstance(pinEntities[i]), tempMat)
             if (i < pinSocketAoEntities.size) {
                 tm.setTransform(tm.getInstance(pinSocketAoEntities[i]), tempMat)
+            }
+            if (i < pinCastShadowEntities.size) {
+                tm.setTransform(tm.getInstance(pinCastShadowEntities[i]), tempMat)
             }
 
             val shouldHighlight = lab.isOpen && pinGroups[i] == lab.selectedGroup.pinGroupId
@@ -2372,7 +2397,10 @@ class PachinkoSceneRenderer(
         // 5. Shared Pin & Pocket Cup Meshes (instantiated dynamically per board mode in ensureBoardMode!)
         pinMesh = registerMesh(ProceduralMeshes.buildBrassPinMesh(engine))
         pinSocketAoMesh = registerMesh(ProceduralMeshes.buildPinSocketAoMesh(engine))
+        pinCastShadowMesh = registerMesh(ProceduralMeshes.buildPinCastShadowMesh(engine))
         pinRingMesh = registerMesh(ProceduralMeshes.buildPinHighlightRingMesh(engine))
+        val perimeterScrewsMesh = registerMesh(ProceduralMeshes.buildPlayfieldPerimeterScrewsMesh(engine))
+        addStaticRenderable(perimeterScrewsMesh, materials.graphicaChromeHardware, castShadows = true, receiveShadows = true)
         hesoCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.022f, 0.018f))
         sideCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.021f, 0.017f))
         outCupMesh = registerMesh(ProceduralMeshes.buildPocketCupMesh(engine, 0.028f, 0.015f))
@@ -3001,8 +3029,8 @@ class PachinkoSceneRenderer(
                         ballShadowInScene[i] = true
                     }
                     ballShadowMaterials[i]?.let { sm ->
-                        sm.setParameter("shadowOpacity", 0.86f * heightFade)
-                        sm.setParameter("shadowSoftness", (0.95f + liftZ * 85f).coerceIn(0.95f, 1.95f))
+                        sm.setParameter("shadowOpacity", 0.90f * heightFade)
+                        sm.setParameter("shadowSoftness", (0.92f + liftZ * 85f).coerceIn(0.92f, 1.92f))
                     }
                     Matrix.setIdentityM(tempMat, 0)
                     Matrix.translateM(

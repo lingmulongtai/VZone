@@ -722,6 +722,17 @@ class GraphicaCabinetMeshesTest {
     }
 
     @Test
+    fun playfieldPerimeterScrewsAreWatertightOnPortalBezelCrown() {
+        val raw = ProceduralMeshes.buildPlayfieldPerimeterScrewsRaw()
+        val stats = auditRawMesh("PlayfieldPerimeterScrews", raw)
+        assertWatertightSolid("PlayfieldPerimeterScrews", stats)
+        assertEquals("PerimeterScrews minZ", 0.0468f, stats.minZ, 1e-5f)
+        assertEquals("PerimeterScrews maxZ", 0.0504f, stats.maxZ, 1e-5f)
+        assertTrue("PerimeterScrews must span symmetric X around portal", stats.minX < -0.200f && stats.maxX > 0.200f)
+        assertTrue("PerimeterScrews must span symmetric Y around portal y=0.270", stats.minY < 0.070f && stats.maxY > 0.470f)
+    }
+
+    @Test
     fun startMedallionBezelIsWatertightStadiumWithExactDimensions() {
         val raw = ProceduralMeshes.buildStartMedallionBezelRaw()
         val stats = auditRawMesh("StartMedallionBezel", raw)

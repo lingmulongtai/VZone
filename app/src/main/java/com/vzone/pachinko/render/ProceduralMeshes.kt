@@ -193,6 +193,86 @@ object ProceduralMeshes {
     }
 
     /**
+     * Analytical directional cast-shadow decal quad seated at `z = 0.00028 m` (cleanly above
+     * the `z = 0` playfield & `z = 0.00024` socket collar and cleanly below the brass washer
+     * upper bevel & `z = 0.00045` ball contact shadows). Spans local `x in [-8.8, +3.8] mm`,
+     * `y in [-13.2, +3.8] mm` to enclose the full `(-3.86, -8.37) mm` key-light shaft + head shadow!
+     */
+    fun buildPinCastShadowMesh(engine: Engine): MeshData = mesh(engine) {
+        val xMin = -0.0088f
+        val xMax = 0.0038f
+        val yMin = -0.0132f
+        val yMax = 0.0038f
+        val z = 0.00028f
+        val n = Vec(0f, 0f, 1f)
+        val a = vertex(Vec(xMin, yMin, z), n, 0f, 0f)
+        val b = vertex(Vec(xMax, yMin, z), n, 1f, 0f)
+        val c = vertex(Vec(xMax, yMax, z), n, 1f, 1f)
+        val d = vertex(Vec(xMin, yMax, z), n, 0f, 1f)
+        quad(a, b, c, d)
+    }
+
+    /**
+     * 8 CNC-machined stainless-chrome glass-retaining pan-head socket cap screws bolted symmetrically
+     * around the circular cabinet portal bezel crown (`center = (0.0, 0.270)`, `r = 0.2172 m`,
+     * `z in [0.0468, 0.0504]`, clear of Pato-Light, top halo gear, and all ball lanes).
+     */
+    fun buildPlayfieldPerimeterScrewsMesh(engine: Engine): MeshData =
+        buildPlayfieldPerimeterScrewsRaw().upload(engine)
+
+    internal fun buildPlayfieldPerimeterScrewsRaw(): RawMesh = rawProceduralMesh {
+        val portalCx = 0.0f
+        val portalCy = 0.270f
+        val boltRadius = 0.2172f
+        val zMin = 0.0468f
+        val zMax = 0.0504f
+        val dz = zMax - zMin
+        val rHead = 0.0034f
+        val anglesDeg = floatArrayOf(22f, 68f, 112f, 158f, 202f, 248f, 292f, 338f)
+
+        val profile = listOf(
+            0.00f to zMin,
+            (rHead * 0.94f) to zMin,
+            rHead to (zMin + dz * 0.14f),
+            rHead to (zMin + dz * 0.42f),
+            (rHead * 0.90f) to (zMin + dz * 0.56f),
+            (rHead * 0.80f) to (zMin + dz * 0.60f),
+            (rHead * 0.76f) to (zMin + dz * 0.78f),
+            (rHead * 0.62f) to (zMin + dz * 0.94f),
+            (rHead * 0.46f) to zMax,
+            (rHead * 0.36f) to zMax,
+            (rHead * 0.30f) to (zMin + dz * 0.88f),
+            (rHead * 0.28f) to (zMin + dz * 0.54f),
+            (rHead * 0.20f) to (zMin + dz * 0.46f),
+            0.00f to (zMin + dz * 0.42f)
+        )
+        val rings = profile.mapIndexed { i, (r, z) ->
+            when {
+                i == 0 -> Ring(r, z, 0f, -1f)
+                i == profile.lastIndex -> Ring(r, z, 0f, 1f)
+                else -> {
+                    val (rp, zp) = profile[i - 1]
+                    val (rn, zn) = profile[i + 1]
+                    val d1r = r - rp; val d1z = z - zp
+                    val d2r = rn - r; val d2z = zn - z
+                    val l1 = sqrt(d1r * d1r + d1z * d1z).coerceAtLeast(1e-9f)
+                    val l2 = sqrt(d2r * d2r + d2z * d2z).coerceAtLeast(1e-9f)
+                    val nr = d1z / l1 + d2z / l2
+                    val nz = -d1r / l1 - d2r / l2
+                    val nl = sqrt(nr * nr + nz * nz).coerceAtLeast(1e-9f)
+                    Ring(r, z, nr / nl, nz / nl)
+                }
+            }
+        }
+        for (deg in anglesDeg) {
+            val rad = deg * PI / 180.0
+            val sx = portalCx + boltRadius * cos(rad).toFloat()
+            val sy = portalCy + boltRadius * sin(rad).toFloat()
+            lathe(20, rings, Vec(sx, sy, 0f))
+        }
+    }
+
+    /**
      * Sleek chamfered stadium-shaped 3D raised metallic bezel frame (`totalWidth = 0.080 m`,
      * `totalHeight = 0.026 m`, `rimWidth = 0.0028 m`, `z in [0.00010, 0.00210]`, 32-segment semicircular
      * ends, centered at `(0, 0)` so renderer translates it cleanly to `(0.0, 0.100)`).

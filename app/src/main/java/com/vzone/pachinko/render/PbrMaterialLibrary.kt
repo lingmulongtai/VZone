@@ -28,6 +28,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     private val ledEmissiveMaterial: Material
     private val ballTrailMaterial: Material
     private val ballContactShadowMaterial: Material
+    private val pinCastShadowMaterial: Material
 
     val chromeBall: MaterialInstance
     val brassPin: MaterialInstance
@@ -60,6 +61,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
     val upperTrayClearGuard: MaterialInstance
     val ballTrail: MaterialInstance
     val ballContactShadow: MaterialInstance
+    val pinCastShadow: MaterialInstance
     val graphicaPearlWhite: MaterialInstance
     val graphicaMatteBlack: MaterialInstance
     val graphicaChromeHardware: MaterialInstance
@@ -113,6 +115,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             ledEmissiveMaterial = buildLedEmissiveMaterial()
             ballTrailMaterial = buildBallTrailMaterial()
             ballContactShadowMaterial = buildBallContactShadowMaterial()
+            pinCastShadowMaterial = buildPinCastShadowMaterial()
         } finally {
             MaterialBuilder.shutdown()
         }
@@ -763,7 +766,13 @@ class PbrMaterialLibrary(private val engine: Engine) {
         // 13. Front 3 mm tempered glass pane (authentic subtle diagonal parlor ceiling reflection, zero milkiness!)
         frontGlass = glassMaterial.createInstance().apply {
             setParameter("glassTint", 0.86f, 0.94f, 1.0f)
-            setParameter("baseOpacity", 0.016f)
+            setParameter("baseOpacity", 0.015f)
+        }
+
+        // 13b. Analytical directional cast shadow under every protruding 13.2 mm brass playfield pin
+        pinCastShadow = pinCastShadowMaterial.createInstance().apply {
+            setParameter("shadowColor", 0.012f, 0.014f, 0.024f)
+            setParameter("shadowOpacity", 0.72f)
         }
 
         // 14. Dynamic HDR emissive LED light bars (5-mode synchronized choreography!)
@@ -778,10 +787,10 @@ class PbrMaterialLibrary(private val engine: Engine) {
 
     fun createBallContactShadowInstance(): MaterialInstance =
         ballContactShadowMaterial.createInstance().apply {
-            setParameter("shadowColor", 0.012f, 0.014f, 0.022f)
-            setParameter("shadowOpacity", 0.78f)
-            setParameter("shadowSoftness", 1.0f)
-            setParameter("shadowOffset", -0.09f, -0.19f)
+            setParameter("shadowColor", 0.010f, 0.012f, 0.020f)
+            setParameter("shadowOpacity", 0.86f)
+            setParameter("shadowSoftness", 0.96f)
+            setParameter("shadowOffset", -0.10f, -0.21f)
         }
 
     fun bindBoardTexture(texture: Texture) {
@@ -1419,7 +1428,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
             windmillBlade, vGateBlade,
             pocketHeso, pocketVZone, pocketSide, pocketOut,
             cabinetBezel, kruunDish, kruunHolesTrim, stageDeck, pinHighlightRing,
-            cabinetChassisObsidian, opticalBoreBlack, upperBallTrayMetal, upperTrayClearGuard, ballTrail, ballContactShadow,
+            cabinetChassisObsidian, opticalBoreBlack, upperBallTrayMetal, upperTrayClearGuard, ballTrail, ballContactShadow, pinCastShadow,
             graphicaPearlWhite, graphicaMatteBlack, graphicaChromeHardware, graphicaUpperGold,
             crystalPushHousing, crystalPushCoreLed, crystalPushCap, graphicaHandleKnob,
             throughGateNeon, denchuWing, starVLamp, dualShutter,
@@ -1442,6 +1451,7 @@ class PbrMaterialLibrary(private val engine: Engine) {
         engine.destroyMaterial(ledEmissiveMaterial)
         engine.destroyMaterial(ballTrailMaterial)
         engine.destroyMaterial(ballContactShadowMaterial)
+        engine.destroyMaterial(pinCastShadowMaterial)
     }
 
     private fun buildStandardPbrMaterial(): Material {
@@ -1645,22 +1655,35 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     float om2 = om * om;
                     float schlick = 0.04 + 0.96 * (om2 * om2 * om);
                     float viewFresnel = (schlick - 0.04) * 0.26;
-                    // Gyro/camera-coupled Tokyo parlor overhead fluorescent ceiling bar specular reflection
+                    // Gyro/camera-coupled Tokyo parlor overhead fluorescent ceiling bar + warm halogen specular reflection
                     float3 refl = reflect(-viewDir, float3(0.0, 0.0, 1.0));
                     float viewShift = refl.x * 0.22 + refl.y * 0.18;
                     float diag = uv.x * 0.72 + uv.y * 0.64;
                     float d1 = abs(diag - (0.94 + viewShift));
                     float bar1 = (1.0 - smoothstep(0.0, 0.052, d1)) * 0.088;
                     float d2 = abs(diag - (0.81 + viewShift));
-                    float bar2 = (1.0 - smoothstep(0.0, 0.017, d2)) * 0.058;
+                    float bar2 = (1.0 - smoothstep(0.0, 0.017, d2)) * 0.056;
+                    float diagWarm = uv.x * 0.56 - uv.y * 0.74;
+                    float d3 = abs(diagWarm - (-0.28 + refl.x * 0.16 - refl.y * 0.18));
+                    float bar3 = (1.0 - smoothstep(0.0, 0.024, d3)) * 0.036;
+                    // Ultra-subtle micro-polish wipe & edge-dust grazing scatter (only visible where light grazes glass!)
+                    float wipeArc = sin((rad * 185.0 + atan(centered.y, centered.x) * 6.0) + viewShift * 4.0) * 0.5 + 0.5;
+                    float microDust = sin(uv.x * 410.0 + uv.y * 290.0) * sin(uv.x * 230.0 - uv.y * 370.0) * 0.5 + 0.5;
+                    float microScatter = (wipeArc * 0.45 + microDust * 0.55) * (0.008 + viewFresnel * 0.18 + (bar1 + bar2) * 0.16);
                     // Grazing upper-arch specular sheen from parlor island overhead LED canopy
                     float canopySheen = smoothstep(0.26, 0.495, uv.y) * (1.0 - smoothstep(0.36, 0.50, rad)) * 0.038;
                     // Authentic soda-lime tempered glass green-cyan bevel edge refraction along 96-seg circular rim
                     float circleRim = smoothstep(0.452, 0.50, rad) * 0.145;
                     float edgeRefract = smoothstep(0.472, 0.498, rad) * 0.165;
-                    float alpha = clamp(materialParams.baseOpacity + viewFresnel + bar1 + bar2 + canopySheen + circleRim + edgeRefract, 0.0, 0.28);
+                    float alpha = clamp(
+                        materialParams.baseOpacity + viewFresnel + bar1 + bar2 + bar3 + microScatter + canopySheen + circleRim + edgeRefract,
+                        0.0,
+                        0.28
+                    );
                     float3 edgeColor = float3(0.58, 0.96, 0.92);
-                    float3 finalRgb = mix(materialParams.glassTint, edgeColor, clamp(edgeRefract * 4.5, 0.0, 0.85));
+                    float3 warmSpotColor = float3(1.00, 0.91, 0.78);
+                    float3 glassRgb = mix(materialParams.glassTint, warmSpotColor, clamp(bar3 * 12.0, 0.0, 0.55));
+                    float3 finalRgb = mix(glassRgb, edgeColor, clamp(edgeRefract * 4.5, 0.0, 0.85));
                     material.baseColor = float4(finalRgb * alpha, alpha);
                 }
                 """.trimIndent()
@@ -1949,13 +1972,66 @@ class PbrMaterialLibrary(private val engine: Engine) {
                     // Smooth radial edge taper guarantees alpha hits 0.0 cleanly before the quad boundary
                     float edgeFade = 1.0 - smoothstep(0.68, 0.98, length(p));
                     float shape = clamp(coreUmbra * 0.72 + castPenumbra * 0.56, 0.0, 1.0) * edgeFade;
-                    float alpha = clamp(shape * materialParams.shadowOpacity, 0.0, 0.90);
+                    float alpha = clamp(shape * materialParams.shadowOpacity, 0.0, 0.92);
                     material.baseColor = float4(materialParams.shadowColor * alpha, alpha);
                 }
                 """.trimIndent()
             )
             .build()
         return createFromPackage(pkg, "VZoneBallContactShadow")
+    }
+
+    /**
+     * Analytical directional cast shadow for every 13.2 mm protruding brass playfield nail aligned
+     * 1:1 with the primary overhead key light (-0.24, -0.52, -0.82): combines a tight wood-bore
+     * contact AO ring at (0, 0), a penumbra-widening shaft shadow out to (-3.86, -8.37) mm, and a
+     * soft circular brass nail-head shadow at (-3.50, -7.60) mm.
+     */
+    private fun buildPinCastShadowMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .name("VZonePinCastShadow")
+            .shading(MaterialBuilder.Shading.UNLIT)
+            .blending(MaterialBuilder.BlendingMode.TRANSPARENT)
+            .depthWrite(false)
+            .require(VertexAttributeUv0())
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT3, "shadowColor")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "shadowOpacity")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float2 uv = getUV0();
+                    // Reconstruct exact local offset in millimeters matching buildPinCastShadowMesh bounds
+                    float2 p = float2(mix(-8.8, 3.8, uv.x), mix(-13.2, 3.8, uv.y));
+
+                    // 1. Tight wood-bore contact AO right around the brass seating washer (0, 0)
+                    float dBase = length(p);
+                    float baseAo = exp(-0.32 * dBase * dBase) * 0.74;
+
+                    // 2. Key-light projected brass nail shaft capsule from (0, 0) -> (-3.86, -8.37) mm
+                    float2 tip = float2(-3.86, -8.37);
+                    float t = clamp(dot(p, tip) / dot(tip, tip), 0.0, 1.0);
+                    float dShaft = length(p - tip * t);
+                    float rShaft = mix(0.98, 1.38, t);
+                    float penShaft = mix(0.58, 1.65, t);
+                    float shaftMask = (1.0 - smoothstep(rShaft * 0.42, rShaft + penShaft, dShaft)) * mix(0.84, 0.60, t);
+
+                    // 3. Soft area-light penumbra circular brass nail-head cast shadow at (-3.50, -7.60) mm
+                    float dHead = length(p - float2(-3.50, -7.60));
+                    float headMask = (1.0 - smoothstep(0.85, 3.35, dHead)) * 0.58;
+
+                    float shape = max(baseAo, max(shaftMask, headMask)) + 0.10 * min(shaftMask, headMask);
+                    float edgeFade =
+                        smoothstep(0.0, 0.12, uv.x) * smoothstep(0.0, 0.12, 1.0 - uv.x) *
+                        smoothstep(0.0, 0.12, uv.y) * smoothstep(0.0, 0.12, 1.0 - uv.y);
+                    float alpha = clamp(shape * edgeFade * materialParams.shadowOpacity, 0.0, 0.74);
+                    material.baseColor = float4(materialParams.shadowColor * alpha, alpha);
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZonePinCastShadow")
     }
 
     private fun VertexAttributeUv0() = MaterialBuilder.VertexAttribute.UV0
