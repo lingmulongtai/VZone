@@ -242,34 +242,59 @@ object ProceduralIblBuilder {
                     }
                 }
 
-                // 3. Surrounding arcade hall mullions & warm front hall reflection
+                // 3. Asymmetric real-hall arcade clutter: steel aisle stanchions, warm tungsten ceiling
+                //    downlights, and multi-colored distant cabinet marquee bokeh panels (eliminates sterile
+                //    mathematical symmetry so every curved coin edge & stainless panel reflects a lived-in hall!)
                 if (cabinetWallY > 0f) {
-                    val pillar = softRectInline(abs(dx) - 0.84f, 0.11f, 0.06f) * cabinetWallY
+                    val pillarL = softRectInline(dx + 0.86f, 0.10f, 0.05f) * cabinetWallY
+                    val pillarR = softRectInline(dx - 0.80f, 0.13f, 0.06f) * cabinetWallY
+                    val pillar = (pillarL + pillarR).coerceAtMost(1f)
                     if (pillar > 0f) {
-                        val d = 1f - 0.34f * pillar
+                        val d = 1f - 0.36f * pillar
                         r *= d; g *= d; b *= d
                     }
-                    val warmFront = softRectInline(dz - 0.72f, 0.24f, 0.12f) * softRectInline(dx + 0.22f, 0.32f, 0.12f) * cabinetWallY
+                    // Asymmetric warm front-left aisle & cool front-right reflection cards
+                    val warmFront = softRectInline(dz - 0.72f, 0.24f, 0.12f) * softRectInline(dx + 0.26f, 0.30f, 0.12f) * cabinetWallY
                     if (warmFront > 0f) {
-                        r += 0.68f * warmFront
-                        g += 0.60f * warmFront
+                        r += 0.72f * warmFront
+                        g += 0.62f * warmFront
                         b += 0.48f * warmFront
+                    }
+                    // Fine horizontal neighboring arcade cabinet light-strip bokeh array
+                    val aisleWave = sin(dx * 19.0f + dz * 7.0f) * sin(dy * 26.0f + 0.8f)
+                    if (aisleWave > 0.35f) {
+                        val bGlow = (aisleWave - 0.35f) * 0.75f * cabinetWallY
+                        val warmBias = 0.5f + 0.5f * sin(dx * 7.3f)
+                        r += bGlow * (0.65f + 0.55f * warmBias)
+                        g += bGlow * (0.68f + 0.22f * warmBias)
+                        b += bGlow * (1.05f - 0.45f * warmBias)
                     }
                 }
 
-                // 4. Soft distant arcade marquee reflections (warm amber left, cool sky right)
+                // 4. Warm halogen ceiling spotlights (3400K accent pools mixing with 5000K fluorescent tubes)
+                //    + distant arcade signage reflections for realistic photographic color-temp complexity!
+                if (dy > 0.32f && dy < 0.86f) {
+                    val spotWave = sin(dx * 11.5f + 0.4f) * sin(dz * 9.5f - 0.6f)
+                    if (spotWave > 0.72f) {
+                        val s = ((spotWave - 0.72f) / 0.28f)
+                        val spotLum = s * s * 1.35f
+                        r += spotLum * 1.12f
+                        g += spotLum * 0.94f
+                        b += spotLum * 0.72f
+                    }
+                }
                 if (bokehBandY > 0f) {
                     val leftWarm = softRectInline(dx + 0.76f, 0.15f, 0.08f) * softRectInline(dz - 0.14f, 0.28f, 0.12f) * bokehBandY
                     val rightCool = softRectInline(dx - 0.76f, 0.15f, 0.08f) * softRectInline(dz - 0.14f, 0.28f, 0.12f) * bokehBandY
                     if (leftWarm > 0f) {
-                        r += 0.74f * leftWarm
-                        g += 0.62f * leftWarm
+                        r += 0.78f * leftWarm
+                        g += 0.64f * leftWarm
                         b += 0.42f * leftWarm
                     }
                     if (rightCool > 0f) {
-                        r += 0.46f * rightCool
-                        g += 0.60f * rightCool
-                        b += 0.76f * rightCool
+                        r += 0.48f * rightCool
+                        g += 0.62f * rightCool
+                        b += 0.80f * rightCool
                     }
                 }
 
@@ -491,12 +516,23 @@ object ProceduralIblBuilder {
                     b += 0.31f * nadirBounce
                 }
 
-                // 8. Subtle rear parlor island ambient glow behind cabinet (-Z)
+                // 8. Rear parlor island ambient glow + asymmetric real-parlor aisle cabinet bokeh clutter
+                //    (gives gold bezels & 11 mm chrome steel balls genuine indoor hall reflection richness!)
                 if (rearY > 0f && dz < -0.30f) {
                     val rearParlor = smoothstepInline(-0.30f, -0.85f, dz) * rearY
                     r += 0.28f * rearParlor
                     g += 0.30f * rearParlor
                     b += 0.38f * rearParlor
+                }
+                if (dy > -0.18f && dy < 0.42f && abs(dx) > 0.32f) {
+                    val parlorBokeh = sin(dx * 21.0f + dy * 11.0f) * sin(dz * 15.0f - dy * 9.0f)
+                    if (parlorBokeh > 0.62f) {
+                        val bAmt = ((parlorBokeh - 0.62f) / 0.38f) * 1.45f
+                        val warmT = 0.5f + 0.5f * cos(dx * 9.0f + dz * 5.0f)
+                        r += bAmt * (0.55f + 0.65f * warmT)
+                        g += bAmt * (0.48f + 0.38f * warmT)
+                        b += bAmt * (1.05f - 0.55f * warmT)
+                    }
                 }
 
                 halfPixels[outIdx++] = floatToHalfInline(r)
