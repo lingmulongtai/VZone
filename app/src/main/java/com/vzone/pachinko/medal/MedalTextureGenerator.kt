@@ -51,38 +51,57 @@ data class MedalTextureSet(
 object MedalTextureGenerator {
 
     private const val MEDAL_TEX_SIZE = 512
-    private const val MEDAL_ATLAS_W = 1024 // Left 512x512 = Obverse (Star + Laurel), Right 512x512 = Reverse (V-Crest + Laurel)
+    private const val MEDAL_ATLAS_W = 1024 // 2x2 512px quadrants: Top/Bot rows = Variant A (Star/V) & Variant B (Crown/Compass)
     private const val MEDAL_ATLAS_H = 512
+    private const val SILVER_ATLAS_H = 1024
     private const val STEEL_TEX_SIZE = 512
     private const val BACKBOARD_W = 1024
     private const val BACKBOARD_H = 512
 
     // -------------------------------------------------------------------------
-    // 1. Two-Sided Mint-Engraved Silver Arcade Medal (1024x512 Obverse + Reverse)
-    //    Monochrome stamped cupronickel metal: crisp fine laurel wreath + thin-line
-    //    faceted star (Obverse) & V-crest medallion (Reverse), subtle <=12% crevice AO,
-    //    proof-vs-satin roughness contrast (0.18..0.34), ZERO black-ink artifacts!
+    // 1. Four-Design Mint-Engraved Silver Arcade Medal Atlas (1024x1024, 2x2 512px)
+    //    Row 0 (Variant A, v in [0.0, 0.5]):
+    //      - Left  (Obverse A): Faceted 5-point Star + 24-leaf Laurel Wreath + 96-dot beading
+    //      - Right (Reverse A): Octagonal Shield + bold beveled V-Crest + Crown Diamond + Laurel Wreath
+    //    Row 1 (Variant B, v in [0.5, 1.0]):
+    //      - Left  (Obverse B): Triple-Arc Arcade Crown & Twin-Wing Crest + Rope-Twist Border + 48 star beads
+    //      - Right (Reverse B): 12-Ray Compass Rose & VZ Medallion Ring + Radial Guilloché Sunrays
+    //    Each quadrant receives distinct circulation scratch density & patina micro-variation!
     // -------------------------------------------------------------------------
 
     fun createSilverMedalTextures(engine: Engine): MedalTextureSet {
         val w = MEDAL_ATLAS_W
-        val hPx = MEDAL_ATLAS_H
+        val hPx = SILVER_ATLAS_H
         val faceSize = MEDAL_TEX_SIZE
-        val hObverse = buildSilverMedalHeightfield(faceSize, isReverse = false)
-        val hReverse = buildSilverMedalHeightfield(faceSize, isReverse = true)
-        val scObverse = rasterizeMedalScratches(faceSize, seed = 0x51A7E201L, count = 88)
-        val scReverse = rasterizeMedalScratches(faceSize, seed = 0x51A7E99DL, count = 88)
-        applyScratchesToHeight(hObverse, scObverse, depth = 0.042f)
-        applyScratchesToHeight(hReverse, scReverse, depth = 0.042f)
 
-        // Assemble side-by-side 1024x512 heightfield & scratch atlas
+        val hQ0 = buildSilverMedalHeightfield(faceSize, designIndex = 0)
+        val hQ1 = buildSilverMedalHeightfield(faceSize, designIndex = 1)
+        val hQ2 = buildSilverMedalHeightfield(faceSize, designIndex = 2)
+        val hQ3 = buildSilverMedalHeightfield(faceSize, designIndex = 3)
+
+        val scQ0 = rasterizeMedalScratches(faceSize, seed = 0x51A7E201L, count = 82)
+        val scQ1 = rasterizeMedalScratches(faceSize, seed = 0x51A7E99DL, count = 86)
+        val scQ2 = rasterizeMedalScratches(faceSize, seed = 0x77C1B305L, count = 118)
+        val scQ3 = rasterizeMedalScratches(faceSize, seed = 0x77C1B9E3L, count = 124)
+
+        applyScratchesToHeight(hQ0, scQ0, depth = 0.038f)
+        applyScratchesToHeight(hQ1, scQ1, depth = 0.040f)
+        applyScratchesToHeight(hQ2, scQ2, depth = 0.052f)
+        applyScratchesToHeight(hQ3, scQ3, depth = 0.054f)
+
         val height = FloatArray(w * hPx)
         val scratchMask = FloatArray(w * hPx)
-        for (y in 0 until hPx) {
-            System.arraycopy(hObverse, y * faceSize, height, y * w, faceSize)
-            System.arraycopy(hReverse, y * faceSize, height, y * w + faceSize, faceSize)
-            System.arraycopy(scObverse, y * faceSize, scratchMask, y * w, faceSize)
-            System.arraycopy(scReverse, y * faceSize, scratchMask, y * w + faceSize, faceSize)
+        for (y in 0 until faceSize) {
+            System.arraycopy(hQ0, y * faceSize, height, y * w, faceSize)
+            System.arraycopy(hQ1, y * faceSize, height, y * w + faceSize, faceSize)
+            System.arraycopy(scQ0, y * faceSize, scratchMask, y * w, faceSize)
+            System.arraycopy(scQ1, y * faceSize, scratchMask, y * w + faceSize, faceSize)
+
+            val y2 = y + faceSize
+            System.arraycopy(hQ2, y * faceSize, height, y2 * w, faceSize)
+            System.arraycopy(hQ3, y * faceSize, height, y2 * w + faceSize, faceSize)
+            System.arraycopy(scQ2, y * faceSize, scratchMask, y2 * w, faceSize)
+            System.arraycopy(scQ3, y * faceSize, scratchMask, y2 * w + faceSize, faceSize)
         }
 
         val albedoPixels = IntArray(w * hPx)
@@ -90,8 +109,12 @@ object MedalTextureGenerator {
         val invHalf = 2f / faceSize
 
         for (y in 0 until hPx) {
-            val ny = (y + 0.5f) * invHalf - 1f
+            val sideStartY = if (y < faceSize) 0 else faceSize
+            val ly = y - sideStartY
+            val ny = (ly + 0.5f) * invHalf - 1f
             val rowOff = y * w
+            val isVariantB = sideStartY > 0
+
             for (x in 0 until w) {
                 val sideStartX = if (x < faceSize) 0 else faceSize
                 val lx = x - sideStartX
@@ -103,55 +126,59 @@ object MedalTextureGenerator {
                 val sc = scratchMask[idx]
 
                 // Fine concentric mint lathe turning marks + delicate brushed satin wear
-                val radialGrain = sin(r * 290f + hashFloat(lx, y, 11) * 1.1f) * 0.5f +
+                val radialGrain = sin(r * 290f + hashFloat(lx, ly, if (isVariantB) 37 else 11) * 1.1f) * 0.5f +
                     sin(ang * 48f + r * 52f) * 0.22f
                 val fineNoise = (hashFloat(x, y, 29) - 0.5f) * 0.036f
+                // Subtle real-world organic tarnish mottling on circulated medals (subtle +/-3.5% low-freq bloom!)
+                val tarnishPatch = sin(nx * 4.2f + ny * 3.1f + (if (isVariantB) 2.1f else 0.4f)) *
+                    cos(ny * 3.8f - nx * 2.6f) * (if (isVariantB) 0.036f else 0.018f)
 
-                // Local clamped slope inside each 512x512 face half (no cross-atlas bleed!)
                 val xm = sideStartX + (lx - 1).coerceAtLeast(0)
                 val xp = sideStartX + (lx + 1).coerceAtMost(faceSize - 1)
-                val ym = (y - 1).coerceAtLeast(0)
-                val yp = (y + 1).coerceAtMost(hPx - 1)
+                val ym = sideStartY + (ly - 1).coerceAtLeast(0)
+                val yp = sideStartY + (ly + 1).coerceAtMost(faceSize - 1)
                 val slope = abs(height[rowOff + xp] - height[rowOff + xm]) +
                     abs(height[yp * w + x] - height[ym * w + x])
 
-                // Authentic monochrome stamped metal patina: MAX ~12% darkening in tight engraved grooves,
-                // NEVER dark ink! Relief reads from specular normal bevels + satin-vs-polished roughness!
                 val crest = smoothstep(0.36f, 0.80f, h)
                 val grooveAo = 1f - (slope * 0.42f).coerceIn(0f, 0.11f)
                 val subtlePatina = (0.91f + 0.09f * smoothstep(0.14f, 0.54f, h)) * grooveAo
 
-                // Outer milled coin rim margin (r > 0.964) adds crisp fine coin-stack reeding separation
                 val edgeContrast = if (r > 0.964f) {
                     0.78f + 0.20f * smoothstep(-0.25f, 0.45f, cos(ang * 120f))
                 } else {
                     1f - 0.035f * smoothstep(0.84f, 0.958f, r) * (1f - crest)
                 }
 
-                // Warm-neutral Japanese cupronickel satin silver (subtle champagne-nickel warmth, zero chalky blue!)
-                val lum = (0.810f + 0.092f * crest + radialGrain * 0.018f + fineNoise + sc * 0.055f) *
+                // Warm-neutral cupronickel silver; Variant B slightly warmer circulated nickel-pewter!
+                val baseWarm = if (isVariantB) 0.795f else 0.812f
+                val lum = (baseWarm + 0.094f * crest + radialGrain * 0.018f + fineNoise + tarnishPatch + sc * 0.058f) *
                     subtlePatina * edgeContrast
-                val cr = clampByte((lum * 0.996f) * 255f)
+                val cr = clampByte((lum * (if (isVariantB) 1.002f else 0.996f)) * 255f)
                 val cg = clampByte((lum * 0.992f) * 255f)
-                val cb = clampByte((lum * 0.982f) * 255f)
+                val cb = clampByte((lum * (if (isVariantB) 0.974f else 0.984f)) * 255f)
                 albedoPixels[idx] = packArgb(255, cr, cg, cb)
 
-                // Real minted coin proof-vs-satin roughness contrast:
-                // Burnished raised rim & relief crests = sleek 0.18..0.22; recessed coin field = satin 0.28..0.34!
-                val rough = (0.305f - 0.115f * crest + slope * 0.18f + radialGrain * 0.012f + fineNoise * 0.18f - sc * 0.055f)
-                    .coerceIn(0.17f, 0.36f)
+                // Burnished crests (0.16..0.20) vs satin mint fields (0.26..0.31), micro-scuffed on Variant B
+                val roughBase = if (isVariantB) 0.302f else 0.292f
+                val rough = (roughBase - 0.116f * crest + slope * 0.16f + radialGrain * 0.012f - tarnishPatch * 0.42f + fineNoise * 0.16f - sc * 0.056f)
+                    .coerceIn(0.16f, 0.34f)
                 val rb = clampByte(rough * 255f)
                 roughPixels[idx] = packArgb(255, rb, rb, rb)
             }
         }
 
-        // Compute Sobel normals cleanly per 512x512 face half (calibrated strength = 1.95f -> crisp bevels, zero black pits!)
-        val nObv = heightfieldToSobelNormalPixels(hObverse, faceSize, faceSize, strength = 1.95f, tileable = false)
-        val nRev = heightfieldToSobelNormalPixels(hReverse, faceSize, faceSize, strength = 1.95f, tileable = false)
+        val nQ0 = heightfieldToSobelNormalPixels(hQ0, faceSize, faceSize, strength = 1.95f, tileable = false)
+        val nQ1 = heightfieldToSobelNormalPixels(hQ1, faceSize, faceSize, strength = 1.95f, tileable = false)
+        val nQ2 = heightfieldToSobelNormalPixels(hQ2, faceSize, faceSize, strength = 2.00f, tileable = false)
+        val nQ3 = heightfieldToSobelNormalPixels(hQ3, faceSize, faceSize, strength = 2.00f, tileable = false)
         val normalPixels = IntArray(w * hPx)
-        for (y in 0 until hPx) {
-            System.arraycopy(nObv, y * faceSize, normalPixels, y * w, faceSize)
-            System.arraycopy(nRev, y * faceSize, normalPixels, y * w + faceSize, faceSize)
+        for (y in 0 until faceSize) {
+            System.arraycopy(nQ0, y * faceSize, normalPixels, y * w, faceSize)
+            System.arraycopy(nQ1, y * faceSize, normalPixels, y * w + faceSize, faceSize)
+            val y2 = y + faceSize
+            System.arraycopy(nQ2, y * faceSize, normalPixels, y2 * w, faceSize)
+            System.arraycopy(nQ3, y * faceSize, normalPixels, y2 * w + faceSize, faceSize)
         }
         return uploadTextureSet(engine, w, hPx, albedoPixels, normalPixels, roughPixels)
     }
@@ -665,10 +692,14 @@ object MedalTextureGenerator {
     // Procedural Heightfields, Sobel Normal Map & Texture Upload Helpers
     // =========================================================================
 
-    private fun buildSilverMedalHeightfield(size: Int, isReverse: Boolean): FloatArray {
+    private fun buildSilverMedalHeightfield(size: Int, designIndex: Int): FloatArray {
         val h = FloatArray(size * size)
         val invHalf = 2f / size
         val twoPi = (2.0 * PI).toFloat()
+        val isVariantB = designIndex >= 2
+        val vzMask = if (designIndex == 3) {
+            renderStampTextHeightMask(size, "VZ", textScale = 0.30f, yOffsetFrac = 0.02f)
+        } else null
 
         for (y in 0 until size) {
             val py = (y + 0.5f) * invHalf - 1f
@@ -678,98 +709,149 @@ object MedalTextureGenerator {
                 val r = sqrt(px * px + py * py)
                 val ang = atan2(py.toDouble(), px.toDouble()).toFloat()
 
-                // 1. Satin recessed mint field with subtle fine circular lathe sheen
+                // 1. Satin recessed mint field
                 var valH = 0.24f
 
                 // 2. Smooth protective raised outer coin collar rim (r in [0.89..0.975])
                 val outerRim = smoothstep(0.878f, 0.908f, r) * (1f - smoothstep(0.962f, 0.992f, r))
                 valH = max(valH, 0.24f + 0.66f * outerRim)
 
-                // 3. Delicate 96-dot milled outer beading collar (r ~ 0.858)
-                if (r in 0.835f..0.880f) {
-                    val radialMask = smoothstep(0.838f, 0.854f, r) * (1f - smoothstep(0.864f, 0.878f, r))
-                    val bead = 0.45f + 0.55f * smoothstep(-0.20f, 0.55f, cos(ang * 96f))
-                    valH = max(valH, 0.24f + 0.34f * radialMask * bead)
-                }
-
-                // 4. Fine Japanese arcade engraved laurel wreath border (r in [0.69..0.825])
-                //    24 paired overlapping angled botanical leaves + thin central stem ring!
-                if (r in 0.675f..0.838f) {
-                    // Thin central wreath stem at r = 0.758
-                    val stem = 1f - smoothstep(0.005f, 0.014f, abs(r - 0.758f))
-                    valH = max(valH, 0.24f + 0.24f * stem)
-                    // 24 chevron-paired laurel leaves sweeping cleanly around the wreath (gap at top/bottom tie)
-                    val leafCount = 24f
-                    val angPos = ((ang + PI.toFloat() * 0.5f) % twoPi + twoPi) % twoPi
-                    // Subtle ribbon tie bow at bottom (angPos ~ PI) & crown star at top (angPos ~ 0)
-                    val phase = (angPos * leafCount / twoPi) % 1f
-                    val radialDelta = (r - 0.758f) / 0.062f // [-1..+1] across wreath width
-                    // Symmetric V-shaped pair of angled leaves pointing up along the wreath
-                    val leafWave = abs(radialDelta) - (0.18f + 0.72f * (1f - phase))
-                    val leafMask = (1f - smoothstep(0.06f, 0.24f, abs(leafWave))) *
-                        smoothstep(0.04f, 0.16f, phase) * (1f - smoothstep(0.82f, 0.96f, phase)) *
-                        (1f - smoothstep(0.85f, 1.05f, abs(radialDelta)))
-                    valH = max(valH, 0.24f + 0.42f * leafMask)
-                }
-
-                // 5. Crisp double-stepped inner medallion framing ring (r = 0.645 & r = 0.608)
-                val ringOuter = 1f - smoothstep(0.006f, 0.017f, abs(r - 0.648f))
-                val ringInner = 1f - smoothstep(0.004f, 0.012f, abs(r - 0.610f))
-                valH = max(valH, 0.24f + 0.38f * ringOuter)
-                valH = max(valH, 0.24f + 0.26f * ringInner)
-
-                if (!isReverse) {
-                    // OBVERSE (Side A): Crisp faceted 5-point mint star + thin engraved double border & center diamond!
-                    val starDist = signedDistanceFivePointStar(px, -py, outerR = 0.52f, innerR = 0.215f)
-                    if (starDist < 0.032f) {
-                        // Raised star outline bevel + clean faceted metallic crown ridge (positive inside, zero pit!)
-                        val fillBevel = smoothstep(0.022f, -0.026f, starDist)
-                        val outlineRidge = 1f - smoothstep(0.008f, 0.026f, abs(starDist + 0.024f))
-                        // 5-fold symmetric faceted ridge from center to each tip
-                        val sector = twoPi / 5f
-                        var sAng = ((ang + PI.toFloat() * 0.5f) % sector + sector) % sector
-                        if (sAng > sector * 0.5f) sAng = sector - sAng
-                        val facetRidge = (1f - sAng / (sector * 0.5f)) * smoothstep(0.50f, 0.04f, r)
-                        valH = max(valH, 0.24f + fillBevel * (0.28f + 0.26f * facetRidge) + outlineRidge * 0.20f)
+                // 3. Outer milled beading / rope-twist collar
+                if (!isVariantB) {
+                    if (r in 0.835f..0.880f) {
+                        val radialMask = smoothstep(0.838f, 0.854f, r) * (1f - smoothstep(0.864f, 0.878f, r))
+                        val bead = 0.45f + 0.55f * smoothstep(-0.20f, 0.55f, cos(ang * 96f))
+                        valH = max(valH, 0.24f + 0.34f * radialMask * bead)
                     }
-                    // Delicate secondary thin-line burst rays between star points (r in [0.24..0.54])
-                    if (r in 0.24f..0.54f) {
-                        val sector = twoPi / 5f
-                        val midOff = abs((((ang + PI.toFloat() * 0.5f + sector * 0.5f) % sector + sector) % sector) - sector * 0.5f)
-                        val ray = (1f - smoothstep(0.012f, 0.032f, midOff * r)) *
-                            smoothstep(0.24f, 0.30f, r) * (1f - smoothstep(0.46f, 0.54f, r))
-                        valH = max(valH, 0.24f + 0.26f * ray)
+                    // 4. Fine engraved 24-leaf laurel wreath border (r in [0.69..0.825])
+                    if (r in 0.675f..0.838f) {
+                        val stem = 1f - smoothstep(0.005f, 0.014f, abs(r - 0.758f))
+                        valH = max(valH, 0.24f + 0.24f * stem)
+                        val leafCount = 24f
+                        val angPos = ((ang + PI.toFloat() * 0.5f) % twoPi + twoPi) % twoPi
+                        val phase = (angPos * leafCount / twoPi) % 1f
+                        val radialDelta = (r - 0.758f) / 0.062f
+                        val leafWave = abs(radialDelta) - (0.18f + 0.72f * (1f - phase))
+                        val leafMask = (1f - smoothstep(0.06f, 0.24f, abs(leafWave))) *
+                            smoothstep(0.04f, 0.16f, phase) * (1f - smoothstep(0.82f, 0.96f, phase)) *
+                            (1f - smoothstep(0.85f, 1.05f, abs(radialDelta)))
+                        valH = max(valH, 0.24f + 0.42f * leafMask)
                     }
+                    val ringOuter = 1f - smoothstep(0.006f, 0.017f, abs(r - 0.648f))
+                    val ringInner = 1f - smoothstep(0.004f, 0.012f, abs(r - 0.610f))
+                    valH = max(valH, 0.24f + 0.38f * ringOuter)
+                    valH = max(valH, 0.24f + 0.26f * ringInner)
                 } else {
-                    // REVERSE (Side B): Sculpted octagonal arcade crest frame + bold beveled "V" shield monogram!
-                    // Crisp thin octagonal inner frame (r ~ 0.48)
-                    val octSector = twoPi / 8f
-                    var oAng = ((ang % octSector) + octSector) % octSector - octSector * 0.5f
-                    val octR = r * cos(oAng)
-                    val octBorder = 1f - smoothstep(0.007f, 0.019f, abs(octR - 0.445f))
-                    valH = max(valH, 0.24f + 0.36f * octBorder)
-
-                    // Subtle fine horizontal mint guilloché lines inside octagon
-                    if (octR < 0.43f) {
-                        val hatch = 0.045f * (0.5f + 0.5f * sin(py * 150f))
-                        valH = max(valH, 0.24f + hatch)
+                    // Variant B border: braided coin rope-twist collar (r ~ 0.82) + 16 star-dot arcade marquee ring!
+                    if (r in 0.775f..0.865f) {
+                        val ropeR = 0.820f + 0.018f * sin(ang * 48f)
+                        val rope1 = 1f - smoothstep(0.008f, 0.022f, abs(r - ropeR))
+                        val rope2 = 1f - smoothstep(0.008f, 0.022f, abs(r - (0.820f - 0.018f * sin(ang * 48f))))
+                        valH = max(valH, 0.24f + 0.36f * max(rope1, rope2))
                     }
-
-                    // Crisp raised metallic "V" emblem with beveled crown & twin top accent stars
-                    val vDist = signedDistanceVEmblem(px * 1.08f, -py * 1.08f)
-                    if (vDist < 0.030f) {
-                        val vBevel = smoothstep(0.022f, -0.024f, vDist)
-                        val vRidge = 1f - smoothstep(0.005f, 0.022f, abs(vDist + 0.016f))
-                        valH = max(valH, 0.24f + 0.52f * vBevel + 0.14f * vRidge)
+                    if (r in 0.66f..0.77f) {
+                        val sector = twoPi / 16f
+                        val k = kotlin.math.round(ang / sector)
+                        val scAng = k * sector
+                        val sx = cos(scAng) * 0.715f
+                        val sy = sin(scAng) * 0.715f
+                        val dotD = sqrt((px - sx) * (px - sx) + (py - sy) * (py - sy))
+                        if (dotD < 0.044f) {
+                            valH = max(valH, 0.24f + 0.42f * smoothstep(0.040f, 0.012f, dotD))
+                        }
                     }
-                    // Tiny delicate 4-point crown diamond above the V (at (0, -0.30))
-                    val dCrown = (abs(px) + abs(py + 0.30f)) * 0.707f
-                    if (dCrown < 0.068f) {
-                        valH = max(valH, 0.24f + 0.44f * smoothstep(0.062f, 0.016f, dCrown))
+                    val ringB = 1f - smoothstep(0.007f, 0.018f, abs(r - 0.625f))
+                    valH = max(valH, 0.24f + 0.40f * ringB)
+                }
+
+                when (designIndex) {
+                    0 -> {
+                        // DESIGN 0 (Obverse A): Faceted 5-point mint star + secondary burst rays
+                        val starDist = signedDistanceFivePointStar(px, -py, outerR = 0.52f, innerR = 0.215f)
+                        if (starDist < 0.032f) {
+                            val fillBevel = smoothstep(0.022f, -0.026f, starDist)
+                            val outlineRidge = 1f - smoothstep(0.008f, 0.026f, abs(starDist + 0.024f))
+                            val sector = twoPi / 5f
+                            var sAng = ((ang + PI.toFloat() * 0.5f) % sector + sector) % sector
+                            if (sAng > sector * 0.5f) sAng = sector - sAng
+                            val facetRidge = (1f - sAng / (sector * 0.5f)) * smoothstep(0.50f, 0.04f, r)
+                            valH = max(valH, 0.24f + fillBevel * (0.28f + 0.26f * facetRidge) + outlineRidge * 0.20f)
+                        }
+                        if (r in 0.24f..0.54f) {
+                            val sector = twoPi / 5f
+                            val midOff = abs((((ang + PI.toFloat() * 0.5f + sector * 0.5f) % sector + sector) % sector) - sector * 0.5f)
+                            val ray = (1f - smoothstep(0.012f, 0.032f, midOff * r)) *
+                                smoothstep(0.24f, 0.30f, r) * (1f - smoothstep(0.46f, 0.54f, r))
+                            valH = max(valH, 0.24f + 0.26f * ray)
+                        }
+                    }
+                    1 -> {
+                        // DESIGN 1 (Reverse A): Octagonal shield frame + bold beveled "V" crest + crown diamond
+                        val octSector = twoPi / 8f
+                        val oAng = ((ang % octSector) + octSector) % octSector - octSector * 0.5f
+                        val octR = r * cos(oAng)
+                        val octBorder = 1f - smoothstep(0.007f, 0.019f, abs(octR - 0.445f))
+                        valH = max(valH, 0.24f + 0.36f * octBorder)
+                        if (octR < 0.43f) {
+                            valH = max(valH, 0.24f + 0.045f * (0.5f + 0.5f * sin(py * 150f)))
+                        }
+                        val vDist = signedDistanceVEmblem(px * 1.08f, -py * 1.08f)
+                        if (vDist < 0.030f) {
+                            val vBevel = smoothstep(0.022f, -0.024f, vDist)
+                            val vRidge = 1f - smoothstep(0.005f, 0.022f, abs(vDist + 0.016f))
+                            valH = max(valH, 0.24f + 0.52f * vBevel + 0.14f * vRidge)
+                        }
+                        val dCrown = (abs(px) + abs(py + 0.30f)) * 0.707f
+                        if (dCrown < 0.068f) {
+                            valH = max(valH, 0.24f + 0.44f * smoothstep(0.062f, 0.016f, dCrown))
+                        }
+                    }
+                    2 -> {
+                        // DESIGN 2 (Obverse B): Original VZone Royal 3-Spire Arcade Crown & Twin-Wing Medallion!
+                        val ax = abs(px)
+                        val uy = -py // +up
+                        // Subtle concentric sunray halo behind crown
+                        if (r < 0.58f) {
+                            val sun = 0.042f * (0.5f + 0.5f * sin(ang * 24f)) * smoothstep(0.58f, 0.18f, r)
+                            valH = max(valH, 0.24f + sun)
+                        }
+                        // Curved royal crown headband (y ~ -0.14, x in [-0.28..+0.28])
+                        val bandD = distToSegment(ax, uy, 0.0f, -0.16f, 0.27f, -0.11f) - 0.044f
+                        // Center tall crown spire (0, -0.13) -> (0, +0.34)
+                        val midSpireD = distToSegment(ax, uy, 0.0f, -0.12f, 0.0f, 0.31f) - (0.062f - 0.028f * ((uy + 0.12f) / 0.45f).coerceIn(0f, 1f))
+                        // Twin swept outer crown spires (0.14, -0.10) -> (0.31, +0.20)
+                        val wingSpireD = distToSegment(ax, uy, 0.14f, -0.10f, 0.30f, 0.20f) - 0.042f
+                        // Crown jewel orb atop center spire & wing tips
+                        val topOrb = sqrt(ax * ax + (uy - 0.37f) * (uy - 0.37f)) - 0.056f
+                        val sideOrb = sqrt((ax - 0.33f) * (ax - 0.33f) + (uy - 0.25f) * (uy - 0.25f)) - 0.044f
+                        // Lower ribbon arch under crown
+                        val baseRibbon = distToSegment(ax, uy, 0.0f, -0.28f, 0.24f, -0.25f) - 0.024f
+                        val crownDist = min(min(min(bandD, midSpireD), min(wingSpireD, baseRibbon)), min(topOrb, sideOrb))
+                        if (crownDist < 0.028f) {
+                            val cBevel = smoothstep(0.022f, -0.026f, crownDist)
+                            val cRim = 1f - smoothstep(0.005f, 0.020f, abs(crownDist + 0.015f))
+                            valH = max(valH, 0.24f + 0.50f * cBevel + 0.16f * cRim)
+                        }
+                    }
+                    else -> {
+                        // DESIGN 3 (Reverse B): 12-Ray Compass Rose Medallion + Stamped "VZ" Crest!
+                        if (r in 0.32f..0.58f) {
+                            val sector = twoPi / 12f
+                            val off = abs((((ang % sector) + sector) % sector) - sector * 0.5f)
+                            val rayW = 0.026f * (1f - ((r - 0.32f) / 0.28f).coerceIn(0f, 1f)) + 0.006f
+                            val ray = (1f - smoothstep(rayW * 0.45f, rayW, off * r)) *
+                                smoothstep(0.32f, 0.36f, r) * (1f - smoothstep(0.54f, 0.59f, r))
+                            valH = max(valH, 0.24f + 0.38f * ray)
+                        }
+                        val innerRing = 1f - smoothstep(0.007f, 0.018f, abs(r - 0.355f))
+                        valH = max(valH, 0.24f + 0.42f * innerRing)
+                        val tVal = vzMask?.get(rowOff + x) ?: 0f
+                        if (tVal > 0.02f) {
+                            valH = max(valH, 0.24f + 0.58f * tVal)
+                        }
                     }
                 }
 
-                // Ultra-fine brushed radial coin-blank micro-texture
                 val micro = (sin(r * 340f) * 0.007f) + (hashFloat(x, y, 5) - 0.5f) * 0.009f
                 h[rowOff + x] = (valH + micro).coerceIn(0f, 1f)
             }

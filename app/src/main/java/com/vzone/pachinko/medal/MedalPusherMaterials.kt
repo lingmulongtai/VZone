@@ -1,5 +1,10 @@
 package com.vzone.pachinko.medal
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import com.google.android.filament.Engine
 import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
@@ -7,6 +12,7 @@ import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
 import com.google.android.filament.filamat.MaterialBuilder
 import com.google.android.filament.filamat.MaterialPackage
+import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -28,14 +34,27 @@ class MedalPusherMaterials(private val engine: Engine) {
     private val standardMetalMaterial: Material
     private val cellophaneWrapperMaterial: Material
     private val clearAcrylicChuteMaterial: Material
+    private val ledConsoleStripMaterial: Material
 
     private val silverMedalTextures: MedalTextureSet
     private val gold10MedalTextures: MedalTextureSet
     private val stainlessTextures: MedalTextureSet
     private val cabinetSideWallTexture: Texture
     private val backboardTexture: Texture
+    private val ledConsoleTexture: Texture
+    private val ledConsoleBitmap: Bitmap
+    private val ledConsoleCanvas: Canvas
+    private val ledConsoleBuffer: ByteBuffer
+    private var lastLedCredit: Long = -1L
+    private var lastLedPayout: Int = -1
+    private var lastLedSlotKey: Int = -1
 
+    val silverMedalFreshA: MaterialInstance
+    val silverMedalWornA: MaterialInstance
+    val silverMedalFreshB: MaterialInstance
+    val silverMedalTarnishedB: MaterialInstance
     val silverMedal: MaterialInstance
+    val silverVariants: Array<MaterialInstance>
     val gold10Medal: MaterialInstance
     val candyRollCoreSilver: MaterialInstance
     val candyRollCoreGold: MaterialInstance
@@ -52,6 +71,7 @@ class MedalPusherMaterials(private val engine: Engine) {
     val darkPayoutTrough: MaterialInstance
     val backboardPanel: MaterialInstance
     val checkerGlowLed: MaterialInstance
+    val ledConsolePanel: MaterialInstance
 
     init {
         MaterialBuilder.init()
@@ -60,6 +80,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             standardMetalMaterial = buildStandardMetalMaterial()
             cellophaneWrapperMaterial = buildCellophaneWrapperMaterial()
             clearAcrylicChuteMaterial = buildClearAcrylicChuteMaterial()
+            ledConsoleStripMaterial = buildLedConsoleStripMaterial()
         } finally {
             MaterialBuilder.shutdown()
         }
@@ -70,8 +91,26 @@ class MedalPusherMaterials(private val engine: Engine) {
         cabinetSideWallTexture = MedalTextureGenerator.createCabinetSideWallTexture(engine)
         backboardTexture = MedalTextureGenerator.createArcadeBackboardTexture(engine)
 
+        // Live 512x64 physical 3D 7-segment red LED display strip mounted right above lower payout tray
+        ledConsoleBitmap = Bitmap.createBitmap(512, 64, Bitmap.Config.ARGB_8888)
+        ledConsoleCanvas = Canvas(ledConsoleBitmap)
+        ledConsoleBuffer = ByteBuffer.allocateDirect(512 * 64 * 4)
+        ledConsoleTexture = Texture.Builder()
+            .width(512)
+            .height(64)
+            .levels(1)
+            .sampler(Texture.Sampler.SAMPLER_2D)
+            .format(Texture.InternalFormat.SRGB8_A8)
+            .usage(Texture.Usage.DEFAULT)
+            .build(engine)
+
         val clampSampler = TextureSampler(
             TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+            TextureSampler.MagFilter.LINEAR,
+            TextureSampler.WrapMode.CLAMP_TO_EDGE
+        )
+        val ledSampler = TextureSampler(
+            TextureSampler.MinFilter.LINEAR,
             TextureSampler.MagFilter.LINEAR,
             TextureSampler.WrapMode.CLAMP_TO_EDGE
         )
@@ -81,23 +120,73 @@ class MedalPusherMaterials(private val engine: Engine) {
             TextureSampler.WrapMode.REPEAT
         )
 
-        // 1. Authentic Japanese cupronickel satin silver embossed medal (bright gleaming minted silver!)
-        silverMedal = texturedNormalMetalMaterial.createInstance().apply {
+        // 1a-1d. Four Distinct Silver Medal Mint Designs & Circulation Patina Tiers!
+        //        Base mesh V is symmetric [0.004, 0.996] (flipUV-safe); uvScale.y = 0.5 + uvOffset.y = 0.0 / 0.5
+        //        cleanly selects Row 0 (Star + V Shield) vs Row 1 (Royal 3-Spire Crown + VZ Compass)!
+        silverMedalFreshA = texturedNormalMetalMaterial.createInstance().apply {
             setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
             setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
             setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
-            setParameter("tint", 1.00f, 0.996f, 0.988f)
-            setParameter("metallic", 0.94f)
-            setParameter("roughnessScale", 0.86f)
-            setParameter("reflectance", 0.98f)
-            setParameter("clearCoat", 0.16f)
-            setParameter("clearCoatRoughness", 0.16f)
-            setParameter("normalStrength", 1.05f)
-            setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("tint", 1.025f, 1.022f, 1.018f)
+            setParameter("metallic", 0.96f)
+            setParameter("roughnessScale", 0.74f)
+            setParameter("reflectance", 0.99f)
+            setParameter("clearCoat", 0.20f)
+            setParameter("clearCoatRoughness", 0.12f)
+            setParameter("normalStrength", 1.06f)
+            setParameter("uvScale", 1.0f, 0.5f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
+        silverMedalWornA = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
+            setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 0.945f, 0.938f, 0.924f)
+            setParameter("metallic", 0.93f)
+            setParameter("roughnessScale", 0.85f)
+            setParameter("reflectance", 0.97f)
+            setParameter("clearCoat", 0.12f)
+            setParameter("clearCoatRoughness", 0.18f)
+            setParameter("normalStrength", 1.00f)
+            setParameter("uvScale", 1.0f, 0.5f)
+            setParameter("uvOffset", 0.0f, 0.0f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+        silverMedalFreshB = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
+            setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 1.005f, 0.994f, 0.972f)
+            setParameter("metallic", 0.95f)
+            setParameter("roughnessScale", 0.78f)
+            setParameter("reflectance", 0.98f)
+            setParameter("clearCoat", 0.18f)
+            setParameter("clearCoatRoughness", 0.14f)
+            setParameter("normalStrength", 1.08f)
+            setParameter("uvScale", 1.0f, 0.5f)
+            setParameter("uvOffset", 0.0f, 0.5f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+        silverMedalTarnishedB = texturedNormalMetalMaterial.createInstance().apply {
+            setParameter("albedoMap", silverMedalTextures.albedo, clampSampler)
+            setParameter("normalMap", silverMedalTextures.normalMap, clampSampler)
+            setParameter("roughnessMap", silverMedalTextures.roughnessMap, clampSampler)
+            setParameter("tint", 0.915f, 0.896f, 0.862f)
+            setParameter("metallic", 0.91f)
+            setParameter("roughnessScale", 0.88f)
+            setParameter("reflectance", 0.96f)
+            setParameter("clearCoat", 0.10f)
+            setParameter("clearCoatRoughness", 0.20f)
+            setParameter("normalStrength", 1.02f)
+            setParameter("uvScale", 1.0f, 0.5f)
+            setParameter("uvOffset", 0.0f, 0.5f)
+            setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
+        }
+        silverMedal = silverMedalFreshA
+        silverVariants = arrayOf(silverMedalFreshA, silverMedalWornA, silverMedalFreshB, silverMedalTarnishedB)
 
-        // 2. Warm 24K satin stamped "10" gold medal (rich burnished mint gold inside silver tower!)
+        // 2. Warm 24K satin stamped "10" / "V10" gold medal (1024x512 full-V symmetric atlas!)
         gold10Medal = texturedNormalMetalMaterial.createInstance().apply {
             setParameter("albedoMap", gold10MedalTextures.albedo, clampSampler)
             setParameter("normalMap", gold10MedalTextures.normalMap, clampSampler)
@@ -110,6 +199,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.14f)
             setParameter("normalStrength", 1.00f)
             setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
@@ -166,6 +256,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.22f)
             setParameter("normalStrength", 0.40f)
             setParameter("uvScale", 2.0f, 1.5f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
@@ -182,6 +273,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.20f)
             setParameter("normalStrength", 0.42f)
             setParameter("uvScale", 2.0f, 0.8f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
@@ -229,6 +321,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.055f)
             setParameter("normalStrength", 0.02f)
             setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 0.0f, 0.0f, 0.0f, 0.0f)
         }
 
@@ -281,6 +374,7 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("clearCoatRoughness", 0.045f)
             setParameter("normalStrength", 0.04f)
             setParameter("uvScale", 1.0f, 1.0f)
+            setParameter("uvOffset", 0.0f, 0.0f)
             setParameter("emissiveColor", 1.0f, 1.0f, 1.0f, 0.30f)
         }
 
@@ -295,6 +389,87 @@ class MedalPusherMaterials(private val engine: Engine) {
             setParameter("woodGrainStrength", 0.0f)
             setParameter("emissiveColor", 1.00f, 0.52f, 0.10f, 1.35f)
         }
+
+        // 17. Live physical 3D black-glass 7-segment LED display console right above payout tray!
+        ledConsolePanel = ledConsoleStripMaterial.createInstance().apply {
+            setParameter("ledMap", ledConsoleTexture, ledSampler)
+            setParameter("glowGain", 1.55f)
+        }
+        updateLedConsoleDigits(credits = 300L, payout = 0, d0 = 7, d1 = 7, d2 = 7, jackpot = false)
+    }
+
+    /**
+     * Re-renders the physical 3D cabinet 7-segment LED console strip only when displayed numbers change.
+     */
+    fun updateLedConsoleDigits(
+        credits: Long,
+        payout: Int,
+        d0: Int,
+        d1: Int,
+        d2: Int,
+        jackpot: Boolean
+    ) {
+        val slotKey = (d0 and 15) or ((d1 and 15) shl 4) or ((d2 and 15) shl 8) or (if (jackpot) 4096 else 0)
+        if (credits == lastLedCredit && payout == lastLedPayout && slotKey == lastLedSlotKey) return
+        lastLedCredit = credits
+        lastLedPayout = payout
+        lastLedSlotKey = slotKey
+
+        val c = ledConsoleCanvas
+        c.drawColor(Color.rgb(9, 10, 14))
+
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Subtle recessed inner dark glass bar border
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.5f
+        p.color = Color.rgb(42, 48, 60)
+        c.drawRoundRect(6f, 6f, 506f, 58f, 8f, 8f, p)
+
+        // Small crisp labels: "MEDAL" (left), "SLOT" (center), "WIN" (right)
+        p.style = Paint.Style.FILL
+        p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        p.textSize = 11f
+        p.textAlign = Paint.Align.LEFT
+        p.color = Color.rgb(168, 178, 196)
+        c.drawText("MEDAL", 18f, 22f, p)
+        p.textAlign = Paint.Align.RIGHT
+        c.drawText("WIN", 494f, 22f, p)
+
+        // Glowing crimson 7-segment CREDIT (left) & PAYOUT (right) + amber 3-digit SLOT (center)
+        p.typeface = Typeface.MONOSPACE
+        p.textSize = 34f
+        val creditStr = credits.coerceIn(0L, 9999L).toString().padStart(4, '0')
+        val payoutStr = payout.coerceIn(0, 9999).toString().padStart(4, '0')
+
+        // Ghosted unlit "8888" dark-red LED segments behind active digits for unmistakable real hardware feel!
+        p.textAlign = Paint.Align.LEFT
+        p.color = Color.rgb(46, 10, 12)
+        c.drawText("8888", 18f, 52f, p)
+        p.color = Color.rgb(255, 42, 46)
+        c.drawText(creditStr, 18f, 52f, p)
+
+        p.textAlign = Paint.Align.RIGHT
+        p.color = Color.rgb(46, 10, 12)
+        c.drawText("8888", 494f, 52f, p)
+        p.color = Color.rgb(255, 42, 46)
+        c.drawText(payoutStr, 494f, 52f, p)
+
+        // Center 3-digit live slot counter window
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 30f
+        p.color = if (jackpot) Color.rgb(255, 224, 72) else Color.rgb(255, 168, 36)
+        c.drawText("$d0 $d1 $d2", 256f, 48f, p)
+
+        ledConsoleBuffer.clear()
+        ledConsoleBitmap.copyPixelsToBuffer(ledConsoleBuffer)
+        ledConsoleBuffer.flip()
+        @Suppress("DEPRECATION")
+        val desc = Texture.PixelBufferDescriptor(
+            ledConsoleBuffer,
+            Texture.Format.RGBA,
+            Texture.Type.UBYTE
+        )
+        ledConsoleTexture.setImage(engine, 0, desc)
     }
 
     /**
@@ -335,7 +510,10 @@ class MedalPusherMaterials(private val engine: Engine) {
 
     fun destroy() {
         val instances = listOf(
-            silverMedal,
+            silverMedalFreshA,
+            silverMedalWornA,
+            silverMedalFreshB,
+            silverMedalTarnishedB,
             gold10Medal,
             candyRollCoreSilver,
             candyRollCoreGold,
@@ -351,7 +529,8 @@ class MedalPusherMaterials(private val engine: Engine) {
             woodSideCheek,
             darkPayoutTrough,
             backboardPanel,
-            checkerGlowLed
+            checkerGlowLed,
+            ledConsolePanel
         )
         instances.forEach { engine.destroyMaterialInstance(it) }
 
@@ -359,12 +538,15 @@ class MedalPusherMaterials(private val engine: Engine) {
         engine.destroyMaterial(standardMetalMaterial)
         engine.destroyMaterial(cellophaneWrapperMaterial)
         engine.destroyMaterial(clearAcrylicChuteMaterial)
+        engine.destroyMaterial(ledConsoleStripMaterial)
 
         silverMedalTextures.destroy(engine)
         gold10MedalTextures.destroy(engine)
         stainlessTextures.destroy(engine)
         engine.destroyTexture(cabinetSideWallTexture)
         engine.destroyTexture(backboardTexture)
+        engine.destroyTexture(ledConsoleTexture)
+        ledConsoleBitmap.recycle()
     }
 
     // =========================================================================
@@ -409,11 +591,12 @@ class MedalPusherMaterials(private val engine: Engine) {
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "clearCoatRoughness")
             .uniformParameter(MaterialBuilder.UniformType.FLOAT, "normalStrength")
             .uniformParameter(MaterialBuilder.UniformType.FLOAT2, "uvScale")
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT2, "uvOffset")
             .uniformParameter(MaterialBuilder.UniformType.FLOAT4, "emissiveColor")
             .material(
                 """
                 void material(inout MaterialInputs material) {
-                    float2 uv = getUV0() * materialParams.uvScale;
+                    float2 uv = getUV0() * materialParams.uvScale + materialParams.uvOffset;
                     float3 nTex = texture(materialParams_normalMap, uv).xyz * 2.0 - 1.0;
                     nTex.xy *= materialParams.normalStrength;
                     material.normal = normalize(nTex);
@@ -573,6 +756,43 @@ class MedalPusherMaterials(private val engine: Engine) {
             )
             .build()
         return createFromPackage(pkg, "VZoneClearAcrylicChute")
+    }
+
+    private fun buildLedConsoleStripMaterial(): Material {
+        val pkg = MaterialBuilder()
+            .platform(MaterialBuilder.Platform.MOBILE)
+            .quality(MaterialBuilder.ShaderQuality.HIGH)
+            .name("VZoneMedalLedConsole")
+            .shading(MaterialBuilder.Shading.LIT)
+            .require(MaterialBuilder.VertexAttribute.UV0)
+            .samplerParameter(
+                MaterialBuilder.SamplerType.SAMPLER_2D,
+                MaterialBuilder.SamplerFormat.FLOAT,
+                MaterialBuilder.ParameterPrecision.DEFAULT,
+                "ledMap"
+            )
+            .uniformParameter(MaterialBuilder.UniformType.FLOAT, "glowGain")
+            .material(
+                """
+                void material(inout MaterialInputs material) {
+                    prepareMaterial(material);
+                    float2 uv = getUV0();
+                    float3 tex = texture(materialParams_ledMap, uv).rgb;
+                    float lum = dot(tex, float3(0.299, 0.587, 0.114));
+                    // Dark gloss acrylic smoked display face with self-lit glowing red/amber 7-segment LEDs
+                    material.baseColor.rgb = max(tex * 0.25, float3(0.015, 0.018, 0.024));
+                    material.metallic = 0.04;
+                    material.roughness = 0.06;
+                    material.reflectance = 0.96;
+                    material.clearCoat = 1.0;
+                    material.clearCoatRoughness = 0.02;
+                    float ledMask = smoothstep(0.06, 0.26, lum);
+                    material.emissive = float4(tex * materialParams.glowGain * ledMask, 0.0);
+                }
+                """.trimIndent()
+            )
+            .build()
+        return createFromPackage(pkg, "VZoneMedalLedConsole")
     }
 
     private fun createFromPackage(pkg: MaterialPackage, label: String): Material {

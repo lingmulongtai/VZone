@@ -248,12 +248,17 @@ class MedalMeshesTest {
         assertWatertightSolid("CheckerAndButtonLeds", leds)
         assertTrue("LEDs include symmetric left/right insert buttons", abs(leds.minX + leds.maxX) < 1e-5f)
 
-        // Split cabinet shell vs striped side walls & split front apron vs chrome Phillips screws
+        // Split cabinet shell vs striped side walls, front apron vs chrome screws, brass pegs & 3D 7-seg LED strip
         val splitMeshes = listOf(
             "CabinetStripedSideWalls" to MedalMeshes.buildCabinetStripedSideWallsRaw(),
             "CabinetPlainShell" to MedalMeshes.buildCabinetPlainShellRaw(),
             "FrontApronPlate" to MedalMeshes.buildFrontApronPlateRaw(),
-            "FrontApronScrews" to MedalMeshes.buildFrontApronScrewsRaw()
+            "FrontApronScrews" to MedalMeshes.buildFrontApronScrewsRaw(),
+            "BackboardBrassPegs" to MedalMeshes.buildBackboardBrassPegsRaw(),
+            "LedConsoleStrip" to MedalMeshes.buildLedConsoleStripRaw(),
+            "CheckerLedOnly" to MedalMeshes.buildCheckerLedOnlyRaw(),
+            "InsertButtonCapLeft" to MedalMeshes.buildInsertButtonCapRaw(isRight = false),
+            "InsertButtonCapRight" to MedalMeshes.buildInsertButtonCapRaw(isRight = true)
         )
         for ((name, raw) in splitMeshes) {
             val stats = auditRawMesh(name, raw)

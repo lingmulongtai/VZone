@@ -151,13 +151,14 @@ object MedalMeshes {
             }
         }
 
-        // Two-sided 1024x512 atlas UVs:
-        // Top (+Y) Obverse -> u in [0.002, 0.498], v in [0.002, 0.998]
-        // Bottom (-Y) Reverse -> u in [0.502, 0.998], v in [0.002, 0.998]
+        // Symmetric full-range V [0.004, 0.996] (100% invariant under Filament flipUV = true!):
+        // - Gold-10 (1024x512): uvScale = (1.0, 1.0), uvOffset = (0.0, 0.0)
+        // - Silver Variant A (1024x1024 Row 0: Star & V):    uvScale = (1.0, 0.5), uvOffset = (0.0, 0.0)
+        // - Silver Variant B (1024x1024 Row 1: Crown & VZ):  uvScale = (1.0, 0.5), uvOffset = (0.0, 0.5)
         fun topU(p: V3) = 0.25f + (p.x / (2f * r)) * 0.496f
-        fun topV(p: V3) = 0.5f - (p.z / (2f * r)) * 0.992f
+        fun topV(p: V3) = 0.50f - (p.z / (2f * r)) * 0.992f
         fun botU(p: V3) = 0.75f + (p.x / (2f * r)) * 0.496f
-        fun botV(p: V3) = 0.5f + (p.z / (2f * r)) * 0.992f
+        fun botV(p: V3) = 0.50f + (p.z / (2f * r)) * 0.992f
 
         for (row in 0 until profile.lastIndex) {
             val lo = profile[row]
@@ -1466,6 +1467,149 @@ object MedalMeshes {
     fun buildCheckerAndButtonLedsMesh(engine: Engine): MeshData =
         buildCheckerAndButtonLedsRaw().upload(engine)
 
+    fun buildCheckerLedOnlyMesh(engine: Engine): MeshData =
+        buildCheckerLedOnlyRaw().upload(engine)
+
+    fun buildInsertButtonCapMesh(engine: Engine, isRight: Boolean): MeshData =
+        buildInsertButtonCapRaw(isRight).upload(engine)
+
+    /**
+     * 12 lathe-turned machined brass backboard guide pegs synced 1:1 with C++20 `MedalWorld::pegs_`
+     * so coins dropping from the acrylic chutes visibly clink and bounce off real 3D brass pins!
+     */
+    fun buildBackboardBrassPegsMesh(engine: Engine): MeshData =
+        buildBackboardBrassPegsRaw().upload(engine)
+
+    internal fun buildBackboardBrassPegsRaw(): MedalRawMesh = buildRawMesh {
+        val pegs = arrayOf(
+            -0.095f to 0.194f, -0.048f to 0.190f, +0.048f to 0.190f, +0.095f to 0.194f,
+            -0.072f to 0.160f, -0.034f to 0.156f, +0.034f to 0.156f, +0.072f to 0.160f,
+            -0.096f to 0.124f, -0.056f to 0.122f, +0.056f to 0.122f, +0.096f to 0.124f
+        )
+        val zBack = -0.236f
+        val zTip = -0.214f
+        val segments = 16
+        val cosA = FloatArray(segments) { i -> cos(2.0 * PI * i / segments).toFloat() }
+        val sinA = FloatArray(segments) { i -> sin(2.0 * PI * i / segments).toFloat() }
+        for ((px, py) in pegs) {
+            val profile = listOf(
+                zBack to 0.0f,
+                zBack to 0.0044f,
+                (zBack + 0.0018f) to 0.0046f,
+                (zBack + 0.0024f) to 0.0030f,
+                (zTip - 0.0032f) to 0.0032f,
+                (zTip - 0.0014f) to 0.0036f,
+                (zTip - 0.0004f) to 0.0026f,
+                zTip to 0.0f
+            )
+            val rings = Array(profile.size) { row ->
+                val (z, rad) = profile[row]
+                if (rad == 0f) arrayOf(V3(px, py, z))
+                else Array(segments) { i -> V3(px + rad * cosA[i], py + rad * sinA[i], z) }
+            }
+            emitLatheRings(rings, segments, profile.map { it.second == 0f })
+        }
+    }
+
+    /**
+     * Physical recessed gloss-black acrylic 7-segment LED display panel mounted flush along the
+     * front console lip directly above the lower payout tray (`x in [-0.128, +0.128]`), angled
+     * cleanly upward toward the player with exact front-face UV0 `[0..1]` for live red LED digits!
+     */
+    fun buildLedConsoleStripMesh(engine: Engine): MeshData =
+        buildLedConsoleStripRaw().upload(engine)
+
+    internal fun buildLedConsoleStripRaw(): MedalRawMesh = buildRawMesh {
+        val xMin = -0.128f
+        val xMax = 0.128f
+        val yBot = -0.0955f
+        val yTop = -0.0795f
+        val zBot = 0.1755f
+        val zTop = 0.1682f
+        val thick = 0.0038f
+
+        // Compute outward display-face normal facing up-forward (+Y, +Z)
+        val upVec = V3(0f, yTop - yBot, zTop - zBot).unit()
+        val rightVec = V3(1f, 0f, 0f)
+        val faceN = rightVec.cross(upVec).unit() // +Y/+Z outward normal!
+
+        val f0 = V3(xMin, yBot, zBot)
+        val f1 = V3(xMax, yBot, zBot)
+        val f2 = V3(xMax, yTop, zTop)
+        val f3 = V3(xMin, yTop, zTop)
+        val b0 = f0 - faceN * thick
+        val b1 = f1 - faceN * thick
+        val b2 = f2 - faceN * thick
+        val b3 = f3 - faceN * thick
+
+        // Front live 7-segment LED glass face (Filament flipUV=true maps vertex v=1->0 Bitmap top, v=0->1 Bitmap bottom!)
+        quad(
+            vertex(f0, faceN, rightVec, 0f, 0f),
+            vertex(f1, faceN, rightVec, 1f, 0f),
+            vertex(f2, faceN, rightVec, 1f, 1f),
+            vertex(f3, faceN, rightVec, 0f, 1f)
+        )
+        // Back face (-faceN)
+        val backN = faceN * -1f
+        quad(
+            vertex(b0, backN, rightVec, 0f, 1f),
+            vertex(b3, backN, rightVec, 0f, 0f),
+            vertex(b2, backN, rightVec, 1f, 0f),
+            vertex(b1, backN, rightVec, 1f, 1f)
+        )
+        // 4 watertight perimeter bevel cheeks
+        val fRing = arrayOf(f0, f1, f2, f3)
+        val bRing = arrayOf(b0, b1, b2, b3)
+        for (k in 0 until 4) {
+            val kn = (k + 1) % 4
+            val a = bRing[k]; val b = bRing[kn]; val c = fRing[kn]; val d = fRing[k]
+            val gn = (b - a).cross(d - a).unit()
+            val tg = (b - a).unit()
+            quad(
+                vertex(a, gn, tg, 0f, 0f),
+                vertex(b, gn, tg, 1f, 0f),
+                vertex(c, gn, tg, 1f, 1f),
+                vertex(d, gn, tg, 0f, 1f)
+            )
+        }
+    }
+
+    internal fun buildCheckerLedOnlyRaw(): MedalRawMesh = buildRawMesh {
+        beveledBox(
+            xMin = -0.026f, xMax = 0.026f,
+            yMin = 0.109f, yMax = 0.114f,
+            zMin = -0.235f, zMax = -0.214f,
+            bevel = 0.0009f
+        )
+        for (sign in listOf(-1f, 1f)) {
+            beveledBox(
+                xMin = if (sign < 0f) -0.030f else 0.025f,
+                xMax = if (sign < 0f) -0.025f else 0.030f,
+                yMin = 0.092f, yMax = 0.106f,
+                zMin = -0.218f, zMax = -0.213f,
+                bevel = 0.0007f
+            )
+        }
+    }
+
+    internal fun buildInsertButtonCapRaw(isRight: Boolean): MedalRawMesh = buildRawMesh {
+        val sign = if (isRight) 1f else -1f
+        val cx = sign * 0.172f
+        val cz = 0.215f
+        val segments = 24
+        val r = 0.0172f
+        val profile = listOf(
+            0.0000f to -0.0940f,
+            r * 0.96f to -0.0940f,
+            r to -0.0928f,
+            r to -0.0884f,
+            r * 0.88f to -0.0862f,
+            r * 0.56f to -0.0848f,
+            0.0000f to -0.0842f
+        )
+        latheYProfile(cx = cx, cz = cz, segments = segments, profile = profile)
+    }
+
     internal fun buildCheckerAndButtonLedsRaw(): MedalRawMesh = buildRawMesh {
         // 15a. Sleek low-profile illuminated CHANCE indicator strip right beneath the START label
         beveledBox(
@@ -2353,7 +2497,7 @@ private class MedalMeshBuilder {
         }
     }
 
-    private fun emitLatheRings(rings: Array<Array<V3>>, segments: Int, isPole: List<Boolean>) {
+    fun emitLatheRings(rings: Array<Array<V3>>, segments: Int, isPole: List<Boolean>) {
         for (row in 0 until rings.lastIndex) {
             val pLo = rings[row]
             val pHi = rings[row + 1]

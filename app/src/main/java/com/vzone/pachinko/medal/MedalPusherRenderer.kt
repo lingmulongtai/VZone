@@ -66,7 +66,8 @@ class MedalPusherRenderer(
     private val nativeSim: MedalPusherNative = MedalPusherNative()
 ) {
     companion object {
-        private const val SILVER_POOL_SIZE = MedalPusherNative.MAX_MEDALS
+        private const val SILVER_VARIANT_COUNT = 4
+        private const val SILVER_VARIANT_POOL_SIZE = 200
         private const val GOLD_POOL_SIZE = 64
         private const val CANDY_BLUE_POOL_SIZE = 12
         private const val CANDY_RED_POOL_SIZE = 12
@@ -106,14 +107,17 @@ class MedalPusherRenderer(
     private val staticEntities = mutableListOf<Int>()
 
     @Entity private var pusherTableEntity: Int = 0
+    @Entity private var leftButtonCapEntity: Int = 0
+    @Entity private var rightButtonCapEntity: Int = 0
     @Entity private var keyLightEntity: Int = 0
     @Entity private var frontFillLightEntity: Int = 0
     @Entity private var warmRimLightEntity: Int = 0
     @Entity private var cabinetAccentLightEntity: Int = 0
 
-    // Pre-allocated zero-GC rigid body entity pools
-    private val silverMedalEntities = IntArray(SILVER_POOL_SIZE)
-    private val silverInScene = BooleanArray(SILVER_POOL_SIZE)
+    // Pre-allocated zero-GC rigid body entity pools (4 distinct mint-design & patina silver pools!)
+    private val silverVariantEntities = Array(SILVER_VARIANT_COUNT) { IntArray(SILVER_VARIANT_POOL_SIZE) }
+    private val silverVariantInScene = Array(SILVER_VARIANT_COUNT) { BooleanArray(SILVER_VARIANT_POOL_SIZE) }
+    private val silverVariantUsed = IntArray(SILVER_VARIANT_COUNT)
     private val goldMedalEntities = IntArray(GOLD_POOL_SIZE)
     private val goldInScene = BooleanArray(GOLD_POOL_SIZE)
     private val candyBlueCoreEntities = IntArray(CANDY_BLUE_POOL_SIZE)
@@ -156,6 +160,10 @@ class MedalPusherRenderer(
     private var lastAppliedBloomStrength = IDLE_BLOOM_STRENGTH
     private var checkerFlashTimer = 0f
     private var insertButtonPulseTimer = 0f
+    private var leftButtonPressDepth = 0f
+    private var rightButtonPressDepth = 0f
+    private lateinit var macroDofOptions: View.DepthOfFieldOptions
+    private var lastDofEnabled = false
     private var payoutHapticCooldown = 0f
     private var lastSlotPhase = MedalTelemetrySnapshot.SLOT_PHASE_IDLE
     private var recentPayoutBurst = 0
@@ -260,6 +268,32 @@ class MedalPusherRenderer(
         }
         view.bloomOptions = dynamicBloomOptions
 
+        // 5b. Physical DSLR Camera Exposure (f/4.0, 1/2000s, ISO 100 -> exact EV100 = 14.97 parity with default!)
+        //     + Subtle Macro Depth-of-Field (active on EDGE_MACRO focusing cleanly on the front 14-layer tower!)
+        //     + Delicate Photographic Lens Vignette
+        camera.setExposure(4.0f, 1.0f / 2000.0f, 100.0f)
+        macroDofOptions = View.DepthOfFieldOptions().apply {
+            enabled = false
+            cocScale = 0.72f
+            cocAspectRatio = 1.0f
+            maxApertureDiameter = 0.012f
+            nativeResolution = false
+            filter = View.DepthOfFieldOptions.Filter.MEDIAN
+            foregroundRingCount = 3
+            backgroundRingCount = 4
+            fastGatherRingCount = 3
+            maxForegroundCOC = 14
+            maxBackgroundCOC = 18
+        }
+        view.depthOfFieldOptions = macroDofOptions
+        view.vignetteOptions = View.VignetteOptions().apply {
+            enabled = true
+            midPoint = 0.74f
+            roundness = 0.65f
+            feather = 0.70f
+            color = floatArrayOf(0.010f, 0.012f, 0.016f, 0.22f)
+        }
+
         // 6. Bright overhead game-center fluorescent softbox IBL (horizontal silver medals & brushed stainless gleam!)
         envHandle = ProceduralIblBuilder.buildArcadeBrightEnvironment(engine)
         scene.indirectLight = envHandle.indirectLight
@@ -348,6 +382,8 @@ class MedalPusherRenderer(
         val dropped = nativeSim.dropMedal(aimNorm)
         if (dropped) {
             insertButtonPulseTimer = 1.0f
+            if (aimNorm <= 0.05f) leftButtonPressDepth = 1.0f
+            if (aimNorm >= -0.05f) rightButtonPressDepth = 1.0f
             haptics.onSolenoidLaunch(0.45f)
         }
         return dropped
@@ -406,7 +442,9 @@ class MedalPusherRenderer(
             }
             staticEntities.clear()
 
-            destroyPool(silverMedalEntities, silverInScene, em)
+            for (v in 0 until SILVER_VARIANT_COUNT) {
+                destroyPool(silverVariantEntities[v], silverVariantInScene[v], em)
+            }
             destroyPool(goldMedalEntities, goldInScene, em)
             destroyPool(candyBlueCoreEntities, candyBlueInScene, em, clearFlags = false)
             destroyPool(candyBlueWrapEntities, candyBlueInScene, em, clearFlags = true)
@@ -415,6 +453,8 @@ class MedalPusherRenderer(
 
             listOf(
                 pusherTableEntity,
+                leftButtonCapEntity,
+                rightButtonCapEntity,
                 keyLightEntity,
                 frontFillLightEntity,
                 warmRimLightEntity,
@@ -427,6 +467,8 @@ class MedalPusherRenderer(
                 }
             }
             pusherTableEntity = 0
+            leftButtonCapEntity = 0
+            rightButtonCapEntity = 0
             keyLightEntity = 0
             frontFillLightEntity = 0
             warmRimLightEntity = 0
@@ -572,13 +614,25 @@ class MedalPusherRenderer(
             receiveShadows = true
         )
         addStaticRenderable(
+            registerMesh(MedalMeshes.buildBackboardBrassPegsMesh(engine)),
+            materials.goldTrimRail,
+            castShadows = true,
+            receiveShadows = true
+        )
+        addStaticRenderable(
+            registerMesh(MedalMeshes.buildLedConsoleStripMesh(engine)),
+            materials.ledConsolePanel,
+            castShadows = false,
+            receiveShadows = true
+        )
+        addStaticRenderable(
             registerMesh(MedalMeshes.buildPayoutTroughMesh(engine)),
             materials.darkPayoutTrough,
             castShadows = true,
             receiveShadows = true
         )
         addStaticRenderable(
-            registerMesh(MedalMeshes.buildCheckerAndButtonLedsMesh(engine)),
+            registerMesh(MedalMeshes.buildCheckerLedOnlyMesh(engine)),
             materials.checkerGlowLed,
             castShadows = false,
             receiveShadows = false
@@ -619,18 +673,39 @@ class MedalPusherRenderer(
             .build(engine, pusherTableEntity)
         scene.addEntity(pusherTableEntity)
 
+        // Tactile left & right 3D `投入` pushbutton caps (physically depress -3.5 mm on coin insert!)
+        leftButtonCapEntity = createPooledRenderable(
+            em = em,
+            mesh = registerMesh(MedalMeshes.buildInsertButtonCapMesh(engine, isRight = false)),
+            material = materials.checkerGlowLed,
+            castShadows = false,
+            receiveShadows = false
+        )
+        scene.addEntity(leftButtonCapEntity)
+        rightButtonCapEntity = createPooledRenderable(
+            em = em,
+            mesh = registerMesh(MedalMeshes.buildInsertButtonCapMesh(engine, isRight = true)),
+            material = materials.checkerGlowLed,
+            castShadows = false,
+            receiveShadows = false
+        )
+        scene.addEntity(rightButtonCapEntity)
+
         val medalMesh = registerMesh(MedalMeshes.buildEmbossedMedalMesh(engine))
         val candyCoreMesh = registerMesh(MedalMeshes.buildCandyRollCoreMesh(engine))
         val candyWrapMesh = registerMesh(MedalMeshes.buildCandyRollWrapperMesh(engine))
 
-        for (i in 0 until SILVER_POOL_SIZE) {
-            silverMedalEntities[i] = createPooledRenderable(
-                em = em,
-                mesh = medalMesh,
-                material = materials.silverMedal,
-                castShadows = true,
-                receiveShadows = true
-            )
+        for (v in 0 until SILVER_VARIANT_COUNT) {
+            val mat = materials.silverVariants[v]
+            for (i in 0 until SILVER_VARIANT_POOL_SIZE) {
+                silverVariantEntities[v][i] = createPooledRenderable(
+                    em = em,
+                    mesh = medalMesh,
+                    material = mat,
+                    castShadows = true,
+                    receiveShadows = true
+                )
+            }
         }
         for (i in 0 until GOLD_POOL_SIZE) {
             goldMedalEntities[i] = createPooledRenderable(
@@ -699,11 +774,54 @@ class MedalPusherRenderer(
         Matrix.translateM(tempMat, 0, 0f, 0f, telemetry.pusherZ)
         tm.setTransform(tm.getInstance(pusherTableEntity), tempMat)
 
-        // 3. Sync 360-body rigid render pool with zero heap allocations
-        var silverUsed = 0
+        // 2b. Animate physical 3D left/right `投入` pushbutton spring depression (-3.5 mm)
+        leftButtonPressDepth = (leftButtonPressDepth - dt * 7.5f).coerceAtLeast(0f)
+        rightButtonPressDepth = (rightButtonPressDepth - dt * 7.5f).coerceAtLeast(0f)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0f, -0.0035f * leftButtonPressDepth, 0f)
+        tm.setTransform(tm.getInstance(leftButtonCapEntity), tempMat)
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, 0f, -0.0035f * rightButtonPressDepth, 0f)
+        tm.setTransform(tm.getInstance(rightButtonCapEntity), tempMat)
+
+        // 2c. Update live physical 3D 7-segment LED console strip (only uploads GPU texture on value change)
+        materials.updateLedConsoleDigits(
+            credits = telemetry.credits,
+            payout = telemetry.totalPaidOut,
+            d0 = telemetry.slotDigit0,
+            d1 = telemetry.slotDigit1,
+            d2 = telemetry.slotDigit2,
+            jackpot = telemetry.slotPhase == MedalTelemetrySnapshot.SLOT_PHASE_JACKPOT
+        )
+
+        // 3. Sync 360-body rigid render pool across 4 persistent mint-design/patina silver variants (zero GC!)
+        silverVariantUsed.fill(0)
         var goldUsed = 0
         var blueUsed = 0
         var redUsed = 0
+
+        fun placeSilverVariant(vPreferred: Int, qx: Float, qy: Float, qz: Float, qw: Float, tx: Float, ty: Float, tz: Float) {
+            var v = vPreferred and 3
+            if (silverVariantUsed[v] >= SILVER_VARIANT_POOL_SIZE) {
+                for (alt in 0 until SILVER_VARIANT_COUNT) {
+                    if (silverVariantUsed[alt] < SILVER_VARIANT_POOL_SIZE) {
+                        v = alt
+                        break
+                    }
+                }
+            }
+            val slot = silverVariantUsed[v]
+            if (slot < SILVER_VARIANT_POOL_SIZE) {
+                val entity = silverVariantEntities[v][slot]
+                if (!silverVariantInScene[v][slot]) {
+                    scene.addEntity(entity)
+                    silverVariantInScene[v][slot] = true
+                }
+                quatAndTranslationToMat4(qx, qy, qz, qw, tx, ty, tz, tempMat)
+                tm.setTransform(tm.getInstance(entity), tempMat)
+                silverVariantUsed[v] = slot + 1
+            }
+        }
 
         for (i in 0 until activeBodies) {
             val base = i * MedalPusherNative.FLOATS_PER_BODY
@@ -714,7 +832,9 @@ class MedalPusherRenderer(
             val qy = bodyBuffer[base + 4]
             val qz = bodyBuffer[base + 5]
             val qw = bodyBuffer[base + 6]
-            val kind = bodyBuffer[base + 7].toInt()
+            val packedKind = bodyBuffer[base + 7]
+            val kind = MedalPusherNative.decodeKind(packedKind)
+            val variant = MedalPusherNative.decodeVariant(packedKind)
 
             when (kind) {
                 MedalPusherNative.KIND_GOLD_10 -> {
@@ -732,15 +852,8 @@ class MedalPusherRenderer(
                         )
                         tm.setTransform(tm.getInstance(entity), tempMat)
                         goldUsed++
-                    } else if (silverUsed < SILVER_POOL_SIZE) {
-                        val entity = silverMedalEntities[silverUsed]
-                        if (!silverInScene[silverUsed]) {
-                            scene.addEntity(entity)
-                            silverInScene[silverUsed] = true
-                        }
-                        quatAndTranslationToMat4(qx, qy, qz, qw, tx, ty, tz, tempMat)
-                        tm.setTransform(tm.getInstance(entity), tempMat)
-                        silverUsed++
+                    } else {
+                        placeSilverVariant(variant, qx, qy, qz, qw, tx, ty, tz)
                     }
                 }
                 MedalPusherNative.KIND_CANDY_BLUE_25 -> {
@@ -779,25 +892,18 @@ class MedalPusherRenderer(
                     }
                 }
                 else -> {
-                    if (silverUsed < SILVER_POOL_SIZE) {
-                        val entity = silverMedalEntities[silverUsed]
-                        if (!silverInScene[silverUsed]) {
-                            scene.addEntity(entity)
-                            silverInScene[silverUsed] = true
-                        }
-                        quatAndTranslationToMat4(qx, qy, qz, qw, tx, ty, tz, tempMat)
-                        tm.setTransform(tm.getInstance(entity), tempMat)
-                        silverUsed++
-                    }
+                    placeSilverVariant(variant, qx, qy, qz, qw, tx, ty, tz)
                 }
             }
         }
 
         // Detach unused pool slots cleanly
-        for (i in silverUsed until SILVER_POOL_SIZE) {
-            if (silverInScene[i]) {
-                scene.remove(silverMedalEntities[i])
-                silverInScene[i] = false
+        for (v in 0 until SILVER_VARIANT_COUNT) {
+            for (i in silverVariantUsed[v] until SILVER_VARIANT_POOL_SIZE) {
+                if (silverVariantInScene[v][i]) {
+                    scene.remove(silverVariantEntities[v][i])
+                    silverVariantInScene[v][i] = false
+                }
             }
         }
         for (i in goldUsed until GOLD_POOL_SIZE) {
@@ -995,6 +1101,15 @@ class MedalPusherRenderer(
             smoothTargetX.toDouble(), smoothTargetY.toDouble(), smoothTargetZ.toDouble(),
             0.0, 1.0, 0.0
         )
+
+        // Authentic DSLR Macro Depth-of-Field locked onto the front 14-layer tower during EDGE_MACRO!
+        val wantDof = (cameraMode == MedalCameraMode.EDGE_MACRO)
+        camera.setFocusDistance(smoothDist.coerceIn(0.16f, 0.90f))
+        if (wantDof != lastDofEnabled) {
+            macroDofOptions.enabled = wantDof
+            view.depthOfFieldOptions = macroDofOptions
+            lastDofEnabled = wantDof
+        }
     }
 
     // =========================================================================
