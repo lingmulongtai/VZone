@@ -28,6 +28,22 @@
 - **Physics & Audio Engine**: C++20 via Android NDK + CMake（480 Hz 物理シミュレーション + Oboe 低遅延オーディオ）
 - **Target**: Android 10+ (`minSdk 29`, `targetSdk 35`)、60 / 120 fps
 
+## 実装済み機能（v4.0.0 — 第3のオリジナル会場「V-METRIC // PROTOCOL-0（計測）」× 全画面 3D CAD ワイヤーフレーム＆ガラス貫通 6 幕ダイブ × Oboe IDM/マイクロサウンド音源）
+
+- [x] **第3の排他会場「`V-METRIC // PROTOCOL-0`（上部データランプ `計測` ボタン）」を新搭載（`TelemetryPachinkoScreen` / `TelemetryCanvasRenderer` / `Telemetry3DProjection` / `TelemetryDiveEngine`）**:
+  - パチンコ島・メダル落としコーナーと並ぶ **VZone 第 3 のオリジナル世界観会場**（ワンタップ切替・Filament / Oboe 完全排他管理・100% オリジナル VZone IP）。
+  - 漆黒のオプシディアン空間（`#020305`）に斜め 3/4 アングルの **3D CAD ワイヤーフレーム筐体（3 重ガラスリング・連動回転ツインダイヤル）** を配置し、裏側で **実寸 480 Hz C++20 物理エンジン（`VZoneNative`）** が 1:1 で稼働。全真鍮釘の衝突フラッシュ、リアルタイム多色発光軌跡リボン、`XX.X CM / X.XX M/S` 動的レーザー距離コールアウト、3D 傾斜 `5×7` LED ドットマトリクス図柄、ガラス `亀裂 FRACTURE` を 60/120fps ゼロアロケーション描画。
+  - 常時稼働のリアルタイム計測 HUD を搭載：**左上**に持ち玉／回転／到達／収支・スクロール乱数ログ・**6 層アイソメトリック深度図（`0. 地表 〜 5. 事象地平`）**、**右上**に実釘衝突連動の **6 軸六角散乱レーダー（`A..F`）**・収支スパークライン・`RNG / OUT / IN / 回転率`、右打ちフェーズ時は **右下** に実物理球が落下する **`右流路 SCHEMATIC`** を表示。
+  - **ガラスを貫通して全画面 3D 空間へ突入する 6 幕ダイブ演出（`TelemetryDiveEngine`・`演出 DEMO` ボタン＆実機/演習確率切替対応）**:
+    1. **Act 0/1（`CABINET_IDLE` / `SPIN_ACTIVE`）**: 3/4 CAD 筐体・実物理玉軌跡・3D ドット図柄・亀裂予告
+    2. **Act 2（`REACH_NODE_DIVE`）**: カメラが前面ガラスを貫通して 26 ノード 3D 空間経路網へダイブ → 回転 **30 辺正二十面体＋逆回転正八面体ケージ** → 赤レーザー断面キャリパー（`CUT 05/09`） → ミリ定規（`0.20 → 0.00 MM`）＆ **`押 PUSH`** クライマックス
+    3. **Act 3（`DOUBLING_STATIC_JACKPOT`）**: 放射コンステレーション爆発 → **`倍加 DOUBLING`（`1 → 2 → 4 → 8 → 16`）** → 全画面バーコード＆ノイズ＆斜めスクロールオーバーフローログによる **`砂嵐 STATIC // OVERFLOW 4`** → **220 ms 完全無音 `プツン` 暗転** → 白緑収束フラッシュ
+    4. **Act 4（`CONDUIT_PAYOUT_FLIGHT`）**: 一人称視点の高速同心円ポータル＆ワイヤーフレーム軌条突入（`00 地表 → 06 導管層 → A6 電光筒 → A7 軌条`）＋巨大ドット払出カウンター（`放出許可 1500/3000 PCS`）＋右打ち実物理アタッカー連動 → **`門 GATE 99%` · `-6 MM` → `R` 粒子崩壊 → 色収差 `R U S H` スラム**
+    5. **Act 5（`HORIZON_RUSH`）**: **`05 事象地平 // HORIZON`** — **720 粒子回転 3D トーラス** の中を 3 連巨大 3D ドット図柄が浮遊する高速 ST（70 回転・継続率 85%）
+    6. **Act 6（`BRIDGE_SYNC_REACH`）**: **`架橋 BRIDGE // 同期 SYNC（01/15 → 15/15）`** — 15 ビート同期のネオンワイヤーフレーム高速回廊スプリントから再び `DOUBLING` 連チャンへ直結
+- [x] **専用 Oboe C++20 IDM / マイクロサウンド音源（`Theme #22: TelemetryProtocol`）＆ 6 種グリッチ／ソナー SFX（音声テスト 13/13 PASS）**:
+  - 既存 22 機種とは一線を画すドライなミニマル IDM・マイクロサウンドビート（128〜156 BPM・ブラス排除）と、ホットパス内 `std::exp`/`std::pow`・確保・ロックゼロの専用 6 SFX（`NodePing`・`DoublingPulse`・`StaticBurst`・`ConduitWhoosh`・`RushSlam`・`BridgeSync`）を実装（92/92 BGM・230/230 SFX・`-DNDEBUG` テスト全通過）。
+
 ## 実装済み機能（v3.6.0 — 4種ミント刻印＆4段階経年コイン個性 × 非対称ホールHDRI＆DSLRマクロDoF × 背板12本真鍮釘＆3D 7セグLED × パチンコ全釘キャストシャドウ＆外周止めネジ）
 
 - [x] **柱1：4種ミント刻印＆4段階経年・パティナ個性の銀貨群（`medal_world.cpp` / `MedalTextureGenerator` / `MedalPusherMaterials` / `MedalPusherRenderer`）**:
