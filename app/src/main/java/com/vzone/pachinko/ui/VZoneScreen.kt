@@ -86,6 +86,7 @@ import com.vzone.pachinko.nativebridge.VZoneNative
 import com.vzone.pachinko.render.CameraViewMode
 import com.vzone.pachinko.render.PachinkoSceneRenderer
 import com.vzone.pachinko.render.RenderFrameUiSnapshot
+import com.vzone.pachinko.telemetry.TelemetryPachinkoScreen
 import com.vzone.pachinko.update.GitHubApkUpdater
 import java.math.BigInteger
 import kotlinx.coroutines.delay
@@ -94,30 +95,48 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 
+private enum class VZoneVenueMode {
+    PACHINKO,
+    MEDAL,
+    TELEMETRY
+}
+
 @Composable
 fun VZoneScreen() {
     val context = LocalContext.current
     val statsRepo = remember { SessionStatsRepository(context) }
-    var showMedalCorner by remember { mutableStateOf(false) }
+    var venueMode by remember { mutableStateOf(VZoneVenueMode.PACHINKO) }
     var isMuted by remember { mutableStateOf(false) }
     var turboHaptics by remember { mutableStateOf(statsRepo.loadTurboHaptics()) }
 
-    if (showMedalCorner) {
-        MedalPusherScreen(
-            onBackToPachinko = { showMedalCorner = false },
-            isMuted = isMuted,
-            onToggleMute = { isMuted = !isMuted },
-            turboHaptics = turboHaptics
-        )
-    } else {
-        PachinkoParlorScreen(
-            statsRepo = statsRepo,
-            isMuted = isMuted,
-            onToggleMute = { isMuted = !isMuted },
-            turboHaptics = turboHaptics,
-            onTurboHapticsChange = { turboHaptics = it },
-            onOpenMedalCorner = { showMedalCorner = true }
-        )
+    when (venueMode) {
+        VZoneVenueMode.MEDAL -> {
+            MedalPusherScreen(
+                onBackToPachinko = { venueMode = VZoneVenueMode.PACHINKO },
+                isMuted = isMuted,
+                onToggleMute = { isMuted = !isMuted },
+                turboHaptics = turboHaptics
+            )
+        }
+        VZoneVenueMode.TELEMETRY -> {
+            TelemetryPachinkoScreen(
+                onBackToPachinko = { venueMode = VZoneVenueMode.PACHINKO },
+                isMuted = isMuted,
+                onToggleMute = { isMuted = !isMuted },
+                turboHaptics = turboHaptics
+            )
+        }
+        VZoneVenueMode.PACHINKO -> {
+            PachinkoParlorScreen(
+                statsRepo = statsRepo,
+                isMuted = isMuted,
+                onToggleMute = { isMuted = !isMuted },
+                turboHaptics = turboHaptics,
+                onTurboHapticsChange = { turboHaptics = it },
+                onOpenMedalCorner = { venueMode = VZoneVenueMode.MEDAL },
+                onOpenTelemetryCorner = { venueMode = VZoneVenueMode.TELEMETRY }
+            )
+        }
     }
 }
 
@@ -128,7 +147,8 @@ private fun PachinkoParlorScreen(
     onToggleMute: () -> Unit,
     turboHaptics: Boolean,
     onTurboHapticsChange: (Boolean) -> Unit,
-    onOpenMedalCorner: () -> Unit
+    onOpenMedalCorner: () -> Unit,
+    onOpenTelemetryCorner: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -721,6 +741,12 @@ private fun PachinkoParlorScreen(
                     isHoldLocked = false
                     setPowerAndHandle(handlePower, false)
                     onOpenMedalCorner()
+                },
+                onOpenTelemetryCorner = {
+                    closeAllDrawers()
+                    isHoldLocked = false
+                    setPowerAndHandle(handlePower, false)
+                    onOpenTelemetryCorner()
                 }
             )
 

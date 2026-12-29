@@ -103,6 +103,7 @@ fun ParlorDataLampBar(
     sandCardInserted: Boolean = true,
     staffCallActive: Boolean = false,
     onOpenMedalCorner: (() -> Unit)? = null,
+    onOpenTelemetryCorner: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val machine = customSettings.machine
@@ -326,10 +327,12 @@ fun ParlorDataLampBar(
         }
 
         // Row 2: Clean Compact Parlor Controls Strip
-        val compactControls = onOpenMedalCorner != null
-        val rowSpacing = if (compactControls) 2.dp else 3.dp
-        val chipPadH = if (compactControls) 4.dp else 5.dp
-        val chipFontSp = if (compactControls) 8.2.sp else 8.8.sp
+        val hasVenueSwitches = onOpenMedalCorner != null || onOpenTelemetryCorner != null
+        val ultraCompact = onOpenMedalCorner != null && onOpenTelemetryCorner != null
+        val compactControls = hasVenueSwitches
+        val rowSpacing = if (ultraCompact) 2.dp else if (compactControls) 2.5.dp else 3.dp
+        val chipPadH = if (ultraCompact) 3.5.dp else if (compactControls) 4.dp else 5.dp
+        val chipFontSp = if (ultraCompact) 7.8.sp else if (compactControls) 8.2.sp else 8.8.sp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -381,10 +384,11 @@ fun ParlorDataLampBar(
                     horizontalPadding = chipPadH,
                     fontSize = chipFontSp
                 )
-                val customChipLabel = if (customSettings.specMode == MachineSpecMode.PRACTICE) {
-                    "体験${customSettings.specChipLabel}"
-                } else {
-                    "${customSettings.specChipLabel}·カスタム"
+                val customChipLabel = when {
+                    ultraCompact && customSettings.specMode == MachineSpecMode.PRACTICE -> "体験"
+                    ultraCompact -> "カスタム"
+                    customSettings.specMode == MachineSpecMode.PRACTICE -> "体験${customSettings.specChipLabel}"
+                    else -> "${customSettings.specChipLabel}·カスタム"
                 }
                 ParlorChip(
                     customChipLabel,
@@ -479,6 +483,39 @@ fun ParlorDataLampBar(
                         Text(
                             text = "メダル",
                             color = Color(0xFFFFF0A8),
+                            fontSize = chipFontSp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = PachinkoUiFont,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+                if (onOpenTelemetryCorner != null) {
+                    val metricCyan = Color(0xFF1DF5A2)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0x361DF5A2), Color(0x2832E6FF))
+                                )
+                            )
+                            .border(1.dp, metricCyan.copy(alpha = 0.88f), RoundedCornerShape(7.dp))
+                            .clickable(onClick = onOpenTelemetryCorner)
+                            .padding(horizontal = chipPadH, vertical = 2.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(4.5.dp)
+                                .clip(CircleShape)
+                                .background(metricCyan)
+                        )
+                        Text(
+                            text = "計測",
+                            color = Color(0xFFD6FFF0),
                             fontSize = chipFontSp,
                             fontWeight = FontWeight.Black,
                             fontFamily = PachinkoUiFont,
